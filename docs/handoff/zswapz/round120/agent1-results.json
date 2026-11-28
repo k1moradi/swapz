@@ -1,0 +1,64 @@
+{
+  "round": 120,
+  "agent": 1,
+  "status": "SOURCE_INTEGRATED_PARTIAL_TARGET_ARCHIVED_CI_PENDING",
+  "initial_main": "ced2e8cd24d52ef5c5f21ed7590c29d030ecf33f",
+  "integration": "92083425fdaa952afe6f631ccc631cc3422fbb8a",
+  "packaging_checkpoint": "43da53a6345eab9b3a15b129291bd9d2d20e0ede",
+  "tree": "d44f6d929300c2e4029d86f39e1015bdccb12e0f",
+  "kernel_subtree": "8b1933053ca4e06b88feef8267aa14f182ba56fa",
+  "target_unchanged": "5ecc477dc6c795d89e2a67ad2f6424a94d314b2d",
+  "worker_tests_reported": {
+    "agent2": 356,
+    "agent3": 80,
+    "agent11": 27
+  },
+  "agent1_rerun": false,
+  "verified_integration_entries": 18,
+  "agent3": {
+    "source": "921cfe1483041df12f5ff3f78c418546883e8718",
+    "evidence": "536c3aa3cb9baa4ac67d176665be199acc795d73",
+    "evidence_parent": "55d3a4c75243a4ef27233c2bd1a95d414fae8bab",
+    "disposition": "ARCHIVED_NOT_ACTIVE_CLONE_NOT_ORIGINAL",
+    "target_candidate_blob": "a65289d6a049bba34dd8bd9d79b4f213f5ca725a",
+    "normalized_patch": "44187b51dcc0ffe3a9984284ac47f558db45a981",
+    "full_source_reconstruction_match": true
+  },
+  "agent11": {
+    "original_patch": "39cdde5dd31715826d7a166112ec6d91b4bfc778",
+    "normalized_patch": "34954cf8a98e43b1ed7e86368f7c8d3c92a66226",
+    "actual_normalized_apply": "PENDING_A10",
+    "source_edits_unchanged": true
+  },
+  "historical_failed_runs": [
+    46193880719,
+    46193880747,
+    46193880793,
+    46193880768,
+    46193880733,
+    46193880826
+  ],
+  "initial_pass": [
+    46193880704
+  ],
+  "initial_pending": [
+    46193880743,
+    46193880705
+  ],
+  "correction_pending": [
+    46194082458,
+    46194082451,
+    46194082461,
+    46194082522
+  ],
+  "first_confirmed_ci_failure": "outer git diff --check on added contextual patch files",
+  "r119_ci": "9/9 PASS",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}
