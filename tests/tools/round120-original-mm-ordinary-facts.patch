@@ -2,40 +2,24 @@ diff --git a/mm/swapz-trial-terminal.inc b/mm/swapz-trial-terminal.inc
 index 697f3c9fc51738fedabc58cefc4eee6fddc8358c..387312bc04cadc88e3aaba1326a1638b6bd62fe9 100644
 --- a/mm/swapz-trial-terminal.inc
 +++ b/mm/swapz-trial-terminal.inc
-@@ -77,6 +77,9 @@ void swapz_mm_trial_area_offline(u32 type)
- {
- 	unsigned long flags;
- 	u64 epoch;
+@@ -79,0 +80,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	bool ordinary_scope_offline = false;
 +#endif
- 
- 	spin_lock_irqsave(&swapz_mm_terminal_gate, flags);
- 	epoch = atomic64_read(&swapz_mm_area_epochs[type]);
-@@ -86,8 +89,15 @@ void swapz_mm_trial_area_offline(u32 type)
- 	    swapz_mm_scope_storage.area_epoch == epoch) {
- 		swapz_mm_area_invalidated = true;
- 		rcu_assign_pointer(swapz_mm_capture_scope, NULL);
+@@ -88,0 +92,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +		ordinary_scope_offline = true;
 +#endif
- 	}
- 	spin_unlock_irqrestore(&swapz_mm_terminal_gate, flags);
+@@ -90,0 +97,4 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	if (ordinary_scope_offline && swapz_ordinary_facts_active())
 +		swapz_ordinary_facts_invalidate();
 +#endif
- }
- 
- /* Only the successful native swapoff path calls this, after users, RCU,
 diff --git a/mm/zswap.c b/mm/zswap.c
 index 9e1efceae44c384370d0aa3e25748d127a5cd4ad..942161e3ddfc0214162835952126224c443c6a35 100644
 --- a/mm/zswap.c
 +++ b/mm/zswap.c
-@@ -51,6 +51,18 @@
- #include "swap.h"
- #include "internal.h"
- 
+@@ -53,0 +54,12 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +#if !defined(CONFIG_SWAPZ_ORIGINAL_MM_CARRIER_TEST) || !defined(SWAPZ_ROUND098_SCOPED_PRODUCER_TEST) || !defined(SWAPZ_ROUND103_EXTERNAL_JOIN_TEST) || !defined(SWAPZ_ROUND106_ADMITTED_OWNER_TEST)
 +#error "R120 ordinary MM facts require the frozen negative-admission scope"
@@ -48,23 +32,11 @@ index 9e1efceae44c384370d0aa3e25748d127a5cd4ad..942161e3ddfc0214162835952126224c
 +};
 +#endif
 +
- /*********************************
- * statistics
- **********************************/
-@@ -221,6 +233,9 @@ struct zswap_entry {
- 	u64 original_cookie; /* nonwrapping eligible-store provenance, zero means fallback */
- 	u64 original_scope; /* valid only with nonzero cookie; no hash/cache */
- #endif
+@@ -223,0 +236,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	struct swapz_mm_ordinary_identity ordinary;
 +#endif
- };
- 
- /*
-@@ -1328,6 +1343,107 @@ bool swapz_mm_trial_scope_matches_origin(struct block_device *bdev, sector_t sec
- }
- #endif
- 
+@@ -1330,0 +1346,101 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +/* Caller holds RCU. A direct block swap area has identity extent geometry;
 + * the real locked folio is checked separately before emitting a fact. */
@@ -166,174 +138,80 @@ index 9e1efceae44c384370d0aa3e25748d127a5cd4ad..942161e3ddfc0214162835952126224c
 +}
 +#endif
 +
- static bool swapz_mm_eligible(struct block_device *bdev, sector_t sector,
- 			      u8 codec, u32 length, u64 area, u32 type,
- 			      u64 *scope_identity)
-@@ -1933,7 +2049,11 @@ static bool zswap_decompress(struct zswap_entry *entry, struct folio *folio)
-  * freed.
-  */
- static int zswap_writeback_entry(struct zswap_entry *entry,
+@@ -1936 +2052,5 @@
 -				 swp_entry_t swpentry)
 +				 swp_entry_t swpentry
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +				 , struct swapz_mm_ordinary_identity selected
 +#endif
 +				 )
- {
- 	struct xarray *tree;
- 	pgoff_t offset = swp_offset(swpentry);
-@@ -1945,6 +2065,10 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
- 
- 	/* try to allocate swap cache folio */
- 	si = get_swap_device(swpentry);
+@@ -1947,0 +2068,4 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	if (IS_ERR_OR_NULL(si))
 +		swapz_mm_ordinary_reject(swpentry);
 +#endif
- 	if (IS_ERR_OR_NULL(si))
- 		return -ENOENT;
- 
-@@ -1960,6 +2084,10 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
- 	 * hot, so skip it. For the unlikely concurrent shrinker case,
- 	 * it will be unlinked and freed when invalidated anyway.
- 	 */
+@@ -1962,0 +2087,4 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	if (IS_ERR(folio))
 +		swapz_mm_ordinary_reject(swpentry);
 +#endif
- 	if (IS_ERR(folio))
- 		return PTR_ERR(folio);
- 
-@@ -1985,6 +2113,11 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
- 		goto err;
- 	}
- 
+@@ -1987,0 +2116,5 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	/* The native locked folio, exact XArray match and decode succeeded. */
 +	swapz_mm_ordinary_emit(entry, folio, swpentry, selected,
 +			       SWAPZ_ORD_FACT_EVICT_SELECTED);
 +#endif
- #ifdef CONFIG_SWAPZ_ORIGINAL_MM_CARRIER_TEST
- 	if (swapz_mm_capture_permitted())
- 		swapz_mm_preerase(entry, folio, swpentry, &ctx);
-@@ -2026,6 +2159,9 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
- 	return 0;
- 
- err:
+@@ -2028,0 +2162,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	swapz_mm_ordinary_reject(swpentry);
 +#endif
- 	swap_cache_del_folio(folio);
- 	folio_unlock(folio);
- 	folio_put(folio);
-@@ -2065,6 +2201,9 @@ static enum lru_status shrink_memcg_cb(struct list_head *item, struct list_lru_o
- 	swp_entry_t swpentry;
- 	enum lru_status ret = LRU_REMOVED_RETRY;
- 	int writeback_result;
+@@ -2067,0 +2204,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	struct swapz_mm_ordinary_identity selected;
 +#endif
- 
- 	/*
- 	 * Second chance algorithm: if the entry has its referenced bit set, give it
-@@ -2109,6 +2248,9 @@ static enum lru_status shrink_memcg_cb(struct list_head *item, struct list_lru_o
- 	 * until the entry is verified to still be alive in the tree.
- 	 */
- 	swpentry = entry->swpentry;
+@@ -2111,0 +2251,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	selected = entry->ordinary;
 +#endif
- 
- 	/*
- 	 * It's safe to drop the lock here because we return either
-@@ -2116,7 +2258,11 @@ static enum lru_status shrink_memcg_cb(struct list_head *item, struct list_lru_o
- 	 */
- 	spin_unlock(&l->lock);
- 
+@@ -2118,0 +2261,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	writeback_result = zswap_writeback_entry(entry, swpentry, selected);
 +#else
- 	writeback_result = zswap_writeback_entry(entry, swpentry);
+@@ -2119,0 +2265 @@
 +#endif
- 
- 	if (writeback_result) {
- 		zswap_reject_reclaim_fail++;
-@@ -2441,8 +2587,14 @@ static bool zswap_store_page(struct folio *folio, long index,
- 	entry = zswap_entry_cache_alloc(GFP_KERNEL, folio_nid(folio));
- 	if (!entry) {
- 		zswap_reject_kmemcache_fail++;
+@@ -2443,0 +2590,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +		swapz_mm_ordinary_reject(page_swpentry);
 +#endif
- 		return false;
- 	}
+@@ -2445,0 +2595,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	entry->ordinary = (struct swapz_mm_ordinary_identity){};
 +#endif
- 
- #if defined(CONFIG_SWAPZ_ORIGINAL_MM_CARRIER_TEST) && defined(SWAPZ_ROUND104_INTEGRATION_TEST)
- 	input_token = swapz_mm_stage_input(folio, index, page_swpentry);
-@@ -2476,6 +2628,10 @@ static bool zswap_store_page(struct folio *folio, long index,
- #if defined(CONFIG_SWAPZ_ORIGINAL_MM_CARRIER_TEST) && defined(SWAPZ_ROUND104_INTEGRATION_TEST)
- 	if (old && !entry->original_cookie)
- 		swapz_mm_input_retire_unrepresented(old);
+@@ -2478,0 +2631,4 @@
 +#endif
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	if (old)
 +		swapz_mm_ordinary_reject(page_swpentry);
- #endif
- 	if (old)
- 		zswap_entry_free(old);
-@@ -2509,6 +2665,12 @@ static bool zswap_store_page(struct folio *folio, long index,
- 	entry->swpentry = page_swpentry;
- 	entry->objcg = objcg;
- 	entry->referenced = true;
+@@ -2511,0 +2668,6 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	/* Successful xa_store, folio still locked, not yet on the LRU. */
 +	if (!old)
 +		swapz_mm_ordinary_emit(entry, folio, page_swpentry,
 +			(struct swapz_mm_ordinary_identity){}, SWAPZ_ORD_FACT_STORED);
 +#endif
- #if defined(CONFIG_SWAPZ_ORIGINAL_MM_CARRIER_TEST) && defined(SWAPZ_ROUND104_INTEGRATION_TEST)
- 	/* The XArray store succeeded under the folio lock; the entry is not
- 	 * reclaim-visible until LRU insertion. Raw/declined cookie abandons. */
-@@ -2527,6 +2689,9 @@ static bool zswap_store_page(struct folio *folio, long index,
- store_failed:
- 	zs_free(pool->zs_pool, entry->handle);
- compress_failed:
+@@ -2529,0 +2692,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	swapz_mm_ordinary_reject(page_swpentry);
 +#endif
- #if defined(CONFIG_SWAPZ_ORIGINAL_MM_CARRIER_TEST) && defined(SWAPZ_ROUND104_INTEGRATION_TEST)
- 	if (input_token)
- 		swapz_trial_byte_finish_input(input_token, 0);
-@@ -2684,6 +2849,9 @@ int zswap_load(struct folio *folio)
- 		return -ENOENT;
- 
- 	if (!zswap_decompress(entry, folio)) {
+@@ -2686,0 +2852,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +		swapz_mm_ordinary_reject(swp);
 +#endif
- 		folio_unlock(folio);
- 		return -EIO;
- 	}
-@@ -2703,6 +2871,9 @@ int zswap_load(struct folio *folio)
- 	 */
- 	folio_mark_dirty(folio);
- 	xa_erase(tree, offset);
+@@ -2705,0 +2874,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +	swapz_mm_ordinary_reject(swp);
 +#endif
- #if defined(CONFIG_SWAPZ_ORIGINAL_MM_CARRIER_TEST) && defined(SWAPZ_ROUND104_INTEGRATION_TEST)
- 	swapz_mm_input_retire_unrepresented(entry);
- #endif
-@@ -2729,6 +2900,9 @@ void zswap_invalidate(int type, pgoff_t offset, unsigned long nr_entries)
- 
- 		entry = xa_erase(tree, offset + i);
- 		if (entry) {
+@@ -2731,0 +2903,3 @@
 +#ifdef SWAPZ_ROUND120_ORDINARY_FACTS_TEST
 +			swapz_mm_ordinary_reject(swp_entry(type, offset + i));
 +#endif
- #if defined(CONFIG_SWAPZ_ORIGINAL_MM_CARRIER_TEST) && defined(SWAPZ_ROUND104_INTEGRATION_TEST)
- 			swapz_mm_input_retire_unrepresented(entry);
- #endif
