@@ -1,0 +1,372 @@
+diff --git a/src/kernel/dm-target.c b/src/kernel/dm-target.c
+index 5ecc477dc6c795d89e2a67ad2f6424a94d314b2d..a65289d6a049bba34dd8bd9d79b4f213f5ca725a 100644
+--- a/src/kernel/dm-target.c
++++ b/src/kernel/dm-target.c
+@@ -140,6 +140,12 @@ extern bool dm_swapz_trial_observation_origin(struct dm_target *, struct bio *,
+ #include "native-observation-owner.h"
+ #endif
+ 
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++#if !defined(SWAPZ_ROUND104_INTEGRATION_TEST) || !defined(SWAPZ_SCOPED_TARGET_OBSERVATION)
++#error "Ordinary facts require the exact staged scope and DM clone interfaces"
++#endif
++#include "native-ordinary-facts.h"
++#endif
+ #if PAGE_SIZE != SWAPZ_BLOCK_BYTES
+ #error "swapz requires 4KiB PAGE_SIZE"
+ #endif
+@@ -664,7 +670,19 @@ struct swapz_round058_dm_observation {
+ #endif /* SWAPZ_ROUND058_DM_INGRESS_LIFETIME_TEST */
+ /* ROUND058_DM_INGRESS_TYPES_END */
+ 
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++/* Value-only ownership from irrevocable queue admission through the final
++ * DM clone callback. No extra BIO, mapper, table or broker references.
++ * Queue owner initializes, ordered owner publishes, endio consumes once. */
++struct swapz_ordinary_target_operation {
++	struct swapz_ordinary_fact fact;
++	u64 scope_identity, registration_epoch;
++};
++#endif
+ struct swapz_bio_ref {
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++	struct swapz_ordinary_target_operation ordinary_operation;
++#endif
+ 	struct list_head list;
+ 	struct bio *bio;
+ 	/* Producer access to the upper BIO ends when the stable RAW snapshot is
+@@ -2293,6 +2311,140 @@ static void swapz_lane_gap_sync_sealed(void *opaque, swapz_u8 sealed_pages)
+ 	ctx->lane_sync_run_pending = true;
+ }
+ 
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++/* R120 local facts are separate from typed observation and never affect I/O.
++ * The existing installed scalar scope is a prerequisite, not admission.
++ * No new positive caller or public export is supplied by this lane. */
++static bool swapz_ordinary_target_scope_locked(const struct swapz_dm *ctx,
++		const struct bio *bio)
++{
++	const struct swapz_mm_trial_scope *scope = &ctx->original_scope;
++	const struct swapz_round089_route *route = &ctx->original_route;
++	sector_t sector = bio->bi_iter.bi_sector;
++
++	lockdep_assert_held(&ctx->queue_lock);
++	return ctx->original_trial && ctx->accepting && !ctx->failed &&
++	       !ctx->original_scope_capture_stopped && ctx->original_scope_file &&
++	       scope->identity && scope->area_epoch && scope->target_epoch &&
++	       scope->swap_type < MAX_SWAPFILES && scope->bdev &&
++	       scope->bdev == bio->bi_bdev &&
++	       scope->identity == ctx->original_retained_scope.identity &&
++	       scope->session && scope->session == route->broker_session &&
++	       scope->session == ctx->original_retained_scope.session &&
++	       scope->table_epoch && scope->table_epoch == route->table_epoch &&
++	       scope->table_epoch == ctx->original_retained_scope.epoch &&
++	       scope->target_epoch == route->target_epoch &&
++	       scope->target_epoch == ctx->original_retained_scope.target_epoch &&
++	       route->registration_epoch &&
++	       route->registration_epoch == ctx->original_retained_scope.registration_epoch &&
++	       sector && !(sector % SWAPZ_SECTORS) &&
++	       scope->first_sector && !(scope->first_sector % SWAPZ_SECTORS) &&
++	       sector >= scope->first_sector &&
++	       scope->sector_count >= SWAPZ_SECTORS &&
++	       !(scope->sector_count % SWAPZ_SECTORS) &&
++	       scope->sector_count <= 16U * SWAPZ_SECTORS &&
++	       sector - scope->first_sector <= scope->sector_count - SWAPZ_SECTORS &&
++	       sector / SWAPZ_SECTORS < ctx->logical_pages &&
++	       bio_sectors(bio) == SWAPZ_SECTORS &&
++	       bio->bi_iter.bi_size == SWAPZ_BLOCK_BYTES;
++}
++
++/* The sole descriptor owner retires its local fact on every refusal. */
++static void swapz_ordinary_target_refuse(struct swapz_bio_ref *entry)
++{
++	if (entry->ordinary_operation.fact.operation) {
++		swapz_ordinary_facts_invalidate();
++		entry->ordinary_operation = (struct swapz_ordinary_target_operation){};
++	}
++}
++
++static bool swapz_ordinary_target_current(struct swapz_dm *ctx,
++		const struct swapz_bio_ref *entry)
++{
++	const struct swapz_ordinary_target_operation *operation = &entry->ordinary_operation;
++	const struct swapz_ordinary_fact *fact = &operation->fact;
++	const struct swapz_mm_trial_scope *scope = &ctx->original_scope;
++	struct bio *bio = entry->bio;
++	unsigned long flags;
++	bool current_scope;
++
++	spin_lock_irqsave(&ctx->queue_lock, flags);
++	current_scope = swapz_ordinary_target_scope_locked(ctx, bio) &&
++		scope->identity == operation->scope_identity &&
++		ctx->original_route.registration_epoch == operation->registration_epoch &&
++		scope->area_epoch == fact->area_epoch &&
++		scope->target_epoch == fact->target &&
++		scope->swap_type == fact->swap_type &&
++		bio->bi_iter.bi_sector / SWAPZ_SECTORS == fact->slot;
++	if (current_scope) {
++		/* The frozen accepted-clone check is WRITE-only and read-only.
++		 * Never use the typed recorder's mutable origin-binding helper. */
++		rcu_read_lock();
++		current_scope = dm_swapz_round091_accepted_clone_matches(ctx->target, bio) &&
++			dm_swapz_round090_route_live(ctx->target, bio->bi_bdev,
++						   bio->bi_iter.bi_sector);
++		rcu_read_unlock();
++	}
++	spin_unlock_irqrestore(&ctx->queue_lock, flags);
++	return current_scope;
++}
++
++/* Only called after successful actual authority publication while the
++ * ordered owner still owns maps. Never predict a generation from a counter
++ * or give a shared/aggregate lower operation a single-page media receipt. */
++static void swapz_ordinary_target_publish(struct swapz_dm *ctx,
++		struct swapz_bio_ref *entry, swapz_u32 logical, bool singleton)
++{
++	struct swapz_ordinary_fact *fact = &entry->ordinary_operation.fact;
++	const struct swapz_map *map;
++
++	if (!fact->operation)
++		return;
++	lockdep_assert_held(&ctx->ordered_owner);
++	if (!swapz_ordinary_facts_active() || !singleton ||
++	    fact->map_generation || logical != fact->slot ||
++	    logical >= ctx->logical_pages || entry->bio->bi_status ||
++	    !swapz_ordinary_target_current(ctx, entry))
++		goto refuse;
++	map = &ctx->maps[logical];
++	if (!map->valid || !map->generation || (map->state & SWAPZ_MAP_ORIGINAL) ||
++	    map->shared_extent || map->extent_blocks != 1 ||
++	    map->start_block >= ctx->physical_blocks ||
++	    !ctx->authority.live_records || ctx->authority.live_records[map->start_block] != 1 ||
++	    !map->payload_length || map->payload_length > SWAPZ_BLOCK_BYTES ||
++	    (map->raw && map->payload_length != SWAPZ_BLOCK_BYTES))
++		goto refuse;
++	fact->map_generation = map->generation;
++	fact->stage = SWAPZ_ORD_FACT_MAP_PUBLISHED;
++	if (swapz_ordinary_facts_append(fact, NULL, 0))
++		return;
++refuse:
++	swapz_ordinary_target_refuse(entry);
++}
++
++/* Final target clone status, after existing failure election. The original
++ * core callback/upper ACK remains independent and is NOT certified here.
++ * No map lookup here: deferred delivery may follow another publication. */
++static void swapz_ordinary_target_endio(struct swapz_dm *ctx,
++		struct swapz_bio_ref *entry, struct bio *bio, blk_status_t status)
++{
++	struct swapz_ordinary_fact *fact = &entry->ordinary_operation.fact;
++
++	if (!fact->operation)
++		return;
++	if (status || bio != entry->bio || bio_op(bio) != REQ_OP_WRITE ||
++	    !fact->map_generation || fact->stage != SWAPZ_ORD_FACT_MAP_PUBLISHED ||
++	    !swapz_ordinary_facts_active() || !swapz_ordinary_target_current(ctx, entry))
++		goto refuse;
++	fact->stage = SWAPZ_ORD_FACT_WRITE_COMPLETE;
++	if (!swapz_ordinary_facts_append(fact, NULL, 0))
++		goto refuse;
++	entry->ordinary_operation = (struct swapz_ordinary_target_operation){};
++	return;
++refuse:
++	swapz_ordinary_target_refuse(entry);
++}
++#endif
+ /*
+  * Synchronous engine paths publish inside engine.c after their lower callback
+  * returns. This observation hook is invoked at that exact publication boundary
+@@ -2333,6 +2485,11 @@ static void swapz_lane_gap_sync_published(void *opaque,
+ 
+ 		entry->published_ns = published_ns;
+ 		entry->published_deferred = false;
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++		swapz_ordinary_target_publish(ctx, entry,
++			ctx->batch[ctx->planned_to_batch[first + index]].logical,
++			ctx->batch_count == 1 && published_pages == 1);
++#endif
+ 	}
+ 	ctx->lane_sync_published_pages = first + published_pages;
+ 	/* The engine starts sealing the window's next run right away. */
+@@ -2913,6 +3070,10 @@ static int swapz_end_io(struct dm_target *ti, struct bio *bio,
+ 	 * MM or core BIO completion. The original owner emits its own ACK. */
+ 	swapz_scope_observe_clone(dm_per_bio_data(bio, sizeof(struct swapz_bio_ref)),
+ 		blk_status_to_errno(*error));
++#endif
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++	swapz_ordinary_target_endio(ctx,
++		dm_per_bio_data(bio, sizeof(struct swapz_bio_ref)), bio, *error);
+ #endif
+ 	return DM_ENDIO_DONE;
+ }
+@@ -3688,6 +3849,19 @@ static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
+ 			ctx->accepted_work_lower_idle_post_lower_ns += post_lower_ns;
+ 	}
+ 
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++	if (!error && committed == inflight->count) {
++		for (index = 0; index < inflight->count; ++index) {
++			struct bio *bio = inflight->bios[index];
++			struct swapz_bio_ref *entry = dm_per_bio_data(bio, sizeof(*entry));
++
++			swapz_ordinary_target_publish(ctx, entry,
++				(swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS),
++				inflight->count == 1 && inflight->run.page_count == 1 &&
++				inflight->run.extent_count == 1 && inflight->run.blocks == 1);
++		}
++	}
++#endif
+ 	/*
+ 	 * RAW_SELECTED may have reached lower I/O while its speculative codec
+ 	 * still ran. Preserve that overlap, but do not publish a successful run
+@@ -11005,6 +11179,12 @@ static int swapz_raw_write(struct swapz_dm *ctx, struct bio *bio, swapz_u32 logi
+ 	finish_error = swapz_finish_raw(&ctx->authority, transaction, ctx->input_page,
+ 				      completed, error);
+ 	error = swapz_preserve_first_error(error, finish_error);
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++	if (!error)
++		swapz_ordinary_target_publish(ctx, entry, logical, completed == 1 &&
++			ctx->maps[logical].generation == transaction->records[0].generation &&
++			ctx->maps[logical].start_block == transaction->start_block);
++#endif
+ #if defined(SWAPZ_ROUND104_INTEGRATION_TEST)
+ 	if (witness) {
+ 		const struct swapz_map *map = &ctx->maps[logical];
+@@ -11735,6 +11915,10 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
+ #endif
+ 	if (length > 0 && length <= 64 &&
+ 	    (prepared_async ? entry->prepared_page->zero : inline_zero)) {
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++		/* An invalid zero map is not a live data extent witness. */
++		swapz_ordinary_target_refuse(entry);
++#endif
+ 		swapz_u32 old_segment = ~(swapz_u32)0;
+ 		bool became_dead = false;
+ 
+@@ -17077,6 +17261,83 @@ static void swapz_scope_observe_plain_accept_locked(struct swapz_dm *ctx,
+ }
+ #endif
+ 
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++/* Unsupported requests overlapping the selected scope are evidence loss,
++ * not I/O refusal. Missing scope cannot be filled from a BIO or content. */
++static bool swapz_ordinary_target_selected_locked(const struct swapz_dm *ctx,
++		const struct bio *bio)
++{
++	const struct swapz_mm_trial_scope *scope = &ctx->original_scope;
++	sector_t sector = bio->bi_iter.bi_sector;
++
++	lockdep_assert_held(&ctx->queue_lock);
++	if (!scope->identity || scope->bdev != bio->bi_bdev || !scope->sector_count)
++		return !!(bio->bi_opf & REQ_SWAP);
++	if (sector >= scope->first_sector)
++		return sector - scope->first_sector < scope->sector_count;
++	return bio_sectors(bio) > scope->first_sector - sector;
++}
++
++static void swapz_ordinary_target_admit_locked(struct swapz_dm *ctx,
++		struct swapz_bio_ref *entry, bool typed)
++{
++	const struct swapz_mm_trial_scope *scope = &ctx->original_scope;
++	struct bio *bio = entry->bio;
++	const struct bio *origin;
++	bool exact;
++	u64 operation;
++
++	lockdep_assert_held(&ctx->queue_lock);
++	if (!swapz_ordinary_facts_active() || !swapz_ordinary_target_selected_locked(ctx, bio))
++		return;
++	/* The only frozen read-only original shape check accepts WRITE.
++	 * READ can be a one-page clone split from a multi-page original:
++	 * neither its local iterator nor a decoded page proves otherwise.
++	 * Refuse READ here until A1 composes a genuine read-only core check;
++	 * do not use the old typed recorder's mutating origin function. */
++	if (typed || bio_op(bio) != REQ_OP_WRITE || !(bio->bi_opf & REQ_SWAP) ||
++	    (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA | REQ_NOWAIT | REQ_POLLED | REQ_ATOMIC)) ||
++	    bio->bi_status || !swapz_ordinary_target_scope_locked(ctx, bio))
++		goto refuse;
++	rcu_read_lock();
++	origin = dm_swapz_round090_selected_origin(ctx->target, bio);
++	exact = origin && !origin->bi_status &&
++		!rcu_access_pointer(origin->bi_swapz_original) &&
++		dm_swapz_round090_route_live(ctx->target, bio->bi_bdev, bio->bi_iter.bi_sector);
++	rcu_read_unlock();
++	if (!exact)
++		goto refuse;
++	operation = swapz_ordinary_facts_mint();
++	if (!operation)
++		goto refuse;
++	entry->ordinary_operation = (struct swapz_ordinary_target_operation){
++		.fact = {
++			.area_epoch = scope->area_epoch, .target = scope->target_epoch,
++			.slot = bio->bi_iter.bi_sector / SWAPZ_SECTORS,
++			.operation = operation, .swap_type = scope->swap_type,
++			.logical_bytes = SWAPZ_BLOCK_BYTES,
++		},
++		.scope_identity = scope->identity,
++		.registration_epoch = ctx->original_route.registration_epoch,
++	};
++	return;
++refuse:
++	swapz_ordinary_facts_invalidate();
++}
++
++static void swapz_ordinary_target_map_refusal(struct swapz_dm *ctx,
++		const struct bio *bio)
++{
++	unsigned long flags;
++
++	if (!swapz_ordinary_facts_active())
++		return;
++	spin_lock_irqsave(&ctx->queue_lock, flags);
++	if (swapz_ordinary_target_selected_locked(ctx, bio))
++		swapz_ordinary_facts_invalidate();
++	spin_unlock_irqrestore(&ctx->queue_lock, flags);
++}
++#endif
+ static int swapz_map(struct dm_target *ti, struct bio *bio)
+ {
+ 	struct swapz_dm *ctx = ti->private;
+@@ -17192,6 +17453,9 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
+ map_entry:
+ #endif
+ 	entry = dm_per_bio_data(bio, sizeof(*entry));
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++	entry->ordinary_operation = (struct swapz_ordinary_target_operation){};
++#endif
+ #if defined(SWAPZ_SCOPED_TARGET_OBSERVATION)
+ 	/* Map may return KILL/REQUEUE before ordinary descriptor initialization.
+ 	 * A later core callback must never see stale recorder tokens. */
+@@ -17207,6 +17471,9 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
+ 	entry->observation_claim_lower_failed = false;
+ #endif
+ 	if (map_refusal != DM_MAPIO_SUBMITTED) {
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++		swapz_ordinary_target_map_refusal(ctx, bio);
++#endif
+ 		swapz_scope_observe_map_refusal(ctx, bio);
+ 		return map_refusal;
+ 	}
+@@ -17334,6 +17601,11 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
+ 		 * draining while a previously admitted BIO is added after the drain.
+ 		 */
+ 		if (!ctx->accepting) {
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++			if (swapz_ordinary_facts_active() &&
++			    swapz_ordinary_target_selected_locked(ctx, bio))
++				swapz_ordinary_facts_invalidate();
++#endif
+ #if defined(SWAPZ_SCOPED_TARGET_OBSERVATION)
+ 			if (swapz_scope_observation_selected_locked(ctx, bio))
+ 				swapz_scope_observe_invalid();
+@@ -17421,6 +17693,10 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
+ 	swapz_round094_invalidate_locked(ctx);
+ #endif
+ 	list_add_tail(&entry->list, &ctx->incoming);
++#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST)
++	swapz_ordinary_target_admit_locked(ctx, entry,
++		original_retained || original_candidate.broker != NULL);
++#endif
+ #if defined(SWAPZ_SCOPED_TARGET_OBSERVATION)
+ 	if (original_retained)
+ 		swapz_scope_observe_accept(entry);

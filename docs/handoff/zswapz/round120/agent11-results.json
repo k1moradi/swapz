@@ -1,0 +1,166 @@
+{
+  "round": 120,
+  "agent": 11,
+  "status": "BLOCKED_KERNEL_OBJECT_PREREQUISITES",
+  "source_candidate_ready": true,
+  "source_qualification": "PASS_ACTUAL_SOURCE_APPLY_AND_ROOTLESS_EXTRACTED_C_ONLY",
+  "task": "55d3a4c75243a4ef27233c2bd1a95d414fae8bab",
+  "freeze": "7cb5e18a1af3f81551b0abab8a71aa184f3dd3a0",
+  "freeze_tree": "d6261561b714c583d72b99bb7ac30a2385c6aa03",
+  "kernel_tree": "880d169f92383f438513d55e5fa2652bb3d9e0ae",
+  "source_commit": "c5502e0f1837802b9914b8d8049486fe1343740e",
+  "source_tree": "f1712a81727150d09c2b52c8673b7f7d808607dd",
+  "source_parent": "55d3a4c75243a4ef27233c2bd1a95d414fae8bab",
+  "linux": {
+    "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "tracked": 97310,
+    "reachable": 102990,
+    "in_pack": 102990,
+    "packs": 1,
+    "clean_base": true,
+    "shallow_boundary": [
+      "c339f4010dea8b0d754f84ace70cd1b089878ef8"
+    ],
+    "strict_index_pack": "PASS",
+    "connectivity": "PASS",
+    "required_file_hash_matches": 12,
+    "remotes": 0,
+    "refs": 0,
+    "restore_method": "manual exact manifest/strict pack equivalent; R119 utility not invoked",
+    "restore_session_local": true
+  },
+  "r119": {
+    "run_id": 46170807374,
+    "job_id": 141058585035,
+    "manifest_artifact_id": 15272669102,
+    "chunk_artifact_ids": [
+      15272699164,
+      15272754136,
+      15273502320,
+      15272694186,
+      15272514888,
+      15272654258,
+      15272908735,
+      15272998431,
+      15272833825,
+      15273302847,
+      15272868653,
+      15272903733,
+      15273267941,
+      15272714069,
+      15272689254,
+      15272854087,
+      15272793957,
+      15272813967
+    ],
+    "zip_crc": "PASS_ALL",
+    "chunk_sha256": "PASS_ALL_18",
+    "manifest_zip_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+    "manifest_sha256": "9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336",
+    "pack_bytes": 300837789,
+    "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "expires": "2026-12-12"
+  },
+  "r111": {
+    "artifact_id": 15226473013,
+    "archive_sha256": "b9172cfc4ea113318fec02d516121b4db847e77b616c1d27cd62ba8a691c2aeb",
+    "archive_crc": "PASS",
+    "diff_sha256": "eb83b239cee6e378a7d00f2998f9a7e4bb78371cdaf70f637611b6481ddfe50d",
+    "apply_check_exit": 0,
+    "apply_exit": 0
+  },
+  "files": {
+    "tests/tools/round120-original-mm-ordinary-facts.patch": {
+      "blob": "39cdde5dd31715826d7a166112ec6d91b4bfc778",
+      "sha256": "d0eaf8e41cb6dbd1be9ffc3f0251c2e774823b568323f88fe20879719b512ee5",
+      "bytes": 12253
+    },
+    "tests/runtime/native/round120-mm-ordinary-facts-test.py": {
+      "blob": "a4ddbc0cc57735b2feb3758552acb873b5293abe",
+      "sha256": "85a782a992ed2bb7aed61adc0fdbddc5b8a548bc2dea125fb39fb7147d368a5d",
+      "bytes": 17269
+    },
+    "docs/coding_standards.md": {
+      "blob": "1d20f21bee6e22b1912a853960b25b3aff14ad4b",
+      "prefix_exact": true
+    },
+    "docs/testing_standards.md": {
+      "blob": "0b375ddc45ef63357a40f8279971d7ebeaa82bd6",
+      "prefix_exact": true
+    }
+  },
+  "native_diff": {
+    "insertions": 185,
+    "deletions": 1,
+    "files": {
+      "mm/zswap.c": {
+        "pre": "9e1efceae44c384370d0aa3e25748d127a5cd4ad",
+        "post": "942161e3ddfc0214162835952126224c443c6a35"
+      },
+      "mm/swapz-trial-terminal.inc": {
+        "pre": "697f3c9fc51738fedabc58cefc4eee6fddc8358c",
+        "post": "387312bc04cadc88e3aaba1326a1638b6bd62fe9"
+      }
+    },
+    "apply_reverse_reapply_exit": 0,
+    "whitespace_check_exit": 0,
+    "exact_patch_readback": true,
+    "guard_off_source_equality": "PASS_BOTH_FILES"
+  },
+  "tests": {
+    "command": "runuser -u oai -- python ../round120-mm-ordinary-facts-test.py \"$PWD\"",
+    "exit": 0,
+    "gcc": "14.2.0",
+    "flags": "-std=gnu2x -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-variable -fsanitize=undefined -fno-sanitize-recover=all",
+    "guard_on": 24,
+    "guard_off": 3,
+    "total": 27,
+    "actual_extracted_c": true,
+    "external_kernel_recorder_stubs": true,
+    "typed_macro_paths_in_host_lane": false,
+    "frozen_declarations": true,
+    "native_object_compile": "BLOCKED",
+    "link": "NOT_RUN_REAL_RECORDER_ABSENT",
+    "native_runtime": "NO_GO"
+  },
+  "first_error": {
+    "command": "runuser -u oai -- make O=<disposable-output> defconfig",
+    "exit": 2,
+    "first": "/bin/sh: 1: flex: Permission denied",
+    "recipe_exit": 127,
+    "stage": "Kconfig LEX scripts/kconfig/lexer.lex.c",
+    "additional_missing": [
+      "bison",
+      "bc",
+      "libelf.h"
+    ],
+    "object_compile_not_reached": true
+  },
+  "ci_runs": [],
+  "ci_jobs": [],
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "actual_route": "ORDINARY",
+  "compressed_handoff": "OFF",
+  "forced_RAW": "OFF",
+  "import": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "actual_physical_io": false,
+  "full_builds": 0,
+  "manual_dispatches": 0,
+  "reruns": 0,
+  "peer_dependencies": false,
+  "positive_admission": false,
+  "remote_ref_moves": 0,
+  "source_candidate_files_verified": true,
+  "limitations": [
+    "host external stubs are not native evidence",
+    "no native object or actual recorder linkage",
+    "target field uses actual selected scope target_epoch; A1 review shared field interpretation",
+    "no positive scope publication",
+    "no actual logical-to-slot binding, original BIO join, retirement ACK, user bytes, persistence or clean dtr"
+  ]
+}

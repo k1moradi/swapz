@@ -1,0 +1,167 @@
+{
+  "round": 120,
+  "agent": 2,
+  "conclusion": "PASS_HOST_C_AND_LOCAL_HEADER_OBJECT_ONLY",
+  "publication": "IMMUTABLE_CANDIDATE_A1_INTEGRATION_PENDING",
+  "frozen_source": "7cb5e18a1af3f81551b0abab8a71aa184f3dd3a0",
+  "frozen_tree": "d6261561b714c583d72b99bb7ac30a2385c6aa03",
+  "frozen_kernel_tree": "880d169f92383f438513d55e5fa2652bb3d9e0ae",
+  "pinned_linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "pinned_linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+  "task_commit": "55d3a4c75243a4ef27233c2bd1a95d414fae8bab",
+  "task_tree": "72cece4923059d179cc39e45d5284da3fbeb4374",
+  "source_candidate": "a3df2bfe183b2a846bbcdb96ef11c7d97d5c12ec",
+  "source_parent": "55d3a4c75243a4ef27233c2bd1a95d414fae8bab",
+  "source_tree": "510477b48b5ddba8eebbd49c63e2244815d780f1",
+  "exact_tested_blobs": {
+    "src/kernel/native-ordinary-facts.c": "e11728d441a6cb87b9ac7a7ef65467c595753041",
+    "src/kernel/native-ordinary-facts.h": "345e22a9df7ca1146aa253c34137784043833d9a",
+    "tests/runtime/native/fixtures/native-ordinary-facts-host.c": "c5f566f95dc5f40e355f8fa622a1c46baaf53e63",
+    "tests/runtime/native/fixtures/native-ordinary-facts-host.h": "4b5e7877b7c4bac6c3c4775b75a5425b00445b57",
+    "tests/runtime/native/native-ordinary-facts-test.py": "aa0f32377166a3c05ec33035712ef112d700a358"
+  },
+  "remote_readback_exact": true,
+  "interface_contract_blob": "ef995bc2f85b38594ceda5c325e537ea65912a0f",
+  "frozen_declarations_exact_modulo_whitespace_comments": true,
+  "standards": [
+    {
+      "path": "docs/coding_standards.md",
+      "parent_blob": "9e5b37d1ce14b34139c6085c707c18a8f46ecfd9",
+      "candidate_blob": "7702ae60ac3dfb8a47f4dcece56e4a7307d34598",
+      "exact_prefix": true,
+      "added": 4,
+      "deleted": 0
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "parent_blob": "052043987d9707820615d484299763b0af7216a5",
+      "candidate_blob": "0820cc5911b9bebec8248ea24d319698d48a8b8a",
+      "exact_prefix": true,
+      "added": 4,
+      "deleted": 0
+    }
+  ],
+  "environment": {
+    "uid": 65534,
+    "user": "nobody",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "kernel_headers": "6.12.107+deb13-amd64",
+    "full_pinned_linux_checkout_restored": false,
+    "r119_artifacts_needed": false
+  },
+  "tests": [
+    {
+      "command": "runuser -u nobody -- python3 -B tests/runtime/native/native-ordinary-facts-test.py -v",
+      "exit": 0,
+      "methods": 4,
+      "scenario_executions": 356,
+      "scenarios_per_configuration": 89,
+      "skips": 0,
+      "seconds": 4.11,
+      "configurations": [
+        {
+          "compiler": "gcc",
+          "sanitizers": [],
+          "passed": 89
+        },
+        {
+          "compiler": "clang",
+          "sanitizers": [],
+          "passed": 89
+        },
+        {
+          "compiler": "gcc",
+          "sanitizers": [
+            "ASan",
+            "UBSan"
+          ],
+          "passed": 89
+        },
+        {
+          "compiler": "clang",
+          "sanitizers": [
+            "ASan",
+            "UBSan"
+          ],
+          "passed": 89
+        }
+      ],
+      "compiler_flags": "-std=gnu11 -O2 -g -Wall -Wextra -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Werror -pthread -DSWAPZ_ROUND120_ORDINARY_FACTS_TEST -DSWAPZ_ORDINARY_FACTS_HOST_TEST -I tests/runtime/native/fixtures",
+      "sanitizer_flags": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie",
+      "sanitizer_environment": "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1"
+    },
+    {
+      "command": "runuser -u nobody -- make -C /usr/src/linux-headers-6.12.107+deb13-amd64 M=<disposable-object-directory> W=1 native-ordinary-facts.o",
+      "guard": "SWAPZ_ROUND120_ORDINARY_FACTS_TEST",
+      "exit": 0,
+      "scope": "actual isolated object only, nonpinned headers",
+      "public_producer_and_private_owner_text_symbols": 12
+    },
+    {
+      "command": "runuser -u nobody -- make -C /usr/src/linux-headers-6.12.107+deb13-amd64 M=<disposable-object-directory> W=1 native-ordinary-facts.o",
+      "guard": "absent",
+      "exit": 0,
+      "scope": "actual isolated object only, nonpinned headers",
+      "nm_symbol_count": 0
+    }
+  ],
+  "first_error": null,
+  "ci": {
+    "status": "NOT_RUN_NOT_ASSIGNED",
+    "run_ids": [],
+    "job_ids": []
+  },
+  "qualification": {
+    "max_selected_slots": 16,
+    "max_operation_identities": 32,
+    "max_allocated_record_slots": 274,
+    "max_page_length": 4096,
+    "max_hot_trylock_attempts": 1,
+    "max_fixture_records": 80,
+    "max_fixture_minted_tokens": 64,
+    "invalid_controls_per_configuration": 36,
+    "capacity_controls_per_configuration": 3,
+    "concurrent_mint_runs_per_configuration": 20,
+    "concurrent_append_runs_per_configuration": 20,
+    "forced_contention_test": true,
+    "prelock_late_entry_with_actual_pthread_join": true,
+    "failed_join_retention_and_retry_release_only": true,
+    "post_hint_late_stop_and_post_seal_invalidate_test": true,
+    "nonwrapping_u64_max_boundary_test": true,
+    "allocation_failure_retry_and_cancel_before_start": true,
+    "scope_stage_role_validation": true,
+    "exact_page_copy_and_caller_padding_not_retained": true,
+    "scrub_before_free_and_balanced_owner_allocation": true,
+    "export_refusal_no_output_mutation": true,
+    "guard_off_no_symbols": true
+  },
+  "limitations": [
+    "Actual isolated C host tests substitute pthread mutex/C atomics only for Linux primitive behavior. ASan/UBSan do not prove race freedom; no TSan/KCSAN/lockdep, native execution or true pinned Linux compile/link.",
+    "One permanent global raw spin trylock protects bounded ledger and read copy with IRQs disabled. Contention or delayed hot call conservatively loses capture, no promise of loss-free throughput or native timing. The 274 bound is allocation capacity; maximal complete 16-page fixture contains 80 facts. Replacements, duplicate facts, missing prior STORED for selection, missing publication for write completion are refused. Repeated independent read ops allowed with fresh tokens; no inferred cross-chain binding.",
+    "Cold owner is not installed. Callback must genuinely revoke and join every producer including pre-entry/deferred callers, and future integrator must resolve lifetime/module ownership/linkage. Callback truth is an external obligation, not independently verified authentication. If callback lies, permanent lock still prevents dangling recorder storage access, but completeness and export integrity cannot be guaranteed. Export recipient is private disjoint memory and must scrub its own copy.",
+    "Numeric slot/store/cookie/map-generation values rely on actual source owners; numeric validity and matching scope do not prove identity, true capture, persistence, logical-to-slot binding or actual cleanup/dtr. No wire format or v3 promotion. Native capture remains UNKNOWN.",
+    "No R119 source restore needed for self-contained recorder host tests/local header object. Exact pinned changed-source Kbuild composition is reserved for A1; no native module link/export, runtime, full build, CI dispatch or peer code consumed."
+  ],
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "native": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "compressed_handoff": false,
+  "forced_raw": false,
+  "import_enabled": false,
+  "physical": "NO_GO",
+  "native_execution": false,
+  "physical_execution": false,
+  "evidence_induced_io": false,
+  "selector_retuned": false,
+  "normal_kbuild_activation": false,
+  "positive_owner_installed": false,
+  "new_public_symbol_exports": false,
+  "project_ref_movement": false,
+  "full_builds": 0,
+  "peer_dependency": false,
+  "acceptance": "Agent1 only"
+}

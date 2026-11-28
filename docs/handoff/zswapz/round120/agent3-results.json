@@ -1,0 +1,119 @@
+{
+  "round": 120,
+  "agent": 3,
+  "disposition": "BLOCKED_PARTIAL_SOURCE_CANDIDATE_HOST_PASS",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "freeze": {
+    "commit": "7cb5e18a1af3f81551b0abab8a71aa184f3dd3a0",
+    "tree": "d6261561b714c583d72b99bb7ac30a2385c6aa03",
+    "kernel_subtree": "880d169f92383f438513d55e5fa2652bb3d9e0ae",
+    "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "task": "55d3a4c75243a4ef27233c2bd1a95d414fae8bab",
+    "task_tree": "72cece4923059d179cc39e45d5284da3fbeb4374"
+  },
+  "candidate": {
+    "commit": "921cfe1483041df12f5ff3f78c418546883e8718",
+    "tree": "03fa1a47ce22072c54664d5f5e0d1d35f3d615c2",
+    "sole_parent": "55d3a4c75243a4ef27233c2bd1a95d414fae8bab",
+    "remote_readback_verified": true,
+    "main_integrated": false,
+    "blobs": {
+      "src/kernel/dm-target.c": "a65289d6a049bba34dd8bd9d79b4f213f5ca725a",
+      "tests/runtime/native/fixtures/round120-target-ordinary-facts.c": "5b16a7acc1bdc0a12b79130f6e3c38de11dea8e5",
+      "tests/tools/round120-target-ordinary-facts-verify.py": "d96b701fda53da8c3477b320e9b70235a2cbf9f6",
+      "docs/coding_standards.md": "09ccb5f6ab579e91b59cde74f531beb133ef49e1",
+      "docs/testing_standards.md": "a60c5ae14664c1091d69da1760f09b199dd72b25"
+    }
+  },
+  "scope": {
+    "actual_map_publication": "IMPLEMENTED_GUARDED",
+    "target_clone_write_complete": "IMPLEMENTED_GUARDED_NOT_ORIGINAL_UPPER",
+    "read_complete": "BLOCKED_NOT_EMITTED",
+    "old_typed_recorder": "UNCHANGED",
+    "ordinary_admission": "NO_POSITIVE_ADMISSION",
+    "guard_off": "EXACT_SOURCE_EQUALITY_AFTER_REMOVING_14_R120_GUARD_BLOCKS",
+    "callsite_order": "PASS_CONNECTOR_FULL_SOURCE_AUDIT",
+    "standards": "APPEND_ONLY_PREFIX_VERIFIED_AGENT1_MERGE_SUFFIXES"
+  },
+  "qualification": {
+    "kind": "actual extracted target helpers with host-modeled dependencies; not native kernel",
+    "extraction_blob": "1dc2725543fd89b7d061f89d3121c8e79a7d9fe4",
+    "extraction_sha256": "d2dafc81b4daacadc6073ccd0ac14bb819d8235f8936939f22193b21fe643ff5",
+    "fixture_sha256": "8037b56067ebb91bc3031934a14e556187cf6a3165ef247c1e4e0be7e8a4992d",
+    "verifier_sha256": "8ac5547c2afcc56f5119a7d8971d5d9f5001c75fac875aa07eff772401dc1252",
+    "compiler_flags": "-std=gnu11 -Wall -Wextra -Werror -Wconversion -Wshadow -fno-pie -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all",
+    "gcc": {
+      "version": "14.2.0 (Debian 14.2.0-19)",
+      "cases": 40,
+      "assertions": 622,
+      "exit": 0
+    },
+    "clang": {
+      "version": "17.0.0 (10999b6d034fe318f3d56c83bddb6572593a8bb0)",
+      "cases": 40,
+      "assertions": 622,
+      "exit": 0
+    },
+    "log_sha256_both": "94f8da78a47eb2e93733273a20ecde9d6d9ade3d32b9459301169be8d210cb75",
+    "verifier_extracted_mode_exit": 0,
+    "verifier_default_full_checkout_mode": "NOT_RUN",
+    "native_directed_object": "NOT_RUN",
+    "native_link": "NOT_RUN",
+    "native_execution": "NOT_RUN",
+    "new_ci_run_id": null,
+    "new_ci_job_id": null,
+    "mutants": "NOT_CLAIMED"
+  },
+  "artifacts": {
+    "r119": {
+      "run": 46170807374,
+      "job": 141058585035,
+      "manifest_artifact": 15272669102,
+      "archive_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+      "manifest_sha256": "9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336",
+      "zip_crc": "PASS",
+      "full_restore": "NOT_RUN"
+    },
+    "r111": {
+      "artifact": 15226473013,
+      "archive_sha256": "b9172cfc4ea113318fec02d516121b4db847e77b616c1d27cd62ba8a691c2aeb",
+      "staged_diff_sha256": "eb83b239cee6e378a7d00f2998f9a7e4bb78371cdaf70f637611b6481ddfe50d",
+      "zip_crc": "PASS",
+      "use": "review actual original core helpers; no apply or rebuild"
+    }
+  },
+  "blockers": [
+    {
+      "kind": "implementation",
+      "detail": "Frozen read-only selected-origin and accepted-clone checks are WRITE-only. One-page READ clone cannot prove unsplit original or final original completion. READ_COMPLETE not emitted; selected READ invalidates evidence."
+    },
+    {
+      "kind": "integration",
+      "detail": "WRITE_COMPLETE is target-clone fact only; independent original upper/core completion and read-only ordinary lineage join required; recorder implementation/link not tested, no new export."
+    },
+    {
+      "kind": "environment",
+      "detail": "git ls-remote exit 128: Could not resolve host: github.com. flex, bison, bc and /usr/include/libelf.h absent. Pinned native Kbuild prerequisites unavailable; no native compile attempted."
+    }
+  ],
+  "safety": {
+    "worker_ref_moves": 0,
+    "branches_created": 0,
+    "prs_created": 0,
+    "force_updates": 0,
+    "new_workflows": 0,
+    "ci_dispatches": 0,
+    "full_builds": 0,
+    "native_executions": 0,
+    "physical_operations": 0,
+    "experimental_routing": "OFF",
+    "forced_raw": "OFF",
+    "compressed_handoff": "OFF",
+    "import": "OFF",
+    "selector_retuning": false,
+    "evidence_induced_io": false,
+    "peer_dependencies": false
+  }
+}
