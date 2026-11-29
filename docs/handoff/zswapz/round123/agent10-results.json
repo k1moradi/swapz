@@ -1,0 +1,370 @@
+{
+  "round": 123,
+  "agent": 10,
+  "status": "BLOCKED",
+  "conclusion": "BLOCKED_REPOSITORY_POLICY_BEFORE_PREFLIGHT_OR_COMPILATION",
+  "round_open_comment": 7252247906,
+  "source_freeze": "3f8012f7ddb2cbf0707d8d0e2771ef8279c2f3ca",
+  "source_tree": "50456f966d4766164d92b1c6db29ab16fbd56a08",
+  "kernel_subtree": "5347e2f83e368d90031f684a8afa3d66dce813c9",
+  "task": "2eb4873998316d4ff5670bdea5c3e7c235566819",
+  "task_tree": "291ebaf2eaf597cceb7560fff39bf633ebe2b923",
+  "tested_commit": "40b621755eabf4f05f702792886225f6fd4a1b0d",
+  "tested_parent": "2eb4873998316d4ff5670bdea5c3e7c235566819",
+  "tested_tree": "556017bc1dc5116c06b29a32845300176d877d5b",
+  "verifier_blob": "95fd845ac2abe0571fd5872e95b4a00a443a768a",
+  "workflow_blob": "a5017d101b440ff62e2c7b54f0dbd512cb8b71e5",
+  "standards_unchanged_blob": "47d88561973e1123fc1ba159a3e02496ec8f9f70",
+  "policy_blob": "b200e0ca3e20d4c1f37e350ac9ef1c6426179817",
+  "source_changed_paths": [
+    "tests/tools/round123-directed-composition-verify.py",
+    ".github/workflows/phase-a-round123-directed-composition-noauth.yml"
+  ],
+  "prepublication": {
+    "remote_exact_readback": true,
+    "expected_head_nonforce": true,
+    "connector_static_source_path_and_helper_pin_checks": "PASS",
+    "local_full_verifier_ast": "NOT_RUN",
+    "local_transcribed_pin_selftest": {
+      "missing": "REJECTED",
+      "wrong": "REJECTED",
+      "exact": "PASS",
+      "exit": 0
+    },
+    "local_git_dns": {
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+      "exit": 128,
+      "error": "Could not resolve host: github.com"
+    },
+    "local_build_prerequisites": "flex,bison,bc unavailable",
+    "r122_helper_path_fix": {
+      "correct_checkout": "e1a7c019128415bfab8371b5eddac5033c342b84",
+      "path": "tests/tools/round111-connected-composed-verify.py",
+      "blob": "fef867e688b2c8342f4447cc908bd3c13ec34f16",
+      "static": "PASS",
+      "hosted": "NOT_RUN"
+    },
+    "helper_pins": [
+      [
+        "e1a7c019128415bfab8371b5eddac5033c342b84",
+        "round111-connected-composed-verify.py",
+        "fef867e688b2c8342f4447cc908bd3c13ec34f16"
+      ],
+      [
+        "4345f21b1da720e6c8d685c7b232bfcebe635d50",
+        "round110-connected-preflight-stage.py",
+        "b2ab565043799e96adc374aeb4cdaacbce45c1df"
+      ],
+      [
+        "1ede7cfc7be8e870cadf34afec7a655d4630750e",
+        "round109-connected-build-verify.py",
+        "dc6478212a008c9e2eea24b022b69ad17b503366"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round107-dm-final-removal-verify.py",
+        "b6139ba044ce06c71e732187905dab8572415e90"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round106-mm-owner-boundary-verify.py",
+        "56bad5e8e15eedebb147981d780d57d3d928da22"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round105-mm-admission-join-verify.py",
+        "01ff882ddcdbdd27da6b354a078921169aebce38"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round104-mm-core-witness-verify.py",
+        "4e7bea38ad8529eb47eaae8718aacd1c5fbf3fde"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round103-external-join-verify.py",
+        "11ae07a68761d11160b649a3503af64eecd3ec4a"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round102-unified-stage-verify.py",
+        "20e6681c00ada2e72fc53d5dd6bc8073b1c4bf58"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round098-smp-directed-native-compile-verify.py",
+        "96e6750971c182dfe87e6e57eac048c7c3a529b6"
+      ],
+      [
+        "d2baba1bda02b78eb7df265d22c5e9dbee09e2b1",
+        "round098-smp-directed-native-compile-verify.py",
+        "96e6750971c182dfe87e6e57eac048c7c3a529b6"
+      ],
+      [
+        "d2baba1bda02b78eb7df265d22c5e9dbee09e2b1",
+        "round101-mm-retirement-verify.py",
+        "4ead4211a1c33cb003cc75571c7d1e80d06828b8"
+      ]
+    ]
+  },
+  "inputs": {
+    "linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "r121_patch": "e43f70e1a08c90805af80aa3d6ffdc537cc5489d",
+    "r122_patch": "65a7e1c7f2497093cb1d38ec184fb3f01d3cad26",
+    "target": "94ee1133771ffa225f14912ba260df46d258874b",
+    "module_header": "ca3d7b3547c8970ebabc0a92a5c4bf0366bed3c2",
+    "canonical_r121": "2db4abcfe0c95b9acb4e632863c5ff13ee3bb0c3",
+    "canonical_r122": "eda762be64efadc4fde1114f0cb3b62522572c1e",
+    "consumer": "e7fb3aa42463ca45c6b9ed754982ec33c06370c4",
+    "target_test": "edf631ef4bc32b4451715bf8d2cf67e3a3f84df5",
+    "core_test": "e2710d4c202257a01dcdb9195577918605dca534"
+  },
+  "r111": {
+    "artifact": 15226473013,
+    "bytes": 4585568,
+    "archive_sha256": "b9172cfc4ea113318fec02d516121b4db847e77b616c1d27cd62ba8a691c2aeb",
+    "crc": "PASS_184",
+    "diff_sha256": "eb83b239cee6e378a7d00f2998f9a7e4bb78371cdaf70f637611b6481ddfe50d",
+    "results_sha256": "9d36b1702eaa3465cfc97137a4bc74c004ffa1dd2c4029ff834fb619c36f4a0c",
+    "local_cached_archive_verified": true,
+    "hosted_download": "SKIPPED"
+  },
+  "r119": {
+    "run": 46170807374,
+    "manifest": 15272669102,
+    "chunk_count": 18,
+    "availability": "PASS_19_UNEXPIRED",
+    "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "hosted_download": "SKIPPED",
+    "restore": "NOT_RUN"
+  },
+  "r121": {
+    "artifact": 15295656831,
+    "bytes": 5106356,
+    "archive_sha256": "10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+    "crc": "PASS_228",
+    "diff_sha256": "53abfa00564919e4bb8271a10f594902112c3aeb0b6db456955dcc9e5166ebf1",
+    "manifest_sha256": "7b0a8be51855e5e9678f065c0a5129c6ce91801995afbb5af13b85bc7261bfce",
+    "config_sha256": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d",
+    "local_cached_archive_verified": true,
+    "hosted_download": "SKIPPED",
+    "historical_binary_credit": false
+  },
+  "independent_source_checks": {
+    "method": "connector-side exact text and pinned source comparisons, not native stage/build",
+    "guard_off_target": "PASS_EXACT_R120_ACTIVE",
+    "guard_blocks": 16,
+    "baseline_target_blob": "5ecc477dc6c795d89e2a67ad2f6424a94d314b2d",
+    "canonical_forwarding_include_count": 1,
+    "host_literal_matches_R121_fixed_public_declarations": true,
+    "r122_header_patch_adds_only_other_core_declarations": true
+  },
+  "workflow": {
+    "id": 46239903887,
+    "job": 141274113790,
+    "status": "completed",
+    "conclusion": "failure",
+    "event": "push",
+    "attempt": 1,
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2
+      },
+      {
+        "name": "Exact task, verifier and policy",
+        "status": "completed",
+        "conclusion": "failure",
+        "number": 3
+      },
+      {
+        "name": "Hosted build prerequisites",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 4
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 5
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 6
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 7
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 8
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 9
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 10
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 11
+      },
+      {
+        "name": "Download exact R119 transport",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 12
+      },
+      {
+        "name": "Download genuine R111 stage",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 13
+      },
+      {
+        "name": "Download genuine R121 composed source evidence",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 14
+      },
+      {
+        "name": "Preflight exact helper chain, inputs, negative controls and config",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 15
+      },
+      {
+        "name": "Restore actual pinned Linux source",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 16
+      },
+      {
+        "name": "Actual composed frozen R122 directed objects only",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 17
+      },
+      {
+        "name": "Bounded actual build evidence",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 18
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 36
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 37
+      }
+    ]
+  },
+  "first_error": {
+    "step": "Exact task, verifier and policy",
+    "command": "python3 -B tests/runtime/native/repository-policy-test.py --enforce",
+    "exit": 1,
+    "exact": "SOURCE_CONTRACT_MISMATCH: commit=40b621755eabf4f05f702792886225f6fd4a1b0d path='.github/workflows/phase-a-round123-directed-composition-noauth.y' required_policy=same-commit non-whitespace update to (docs/testing_standards.md) first_error=missing applicable canonical standards update",
+    "cause": "A10 kept shared standards unchanged to interpret R123 assignment's owned-path restriction; missed prepublication conflict with mandatory same-commit applicable standards policy",
+    "proposed_correction": "A1 reconcile scope and authorize new focused source commit with meaningful testing-standards co-change; preserve full previous bytes, exact-head and policy gates; use new separately authorized directed attempt, no historical rerun; do not assert standards unchanged in new workflow",
+    "applied": false
+  },
+  "hosted_preflight": "NOT_RUN",
+  "hosted_full_verifier_ast": "NOT_RUN",
+  "stage": "NOT_RUN",
+  "r121_overlay": "NOT_RUN",
+  "r122_overlay": "NOT_RUN",
+  "full_consumer_source_and_mutations": "NOT_RUN",
+  "full_target_host": "NOT_RUN",
+  "core_actual_c_host": "NOT_RUN",
+  "directed_objects": "NOT_RUN",
+  "objects": {},
+  "scope_layout": "NOT_RUN",
+  "guard_off_native_objects": "NOT_RUN",
+  "symbols_and_relocations": "NOT_RUN",
+  "negative_admission_machine_code": "NOT_RUN",
+  "full_build_attempts": 0,
+  "full_kernel_link": "NOT_RUN",
+  "modpost": "NOT_RUN",
+  "module_link": "NOT_RUN",
+  "artifacts": [],
+  "artifact_upload": "NO_FILES_WARNING",
+  "other_automatic_ci": [
+    {
+      "id": 46239903876,
+      "path": ".github/workflows/systemd-package-readiness.yml",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46239903916,
+      "path": ".github/workflows/project-goals.yml",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46239903871,
+      "path": ".github/workflows/phase-a-zswap-dm-original-table-gc-lifetime-noauth.yml",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46239903947,
+      "path": ".github/workflows/product-codec.yml",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "other_ci_owner": "A1",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental_switches": "OFF",
+  "opaque_compressed_handoff": "OFF",
+  "forced_RAW": "OFF",
+  "import": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "runtime": "NOT_RUN",
+  "positive_admission": false,
+  "physical_io": false,
+  "extra_io": false,
+  "selector_retuning": false,
+  "flag_mutation": false,
+  "peer_input": false,
+  "manual_dispatches": 0,
+  "reruns": 0,
+  "writer_lease": "RELEASE_AT_TERMINAL_ISSUE_COMMENT"
+}
