@@ -12,7 +12,12 @@
 #define SWAPZ_ZSWAP_IMPORT_REPRESENTATION 0x5aU
 #define SWAPZ_ZSWAP_IMPORT_LZ4_CODEC 1U
 #define SWAPZ_ZSWAP_IMPORT_VERSION 1U
-/* Independently tagged original Linux lzo-scomp / lib/lzo LZO1X v1. */
+/*
+ * Independently tagged original Linux lzo-scomp / lib/lzo LZO1X.
+ * The import descriptor API version 1 names the unversioned LZO bitstream
+ * v0, not the versioned RLE bitstream v1. Codec tag 2 here is not direct
+ * handoff ZSTD tag 2.
+ */
 #define SWAPZ_ZSWAP_IMPORT_LZO1X_CODEC 2U
 #define SWAPZ_ZSWAP_IMPORT_LZO1X_VERSION 1U
 
@@ -49,7 +54,7 @@ struct swapz_zswap_import_record {
 	swapz_u8 original_sha256[32];
 	swapz_u8 representation;
 	swapz_u8 codec;
-	swapz_u8 version;
+	swapz_u8 version; /* Import profile API version, not LZO bitstream version. */
 	swapz_u8 dictionary_id; /* Only dictionary-free original LZ4/LZO1X. */
 	swapz_u8 stored_eviction;
 	swapz_u8 immutable_owned_copy;
@@ -177,7 +182,17 @@ static inline int swapz_zswap_import_decode(
 		 * lifetime lease before any future production read admission.
 		 */
 		size_t original_decoded_bytes = SWAPZ_BLOCK_BYTES;
-		int result = lzo1x_decompress_safe(compressed_bytes,
+		int result;
+
+		/* Match the pinned Linux decoder's version-prefix recognition.
+		 * lzo1x_1_compress_safe emits no prefix for a nonempty page;
+		 * lzorle1x_1_compress_safe emits 17 followed by a version byte.
+		 * Reject any versioned stream, even if the shared decoder accepts
+		 * it. The validated length above bounds this byte access.
+		 */
+		if (record->compressed_length >= 5U && compressed_bytes[0] == 17U)
+			return -EOPNOTSUPP;
+		result = lzo1x_decompress_safe(compressed_bytes,
 				record->compressed_length, scratch,
 				&original_decoded_bytes);
 

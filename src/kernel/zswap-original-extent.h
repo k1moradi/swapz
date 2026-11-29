@@ -81,5 +81,15 @@ int swapz_original_extent_plan(const struct swapz_original_extent *extent,
 int swapz_original_extent_append(struct swapz_original_extent *extent,
 	const struct swapz_original_extent_input *input);
 int swapz_original_extent_seal(struct swapz_original_extent *extent);
+
+/* Bounded host/dormant 4KiB batch: 2..8 conservative original records.
+ * Input array and payloads must remain immutable and disjoint from builder
+ * storage. Success seals an independently owned byte image; failure leaves
+ * all output bytes and descriptors unchanged. This is not an allocator
+ * reservation or source/decoder lease. The single-record shared authority
+ * cannot atomically publish this batch; do not submit it to lower storage. */
+#define SWAPZ_ORIGINAL_PACK_CAPACITY 8U
+int swapz_original_extent_pack_4k(struct swapz_original_extent *extent,
+	const struct swapz_original_extent_input *inputs, swapz_u32 count);
 #endif
 #endif

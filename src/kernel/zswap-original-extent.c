@@ -233,4 +233,56 @@ int swapz_original_extent_seal(struct swapz_original_extent *extent)
 	extent->sealed = 1;
 	return 0;
 }
+
+/* Plan against a private descriptor array, never against the output array.
+ * All input spans are immutable for the whole call; no lower ownership or
+ * authoritative mapping is acquired here. */
+int swapz_original_extent_pack_4k(struct swapz_original_extent *extent,
+	const struct swapz_original_extent_input *inputs, swapz_u32 count)
+{
+	struct swapz_original_extent_record records[SWAPZ_ORIGINAL_PACK_CAPACITY];
+	struct swapz_original_extent shadow;
+	swapz_u32 index, input_bytes;
+	int error;
+
+	if (!valid_builder(extent) || extent->count ||
+	    extent->mode != SWAPZ_ORIGINAL_EXTENT_PACKED ||
+	    extent->image_bytes != SWAPZ_BLOCK_BYTES ||
+	    extent->ceiling != SWAPZ_ORIGINAL_EXTENT_CONSERVATIVE || count < 2U)
+		return -EINVAL;
+	if (count > SWAPZ_ORIGINAL_PACK_CAPACITY || count > extent->capacity)
+		return -ENOSPC;
+	input_bytes = count * (swapz_u32)sizeof(*inputs);
+	if (!outside_storage(extent, inputs, input_bytes))
+		return -EINVAL;
+	shadow = *extent;
+	shadow.records = records;
+	shadow.capacity = count;
+	for (index = 0; index < count; ++index) {
+		const struct swapz_original_extent_input *input = &inputs[index];
+		struct swapz_original_extent_record planned;
+
+		if (!outside_storage(extent, input->bytes, input->bytes_available) ||
+		    overlaps(input->bytes, input->bytes_available, inputs, input_bytes))
+			return -EINVAL;
+		error = swapz_original_extent_plan(&shadow, input, &planned);
+		if (error)
+			return error;
+		records[shadow.count++] = planned;
+		shadow.occupied_bytes += planned.length;
+		shadow.unused_bytes -= planned.length;
+	}
+	/* Every fallible check has completed. Copies cannot invalidate another
+	 * input, and only the occupied descriptor prefix is modified. */
+	for (index = 0; index < count; ++index)
+		memcpy(extent->image + records[index].offset, inputs[index].bytes,
+		       records[index].length);
+	memset(extent->image, 0, shadow.unused_bytes);
+	memcpy(extent->records, records, count * sizeof(*records));
+	extent->count = count;
+	extent->occupied_bytes = shadow.occupied_bytes;
+	extent->unused_bytes = shadow.unused_bytes;
+	extent->sealed = 1;
+	return 0;
+}
 #endif

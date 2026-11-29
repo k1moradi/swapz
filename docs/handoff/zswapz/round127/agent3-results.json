@@ -1,0 +1,56 @@
+{
+  "round": 127,
+  "agent": 3,
+  "status": "BLOCKED",
+  "partial": "Actual dormant 4KiB batch byte/descriptor preflight implemented and tested",
+  "frozen": "cc12e354d8dd39e66952b988a908649f06b1d96f",
+  "parent": "75d4082884b15ea327d3aea6b9f964c51b6ff07c",
+  "parent_tree": "3534a2025c8abc5c3de43592469fc214ce7221a8",
+  "source_blobs": {
+    "src/kernel/zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
+    "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
+    "tests/runtime/native/fixtures/round127-original-pack.c": "111cc76bf5592b9ba0f72cf11f7d2328ab285e4f",
+    "docs/testing_standards.md": "88a3c8a419688c74a6792cb46ed4e1e9c866ff44"
+  },
+  "first_environment_failure": "local git DNS resolution exit 128",
+  "first_architectural_blocker": "swapz_shared_original_finish rejects count != 1 and assumes offset zero/suffix padding; no typed atomic batch seam",
+  "tests": [
+    {
+      "compiler": "GCC 14.2.0",
+      "compile_exit": 0,
+      "run_exit": 0,
+      "checks": 217
+    },
+    {
+      "compiler": "Clang 17.0.0",
+      "compile_exit": 0,
+      "run_exit": 0,
+      "checks": 217
+    }
+  ],
+  "flags": "-std=c17 -O1 -g -Wall -Wextra -Wconversion -Wshadow -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -DSWAPZ_ORIGINAL_EXTENT_TEST",
+  "actual_changed_extent_tu": true,
+  "host_dependency_shim": true,
+  "full_codec_tu": false,
+  "authority_storage_tu": false,
+  "packed_receipt_cancel_quarantine_pin_gc": "BLOCKED_NOT_RUN",
+  "native_compile": "NOT_RUN",
+  "ci_run": null,
+  "ci_job": null,
+  "full_repo_policy": "NOT_RUN",
+  "memory": {
+    "descriptor_bytes": 192,
+    "builder_bytes": 48,
+    "image_bytes": 4096,
+    "net_ram_gain": "UNPROVEN"
+  },
+  "ref_movement": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual": "ORDINARY",
+  "experimental": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO"
+}
