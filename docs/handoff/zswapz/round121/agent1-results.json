@@ -1,0 +1,62 @@
+{
+  "round": 121,
+  "agent": 1,
+  "status": "GUARDED_SOURCE_INTEGRATED_NATIVE_BLOCKED",
+  "initial_main": "a87e66b25893ae7d9cbd1a959490cbc95ba68059",
+  "source": "e1a7c019128415bfab8371b5eddac5033c342b84",
+  "tree": "31102903b577bd2a47da6027e24b3fdb090d3c66",
+  "kernel": "6f3bf0ae10f3d45bf6def0d2bda4a165ac8252f3",
+  "integrated_entries_verified": 14,
+  "agent3": {
+    "source": "30df271d680b654c2be4834e513c94b596e972fd",
+    "evidence": "7f8e86ed9669f7e4344059168ab5aa80becc69c4",
+    "host_executions": 102,
+    "guard_off_exact_A1": true,
+    "original_completion_emitted_by_target": false
+  },
+  "agent11": {
+    "source": "e6acb47f8cb2fb85430d04d3edeab459fd330a1d",
+    "evidence": "c598604c9fa54961ebfe11634cacd298473fbdc0",
+    "host_cases": 25,
+    "preimages_matching_artifact": 8,
+    "native": "BLOCKED",
+    "read": "NATIVE_REQ_OP_READ_LACKS_REQ_SWAP"
+  },
+  "agent10": {
+    "source": "11dd5f1850b4e70b4a9b4781d62455e9ce85b6f7",
+    "run": 46225067519,
+    "job": 141228160272,
+    "attempt": 1,
+    "artifact": 15295656831,
+    "artifact_sha256": "10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+    "a1_crc": 228,
+    "a1_hashes": 15,
+    "a1_imports": 131,
+    "actual_full_build_attempts": 1,
+    "scope": "FROZEN_R120_ONLY",
+    "link": "PASS",
+    "overall_exact_sha_ci": "FAIL_9_OF_10_PASS",
+    "lease": "RELEASED"
+  },
+  "policy": {
+    "failed_run": 46225067447,
+    "failed_job": 141228160152,
+    "previous_failed_run": 46194082458,
+    "cause": "historical Python and C fixture under docs",
+    "fix": "exact blob relocation to tests/archive/round120-agent3",
+    "static_full_tree_placement": "PASS",
+    "executed_hosted_repair": "PENDING"
+  },
+  "agent1_reran_worker_tests": false,
+  "agent1_rebuilt": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "compressed_handoff": "OFF",
+  "forced_raw": "OFF",
+  "import": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}
