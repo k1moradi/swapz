@@ -1,0 +1,308 @@
+{
+  "round": 124,
+  "agent": 10,
+  "status": "BLOCKED",
+  "conclusion": "BLOCKED_ACTUAL_PREPUBLICATION_POLICY_PREFLIGHT_NOT_AVAILABLE_NO_WORKFLOW_SPENT",
+  "issue": 242,
+  "round_open_comment": 7253723898,
+  "freeze": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+  "freeze_tree": "28a31bfdbe012b0638d65055b985fbb956638c8e",
+  "kernel_subtree": "5347e2f83e368d90031f684a8afa3d66dce813c9",
+  "task": "dbc88438742a81bb91adfb3c1f61eea4d6cb2bf8",
+  "task_tree": "7b15a5440524a3b60c0e8b2bba003f1906a75828",
+  "candidate": {
+    "commit": "56ce7b6d7cbcd441c958b7e43b630e0a472339b8",
+    "parent": "dbc88438742a81bb91adfb3c1f61eea4d6cb2bf8",
+    "tree": "3e228127e9cbda8164a83f0860aff1314a325bf5",
+    "ref_moved": false,
+    "workflow_runs": 0,
+    "qualification": "UNEXECUTED_PROPOSAL_DO_NOT_PUBLISH_WITHOUT_PREFLIGHT",
+    "exact_remote_readback": true,
+    "paths": [
+      {
+        "path": "tests/tools/round124-directed-composition-verify.py",
+        "mode": "100644",
+        "blob": "3b9d633e82bad78b32a066c1dbe23289144007e2"
+      },
+      {
+        "path": ".github/workflows/phase-a-round124-directed-composition-noauth.yml",
+        "mode": "100644",
+        "blob": "2e86c310159e4b6beadbb7f7d4d614203470b44b"
+      },
+      {
+        "path": "docs/testing_standards.md",
+        "mode": "100644",
+        "pre": "3f307789dcc8ab4dfd73f9ac22c657f77f731cf5",
+        "blob": "e9fc0e356dda3bbf3f4a57508ed6cdea4f558d3b",
+        "exact_old_prefix": true
+      }
+    ],
+    "historical_unchanged": true,
+    "disputed_r123_overlay_applied": false
+  },
+  "first_error": {
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "exact": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com"
+  },
+  "preflight": {
+    "policy_blob": "b200e0ca3e20d4c1f37e350ac9ef1c6426179817",
+    "exact_candidate_policy": "NOT_RUN",
+    "exact_two_commit_fixture": "NOT_RUN",
+    "reason": "No local repository transport. Full standards text is available to GitHub connector and exact remote append verified, but no supported byte-exact transfer of the complete 1,978,337-character preimage into local Git fixture was established. Raw URL retrieval failed; connector-only checks explicitly insufficient.",
+    "raw_download_error": "download failed because url not viewed in conversation before; web retrieval returned DisabledError",
+    "actual_full_verifier_ast": "NOT_RUN",
+    "candidate_policy_negative_missing": "NOT_RUN",
+    "candidate_policy_negative_whitespace_only": "NOT_RUN",
+    "candidate_policy_positive": "NOT_RUN",
+    "actual_helper_negative_controls": "NOT_RUN",
+    "connector_argument_and_pin_checks": "PASS_STATIC_ONLY",
+    "local_kernel_prereqs": {
+      "flex": "unavailable",
+      "bison": "unavailable",
+      "bc": "unavailable"
+    },
+    "hosted_attempt": "NOT_STARTED",
+    "allowed_attempt_consumed": false
+  },
+  "inputs": {
+    "r121_patch": "e43f70e1a08c90805af80aa3d6ffdc537cc5489d",
+    "r122_patch": "65a7e1c7f2497093cb1d38ec184fb3f01d3cad26",
+    "target": "94ee1133771ffa225f14912ba260df46d258874b",
+    "module_header": "ca3d7b3547c8970ebabc0a92a5c4bf0366bed3c2",
+    "consumer": "0b22157932490a32e99a58cc80408f81a0845ccd",
+    "r121_helper": "fef867e688b2c8342f4447cc908bd3c13ec34f16",
+    "r121_helper_ref": "e1a7c019128415bfab8371b5eddac5033c342b84",
+    "r122_canonical_header": "eda762be64efadc4fde1114f0cb3b62522572c1e",
+    "target_host_verifier": "edf631ef4bc32b4451715bf8d2cf67e3a3f84df5",
+    "core_host_verifier": "e2710d4c202257a01dcdb9195577918605dca534"
+  },
+  "helper_static_pins": {
+    "count": 18,
+    "status": "PASS_EXACT_REF_CONNECTOR",
+    "entries": [
+      [
+        "e1a7c019128415bfab8371b5eddac5033c342b84",
+        "round111-connected-composed-verify.py",
+        "fef867e688b2c8342f4447cc908bd3c13ec34f16"
+      ],
+      [
+        "4345f21b1da720e6c8d685c7b232bfcebe635d50",
+        "round110-connected-preflight-stage.py",
+        "b2ab565043799e96adc374aeb4cdaacbce45c1df"
+      ],
+      [
+        "4345f21b1da720e6c8d685c7b232bfcebe635d50",
+        "round110-original-dm-composed-preflight.patch",
+        "61a83b92c43be93d0a3ebffe614de4bc8ebe8660"
+      ],
+      [
+        "1ede7cfc7be8e870cadf34afec7a655d4630750e",
+        "round109-connected-build-verify.py",
+        "dc6478212a008c9e2eea24b022b69ad17b503366"
+      ],
+      [
+        "1ede7cfc7be8e870cadf34afec7a655d4630750e",
+        "round109-original-mm-area-preflight.patch",
+        "3c38d165804cb62c7f0d99e27e1ed303987ec90e"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round107-dm-final-removal-verify.py",
+        "b6139ba044ce06c71e732187905dab8572415e90"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round106-mm-owner-boundary-verify.py",
+        "56bad5e8e15eedebb147981d780d57d3d928da22"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round105-mm-admission-join-verify.py",
+        "01ff882ddcdbdd27da6b354a078921169aebce38"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round104-mm-core-witness-verify.py",
+        "4e7bea38ad8529eb47eaae8718aacd1c5fbf3fde"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round103-external-join-verify.py",
+        "11ae07a68761d11160b649a3503af64eecd3ec4a"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round102-unified-stage-verify.py",
+        "20e6681c00ada2e72fc53d5dd6bc8073b1c4bf58"
+      ],
+      [
+        "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+        "round098-smp-directed-native-compile-verify.py",
+        "96e6750971c182dfe87e6e57eac048c7c3a529b6"
+      ],
+      [
+        "d2baba1bda02b78eb7df265d22c5e9dbee09e2b1",
+        "round098-smp-directed-native-compile-verify.py",
+        "96e6750971c182dfe87e6e57eac048c7c3a529b6"
+      ],
+      [
+        "d2baba1bda02b78eb7df265d22c5e9dbee09e2b1",
+        "round101-mm-retirement-verify.py",
+        "4ead4211a1c33cb003cc75571c7d1e80d06828b8"
+      ],
+      [
+        "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+        "round119-pinned-source-transport.py",
+        "aa36a89b28c02f92eddc0b6e369e59886cbe1082"
+      ],
+      [
+        "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+        "round121-original-bio-ordinary-facts.patch",
+        "e43f70e1a08c90805af80aa3d6ffdc537cc5489d"
+      ],
+      [
+        "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+        "round122-original-bio-native-read.patch",
+        "65a7e1c7f2497093cb1d38ec184fb3f01d3cad26"
+      ],
+      [
+        "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+        "round122-target-read-verify.py",
+        "edf631ef4bc32b4451715bf8d2cf67e3a3f84df5"
+      ]
+    ]
+  },
+  "source_checks": {
+    "target_guard_off": "PASS_CONNECTOR_SOURCE_TEXT",
+    "guard_blocks": 16,
+    "baseline_target": "5ecc477dc6c795d89e2a67ad2f6424a94d314b2d",
+    "canonical_forwarding_count": 1
+  },
+  "existing_frozen_ci": {
+    "source": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+    "consumer_run": 46246809424,
+    "exact_jobs": [
+      {
+        "id": 141295701702,
+        "arch": "x86_64",
+        "controls": {
+          "legacy": 24,
+          "typed": 6,
+          "scoped_typed": 4,
+          "guarded_fallback": 27,
+          "total": 61
+        },
+        "compilers": 2,
+        "status": "success"
+      },
+      {
+        "id": 141295701435,
+        "arch": "arm64",
+        "controls": {
+          "legacy": 24,
+          "typed": 6,
+          "scoped_typed": 4,
+          "guarded_fallback": 27,
+          "total": 61
+        },
+        "compilers": 2,
+        "status": "success"
+      }
+    ],
+    "all_product_jobs": "4/4 success",
+    "rootless_run": 46246809437,
+    "rootless_jobs": [
+      141295701680,
+      141295701913,
+      141295701945,
+      141295701958,
+      141295702051,
+      141295702077,
+      141299137492
+    ],
+    "rootless_status": "7/7 success",
+    "policy_job": 141295701958,
+    "policy_status": "PASS_EXISTING_FROZEN_ONLY",
+    "new_execution": false
+  },
+  "artifacts": {
+    "r111": {
+      "id": 15226473013,
+      "name": "round111-agent10-connected-build",
+      "bytes": 4585568,
+      "sha256": "b9172cfc4ea113318fec02d516121b4db847e77b616c1d27cd62ba8a691c2aeb",
+      "crc": "PASS_184",
+      "diff": "eb83b239cee6e378a7d00f2998f9a7e4bb78371cdaf70f637611b6481ddfe50d",
+      "manifest": "9d36b1702eaa3465cfc97137a4bc74c004ffa1dd2c4029ff834fb619c36f4a0c",
+      "expires": "2026-12-11T19:24:22Z"
+    },
+    "r119": {
+      "id": 15272669102,
+      "name": "round119-source-manifest",
+      "archive_bytes": 5194,
+      "archive_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+      "crc": "PASS_4",
+      "manifest": "9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336",
+      "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+      "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+      "tracked": 97310,
+      "objects": 102990,
+      "pack_bytes": 300837789,
+      "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+      "chunks": 18,
+      "chunk_availability": "18/18 unexpired names 00..17 verified; bytes not downloaded this round",
+      "restore": "NOT_RUN",
+      "expires": "2026-12-12"
+    },
+    "r121": {
+      "id": 15295656831,
+      "name": "round121-agent10-connected-build",
+      "bytes": 5106356,
+      "sha256": "10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+      "crc": "PASS_228",
+      "diff": "53abfa00564919e4bb8271a10f594902112c3aeb0b6db456955dcc9e5166ebf1",
+      "manifest": "7b0a8be51855e5e9678f065c0a5129c6ce91801995afbb5af13b85bc7261bfce",
+      "config": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d",
+      "config_required_values": "PASS_CARRIER_MODULES_SMP_ZSWAP",
+      "expires": "2026-12-13T04:36:02Z"
+    },
+    "historical_binary_credit": false
+  },
+  "qualification": {
+    "existing_consumer": "PASS_EXISTING_EXACT_FREEZE_61_PER_ARCH",
+    "new_target_host": "NOT_RUN",
+    "new_core_host": "NOT_RUN",
+    "r120_stage": "NOT_RUN",
+    "r121_overlay": "NOT_RUN",
+    "r122_overlay": "NOT_RUN",
+    "directed_objects": "NOT_RUN",
+    "objects": {},
+    "dwarf": "NOT_RUN",
+    "symbols": "NOT_RUN",
+    "negative_admission_machine_code": "NOT_RUN",
+    "full_build_attempts": 0,
+    "full_link": "NOT_RUN",
+    "modpost": "NOT_RUN",
+    "new_runs": 0,
+    "reruns": 0
+  },
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental_switches": "OFF",
+  "opaque_handoff": "OFF",
+  "forced_RAW": "OFF",
+  "import": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "runtime": "NOT_RUN",
+  "positive_admission": false,
+  "flag_mutation": false,
+  "additional_io": false,
+  "selector_retune": false,
+  "peer_input": false,
+  "writer_lease": "RELEASE_AT_TERMINAL_ISSUE_COMMENT"
+}
