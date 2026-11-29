@@ -1,0 +1,44 @@
+{
+  "round": 126,
+  "initial_main": "b25a91779800a94eb26ef8173f61585766c21d47",
+  "integrated_main": "cc12e354d8dd39e66952b988a908649f06b1d96f",
+  "tree": "5acc7919016a91cc23a54381ea072b00e5bd9e49",
+  "workers": {
+    "3": "ACCEPT_HOST_ONLY",
+    "10": "ACCEPT_DIRECTED_OBJECTS_ONLY",
+    "11": "ACCEPT_INACTIVE_EXPORT_OVERLAY",
+    "12": "ACCEPT_HOST_COST_ONLY",
+    "13": "ACCEPT_PARTIAL_EXACT_CODEC_HOST_ONLY"
+  },
+  "selected_worker_blobs": 18,
+  "standards": "e13f5440f4ec1a6f7b918a5aa58b99221ddd5309",
+  "directed_run": 46264912429,
+  "directed_job": 141352632393,
+  "directed_artifact": 15311676273,
+  "old_general_ci": {
+    "run": 46257104036,
+    "policy": "FAIL",
+    "first_error": "maintained project Markdown must live under docs/ (root AGENTS.md is the sole control-file exception)",
+    "exit": 1
+  },
+  "corrected_ci": {
+    "run": 46269454655,
+    "repository_policy": "PASS",
+    "aggregate": "PENDING_AT_INSPECTION"
+  },
+  "a1_worker_binary_reexecution": "NOT_RUN",
+  "a1_zip_rehash": "NOT_RUN",
+  "local_full_policy": "NOT_RUN",
+  "module_linkage": "UNQUALIFIED",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental": "OFF",
+  "native_runtime_physical": "NO_GO",
+  "branches": [
+    "main"
+  ],
+  "open_prs": 0
+}
