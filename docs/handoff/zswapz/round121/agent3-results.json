@@ -1,0 +1,159 @@
+{
+  "round": 121,
+  "agent": 3,
+  "message": "REPORT_READY",
+  "qualification": "SOURCE_CANDIDATE_HOST_ONLY",
+  "issue": 239,
+  "round_open_comment": 7246418090,
+  "freeze": {
+    "source": "43da53a6345eab9b3a15b129291bd9d2d20e0ede",
+    "tree": "d44f6d929300c2e4029d86f39e1015bdccb12e0f",
+    "task": "a89ad1b75785ae9fbd3c38483b3a90bfb91e044c",
+    "task_tree": "b23e7d399979a9a753cde8ab4e7ad98bbf02c097",
+    "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3"
+  },
+  "candidate": {
+    "commit": "30df271d680b654c2be4834e513c94b596e972fd",
+    "parent": "a89ad1b75785ae9fbd3c38483b3a90bfb91e044c",
+    "tree": "61383373076c6ab093b958593a7076ed0e2a91da",
+    "paths": 6,
+    "blobs": {
+      "src/kernel/dm-target.c": "ec6f76692f7b5a17d1c4427610b7a1badf799081",
+      "src/kernel/native-ordinary-origin.h": "d7e981ea30f4c1e95ad7d8e822d00f060e30e481",
+      "tests/runtime/native/fixtures/round121-target-completion.c": "f2f097d742044127e07b49bec4878b9f605341cf",
+      "tests/tools/round121-target-completion-verify.py": "9ca10a70b3b2ae1b93a0fb4a31ea8d13d2c1562b",
+      "docs/coding_standards.md": "83db133ca83c396fcf7c3a85adf6c907934722e1",
+      "docs/testing_standards.md": "64de66b8501efcdbadbb558cba01ab7d1a88e731"
+    },
+    "readback": "PASS",
+    "standards_append_only": "PASS",
+    "ref_movement": false
+  },
+  "archive": {
+    "preimage": "5ecc477dc6c795d89e2a67ad2f6424a94d314b2d",
+    "normalized_patch": "44187b51dcc0ffe3a9984284ac47f558db45a981",
+    "postimage": "a65289d6a049bba34dd8bd9d79b4f213f5ca725a",
+    "method": "connector coordinate application and Git blob identity",
+    "hunks": 14,
+    "added_lines": 276,
+    "exact_postimage": "PASS",
+    "reverse_byte_equality": "PASS",
+    "local_git_apply_index": "NOT_RUN"
+  },
+  "checks": {
+    "guard_off_byte_equality": "PASS",
+    "combined_guard_blocks": 16,
+    "added_target_lines": 326,
+    "deleted_target_lines": 0,
+    "added_target_trailing_whitespace": "PASS",
+    "source_order_anchors": 7,
+    "source_order": "PASS_CONNECTOR",
+    "target_original_completion_emissions": 0,
+    "target_token_mints": 0,
+    "local_full_source_verifier": "NOT_RUN",
+    "local_git_diff_check": "NOT_RUN",
+    "write": "actual map publication then same generation note",
+    "read": "ordered owner actual destination copy then same live map note",
+    "parallel_coalesced_read": "UNKNOWN_NO_NOTE_FAIL_CLOSED"
+  },
+  "host": {
+    "status": "PASS_HOST_ONLY",
+    "extraction_blob": "0f1e892a53d71a2a9d57218cc1245d278fd8d7fd",
+    "extracted_functions": 12,
+    "command": "python round121-target-completion-verify.py --extracted actual-extracted.h --fixture round121-target-completion.c --header native-ordinary-origin.h",
+    "exit": 0,
+    "flags": "-std=gnu11 -Wall -Wextra -Werror -Wconversion -Wshadow -fno-pie -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all",
+    "compilers": [
+      {
+        "name": "gcc",
+        "version": "14.2.0 Debian 14.2.0-19",
+        "compile_exit": 0,
+        "cases": 51,
+        "passed": 51,
+        "assertions": 821
+      },
+      {
+        "name": "clang",
+        "version": "17.0.0 10999b6d034fe318f3d56c83bddb6572593a8bb0",
+        "compile_exit": 0,
+        "cases": 51,
+        "passed": 51,
+        "assertions": 821
+      }
+    ],
+    "distinct_cases": 51,
+    "executions": 102,
+    "assertions": 1642,
+    "all_case_exits": 0,
+    "all_case_stderr_empty": true,
+    "dependency_model": "serial host doubles, literal frozen core declarations",
+    "actual_native_read_bytes": false
+  },
+  "native": {
+    "directed_object": "NOT_RUN",
+    "link": "NOT_RUN",
+    "modpost": "NOT_RUN",
+    "runtime": "NO_GO",
+    "first_unavailable_prerequisite": {
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+      "exit": 128,
+      "error": "Could not resolve host: github.com"
+    },
+    "ci_run_ids": [],
+    "ci_job_ids": [],
+    "core_include_path_reconciliation": "A1_REQUIRED",
+    "real_lock_lifetime_proof": "UNPROVEN",
+    "same_round_peer_input": false
+  },
+  "artifacts": {
+    "r119": {
+      "run_id": 46170807374,
+      "manifest_id": 15272669102,
+      "chunk_count": 18,
+      "expired": false,
+      "expiry_date": "2026-12-12",
+      "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+      "availability": "VERIFIED_METADATA_ONLY",
+      "downloaded": false,
+      "restored": false
+    },
+    "r111": {
+      "run_id": 46055928263,
+      "artifact_id": 15226473013,
+      "expired": false,
+      "expiry_date": "2026-12-11",
+      "staged_diff_sha256": "eb83b239cee6e378a7d00f2998f9a7e4bb78371cdaf70f637611b6481ddfe50d",
+      "availability": "VERIFIED_METADATA_ONLY",
+      "downloaded": false,
+      "restored": false
+    }
+  },
+  "safety": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "experimental_routing": "OFF",
+    "native_execution": false,
+    "physical_execution": false,
+    "positive_admission": false,
+    "evidence_induced_io": false,
+    "selector_retune": false,
+    "duplicate_build": false,
+    "workflow_created": false,
+    "branches_created": false,
+    "pr_created": false,
+    "forks_created": false,
+    "force_updates": false,
+    "ref_movement": false,
+    "A1_integration_authority": true
+  },
+  "limitations": [
+    "No pinned native object or connected linkage; serial host tests only.",
+    "Private declaration include path and real native core ownership require A1 integration.",
+    "Ambiguous zero/shared/parallel/coalesced read paths fail closed without routing changes.",
+    "No local full checkout or git apply/diff check; exact connector-side coordinate restoration and call-order checks only.",
+    "R119/R111 availability checked; artifact bytes not restored by A3."
+  ]
+}

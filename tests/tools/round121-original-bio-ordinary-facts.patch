@@ -1,0 +1,508 @@
+diff --git a/block/bio.c b/block/bio.c
+index f6f1ddc82a5632f1f9cf8dbb0bdb2138eb8e0e64..a627659522c54a9abd7a2e46fe2499b2303547ef 100644
+--- a/block/bio.c
++++ b/block/bio.c
+@@ -181,0 +182,3 @@ void bio_uninit(struct bio *bio)
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	swapz_ordinary_bio_reject(bio);
++#endif
+@@ -237,0 +241,5 @@ void bio_init(struct bio *bio, struct block_device *bdev, struct bio_vec *table,
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	bio->bi_swapz_ordinary = (struct swapz_ordinary_origin){};
++	bio->bi_swapz_ordinary_generation = 0;
++	bio->bi_swapz_ordinary_complete = false;
++#endif
+@@ -338,0 +347,3 @@ void bio_prepare_reissue(struct bio *bio, struct block_device *bdev)
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	swapz_ordinary_bio_reject(bio);
++#endif
+@@ -393,0 +405,4 @@ void bio_chain(struct bio *bio, struct bio *parent)
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	swapz_ordinary_bio_reject(bio);
++	swapz_ordinary_bio_reject(parent);
++#endif
+@@ -1980,0 +1996,3 @@ struct bio *bio_split(struct bio *bio, int sectors,
++#endif
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	swapz_ordinary_bio_reject(bio);
+@@ -2028,0 +2047,3 @@ void bio_trim(struct bio *bio, sector_t offset, sector_t size)
++#endif
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	swapz_ordinary_bio_reject(bio);
+diff --git a/drivers/md/dm-core.h b/drivers/md/dm-core.h
+index a010598cb4e884a78f06ab66ab4488a1a7f9c418..a7c397db076caef219f4789cae02a35ee5fea7e5 100644
+--- a/drivers/md/dm-core.h
++++ b/drivers/md/dm-core.h
+@@ -293,0 +294,6 @@ struct dm_io {
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	/* Original value key copied before clone dispatch; note serialized by lock. */
++	struct swapz_ordinary_origin ordinary_origin;
++	u64 ordinary_generation;
++	bool ordinary_note_failed;
++#endif
+diff --git a/drivers/md/dm.c b/drivers/md/dm.c
+index 5e446e6b80f5744e082ed13a506506499ecb854f..fb6a55b8f8b9394670253fd204343d25abb74fe4 100644
+--- a/drivers/md/dm.c
++++ b/drivers/md/dm.c
+@@ -9,0 +10,3 @@
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++#include "../../mm/round098-swapz/native-ordinary-facts.h"
++#endif
+@@ -684,0 +688,5 @@ static struct dm_io *alloc_io(struct mapped_device *md, struct bio *bio, gfp_t g
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	io->ordinary_origin = bio->bi_swapz_ordinary;
++	io->ordinary_generation = 0;
++	io->ordinary_note_failed = false;
++#endif
+@@ -1088,0 +1097,23 @@ static void dm_swapz_original_observation_endio(struct dm_io *io,
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++/* Last aggregate completion owns the original until bio_endio. A target
++ * clone ACK is never a WRITE_COMPLETE/READ_COMPLETE observation. */
++static void dm_swapz_ordinary_final(struct dm_io *io, bool unsupported)
++{
++	struct bio *bio = io->orig_bio;
++
++	if (!bio->bi_swapz_ordinary.scope_identity)
++		return;
++	if (unsupported || io->status || bio->bi_status ||
++	    dm_io_flagged(io, DM_IO_WAS_SPLIT) || io->requeue_flush_with_data ||
++	    bio_flagged(bio, BIO_CHAIN) || atomic_read(&bio->__bi_remaining) != 1 ||
++	    !bio->bi_swapz_ordinary.operation || !io->ordinary_generation ||
++	    io->ordinary_note_failed || bio->bi_swapz_ordinary_complete ||
++	    !swapz_ordinary_origin_equal(&bio->bi_swapz_ordinary, &io->ordinary_origin)) {
++		swapz_ordinary_bio_reject(bio);
++		return;
++	}
++	bio->bi_swapz_ordinary_generation = io->ordinary_generation;
++	bio->bi_swapz_ordinary_complete = true;
++}
++
++#endif
+@@ -1103,0 +1135,6 @@ static void __dm_io_complete(struct dm_io *io, bool first_stage)
++#endif
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	/* Requeue may immediately transfer ownership to a different worker. */
++	if (io->status == BLK_STS_DM_REQUEUE || first_stage ||
++	    io->requeue_flush_with_data || io->status == BLK_STS_AGAIN)
++		swapz_ordinary_bio_reject(bio);
+@@ -1109,0 +1147,4 @@ static void __dm_io_complete(struct dm_io *io, bool first_stage)
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	if (!requeued)
++		dm_swapz_ordinary_final(io, first_stage);
++#endif
+@@ -1764,0 +1806,142 @@ EXPORT_SYMBOL_GPL(dm_swapz_trial_observation_origin);
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++/* Validate actual selected core relation, not a target-supplied shape.
++ * Do not use tio->len_ptr: it points into submission stack storage and
++ * map_note may run asynchronously after that frame has returned. */
++static struct dm_io *dm_swapz_ordinary_clone_owner(struct dm_target *ti,
++	struct bio *clone)
++{
++	struct dm_target_io *tio;
++	struct dm_io *io;
++	struct bio *bio;
++	bool route_live;
++
++	if (!ti || !clone || clone->bi_end_io != clone_endio)
++		return NULL;
++	tio = clone_to_tio(clone);
++	if (tio->magic != DM_TIO_MAGIC || !dm_tio_is_normal(tio) ||
++	    tio->ti != ti || tio->target_bio_nr)
++		return NULL;
++	io = tio->io;
++	if (!io || io->magic != DM_IO_MAGIC || &io->tio != tio ||
++	    dm_io_flagged(io, DM_IO_WAS_SPLIT) || io->requeue_flush_with_data)
++		return NULL;
++	bio = io->orig_bio;
++	if (!bio || bio == clone || !io->ordinary_origin.operation ||
++	    !(clone->bi_opf & REQ_SWAP) ||
++	    (clone->bi_opf & (REQ_PREFLUSH | REQ_FUA | REQ_NOWAIT | REQ_POLLED | REQ_ATOMIC)) ||
++	    (clone->bi_iter.bi_sector & 7) ||
++	    clone->bi_iter.bi_sector / 8 != io->ordinary_origin.slot ||
++	    clone->bi_iter.bi_size != 4096 || clone->bi_iter.bi_idx ||
++	    clone->bi_iter.bi_offset || clone->bi_io_vec != bio->bi_io_vec ||
++	    tio->old_sector != clone->bi_iter.bi_sector)
++		return NULL;
++	rcu_read_lock();
++	route_live = dm_swapz_round090_route_live(ti, clone->bi_bdev, clone->bi_iter.bi_sector);
++	rcu_read_unlock();
++	return route_live ? io : NULL;
++}
++
++static bool dm_swapz_ordinary_current(struct bio *bio,
++	const struct swapz_ordinary_origin *saved)
++{
++	struct swapz_ordinary_origin current_origin;
++
++	if (!saved->scope_identity || !saved->operation ||
++	    !swapz_mm_ordinary_scope_snapshot(bio, &current_origin))
++		return false;
++	current_origin.operation = saved->operation;
++	return swapz_ordinary_origin_equal(saved, &current_origin);
++}
++
++bool dm_swapz_ordinary_origin_snapshot(struct dm_target *target,
++	struct bio *clone, struct swapz_ordinary_origin *origin)
++{
++	struct dm_io *io;
++	unsigned long flags;
++	bool valid = false;
++
++	if (origin)
++		*origin = (struct swapz_ordinary_origin){};
++	if (!swapz_ordinary_facts_active())
++		return false;
++	io = dm_swapz_ordinary_clone_owner(target, clone);
++	if (io && origin) {
++		spin_lock_irqsave(&io->lock, flags);
++		if (!io->ordinary_generation && !io->ordinary_note_failed) {
++			*origin = io->ordinary_origin;
++			valid = !!origin->operation;
++		}
++		spin_unlock_irqrestore(&io->lock, flags);
++		valid = valid && dm_swapz_ordinary_current(clone, origin);
++	}
++	if (!valid) {
++		if (origin)
++			*origin = (struct swapz_ordinary_origin){};
++		swapz_ordinary_facts_invalidate();
++	}
++	return valid;
++}
++
++bool dm_swapz_ordinary_map_note(struct dm_target *target,
++	struct bio *clone, const struct swapz_ordinary_origin *origin,
++	u64 map_generation)
++{
++	struct dm_io *io;
++	unsigned long flags;
++	bool valid = false, exact;
++
++	if (!swapz_ordinary_facts_active())
++		return false;
++	io = dm_swapz_ordinary_clone_owner(target, clone);
++	if (io) {
++		exact = origin && map_generation && dm_swapz_ordinary_current(clone, origin);
++		spin_lock_irqsave(&io->lock, flags);
++		if (exact && !io->ordinary_generation && !io->ordinary_note_failed &&
++		    swapz_ordinary_origin_equal(&io->ordinary_origin, origin)) {
++			io->ordinary_generation = map_generation;
++			valid = true;
++		} else {
++			io->ordinary_note_failed = true;
++		}
++		spin_unlock_irqrestore(&io->lock, flags);
++	}
++	if (!valid)
++		swapz_ordinary_facts_invalidate();
++	return valid;
++}
++
++/* Mint once after actual MM SIO attribution and selected live table proof,
++ * before alloc_io() clones the original. No extra I/O or allocation. */
++static void dm_swapz_ordinary_preclone(struct dm_table *map, struct bio *bio)
++{
++	struct swapz_ordinary_origin *origin = &bio->bi_swapz_ordinary;
++	struct swapz_ordinary_origin current_origin;
++	struct dm_target *ti;
++	bool route_live;
++
++	if (!origin->scope_identity)
++		return;
++	if (!swapz_ordinary_facts_active() || origin->operation ||
++	    bio_flagged(bio, BIO_CLONED) || bio_flagged(bio, BIO_CHAIN) ||
++	    bio_flagged(bio, BIO_REMAPPED) || atomic_read(&bio->__bi_remaining) != 1 ||
++	    rcu_access_pointer(bio->bi_swapz_original) || !(bio->bi_opf & REQ_SWAP) ||
++	    (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA | REQ_NOWAIT | REQ_POLLED | REQ_ATOMIC)) ||
++	    bio->bi_iter.bi_size != 4096 || bio->bi_iter.bi_idx || bio->bi_iter.bi_offset)
++		goto loss;
++	ti = dm_table_find_target(map, bio->bi_iter.bi_sector);
++	if (!ti || strcmp(ti->type->name, "swapz") || max_io_len(ti, bio->bi_iter.bi_sector) < 8)
++		goto loss;
++	rcu_read_lock();
++	route_live = dm_swapz_round090_route_live(ti, bio->bi_bdev, bio->bi_iter.bi_sector);
++	rcu_read_unlock();
++	if (!route_live || !swapz_mm_ordinary_scope_snapshot(bio, &current_origin) ||
++	    !swapz_ordinary_origin_equal(origin, &current_origin))
++		goto loss;
++	origin->operation = swapz_ordinary_facts_mint();
++	if (origin->operation && dm_swapz_ordinary_current(bio, origin))
++		return;
++loss:
++	swapz_ordinary_bio_reject(bio);
++}
++
++#endif
+@@ -2349,0 +2533,3 @@ static void dm_split_and_process_bio(struct mapped_device *md,
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	dm_swapz_ordinary_preclone(map, bio);
++#endif
+@@ -2451,0 +2638,3 @@ static void dm_submit_bio(struct bio *bio)
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++		swapz_ordinary_bio_reject(bio);
++#endif
+diff --git a/include/linux/blk_types.h b/include/linux/blk_types.h
+index 50c94617b08e581021ba25fa6e182a5b88ecfa43..9ab7f315c1a3ad69e09c8d93b91eee9821fdec0d 100644
+--- a/include/linux/blk_types.h
++++ b/include/linux/blk_types.h
+@@ -13,0 +14,3 @@
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++#include <linux/swapz_ordinary_origin.h>
++#endif
+@@ -255,0 +259,7 @@ struct bio {
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	/* Original MM SIO only; never inherited by a clone. Native submission
++	 * and final callback own the scalars; DM io->lock serializes map notes. */
++	struct swapz_ordinary_origin bi_swapz_ordinary;
++	u64 bi_swapz_ordinary_generation;
++	bool bi_swapz_ordinary_complete;
++#endif
+diff --git a/include/linux/swapz_mm_carrier.h b/include/linux/swapz_mm_carrier.h
+index 8d369c402780e06ffd317919acdd6bbd4802646e..85a382cb0097acab258fdbe961ed326bafbf2f6e 100644
+--- a/include/linux/swapz_mm_carrier.h
++++ b/include/linux/swapz_mm_carrier.h
+@@ -81,0 +82,3 @@ struct swapz_mm_trial_scope {
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	u64 registration_epoch;
++#endif
+diff --git a/include/linux/swapz_ordinary_origin.h b/include/linux/swapz_ordinary_origin.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..2db4abcfe0c95b9acb4e632863c5ff13ee3bb0c3
+--- /dev/null
++++ b/include/linux/swapz_ordinary_origin.h
+@@ -0,0 +1,41 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef _LINUX_SWAPZ_ORDINARY_ORIGIN_H
++#define _LINUX_SWAPZ_ORDINARY_ORIGIN_H
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++#if !defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST) || !defined(CONFIG_SWAPZ_ORIGINAL_MM_CARRIER_TEST) || !defined(SWAPZ_ROUND098_SCOPED_PRODUCER_TEST) || !defined(SWAPZ_ROUND103_EXTERNAL_JOIN_TEST) || !defined(SWAPZ_ROUND104_INTEGRATION_TEST) || !defined(SWAPZ_ROUND106_ADMITTED_OWNER_TEST) || !defined(SWAPZ_ROUND088_SELECTED_DM_CANDIDATE_TEST) || !defined(SWAPZ_TRIAL_OBSERVATION)
++#error "R121 ordinary origin requires the frozen negative-admission staging"
++#endif
++#include <linux/types.h>
++struct dm_target;
++struct bio;
++struct swapz_ordinary_origin {
++	u64 scope_identity, session, table_epoch, registration_epoch;
++	u64 area_epoch, target, slot, operation;
++	u32 swap_type, operation_kind;
++};
++enum swapz_ordinary_origin_kind {
++	SWAPZ_ORD_ORIGIN_WRITE = 1,
++	SWAPZ_ORD_ORIGIN_READ
++};
++bool dm_swapz_ordinary_origin_snapshot(struct dm_target *target,
++	struct bio *clone, struct swapz_ordinary_origin *origin);
++bool dm_swapz_ordinary_map_note(struct dm_target *target,
++	struct bio *clone, const struct swapz_ordinary_origin *origin,
++	u64 map_generation);
++
++/* Private built-in producer helpers, not exported or admission interfaces. */
++bool swapz_mm_ordinary_scope_snapshot(const struct bio *bio,
++	struct swapz_ordinary_origin *origin);
++void swapz_ordinary_bio_reject(struct bio *bio);
++static inline bool swapz_ordinary_origin_equal(const struct swapz_ordinary_origin *a,
++	const struct swapz_ordinary_origin *b)
++{
++	return a->scope_identity == b->scope_identity && a->session == b->session &&
++	       a->table_epoch == b->table_epoch &&
++	       a->registration_epoch == b->registration_epoch &&
++	       a->area_epoch == b->area_epoch && a->target == b->target &&
++	       a->slot == b->slot && a->operation == b->operation &&
++	       a->swap_type == b->swap_type && a->operation_kind == b->operation_kind;
++}
++#endif
++#endif
+diff --git a/mm/page_io.c b/mm/page_io.c
+index 5c3ebb46e2d885b0d3ab492a796996c004954d79..eb2f16f6e71ec9c743b41435660366cf94fcc646 100644
+--- a/mm/page_io.c
++++ b/mm/page_io.c
+@@ -33,0 +34,4 @@
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++#include <linux/highmem.h>
++#include "round098-swapz/native-ordinary-facts.h"
++#endif
+@@ -574,0 +579,86 @@ static void swap_fs_write_complete(struct kiocb *iocb, long ret)
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++/* Actual SIO owns the bvec and folio. Do not set bi_vcnt or REQ_SWAP
++ * for evidence; the pinned ordinary read path lacks REQ_SWAP and is refused. */
++static void swapz_ordinary_sio_prepare(struct swap_io_ctx *ctx)
++{
++	struct swap_iocb *sio = ctx->sio;
++	struct bio *bio = &sio->bio;
++	struct swapz_ordinary_origin origin;
++	struct folio *folio;
++
++	if (!swapz_mm_ordinary_scope_snapshot(bio, &origin))
++		return;
++	if (!(bio->bi_opf & REQ_SWAP) || !origin.operation_kind ||
++	    sio->original || sio->nr_bvecs != 1 || sio->len != 4096 ||
++	    ctx->sis->type != origin.swap_type || ctx->sis->ops != &swap_bdev_ops ||
++	    bdev_is_partition(bio->bi_bdev) || sio->bvecs[0].bv_offset ||
++	    sio->bvecs[0].bv_len != 4096 || !sio->bvecs[0].bv_page)
++		goto loss;
++	folio = bvec_folio(&sio->bvecs[0]);
++	if (folio_order(folio) || !folio_test_swapcache(folio) ||
++	    swp_type(folio->swap) != origin.swap_type ||
++	    swp_offset(folio->swap) != origin.slot ||
++	    swap_folio_sector(folio) != bio->bi_iter.bi_sector ||
++	    (origin.operation_kind == SWAPZ_ORD_ORIGIN_WRITE ?
++	     !folio_test_writeback(folio) : !folio_test_locked(folio)))
++		goto loss;
++	bio->bi_swapz_ordinary = origin;
++	return;
++loss:
++	swapz_ordinary_facts_invalidate();
++}
++
++/* At the real swap completion, before bio_uninit, folio unlock/end_writeback
++ * or SIO free. A sync submit_bio_wait wakes before this same native callback. */
++static void swapz_ordinary_sio_complete(struct swap_iocb *sio, u32 kind)
++{
++	struct bio *bio = &sio->bio;
++	struct swapz_ordinary_origin origin = bio->bi_swapz_ordinary, current_origin;
++	struct swapz_ordinary_fact fact;
++	struct folio *folio;
++	void *view;
++	bool appended;
++
++	if (!origin.scope_identity)
++		return;
++	if (!bio->bi_swapz_ordinary_complete || !origin.operation ||
++	    !bio->bi_swapz_ordinary_generation || bio->bi_status ||
++	    origin.operation_kind != kind || sio->nr_bvecs != 1 ||
++	    sio->len != 4096 || sio->bvecs[0].bv_offset ||
++	    sio->bvecs[0].bv_len != 4096 || !sio->bvecs[0].bv_page ||
++	    !swapz_mm_ordinary_scope_snapshot(bio, &current_origin))
++		goto loss;
++	current_origin.operation = origin.operation;
++	if (!swapz_ordinary_origin_equal(&origin, &current_origin))
++		goto loss;
++	folio = bvec_folio(&sio->bvecs[0]);
++	if (folio_order(folio) || (kind == SWAPZ_ORD_ORIGIN_READ ?
++	    !folio_test_locked(folio) : !folio_test_writeback(folio)))
++		goto loss;
++	fact = (struct swapz_ordinary_fact){
++		.area_epoch = origin.area_epoch, .target = origin.target,
++		.slot = origin.slot, .operation = origin.operation,
++		.map_generation = bio->bi_swapz_ordinary_generation,
++		.swap_type = origin.swap_type, .logical_bytes = 4096,
++		.stage = kind == SWAPZ_ORD_ORIGIN_WRITE ? SWAPZ_ORD_FACT_WRITE_COMPLETE :
++			SWAPZ_ORD_FACT_READ_COMPLETE,
++	};
++	/* Consume once before appending. No borrowed address survives this call. */
++	bio->bi_swapz_ordinary = (struct swapz_ordinary_origin){};
++	bio->bi_swapz_ordinary_generation = 0;
++	bio->bi_swapz_ordinary_complete = false;
++	if (kind == SWAPZ_ORD_ORIGIN_READ) {
++		view = kmap_local_page(sio->bvecs[0].bv_page);
++		appended = swapz_ordinary_facts_append(&fact, view, 4096);
++		kunmap_local(view);
++	} else {
++		appended = swapz_ordinary_facts_append(&fact, NULL, 0);
++	}
++	if (!appended)
++		swapz_ordinary_facts_invalidate();
++	return;
++loss:
++	swapz_ordinary_bio_reject(bio);
++}
++
++#endif
+@@ -579,0 +670,3 @@ static void end_swap_bio_write(struct bio *bio)
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	swapz_ordinary_sio_complete(sio, SWAPZ_ORD_ORIGIN_WRITE);
++#endif
+@@ -638,0 +732,3 @@ static void swap_bio_read_end_io(struct bio *bio)
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	swapz_ordinary_sio_complete(sio, SWAPZ_ORD_ORIGIN_READ);
++#endif
+@@ -674,0 +771,3 @@ static void swap_bdev_submit_write(struct swap_io_ctx *ctx)
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	swapz_ordinary_sio_prepare(ctx);
++#endif
+@@ -702,0 +802,3 @@ static void swap_bdev_submit_read(struct swap_io_ctx *ctx)
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	swapz_ordinary_sio_prepare(ctx);
++#endif
+diff --git a/mm/round098-swapz/native-observation-controller.c b/mm/round098-swapz/native-observation-controller.c
+index 0ea943f55449cacae473c182f33e75c48eb371bb..f17fe3fbf9f0d1c3c5bda502ca0a170fc3203df8 100644
+--- a/mm/round098-swapz/native-observation-controller.c
++++ b/mm/round098-swapz/native-observation-controller.c
+@@ -85,0 +86,4 @@ static int swapz_trial_controller_begin(const struct swapz_mm_trial_scope *scope
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++	/* Registration was checked by the actual target validate callback. */
++	selected.registration_epoch = observation->registration_epoch;
++#endif
+diff --git a/mm/swapz-trial-terminal.inc b/mm/swapz-trial-terminal.inc
+index 387312bc04cadc88e3aaba1326a1638b6bd62fe9..8d8940d30ae5db8a684e0f69463b7b5e5e88daea 100644
+--- a/mm/swapz-trial-terminal.inc
++++ b/mm/swapz-trial-terminal.inc
+@@ -13,0 +14,68 @@ static bool swapz_mm_scope_files_detached;
++#ifdef SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST
++/* Scope storage is immutable after RCU publication; only value keys leave
++ * the read-side section. No typed observation mint or mutation is used. */
++bool swapz_mm_ordinary_scope_snapshot(const struct bio *bio,
++	struct swapz_ordinary_origin *origin)
++{
++	const struct swapz_mm_trial_scope *scope;
++	sector_t sector = bio->bi_iter.bi_sector;
++	bool matched = false, loss = false;
++
++	*origin = (struct swapz_ordinary_origin){};
++	if (!swapz_ordinary_facts_active())
++		return false;
++	rcu_read_lock();
++	scope = rcu_dereference(swapz_mm_scope);
++	if (!scope || !scope->identity || !scope->session || !scope->table_epoch ||
++	    !scope->registration_epoch || !scope->area_epoch || !scope->target_epoch ||
++	    !scope->bdev || scope->swap_type >= MAX_SWAPFILES ||
++	    PAGE_SIZE != 4096 || !scope->first_sector || (scope->first_sector & 7) ||
++	    scope->sector_count < 8 || scope->sector_count > 16 * 8 ||
++	    (scope->sector_count & 7) ||
++	    scope->sector_count > (sector_t)-1 - scope->first_sector) {
++		loss = true;
++		goto unlock;
++	}
++	if (bio->bi_bdev != scope->bdev)
++		goto unlock;
++	if (sector < scope->first_sector) {
++		loss = bio_sectors(bio) > scope->first_sector - sector;
++		goto unlock;
++	}
++	if (sector - scope->first_sector >= scope->sector_count)
++		goto unlock;
++	if ((sector & 7) || bio->bi_iter.bi_size != 4096 ||
++	    sector - scope->first_sector > scope->sector_count - 8 ||
++	    swapz_mm_trial_area_epoch(scope->swap_type) != scope->area_epoch ||
++	    rcu_dereference(swapz_mm_capture_scope) != scope) {
++		loss = true;
++		goto unlock;
++	}
++	*origin = (struct swapz_ordinary_origin){
++		.scope_identity = scope->identity, .session = scope->session,
++		.table_epoch = scope->table_epoch, .registration_epoch = scope->registration_epoch,
++		.area_epoch = scope->area_epoch, .target = scope->target_epoch,
++		.slot = sector / 8, .swap_type = scope->swap_type,
++		.operation_kind = bio_op(bio) == REQ_OP_WRITE ? SWAPZ_ORD_ORIGIN_WRITE :
++			bio_op(bio) == REQ_OP_READ ? SWAPZ_ORD_ORIGIN_READ : 0,
++	};
++	matched = true;
++unlock:
++	rcu_read_unlock();
++	if (loss)
++		swapz_ordinary_facts_invalidate();
++	return matched;
++}
++
++/* Clearing the actual BIO's value key prevents any retry mint or ACK. */
++void swapz_ordinary_bio_reject(struct bio *bio)
++{
++	if (!bio->bi_swapz_ordinary.scope_identity)
++		return;
++	bio->bi_swapz_ordinary = (struct swapz_ordinary_origin){};
++	bio->bi_swapz_ordinary_generation = 0;
++	bio->bi_swapz_ordinary_complete = false;
++	swapz_ordinary_facts_invalidate();
++}
++
++#endif

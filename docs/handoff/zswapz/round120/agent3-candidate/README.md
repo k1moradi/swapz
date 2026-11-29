@@ -1,0 +1,3 @@
+# Historical R120 Agent 3 candidate
+
+The exact archived partial target patch remains here for compile-only historical reproduction. Its historical verifier and C fixture have moved, byte-identically, to [tests/archive/round120-agent3](https://github.com/k1moradi/swapz/tree/main/tests/archive/round120-agent3) to satisfy repository source placement. They are historical pinned-input tests, not current target qualification; use the immutable original source candidate 921cfe1483041df12f5ff3f78c418546883e8718 or explicit extracted fixture mode. No policy exception and no source change to those archived tests. See R121 Agent1 evidence.
