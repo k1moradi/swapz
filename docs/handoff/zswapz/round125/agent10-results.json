@@ -1,0 +1,101 @@
+{
+  "round": 125,
+  "agent": 10,
+  "status": "BLOCKED",
+  "reason": "Terminal directed object result not observed within this session; hosted attempt remains in progress at last observation. Not a workflow failure.",
+  "source_freeze": "1e2430a6ef73846239bf92bf560415645d421f81",
+  "freeze_tree": "57c2b217f53a12811c5a52c78c2e1a0e134b6b12",
+  "task": "fe29d529002fae1f3e6bcc62ec2d3676d92e45f3",
+  "task_tree": "0754b50857466cb22a153bc148ca4eb1478e88d7",
+  "tested_commit": "63956b05c975364f0d4d55fdd6a533b63960f51b",
+  "tested_tree": "e443b6494e8a4ef769ba90d13485b81bf301d677",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "runtime": "NOT_RUN",
+  "local_preflight": {
+    "status": "NOT_RUN",
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "first_error": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com",
+    "policy": "NOT_RUN",
+    "ast": "NOT_RUN",
+    "negative_controls": "NOT_RUN"
+  },
+  "remote_static": {
+    "status": "PASS",
+    "parent": "fe29d529002fae1f3e6bcc62ec2d3676d92e45f3",
+    "changed_paths": {
+      "tests/tools/round125-directed-composition-verify.py": "100644:9ebc45d41ed0156124791f3e507b54972dbe5c6e",
+      ".github/workflows/phase-a-round125-directed-composition-noauth.yml": "100644:4428b7d95955aafe029c40db6ed0a931937469f7",
+      "docs/testing_standards.md": "100644:bd5c21be0b6213b5fbc8f1a8578bd91b0405f275"
+    },
+    "standards_preimage": "b8eaa0ef165eb80a92554485bf4abebca271d877",
+    "standards_preimage_bytes": 1982003,
+    "append_bytes": 1739,
+    "complete_prefix_match": true,
+    "helper_r121": "fef867e688b2c8342f4447cc908bd3c13ec34f16",
+    "historical_artifacts_available": 21,
+    "artifact_ids": {
+      "r119_manifest": 15272669102,
+      "r119_chunks": 18,
+      "r111": 15226473013,
+      "r121": 15295656831
+    },
+    "r121_zip_sha256": "10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+    "r119_pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "branch_protection_read": "403 resource not accessible by integration; no bypass; actual non-force expected-head update succeeded"
+  },
+  "hosted": {
+    "run_id": 46252577224,
+    "job_id": 141313958364,
+    "attempt": 1,
+    "status_at_last_observation": "in_progress",
+    "conclusion": null,
+    "exact_sha_policy_diff_ast_and_negative_controls": "PASS_STEP_SUCCESS",
+    "provisioning": "PASS_STEP_SUCCESS",
+    "checkouts": "PASS_STEP_SUCCESS",
+    "artifact_downloads": "PASS_STEP_SUCCESS",
+    "helper_chain_config_preflight": "PASS_STEP_SUCCESS",
+    "pinned_linux_restore": "PASS_STEP_SUCCESS",
+    "directed_objects": "IN_PROGRESS_RESULT_UNKNOWN",
+    "evidence_upload": "PENDING",
+    "job_log_access": "404 BlobNotFound while run in progress",
+    "first_hosted_failure": null,
+    "object_success_count": null,
+    "object_results": null,
+    "target_core_host_results": null,
+    "layouts": null,
+    "missing_guarded_gpl_symbols": null,
+    "full_build_attempts": 0,
+    "full_kernel_link": "NOT_AUTHORIZED",
+    "module_link": "NOT_AUTHORIZED",
+    "modpost": "NOT_AUTHORIZED"
+  },
+  "historical_consumer": {
+    "source": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+    "run": 46246809424,
+    "jobs": [
+      141295701702,
+      141295701435
+    ],
+    "controls_per_job": 61,
+    "consumer_blob": "0b22157932490a32e99a58cc80408f81a0845ccd",
+    "kernel_tree": "5347e2f83e368d90031f684a8afa3d66dce813c9",
+    "new_execution": false,
+    "logs_independently_verified": true
+  },
+  "directed_attempts": 1,
+  "manual_dispatches": 0,
+  "reruns": 0,
+  "lease_release": "upon publication and issue notification; no further A10 source write",
+  "limitations": [
+    "Hosted step statuses are observed, not decoded individual command logs. No compiler exit or native object qualification claimed.",
+    "Terminal run evidence must be collected by A1 from the existing attempt; no retry or additional build."
+  ]
+}
