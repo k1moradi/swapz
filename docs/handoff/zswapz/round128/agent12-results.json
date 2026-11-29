@@ -1,0 +1,92 @@
+{
+  "round": "128",
+  "agent": 12,
+  "message": "REPORT_READY",
+  "kind": "dormant-source-and-rootless-host-tests-settlement-hardening",
+  "supersedes_source": "7d79622241ccc4a5a16ccf5360a96b0cf4983c0a",
+  "prior_evidence_commit": "5d493dee2e8f2642c55c46186d557c7162d0503b",
+  "freeze": "ea486df6b04d12ba453e32a2ee68bc1842b9e164",
+  "freeze_tree": "2a3d346dd1c666c374cf53a6cdd27768b6ebcb61",
+  "task": "557bbf931365c5af29a55b87279b029754170ccb",
+  "task_tree": "240933f481892dc7038270cd51d3e34bfe38e9ff",
+  "tested_commit": "389c263903f11fda12eaef0173209b8e726e0ec9",
+  "tested_tree": "28a6c36332829994fe2242eb8d93e9cbbbe5e781",
+  "parent": "557bbf931365c5af29a55b87279b029754170ccb",
+  "blobs": {
+    "src/kernel/codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
+    "src/kernel/zswap-reclaim-policy.h": "e43e589508ec04e6c278ba17bc75df2690b22a7c",
+    "src/kernel/zswap-reclaim-credits.h": "91ab3243c0877ff492d84887d673aaa239f14326",
+    "tests/tools/zswap-reclaim-credits-test.c": "d3823390e4d8a6bdf9841922acb786e50a7e823e",
+    "docs/testing_standards.md": "dc0726655c169078f7e68f2045dfeeac0af1dbaa"
+  },
+  "sha256": {
+    "header": "d4d0a9cacbbacfe51617cf8c58d753c1258b91c66d5529ce6515d92758b8301a",
+    "test": "0049e79d0a494ac35cb9a6674b41d783f3cb07331ca94512870a3a27702e61dc"
+  },
+  "standards_preimage": "c10a1cce1338ed3dea5ec68879f74e48c680beb2",
+  "standards_prior_a12": "7e681fd1f7b6328bfe96df4dbf948f383150ca0c",
+  "standards_prefix_verified": true,
+  "source_readback_verified": true,
+  "tests": [
+    {
+      "compiler": "gcc 14.2.0",
+      "standard": "c23",
+      "uid": 65534,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "checks": 860,
+      "sanitizers": [
+        "address",
+        "undefined"
+      ]
+    },
+    {
+      "compiler": "clang 17.0.0",
+      "standard": "c2x",
+      "uid": 65534,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "checks": 860,
+      "sanitizers": [
+        "address",
+        "undefined"
+      ]
+    }
+  ],
+  "flags": "-O2 -Wall -Wextra -Wconversion -Wsign-conversion -Wshadow -Wpedantic -Werror -fsanitize=address,undefined",
+  "rootless_checks_total": 1720,
+  "settlement_matrix_cases": 12,
+  "host_sizeof": {
+    "owner": 3192,
+    "slot": 96,
+    "peer": 8,
+    "token": 24,
+    "snapshot": 320
+  },
+  "limits": {
+    "slots": 32,
+    "peers": 8
+  },
+  "first_error": "git ls-remote exit128: Could not resolve host: github.com",
+  "test_first_error": null,
+  "whole_checkout_policy": "NOT_RUN",
+  "workflow_url": null,
+  "jobs": [],
+  "hosted_ci": "NOT_RUN",
+  "native_build": "NOT_RUN",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "actual_physical_io": false,
+  "source_mapped_authenticated": false,
+  "allocator_release_measured": false,
+  "authority_callbacks": "MODEL_ONLY",
+  "native_starvation_proven": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental_routes": "OFF",
+  "main_ref_moved": false,
+  "conclusion": "PASS_DORMANT_HOST_TESTS_ONLY"
+}

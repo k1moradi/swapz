@@ -1,0 +1,377 @@
+{
+  "round": 128,
+  "agent": 13,
+  "status": "REPORT_READY",
+  "qualification": "PASS_OFFLINE_ACTUAL_DORMANT_BOTH_DECODERS",
+  "freeze": "ea486df6b04d12ba453e32a2ee68bc1842b9e164",
+  "freeze_tree": "2a3d346dd1c666c374cf53a6cdd27768b6ebcb61",
+  "task": "557bbf931365c5af29a55b87279b029754170ccb",
+  "task_tree": "240933f481892dc7038270cd51d3e34bfe38e9ff",
+  "assignment_blob": "bbbb81866baa52bcf137a7383affe927193c1aa9",
+  "contract_blob": "db2ea4bd6f6b85998351d9526f836990600937de",
+  "linux": {
+    "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "tree_from_contract": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "whole_tree_reconstructed": false
+  },
+  "source_changes": [
+    {
+      "path": "src/kernel/zswap-import-codec.h",
+      "blob": "5620e090815943407e863fd8888e390f1cd00c2f",
+      "sha256": "9284db5a3720330123f6fe6741d917d086eea79675612a08173fc97f9da21f00",
+      "bytes": 8855,
+      "preimage": "6e1ad279d0384311a4092bdc9a13d5f1f16676e2",
+      "verified_local_remote": true
+    },
+    {
+      "path": "src/kernel/zswap-original-decode.c",
+      "blob": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
+      "sha256": "cda47a35842659292e878b9d1674a4310e4ddd4c4bed7eb85912ee7b9722b242",
+      "bytes": 3815,
+      "preimage": "eb1cd7f90d5edade9640e1ffe9dac3c8fe774644",
+      "verified_local_remote": true
+    },
+    {
+      "path": "tests/tools/opaque-original-decoder-profile-test.c",
+      "blob": "14bd410528b0c82b40f752392892f2828e4f146d",
+      "sha256": "487c60475149da940387e7f624d3883cadf21c45fc3bc1b09dc11c0d960ddda9",
+      "bytes": 13894,
+      "preimage": null,
+      "verified_local_remote": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "linux/lib/lzo/lzo1x_compress.c",
+      "blob": "01586af2347f5e2f8c8528b94e02622fc8b262c8",
+      "sha256": "bce7c072f1040267ec820bea6f76972bd0533ab2175edb398d478dc6d9fe8ed4",
+      "verified": true
+    },
+    {
+      "path": "linux/lib/lzo/lzo1x_compress_safe.c",
+      "blob": "371c9f849492814afed88a443acb2262dcf35dfe",
+      "sha256": "e999b0f527f066696da13c7a509592ee9c4d5b6563e06a99e6a2662b4e60fbe8",
+      "verified": true
+    },
+    {
+      "path": "linux/lib/lzo/lzo1x_decompress_safe.c",
+      "blob": "318abb82c63d2c27c0d5497b7cf4e21d87d13154",
+      "sha256": "f481e9df6835eea59c555017e4446cbf6f8d4062d0c04a52fa99d4de5846be04",
+      "verified": true
+    },
+    {
+      "path": "linux/lib/lzo/lzodefs.h",
+      "blob": "b60851fcf6ce54b57e87d04e917deaa2b6cf62cc",
+      "sha256": "e2e1bab42551bd544d5798ba75570386e0af53f4300a9cca561640c4480c3a94",
+      "verified": true
+    },
+    {
+      "path": "linux/include/linux/lzo.h",
+      "blob": "4d30e3624acd237290dbfeaefdb9c710e4f85f56",
+      "sha256": "6323519cb8c1a03a9651027d6e576573fcfe1b196ff1798f8ebf441d0c217cb4",
+      "verified": true
+    },
+    {
+      "path": "tests/tools/opaque-codec-host/linux/kernel.h",
+      "blob": "aa8b948147f58e06ecc9791c0309dd9ebb2b5bc2",
+      "sha256": "1e34d231c0f26908bc3e4b71b6e70049c38963a9d50d132ab11fdd33af3441aa",
+      "verified": true
+    },
+    {
+      "path": "tests/tools/opaque-codec-host/linux/module.h",
+      "blob": "b8ff5ea1b942fe79c20699ff49fee3bf88771060",
+      "sha256": "f59900307e6bac82a6ab362b03089cd9aad7e8bd8d0b84dfca864867065d243b",
+      "verified": true
+    },
+    {
+      "path": "tests/tools/opaque-codec-host/linux/unaligned.h",
+      "blob": "a3b6d08cb688b384b71b464d4b14fa16bfabf532",
+      "sha256": "f1d355d6b4e2a55f4e647395ebe1d73b472a561824d2e9e46ed51d665b87b509",
+      "verified": true
+    },
+    {
+      "path": "src/kernel/codec.h",
+      "blob": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "sha256": "123f8d5dfb496659c4e5dbac297e835ea2c9b06af5587877e4ba3c813be6710d",
+      "verified": true
+    },
+    {
+      "path": "src/kernel/zswap-import-codec.h (preimage)",
+      "blob": "6e1ad279d0384311a4092bdc9a13d5f1f16676e2",
+      "sha256": "f3e90e9ab5f38ca2233b37938e2e1f19c474dc29278f1eaa5560cd9f93d832b7",
+      "verified": true
+    },
+    {
+      "path": "src/kernel/zswap-original-decode.c (preimage)",
+      "blob": "eb1cd7f90d5edade9640e1ffe9dac3c8fe774644",
+      "sha256": "2e105828bdc6eb44b71a58a273df267bebf4148b808b55c4be1f86773bd4e867",
+      "verified": true
+    },
+    {
+      "path": "src/kernel/zswap-original-decode.h",
+      "blob": "a247d1aaf9865de71f97cd980be806b8d8c7c20e",
+      "sha256": "329414126550332298e9df055ffce64956b7e46b590d6e5084a14bdc7198db5e",
+      "verified": true
+    },
+    {
+      "path": "src/kernel/zswap-import-decoder-owner.h",
+      "blob": "e1b4b903567070e2307f7d05f8e48c14e0bb3768",
+      "sha256": "cfef7e3b3b2d7666769219fa8067bf977390fce91235719df097c9f2841b7b89",
+      "verified": true
+    },
+    {
+      "path": "src/kernel/zswap-import-decoder-owner.c",
+      "blob": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
+      "sha256": "ce94441cebae169cdab66a5b1cbb0ca6ae135f1b3bb0b701de6063cd099057d5",
+      "verified": true
+    },
+    {
+      "path": "crc.c exact isolated extraction",
+      "blob": "52bfba1d7dabd0a54f7effacf9da924bc76105ad",
+      "sha256": "d4eb8c04482521f2e65e35c4d73e3c72ca3d7bc33adde1ed72f16105fb32f9f5",
+      "verified": true
+    }
+  ],
+  "crc_extraction": {
+    "source_blob": "d920dcaac6f2b7de1334d4133770bd649719c66d",
+    "lines": [
+      85,
+      154
+    ],
+    "prefix": "#include \"codec.h\"\n#include <string.h>\n\n",
+    "branch": "host software nibble",
+    "whole_codec_tu": false
+  },
+  "standards": {
+    "preimage": "c10a1cce1338ed3dea5ec68879f74e48c680beb2",
+    "postimage": "30f35f538cd8ff77c63c346a15c9f48cbcbcb5f8",
+    "preimage_bytes": 2004534,
+    "append_bytes": 2461,
+    "postimage_bytes": 2006995,
+    "full_prefix_readback_verified": true
+  },
+  "environment": {
+    "first_error": "curl exit 6: Could not resolve host: raw.githubusercontent.com",
+    "direct_git_exit": 128,
+    "direct_git_error": "Could not resolve host: github.com",
+    "transfer": "connector UTF8 lossless backreference transfer then exact Git SHA1 and SHA256 checks",
+    "crc_extraction_initial_hash": "6acf0149d9842f8ac4d9d696cd888f2d5e34e2eb",
+    "crc_extraction_correction": "restore final blank newline before compile, exact historical extraction hash",
+    "rootless_execution": "runuser -u nobody",
+    "cwd": "isolated scratch",
+    "gcc": "14.2.0 Debian 14.2.0-19",
+    "clang": "17.0.0 10999b6d034fe318f3d56c83bddb6572593a8bb0",
+    "liblz4": "1.10.0",
+    "openssl_pkgconfig": "3.5.7"
+  },
+  "commands": [
+    {
+      "stage": "baseline",
+      "command": "runuser -u nobody -- gcc -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Ishims -Ilinux/include -Isrc/kernel -DCONFIG_X86_64 -DCONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS -D__LITTLE_ENDIAN=1234 -c linux/lib/lzo/lzo1x_compress_safe.c -o build/gcc-lzo1x_compress_safe.o",
+      "exit": 0
+    },
+    {
+      "stage": "baseline",
+      "command": "runuser -u nobody -- gcc -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Ishims -Ilinux/include -Isrc/kernel -DCONFIG_X86_64 -DCONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS -D__LITTLE_ENDIAN=1234 -c linux/lib/lzo/lzo1x_decompress_safe.c -o build/gcc-lzo1x_decompress_safe.o",
+      "exit": 0
+    },
+    {
+      "stage": "baseline",
+      "command": "runuser -u nobody -- gcc -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Ishims -Ilinux/include -Isrc/kernel -Wconversion -Wsign-conversion -Wshadow -pedantic -DSWAPZ_ZSWAP_IMPORT_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_ORIGINAL_LZO_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST opaque-original-decoder-profile-test.c crc.c src/kernel/zswap-original-decode.c src/kernel/zswap-import-decoder-owner.c build/gcc-lzo1x_compress_safe.o build/gcc-lzo1x_decompress_safe.o -llz4 -lcrypto -pthread -o build/gcc-baseline",
+      "exit": 0
+    },
+    {
+      "stage": "baseline",
+      "command": "runuser -u nobody -- build/gcc-baseline",
+      "exit": 1
+    },
+    {
+      "stage": "final",
+      "command": "runuser -u nobody -- gcc -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Ishims -Ilinux/include -Isrc/kernel -Wconversion -Wsign-conversion -Wshadow -pedantic -DSWAPZ_ZSWAP_IMPORT_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_ORIGINAL_LZO_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST opaque-original-decoder-profile-test.c crc.c src/kernel/zswap-original-decode.c src/kernel/zswap-import-decoder-owner.c build/gcc-lzo1x_compress_safe.o build/gcc-lzo1x_decompress_safe.o -llz4 -lcrypto -pthread -o build/gcc-final",
+      "exit": 0
+    },
+    {
+      "stage": "final",
+      "command": "runuser -u nobody -- build/gcc-final",
+      "exit": 0
+    },
+    {
+      "stage": "final",
+      "command": "runuser -u nobody -- clang -std=c2x -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Ishims -Ilinux/include -Isrc/kernel -DCONFIG_X86_64 -DCONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS -D__LITTLE_ENDIAN=1234 -c linux/lib/lzo/lzo1x_compress_safe.c -o build/clang-lzo1x_compress_safe.o",
+      "exit": 0
+    },
+    {
+      "stage": "final",
+      "command": "runuser -u nobody -- clang -std=c2x -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Ishims -Ilinux/include -Isrc/kernel -DCONFIG_X86_64 -DCONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS -D__LITTLE_ENDIAN=1234 -c linux/lib/lzo/lzo1x_decompress_safe.c -o build/clang-lzo1x_decompress_safe.o",
+      "exit": 0
+    },
+    {
+      "stage": "final",
+      "command": "runuser -u nobody -- clang -std=c2x -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Ishims -Ilinux/include -Isrc/kernel -Wconversion -Wsign-conversion -Wshadow -pedantic -DSWAPZ_ZSWAP_IMPORT_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_ORIGINAL_LZO_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST opaque-original-decoder-profile-test.c crc.c src/kernel/zswap-original-decode.c src/kernel/zswap-import-decoder-owner.c build/clang-lzo1x_compress_safe.o build/clang-lzo1x_decompress_safe.o -llz4 -lcrypto -pthread -o build/clang-final",
+      "exit": 0
+    },
+    {
+      "stage": "final",
+      "command": "runuser -u nobody -- build/clang-final",
+      "exit": 0
+    }
+  ],
+  "baseline": {
+    "compile_exit": 0,
+    "execute_exit": 1,
+    "first_error": "FIRST_ERROR scenario=real_rle_v1_both_paths path=original_M3568 expected=-95 actual=0",
+    "expected_failure": true
+  },
+  "final": {
+    "gcc": {
+      "compile_exit": 0,
+      "execute_exit": 0,
+      "assertions": 248,
+      "accepted": 18,
+      "refused": 78
+    },
+    "clang": {
+      "compile_exit": 0,
+      "execute_exit": 0,
+      "assertions": 248,
+      "accepted": 18,
+      "refused": 78
+    },
+    "combined": {
+      "assertions": 496,
+      "accepted": 36,
+      "refused": 156
+    },
+    "first_error": null,
+    "warnings": 0,
+    "sanitizer_findings": 0,
+    "output": "{\"status\":\"PASS_OFFLINE\",\"assertions\":248,\"accepted\":18,\"refused\":78,\"lz4\":\"1.10.0\"}",
+    "new_cases_per_compiler": 24,
+    "paths_per_case": 4,
+    "actual_boundary_lengths": [
+      3568,
+      3569
+    ],
+    "m3568": {
+      "accept": 3568,
+      "refuse": 3569
+    },
+    "m4095": {
+      "accept": [
+        3568,
+        3569
+      ],
+      "reject_4096": true
+    },
+    "symbols_verified_both": [
+      "lzo1x_1_compress_safe",
+      "lzorle1x_1_compress_safe",
+      "lzo1x_decompress_safe"
+    ]
+  },
+  "local_artifact_receipts": [
+    {
+      "path": "build/gcc-baseline",
+      "sha256": "6fd84b86e620b81a0537c98097330bdc3656213bf129e8bfeb9f011ec99f5b01",
+      "uploaded": false
+    },
+    {
+      "path": "build/gcc-final",
+      "sha256": "f6c5b1c3d1b7d0846909c54b7f1ec93b470425f13e16cd111ba05f98c61394b1",
+      "uploaded": false
+    },
+    {
+      "path": "build/clang-final",
+      "sha256": "f5afa777340cc21d50c0e8dff7f4bc21908143daddb3ee41afe102afb649fc4a",
+      "uploaded": false
+    },
+    {
+      "path": "build/gcc-lzo1x_compress_safe.o",
+      "sha256": "c7bf7cb180f0165d8d49f1a40f2e298e734da98194b9b28faebcec3159499182",
+      "uploaded": false
+    },
+    {
+      "path": "build/gcc-lzo1x_decompress_safe.o",
+      "sha256": "ee56dd2f865842ad3ac3a2c8df86cd856aef412d9eebdbc7f97ee76cdaf08922",
+      "uploaded": false
+    },
+    {
+      "path": "build/clang-lzo1x_compress_safe.o",
+      "sha256": "e709017a607628d05fcf225f02dd87f56cfdfdab25dfb5b81de810a73ae81232",
+      "uploaded": false
+    },
+    {
+      "path": "build/clang-lzo1x_decompress_safe.o",
+      "sha256": "679d6e65979be1de489a429a55af15a0f0971e95d6545d58ee0a4d680e9a155d",
+      "uploaded": false
+    },
+    {
+      "path": "build/gcc-baseline-build.log",
+      "sha256": "f3ef1b89eff7a9cb67786dbd3d285282033bd6da78197fa5e02e15dc94ea8a4d",
+      "uploaded": false
+    },
+    {
+      "path": "build/gcc-final-build.log",
+      "sha256": "e6cc964b1fc4d3d9ad5d076a6345de7742ba6c440e6825073703447eba6cfbbf",
+      "uploaded": false
+    },
+    {
+      "path": "build/clang-final-build.log",
+      "sha256": "35e818b169ca789c40db3f0edc58165c3ac89a25020c0e801bfbfb0c8f1c4b0d",
+      "uploaded": false
+    },
+    {
+      "path": "build/gcc-baseline-run.log",
+      "sha256": "4adfe5c68de7c02c0fbda4cef64d892391205dada20852a7facba45d2f43f2c5",
+      "uploaded": false
+    },
+    {
+      "path": "build/gcc-final-run.log",
+      "sha256": "02090f7eaf23c1dfd6da5c655e40a9cb3b9eceb417f0f2d6ea96d101d58e867d",
+      "uploaded": false
+    },
+    {
+      "path": "build/clang-final-run.log",
+      "sha256": "02090f7eaf23c1dfd6da5c655e40a9cb3b9eceb417f0f2d6ea96d101d58e867d",
+      "uploaded": false
+    }
+  ],
+  "audit": {
+    "owner_import": "calls import_decode; inherits predicate",
+    "import_admission": "mock decode forwards to import_decode",
+    "bridge": "calls swapz_original_decode",
+    "handles": "calls swapz_original_decode",
+    "shared": "calls swapz_original_decode",
+    "shared_storage": "calls shared gate with M3568",
+    "value_storage": "external decoder_read callback not inherently covered unless actual provider forwards",
+    "direct_handoff": "separate LZ4/ZSTD callback namespace, not original LZO"
+  },
+  "limitations": [
+    "Actual host algorithm objects for LZO only; LZ4 is system library, system libs not sanitized.",
+    "Host pthread owner lease exercised synchronously; no actual native pool/module lifetime, SG, concurrency or lower I/O.",
+    "Only focused actual source test; no full repository policy/diff or current-source CI, no historical suite rerun.",
+    "Bridge/handle/shared chains source-inspected only, no provider integration tests; caller fallback not executed; no new fallback added.",
+    "M4095 is existing separate test seam, not expansion of import route."
+  ],
+  "gates": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "actual_route": "ORDINARY",
+    "experimental": "OFF",
+    "native_runtime": "NO_GO",
+    "physical": "NO_GO",
+    "both_EACCES_unchanged": true
+  },
+  "publication": {
+    "main_ref_moved": false,
+    "branches": 0,
+    "prs": 0,
+    "forks": 0,
+    "new_workflows": 0,
+    "ci_dispatches": 0,
+    "peer_inputs": false,
+    "full_build": false
+  }
+}

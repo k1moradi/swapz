@@ -90,6 +90,19 @@ static inline int swapz_zswap_import_ranges_overlap(const void *first,
 		first_address - second_address < second_length;
 }
 
+/* Match the pinned Linux decoder's version-prefix recognition.
+ * lzo1x_1_compress_safe emits no prefix for a nonempty page;
+ * lzorle1x_1_compress_safe emits 17 followed by a version byte.
+ * Reject any versioned stream, even if the shared decoder accepts it.
+ * Callers must first validate the input span and CRC. This predicate is
+ * only a profile check, not a stream-validity or length-admission check.
+ */
+static inline int swapz_zswap_import_lzo_unversioned(const swapz_u8 *bytes,
+		swapz_u32 length)
+{
+	return length < 5U || bytes[0] != 17U;
+}
+
 static inline int swapz_zswap_import_sha256(const swapz_u8 *bytes,
 					     swapz_u8 digest[32])
 {
@@ -184,13 +197,8 @@ static inline int swapz_zswap_import_decode(
 		size_t original_decoded_bytes = SWAPZ_BLOCK_BYTES;
 		int result;
 
-		/* Match the pinned Linux decoder's version-prefix recognition.
-		 * lzo1x_1_compress_safe emits no prefix for a nonempty page;
-		 * lzorle1x_1_compress_safe emits 17 followed by a version byte.
-		 * Reject any versioned stream, even if the shared decoder accepts
-		 * it. The validated length above bounds this byte access.
-		 */
-		if (record->compressed_length >= 5U && compressed_bytes[0] == 17U)
+		if (!swapz_zswap_import_lzo_unversioned(compressed_bytes,
+				record->compressed_length))
 			return -EOPNOTSUPP;
 		result = lzo1x_decompress_safe(compressed_bytes,
 				record->compressed_length, scratch,

@@ -1,0 +1,111 @@
+{
+  "round": 128,
+  "agent": 11,
+  "status": "BLOCKED",
+  "implementation": "candidate_ready",
+  "qualification": "partial",
+  "frozen_source": "ea486df6b04d12ba453e32a2ee68bc1842b9e164",
+  "task_parent": "557bbf931365c5af29a55b87279b029754170ccb",
+  "source_commit": "76efe3f20b714a1b15562d02adc8c1ee30017ad5",
+  "source_tree": "c26e37bf61346c323f9416f7e51e3c05e9810a40",
+  "changed_blobs": {
+    "tests/tools/current_source_qualification.py": "5f7c7fb19be35605d65b528401c80c591d194385",
+    "tests/tools/round084-original-extent-verify.py": "678fbd31eaaeb018574f0b998c2ff5136310c563",
+    "tests/tools/round085-original-decode-verify.py": "54d6dcc098f15ef4f1453c7786c15f8a3c6e668e",
+    "tests/tools/round074-original-owned-copy-lifetime-verify.py": "cf4d266f23ce22ef8db2b9a43f01b2d116d11be0",
+    ".github/workflows/phase-a-round084-original-extent-host-noauth.yml": "10d2ce5e60e76ffdecd60c69d43c93e86538b4c1",
+    ".github/workflows/phase-a-round086-original-typed-decode-host-noauth.yml": "cede3701aa3cf33b0b28963a27a3a55ff01bf0e3",
+    ".github/workflows/phase-a-round074-original-owned-copy-lifetime-host-noauth.yml": "200fb849e3e7d632efc66dfb0939e8a2f0b37909",
+    "docs/testing_standards.md": "bdf3d37332f04b6a2365ff75fa9e13e557fc5c9b"
+  },
+  "verified_local_input_blobs": {
+    "src/kernel/codec.c": "d920dcaac6f2b7de1334d4133770bd649719c66d",
+    "src/kernel/codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
+    "src/kernel/zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
+    "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
+    "tests/runtime/native/fixtures/round127-original-pack.c": "111cc76bf5592b9ba0f72cf11f7d2328ab285e4f",
+    "src/kernel/zswap-reclaim-policy.h": "e43e589508ec04e6c278ba17bc75df2690b22a7c",
+    "tests/tools/zswap-reclaim-policy-test.c": "87e35704f8b9f6a7c13e7cd281aa1470e4ab1ced"
+  },
+  "ci_failures": [
+    {
+      "run": 46280379693,
+      "job": 141400966402,
+      "exit": 1,
+      "first_error": "ROUND086_AGENT5_FIRST_ERROR current extent input mismatch src/kernel/zswap-original-extent.h"
+    },
+    {
+      "run": 46280379533,
+      "job": 141400966146,
+      "exit": 1,
+      "first_error": "RuntimeError, location unavailable, stage preflight; stale import-header pin identified by source inspection, underlying historical exception not retained"
+    },
+    {
+      "run": 46280379688,
+      "job": 141400966304,
+      "exit": 1,
+      "first_error": "ROUND074_HOST_FIRST_ERROR unmodified-real-product-blob:zswap-import-codec.h"
+    }
+  ],
+  "tests": {
+    "binding_controls": {
+      "exit": 0,
+      "unittest_groups": 1,
+      "blob": "5f7c7fb19be35605d65b528401c80c591d194385"
+    },
+    "pack": {
+      "gcc": {
+        "compile_exit": 0,
+        "execute_exit": 0,
+        "checks": 217
+      },
+      "clang": {
+        "compile_exit": 0,
+        "execute_exit": 0,
+        "checks": 217
+      },
+      "codec": "actual codec.c",
+      "output": "PASS checks=217 descriptor_bytes=192 builder_bytes=48 image_bytes=4096"
+    },
+    "reclaim": {
+      "gcc": {
+        "compile_exit": 0,
+        "execute_exit": 0,
+        "assertions": 52089
+      },
+      "clang": {
+        "compile_exit": 0,
+        "execute_exit": 0,
+        "assertions": 52089
+      },
+      "output": "PASS directed_assertions=249 credit_combinations=17280 assertions=52089 snapshot=320 advice=16 cost=72 feedback=40 budget=16"
+    },
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "compiler_versions": {
+      "gcc": "14.2.0",
+      "clang": "17.0.0"
+    },
+    "full_repaired_workflows": "NOT_RUN",
+    "whole_repo_policy": "NOT_RUN",
+    "legacy_mutant_execution": "NOT_RUN"
+  },
+  "blockers": [
+    "Local git ls-remote failed exit 128: Could not resolve host github.com. No exact local full repository or upstream Linux checkout. Repaired complete hosted qualification and historical mutation suites not executed.",
+    "Historical decoder preflight artifact absent; exact original exception unavailable."
+  ],
+  "safety": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "experimental_routes": "OFF",
+    "native_runtime_physical": "NO_GO",
+    "ref_updates_by_agent": 0,
+    "branches_created": 0,
+    "prs_created": 0,
+    "force_pushes": 0,
+    "ci_triggered_by_agent": 0,
+    "product_source_changes": 0
+  }
+}

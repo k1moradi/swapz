@@ -23,6 +23,8 @@ import shutil
 import sys
 import tempfile
 
+from current_source_qualification import SourceInputError, verify_current, verify_historical
+
 ROOT = Path(__file__).resolve().parents[2]
 HELPER = ROOT / "tests/tools/round080-original-lzo1x-independent-decoder-verify.py"
 CANDIDATE = ROOT / "src/kernel/zswap-original-decode.c"
@@ -35,6 +37,14 @@ PRODUCT = {
     "src/kernel/zswap-import-codec.h": "0d888fe4c74115ab2388f1df1dc0b86ae4b9b6c6",
     "src/kernel/zswap-import-decoder-owner.h": "e1b4b903567070e2307f7d05f8e48c14e0bb3768",
     "src/kernel/zswap-import-decoder-owner.c": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
+}
+# PRODUCT remains the immutable historical profile; only this reviewed current
+# map is used for current qualification.
+CURRENT_PRODUCT = PRODUCT | {
+    "src/kernel/zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
+    "src/kernel/zswap-original-decode.c": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
+    "src/kernel/zswap-original-decode.h": "a247d1aaf9865de71f97cd980be806b8d8c7c20e",
+    "tests/runtime/native/fixtures/round085-original-decode.c": "1de6f01fca08637c2877eeb396dca81a0e7efd02",
 }
 ORIGINAL = {
     "mm/zswap.c": "ae19e301fced7e357a4c7587dfdd6abb890b9163",
@@ -112,11 +122,12 @@ def git_blob(data: bytes) -> str:
 
 def verify_inputs(linux: Path) -> dict:
     # Verify the existing helper itself before executing its Python definitions.
-    for root, files in ((ROOT, PRODUCT), (linux, ORIGINAL)):
-        for relative, expected in files.items():
-            path = root / relative
-            require(path.is_file() and git_blob(path.read_bytes()) == expected,
-                    f"whole Git blob mismatch: {relative} expected={expected}")
+    verify_current(ROOT, CURRENT_PRODUCT)
+    verify_historical(ROOT, PRODUCT)
+    for relative, expected in ORIGINAL.items():
+        path = linux / relative
+        if not path.is_file() or git_blob(path.read_bytes()) != expected:
+            raise SourceInputError(f"original Linux blob mismatch: {relative} expected={expected}")
     helpers = runpy.run_path(str(HELPER))
     # Accept an immutable connector-exported source tree without .git only
     # because every dependency (including source headers) is whole-blob pinned.
@@ -696,9 +707,12 @@ def main() -> int:
     try:
         linux = args.linux_root.resolve()
         helpers = verify_inputs(linux)
+        report["tested_commit"] = os.environ["GITHUB_SHA"]
+        report["historical_product_blobs"] = PRODUCT
+        report["reviewed_current_blobs"] = CURRENT_PRODUCT
         staged, decoder = stage_plan(linux, helpers, report)
         if args.preflight_only:
-            print(f"PASS original/product whole blobs={len(ORIGINAL) + len(PRODUCT)}; "
+            print(f"PASS original/product whole blobs={len(ORIGINAL) + len(CURRENT_PRODUCT)}; "
                   f"candidate unique semantic anchors={len(MUTANTS)}")
             return 0
         evidence = args.evidence_dir.resolve()
@@ -734,7 +748,8 @@ def main() -> int:
         state = results[active] if active else None
         failure = state["first_error"] if state else None
         if failure is None:
-            failure = {"kind": type(error).__name__, "location": "unavailable"}
+            failure = {"kind": type(error).__name__,
+                       "location": str(error) if isinstance(error, SourceInputError) else "unavailable"}
             if state is not None:
                 state["first_error"] = failure
         if state is not None and state["stage"] == "execute-baseline" and state["baseline"] != "PASS":

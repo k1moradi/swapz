@@ -7,6 +7,13 @@ on:
       - "src/kernel/zswap-original-extent.c"
       - "tests/runtime/native/fixtures/round084-original-extent.c"
       - "tests/tools/round084-original-extent-verify.py"
+      - "tests/tools/current_source_qualification.py"
+      - "src/kernel/codec.c"
+      - "src/kernel/codec.h"
+      - "src/kernel/authority.h"
+      - "src/kernel/zswap-reclaim-policy.h"
+      - "tests/runtime/native/fixtures/round127-original-pack.c"
+      - "tests/tools/zswap-reclaim-policy-test.c"
       - ".github/workflows/phase-a-round084-original-extent-host-noauth.yml"
 permissions:
   contents: read
@@ -26,6 +33,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           umask 077
+          python3 -B tests/tools/current_source_qualification.py
           python3 -B tests/tools/round084-original-extent-verify.py "$RUNNER_TEMP/agent5-results.json"
       - name: Retain failure before verifier entry
         if: failure()

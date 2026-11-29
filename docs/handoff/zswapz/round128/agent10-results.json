@@ -1,8 +1,8 @@
 {
   "round": 128,
   "agent": 10,
-  "status": "BLOCKED",
-  "reason": "Terminal expanded-config boot-image/link evidence not yet available; the single existing hosted attempt is in progress, not a failed run.",
+  "status": "REPORT_READY",
+  "reason": "PASS_EXPANDED_CONFIG_BZIMAGE_LINK_MODPOST_ONLY_NO_RUNTIME",
   "source_freeze": "ea486df6b04d12ba453e32a2ee68bc1842b9e164",
   "freeze_tree": "2a3d346dd1c666c374cf53a6cdd27768b6ebcb61",
   "task": "557bbf931365c5af29a55b87279b029754170ccb",
@@ -99,6 +99,11 @@
     "embedded_provenance_requested": {
       "source": "5dff147f77868045c8dcd1e9e5cbef2b2a5e9b0f",
       "clean": 0
+    },
+    "embedded_provenance_actual": {
+      "source": "5dff147f77868045c8dcd1e9e5cbef2b2a5e9b0f",
+      "clean": 0,
+      "independent_modinfo_verified": true
     }
   },
   "overlays": {
@@ -116,7 +121,7 @@
         "dm_swapz_ordinary_map_note"
       ],
       "active_production_exports": 0,
-      "staged_result": "UNKNOWN"
+      "staged_result": "PASS_EXACT"
     }
   },
   "config": {
@@ -162,16 +167,26 @@
       "MODVERSIONS": "n",
       "SWAPZ_ORIGINAL_MM_CARRIER_TEST": "y"
     },
-    "effective_config_sha256": null,
-    "effective_delta": null,
-    "requested_config_sha256": null
+    "effective_config_sha256": "cac47b4eddbe116e5ace2465d7388e707413c73458f6caa85dee852b2fef51c0",
+    "effective_delta": {
+      "artifact_member": "r128-evidence/config-delta.json",
+      "sha256": "60800c1e3c86c2942ea1c79ef7f6954ce791586b5015a387a4af6b559f20143f",
+      "total": 254,
+      "added_symbol_rows": 239,
+      "removed_symbol_rows": 0,
+      "changed_existing_rows": 15,
+      "independently_recomputed": true,
+      "requested_enabled": 25,
+      "retained_invariants": 18
+    },
+    "requested_config_sha256": "9862227706104f8386a8cb8e0dfcf588da883f14a8c5a1c7f5ae83b25d12af75"
   },
   "hosted": {
     "run_id": 46281806391,
     "job_id": 141405457371,
     "attempt": 1,
-    "status_at_observation": "in_progress",
-    "conclusion": null,
+    "status_at_observation": "completed",
+    "conclusion": "success",
     "steps": [
       {
         "number": 3,
@@ -278,33 +293,174 @@
       {
         "number": 20,
         "name": "Actual expanded config bzImage and same-kernel link only",
-        "status": "in_progress",
-        "conclusion": null
+        "status": "completed",
+        "conclusion": "success"
       },
       {
         "number": 21,
         "name": "Bounded actual build evidence",
-        "status": "pending",
-        "conclusion": null
+        "status": "completed",
+        "conclusion": "success"
       }
     ],
-    "policy_diff_ast_controls": "PASS_STEP_SUCCESS",
-    "job_log_access": "NOT_REQUESTED_WHILE_ACTIVE",
-    "terminal_log_excerpt": null,
-    "artifacts": [],
+    "policy_diff_ast_controls": "PASS_ACTUAL",
+    "job_log_access": "PASS_TERMINAL",
+    "terminal_log_excerpt": [
+      "R128_PASS r111-artifact-check",
+      "R128_PASS r111-artifact-reverse-check",
+      "R128_PASS r111-artifact-reverse",
+      "R128_PASS r120-reference-check",
+      "R128_PASS r120-reference-apply",
+      "R128_PASS r120-reference-reverse-check",
+      "R128_PASS r120-reference-reverse",
+      "R128_PASS r125-baseline-check",
+      "R128_PASS r125-baseline-apply",
+      "R128_PASS r125-baseline-reverse-check",
+      "R128_PASS r125-baseline-reverse",
+      "R128_PASS r125-baseline-reapply",
+      "R128_PASS lifetime-check",
+      "R128_PASS lifetime-apply",
+      "R128_PASS lifetime-reverse-check",
+      "R128_PASS lifetime-reverse",
+      "R128_PASS lifetime-reapply",
+      "R128_PASS staged-diff-check",
+      "R128_PASS export-check",
+      "R128_PASS export-apply",
+      "R128_PASS export-reverse-check",
+      "R128_PASS export-reverse",
+      "R128_PASS export-reapply",
+      "R128_PASS export-staged-diff-check",
+      "R128_PASS request-runtime-config",
+      "R128_PASS link-olddefconfig",
+      "R128_PASS link-kernelrelease",
+      "R128_PASS same-kernel-bzimage-vmlinux-modules",
+      "R128_PASS kernel-elf-header",
+      "R128_PASS kernel-symbols",
+      "R128_PASS dm-symbols",
+      "R128_PASS dm-relocations",
+      "R128_PASS page-io-symbols",
+      "R128_PASS page-io-relocations",
+      "R128_PASS zswap-symbols",
+      "R128_PASS zswap-relocations",
+      "R128_PASS controller-symbols",
+      "R128_PASS controller-relocations",
+      "R128_PASS zswap-admission",
+      "R128_PASS controller-admission",
+      "R128_PASS external-module-link-modpost",
+      "R128_PASS module-symbols",
+      "R128_PASS module-relocations",
+      "R128_PASS module-elf-header",
+      "R128_PASS composite-symbols",
+      "R128_PASS composite-relocations",
+      "R128_PASS composite-elf-header",
+      "R128_PASS target-symbols",
+      "R128_PASS target-relocations",
+      "R128_PASS target-elf-header",
+      "R128_PASS module-modinfo",
+      "R128_PASS module-vermagic",
+      "R128_PASS module-license",
+      "R128_PASS module-source-anchor",
+      "R128_PASS module-source-clean"
+    ],
+    "artifacts": [
+      {
+        "id": 15318458103,
+        "name": "round128-agent10-runtime-capable-build",
+        "digest": "sha256:eaa6a8269de19f7dd7c567a7ac68add207de411dec02da9628c417241892ec78",
+        "expired": false,
+        "expires_at": "2026-12-13T16:08:38Z"
+      }
+    ],
     "first_hosted_failure": null,
-    "stage_result": "UNKNOWN",
-    "kernel_build_exit": null,
-    "bzimage": "UNKNOWN",
-    "full_kernel_link": "UNKNOWN",
-    "module_link": "UNKNOWN",
-    "modpost": "UNKNOWN",
-    "kernel_release": null,
-    "toolchain": null,
-    "kernel_images": null,
-    "module_images": null,
-    "module_imports": null,
-    "eacces_actual": "UNKNOWN",
+    "stage_result": "PASS_EXACT_R127_HISTORICAL_STAGE",
+    "kernel_build_exit": 0,
+    "bzimage": "PASS_BUILD_ONLY_NOT_BOOTED",
+    "full_kernel_link": "PASS",
+    "module_link": "PASS",
+    "modpost": "PASS",
+    "kernel_release": "7.3.0+",
+    "toolchain": {
+      "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "ld": "GNU ld (GNU Binutils for Ubuntu) 2.42"
+    },
+    "kernel_images": {
+      "vmlinux": {
+        "blob": "0b304193bfec0ca5dcf9d7b2d585608caacd4646",
+        "bytes": 100346560,
+        "sha256": "0bb59560857bcb7343172914687ea53e7b581a4feeddf66383a1a64030132afd"
+      },
+      "Module.symvers": {
+        "blob": "291d4d914ba9d05885969b337290ef18a78fc72c",
+        "bytes": 257501,
+        "sha256": "6df5952b0fa9b3c1949b28575fd965a8bb6479384ef22d31cab5118b2a12c4b6"
+      },
+      "bzImage": {
+        "blob": "42e8dcb472ff0ea50462a1beb8f522b00889484b",
+        "bytes": 3228672,
+        "sha256": "e127fb2c68bfb7798804a0b0e67fbcf45cd1b92650366f09a02c9271a9b3b76e"
+      }
+    },
+    "module_images": {
+      "dm-swapz.ko": {
+        "blob": "30daee8bc54a2ea0cfce6f3b1a51d7c3c8136a94",
+        "bytes": 3268384,
+        "sha256": "f6f335eba9fa21fbf5f41db1ea8b2e494395419dd2cf8b7d2e5eaab48be6f35e"
+      },
+      "dm-swapz.o": {
+        "blob": "83db2d5555d7271e79a565b31923f0ab0045959b",
+        "bytes": 3189688,
+        "sha256": "4d6a1269e5ebc7bc02bf16010ed2fbfeac09406fdb8d652e2a7df0da673d0a8f"
+      },
+      "dm-target.o": {
+        "blob": "03dd82c70a231b1d3f9b13f4b7f052351954de56",
+        "bytes": 1942832,
+        "sha256": "6161d3db52f3e9dd218df3364f54b49ada68098e5610df03eb5d60d51e2da03b"
+      },
+      "dm.o": {
+        "blob": "a4a09ddf722733d78713af7e058221d0cc3d93b6",
+        "bytes": 912576,
+        "sha256": "d095a4f1dd830f9ebe53a158f9c40fdd603b1ed5fb23062c2800c10d2b00db89"
+      }
+    },
+    "module_imports": {
+      "total": 132,
+      "actual_vmlinux_definitions": 132,
+      "unresolved": 0,
+      "ordinary_exports": 76,
+      "gpl_exports": 56,
+      "empty_namespaces": 132,
+      "project_private_target_total": 85,
+      "project_private_internal": 51,
+      "project_private_kernel_exports": 34,
+      "kernel_export_total": 4663,
+      "core_exports": {
+        "dm_swapz_ordinary_map_note": {
+          "owner": "vmlinux",
+          "export": "EXPORT_SYMBOL_GPL",
+          "namespace": "",
+          "crc": "0x00000000",
+          "dm_export_record": true,
+          "vmlinux_ksymtab": true,
+          "target_PLT32_count": 2,
+          "module_PLT32_count": 2
+        },
+        "dm_swapz_ordinary_origin_snapshot": {
+          "owner": "vmlinux",
+          "export": "EXPORT_SYMBOL_GPL",
+          "namespace": "",
+          "crc": "0x00000000",
+          "dm_export_record": true,
+          "vmlinux_ksymtab": true,
+          "target_PLT32_count": 2,
+          "module_PLT32_count": 2
+        }
+      },
+      "retained_helpers_defined_not_exported": [
+        "swapz_mm_ordinary_dm_retained",
+        "swapz_mm_ordinary_sio_retained"
+      ]
+    },
+    "eacces_actual": "PASS_BOTH_ACTUAL_HOSTED_DISASSEMBLY_LOGS",
     "disk_threshold_bytes": 12884901888,
     "kernel_timeout_seconds": 3600,
     "module_timeout_seconds": 900,
@@ -315,17 +471,188 @@
       "modules"
     ],
     "planned_external_target": "modules",
-    "duplicate_directed_baseline_builds": 0
+    "duplicate_directed_baseline_builds": 0,
+    "policy_control_exits": {
+      "missing": 1,
+      "whitespace": 1,
+      "meaningful": 0
+    },
+    "helper_controls": {
+      "missing": "REJECTED",
+      "wrong": "REJECTED",
+      "exact": "PASS"
+    },
+    "config_controls": "PASS_REQUIRED_AND_RETAINED_SYMBOLS_FAIL_CLOSED",
+    "vermagic": "7.3.0+ SMP preempt mod_unload",
+    "license": "GPL",
+    "resources": {
+      "free_bytes": 90043019264,
+      "jobs": 4,
+      "kernel_timeout_seconds": 3600,
+      "module_timeout_seconds": 900,
+      "workflow_timeout_minutes": 90
+    },
+    "command_exits": {
+      "r111-artifact-check": 0,
+      "r111-artifact-reverse-check": 0,
+      "r111-artifact-reverse": 0,
+      "r120-reference-check": 0,
+      "r120-reference-apply": 0,
+      "r120-reference-reverse-check": 0,
+      "r120-reference-reverse": 0,
+      "r125-baseline-check": 0,
+      "r125-baseline-apply": 0,
+      "r125-baseline-reverse-check": 0,
+      "r125-baseline-reverse": 0,
+      "r125-baseline-reapply": 0,
+      "lifetime-check": 0,
+      "lifetime-apply": 0,
+      "lifetime-reverse-check": 0,
+      "lifetime-reverse": 0,
+      "lifetime-reapply": 0,
+      "staged-diff-check": 0,
+      "export-check": 0,
+      "export-apply": 0,
+      "export-reverse-check": 0,
+      "export-reverse": 0,
+      "export-reapply": 0,
+      "export-staged-diff-check": 0,
+      "request-runtime-config": 0,
+      "link-olddefconfig": 0,
+      "link-kernelrelease": 0,
+      "same-kernel-bzimage-vmlinux-modules": 0,
+      "kernel-elf-header": 0,
+      "kernel-symbols": 0,
+      "dm-symbols": 0,
+      "dm-relocations": 0,
+      "page-io-symbols": 0,
+      "page-io-relocations": 0,
+      "zswap-symbols": 0,
+      "zswap-relocations": 0,
+      "controller-symbols": 0,
+      "controller-relocations": 0,
+      "zswap-admission": 0,
+      "controller-admission": 0,
+      "external-module-link-modpost": 0,
+      "module-symbols": 0,
+      "module-relocations": 0,
+      "module-elf-header": 0,
+      "composite-symbols": 0,
+      "composite-relocations": 0,
+      "composite-elf-header": 0,
+      "target-symbols": 0,
+      "target-relocations": 0,
+      "target-elf-header": 0,
+      "module-modinfo": 0,
+      "module-vermagic": 0,
+      "module-license": 0,
+      "module-source-anchor": 0,
+      "module-source-clean": 0
+    },
+    "command_log_hashes_verified": 55,
+    "build_warning_lines": {
+      "kernel": 0,
+      "module": 0
+    },
+    "full_build_attempts": 1,
+    "linux_stage_count": 37,
+    "module_stage_count": 59,
+    "artifact_verification": {
+      "zip_sha256": "eaa6a8269de19f7dd7c567a7ac68add207de411dec02da9628c417241892ec78",
+      "bytes": 56984042,
+      "entries": 209,
+      "crc": "PASS",
+      "manifest_sha256": "e3e2b64b09b231ae26061ae4ce1e88fbf0813f7e4c8e35d8bd868d561281e617",
+      "candidate_diff_sha256": "7193bb94eaef4ef0495d968e261d73cf3aa5d4ec6e631d0f4a9f40ce6f195b73",
+      "retained_images": {
+        "vmlinux": {
+          "blob": "0b304193bfec0ca5dcf9d7b2d585608caacd4646",
+          "bytes": 100346560,
+          "sha256": "0bb59560857bcb7343172914687ea53e7b581a4feeddf66383a1a64030132afd"
+        },
+        "kernel-Module.symvers": {
+          "blob": "291d4d914ba9d05885969b337290ef18a78fc72c",
+          "bytes": 257501,
+          "sha256": "6df5952b0fa9b3c1949b28575fd965a8bb6479384ef22d31cab5118b2a12c4b6"
+        },
+        "bzImage": {
+          "blob": "42e8dcb472ff0ea50462a1beb8f522b00889484b",
+          "bytes": 3228672,
+          "sha256": "e127fb2c68bfb7798804a0b0e67fbcf45cd1b92650366f09a02c9271a9b3b76e"
+        },
+        "dm-swapz.ko": {
+          "blob": "30daee8bc54a2ea0cfce6f3b1a51d7c3c8136a94",
+          "bytes": 3268384,
+          "sha256": "f6f335eba9fa21fbf5f41db1ea8b2e494395419dd2cf8b7d2e5eaab48be6f35e"
+        },
+        "dm-swapz.o": {
+          "blob": "83db2d5555d7271e79a565b31923f0ab0045959b",
+          "bytes": 3189688,
+          "sha256": "4d6a1269e5ebc7bc02bf16010ed2fbfeac09406fdb8d652e2a7df0da673d0a8f"
+        },
+        "dm-target.o": {
+          "blob": "03dd82c70a231b1d3f9b13f4b7f052351954de56",
+          "bytes": 1942832,
+          "sha256": "6161d3db52f3e9dd218df3364f54b49ada68098e5610df03eb5d60d51e2da03b"
+        },
+        "dm.o": {
+          "blob": "a4a09ddf722733d78713af7e058221d0cc3d93b6",
+          "bytes": 912576,
+          "sha256": "d095a4f1dd830f9ebe53a158f9c40fdd603b1ed5fb23062c2800c10d2b00db89"
+        }
+      },
+      "all_seven_image_identities_independently_verified": true,
+      "independent_elf_import_and_definition_census": "PASS",
+      "independent_project_private_census": "PASS",
+      "nonretained_objects": [
+        "page-io",
+        "zswap",
+        "controller"
+      ],
+      "nonretained_object_evidence": "hosted object images and independently hashed command logs, not independently rehashed ELF files"
+    },
+    "boot_header": {
+      "protocol": "0x20f",
+      "xloadflags": "0x61",
+      "setup_bytes": 16384,
+      "size": 3228672,
+      "executed": false,
+      "independent_check": "PASS"
+    },
+    "dwarf_hosted": {
+      "scope": {
+        "size": 88,
+        "tus": [
+          "controller",
+          "target",
+          "zswap"
+        ],
+        "matched": true
+      },
+      "origin": {
+        "size": 72,
+        "tus": [
+          "controller",
+          "dm",
+          "page-io",
+          "target",
+          "zswap"
+        ],
+        "matched": true
+      },
+      "guard_off": "historical verified R126 receipts and current source equality"
+    }
   },
   "directed_source_attempts": 1,
   "manual_dispatches": 0,
   "reruns": 0,
-  "lease_release": "Upon evidence publication and issue notification, no further A10 source write.",
+  "lease_release": "Already released on issue #246 comment 7258623572; terminal evidence candidate only, no ref update.",
   "limitations": [
-    "Local exact repository execution blocked by DNS; actual hosted policy step successful; no individual command result inferred from pending steps.",
-    "R128 effective config and boot/module artifact not yet verified; requested capabilities are not evidence of Kconfig resolution or bootability.",
-    "Historical staging excludes four newer frozen source files; their exact identities recorded; no claim current-source qualification.",
-    "Existing hosted run may finish after this observation; do not rerun or dispatch; A1 can inspect its exact terminal logs/artifact.",
-    "No native execution, load, device I/O, runtime/physical acceptance, or upstream publication."
-  ]
+    "Four newer frozen R128 files deliberately excluded from historical stage; no current-source qualification.",
+    "No boot, initramfs supplied or executed, module load, native runtime, device I/O, lockdep/RCU/teardown or physical qualification. INITRAMFS_SOURCE empty; build artifact is not complete VM userspace or runtime harness.",
+    "Local exact repository execution blocked by DNS; actual hosted policy and build pass. Three prerequisite ELF objects not individually retained; hosted images/logs only.",
+    "Embedded build_source_sha is historical R127 source anchor with clean=0, explicitly not current product provenance.",
+    "No rerun, main movement or additional source writes. A1 may integrate terminal evidence."
+  ],
+  "supersedes_pending_evidence": "9ef1d1790f791794ad7a82275c45f3abfeae8ef0"
 }

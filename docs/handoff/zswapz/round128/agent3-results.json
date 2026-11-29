@@ -1,0 +1,106 @@
+{
+  "round": 128,
+  "agent": 3,
+  "status": "BLOCKED",
+  "assignment": "P1 guarded packed authority",
+  "freeze": "ea486df6b04d12ba453e32a2ee68bc1842b9e164",
+  "freeze_tree": "2a3d346dd1c666c374cf53a6cdd27768b6ebcb61",
+  "parent": "557bbf931365c5af29a55b87279b029754170ccb",
+  "parent_tree": "240933f481892dc7038270cd51d3e34bfe38e9ff",
+  "source_only_tree": "203588d94e82836093ce5d8bb4b3389a45f92edb",
+  "final_candidate_and_tree": "bound by issue #246 immutable report; self-reference omitted",
+  "postimages": {
+    "src/kernel/authority.c": "8be898ab3eac1769896e77b9da63a1e834d699fe",
+    "src/kernel/authority.h": "a9d3250b40a41cfe1df895570d0dba146a9450b6",
+    "src/kernel/zswap-original-storage.c": "63aca3d3e0220f8b7ddd41ae0473730b620ce6ff",
+    "src/kernel/zswap-original-storage.h": "41fbc2e67a66877a6f6ec7de2d2dccf073adfaa6",
+    "tests/runtime/native/fixtures/round128-packed-authority.c": "81deb5e2697c426857a121b1918f695bc6b51770",
+    "tests/runtime/native/fixtures/round128-packed-image-extract.c": "bc4d0307c10162c72ae7681cdab14e6189e0ceb1",
+    "docs/testing_standards.md": "13d6eb264b1405ec16d77aaecb7af19fd83e5058"
+  },
+  "first_error": {
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "stderr": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com",
+    "local_worktree_exit": 128
+  },
+  "tests": {
+    "isolated_extract": {
+      "status": "PASS_EXTRACT_ONLY",
+      "extract_bytes": 898,
+      "fnv1a32": "ccf1153d",
+      "local_git_blob": "caac75cc39f986a59441c60152ea4d57b9970e87",
+      "extract_sha256": "f5a4f27f3294c6949e9cdaf3f78cd85ddc9e3d11ccb35fbb8bf59b77ec132710",
+      "fixture_sha256": "79ed5a06ecac6e483d26816bc19650bec0c27d56f97454d78d28f1e927b6af67",
+      "fixture_git_blob": "bc4d0307c10162c72ae7681cdab14e6189e0ceb1",
+      "crc": "independent bitwise host shim; actual codec TU not linked",
+      "command": "mkdir -p /tmp/r128-a3-extract\npython3 - <<'PY'\nfrom pathlib import Path\nsource = Path(\"src/kernel/authority.c\").read_text()\nstart = source.index(\"static int shared_packed_image(\")\nend = source.index(\"\\n/* Prove every referenced\", start)\nPath(\"/tmp/r128-a3-extract/image-extract.c\").write_text(source[start:end])\nPY\ncp tests/runtime/native/fixtures/round128-packed-image-extract.c /tmp/r128-a3-extract/image-test.c\ncd /tmp/r128-a3-extract\nfor cc in gcc clang; do\n  \"$cc\" -std=c17 -O1 -g -Wall -Wextra -Wconversion -Wshadow -Werror \\\n    -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie \\\n    image-test.c -o \"$cc-test\"\n  ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 \"./$cc-test\"\ndone",
+      "compilers": [
+        {
+          "name": "gcc",
+          "version": "14.2.0 Debian 14.2.0-19",
+          "compile_exit": 0,
+          "run_exit": 0,
+          "checks": 98,
+          "output": "PASS packed_image_extract checks=98"
+        },
+        {
+          "name": "clang",
+          "version": "17.0.0",
+          "compile_exit": 0,
+          "run_exit": 0,
+          "checks": 98,
+          "output": "PASS packed_image_extract checks=98"
+        }
+      ]
+    },
+    "actual_full_integration": {
+      "status": "NOT_RUN",
+      "reason": "DNS failure; exact checkout unavailable",
+      "fixture": "81deb5e2697c426857a121b1918f695bc6b51770",
+      "command": "for cc in gcc clang; do\n  \"$cc\" -std=c2x -O1 -g -Wall -Wextra -Werror \\\n    -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie \\\n    '-Dcurrent=get_current()' -DSWAPZ_ORIGINAL_STORAGE_TEST \\\n    -DSWAPZ_ORIGINAL_EXTENT_TEST -DSWAPZ_ROUND066_IMPORT_DISK_TEST \\\n    -DSWAPZ_ROUND067_IMPORT_DISK_PAYLOAD_TEST -DSWAPZ_SHARED_ORIGINAL_TEST \\\n    -Isrc/kernel src/kernel/authority.c src/kernel/zswap-original-storage.c \\\n    src/kernel/zswap-original-extent.c src/kernel/codec.c \\\n    tests/runtime/native/fixtures/round128-packed-authority.c -o \"/tmp/r128-a3-$cc\"\n  ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 \"/tmp/r128-a3-$cc\"\ndone",
+      "compilers": [
+        {
+          "name": "gcc",
+          "compile_exit": null,
+          "run_exit": null
+        },
+        {
+          "name": "clang",
+          "compile_exit": null,
+          "run_exit": null
+        }
+      ]
+    },
+    "native": "NOT_RUN",
+    "physical": "NOT_RUN",
+    "ci_run_id": null,
+    "ci_job_id": null
+  },
+  "supported_candidate": "2..8 records, 4KiB append-only, no ordinary predecessor, bounded independent decoder leases, exact reservation/issue/cancel/finish and RAM receipt",
+  "unsupported": [
+    "full source integration qualification",
+    "native exact source debt ownership, release or ACK",
+    "rotating allocation and GC",
+    "optional sequence/segment accounting sidecars",
+    "ordinary predecessor replacement",
+    "compound logical discard",
+    "external TRIM",
+    "native or physical runtime"
+  ],
+  "source_released": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual": "ORDINARY",
+  "experimental": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "active": 0,
+  "main_ref_moved": false,
+  "branch_created": false,
+  "pr_created": false,
+  "force": false,
+  "standards_preimage": "c10a1cce1338ed3dea5ec68879f74e48c680beb2"
+}

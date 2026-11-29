@@ -21,6 +21,8 @@ import subprocess
 import sys
 import tempfile
 
+from current_source_qualification import verify_current
+
 ROOT = Path(__file__).resolve().parents[2]
 KERNEL = ROOT / "src/kernel"
 FIXTURES = ROOT / "tests/runtime/native/fixtures"
@@ -41,6 +43,13 @@ HISTORICAL_BLOBS = {
 PINNED_BLOBS = HISTORICAL_BLOBS | {
     "authority.c": "14fe52cf4cf28f18568d3bf2b6ced449c9c182a3",
     "authority.h": "c63741157141b2aa9a15de1e9182e27435fc0a3e",
+    "zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
+    "codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
+    "gc-cost.h": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",
+}
+CURRENT_INPUTS = {"src/kernel/" + name: expected for name, expected in PINNED_BLOBS.items()} | {
+    "tests/runtime/native/fixtures/round074-original-owned-copy-lifetime.c": "74b2a351073e3f98a5ce3fb0eb4c370cef0caf9d",
+    "tests/runtime/native/fixtures/round067-import-disk-payload-read.c": "b4355b38fde698bc24801782397ee4ac44ca3068",
 }
 
 FIXTURE_MUTANTS = (
@@ -237,6 +246,7 @@ def main() -> None:
     parser.add_argument("--json", type=Path, default=None,
                         help="Optional bounded exact-source machine report")
     args = parser.parse_args()
+    tested_commit = verify_current(ROOT, CURRENT_INPUTS)
     source = OWNED.read_text()
     authority = ACTUAL_AUTHORITY.read_text()
     check_source_baseline(source, authority)
@@ -245,6 +255,8 @@ def main() -> None:
         "historical_commit": HISTORICAL_COMMIT,
         "historical_blobs": HISTORICAL_BLOBS,
         "current_blobs": PINNED_BLOBS,
+        "reviewed_current_inputs": CURRENT_INPUTS,
+        "tested_commit": tested_commit,
         "source_mapped_authenticated": False,
         "phase_a": "BLOCKED",
         "native_original_uml": "NOT_EXECUTED",
@@ -288,6 +300,8 @@ def main() -> None:
                 "actual_product_C_mutants_killed": 3,
                 "sanitizers": ["address", "undefined"],
             }
+    require(verify_current(ROOT, CURRENT_INPUTS) == tested_commit,
+            "checkout-changed-during-test")
     if args.json is not None:
         args.json.write_text(json.dumps(report, indent=2) + "\n")
     print("PASS round074_ownership_source_exact_GCC_Clang "
@@ -299,6 +313,14 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (SourceFailure, OSError, ValueError, subprocess.TimeoutExpired) as error:
-        print("ROUND074_HOST_FIRST_ERROR " + str(error)[:360], file=sys.stderr)
+    except (SourceFailure, RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+        reason = str(error)[:360] if isinstance(error, (SourceFailure, RuntimeError)) else type(error).__name__
+        print("ROUND074_HOST_FIRST_ERROR " + reason, file=sys.stderr)
+        if "--json" in sys.argv and sys.argv.index("--json") + 1 < len(sys.argv):
+            os.umask(0o077)
+            Path(sys.argv[sys.argv.index("--json") + 1]).write_text(json.dumps({
+                "status": "FAIL", "first_error": reason, "source_mapped_authenticated": False,
+                "phase_a": "BLOCKED", "native_original_uml": "NOT_EXECUTED",
+                "actual_physical_fua": False, "actual_upper_ack": False, "compilers": {}
+            }, indent=2) + "\n")
         sys.exit(1)

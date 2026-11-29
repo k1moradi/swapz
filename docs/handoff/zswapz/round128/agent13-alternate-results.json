@@ -1,0 +1,242 @@
+{
+  "round": 128,
+  "agent": 13,
+  "status": "REPORT_READY",
+  "qualification": "PASS_OFFLINE_ACTUAL_DORMANT_DECODER_PATHS_ONLY",
+  "freeze": "ea486df6b04d12ba453e32a2ee68bc1842b9e164",
+  "freeze_tree": "2a3d346dd1c666c374cf53a6cdd27768b6ebcb61",
+  "task": "557bbf931365c5af29a55b87279b029754170ccb",
+  "task_tree": "240933f481892dc7038270cd51d3e34bfe38e9ff",
+  "source_candidate": "8e5a0c0ab96251b54619f881a57efaee3eb0b3ea",
+  "source_tree": "7bf7ce7abca57ba75910eab3f6094c5c6591dbde",
+  "source_parent": "557bbf931365c5af29a55b87279b029754170ccb",
+  "linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "linux_tree_contract": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+  "input_pins": [
+    {
+      "path": "lib/lzo/lzo1x_compress.c",
+      "git_blob": "01586af2347f5e2f8c8528b94e02622fc8b262c8",
+      "sha256": "bce7c072f1040267ec820bea6f76972bd0533ab2175edb398d478dc6d9fe8ed4"
+    },
+    {
+      "path": "lib/lzo/lzo1x_compress_safe.c",
+      "git_blob": "371c9f849492814afed88a443acb2262dcf35dfe",
+      "sha256": "e999b0f527f066696da13c7a509592ee9c4d5b6563e06a99e6a2662b4e60fbe8"
+    },
+    {
+      "path": "lib/lzo/lzo1x_decompress_safe.c",
+      "git_blob": "318abb82c63d2c27c0d5497b7cf4e21d87d13154",
+      "sha256": "f481e9df6835eea59c555017e4446cbf6f8d4062d0c04a52fa99d4de5846be04"
+    },
+    {
+      "path": "lib/lzo/lzodefs.h",
+      "git_blob": "b60851fcf6ce54b57e87d04e917deaa2b6cf62cc",
+      "sha256": "e2e1bab42551bd544d5798ba75570386e0af53f4300a9cca561640c4480c3a94"
+    },
+    {
+      "path": "include/linux/lzo.h",
+      "git_blob": "4d30e3624acd237290dbfeaefdb9c710e4f85f56",
+      "sha256": "6323519cb8c1a03a9651027d6e576573fcfe1b196ff1798f8ebf441d0c217cb4"
+    },
+    {
+      "path": "tests/tools/opaque-codec-host/linux/kernel.h",
+      "git_blob": "aa8b948147f58e06ecc9791c0309dd9ebb2b5bc2",
+      "sha256": "1e34d231c0f26908bc3e4b71b6e70049c38963a9d50d132ab11fdd33af3441aa"
+    },
+    {
+      "path": "tests/tools/opaque-codec-host/linux/module.h",
+      "git_blob": "b8ff5ea1b942fe79c20699ff49fee3bf88771060",
+      "sha256": "f59900307e6bac82a6ab362b03089cd9aad7e8bd8d0b84dfca864867065d243b"
+    },
+    {
+      "path": "tests/tools/opaque-codec-host/linux/unaligned.h",
+      "git_blob": "a3b6d08cb688b384b71b464d4b14fa16bfabf532",
+      "sha256": "f1d355d6b4e2a55f4e647395ebe1d73b472a561824d2e9e46ed51d665b87b509"
+    },
+    {
+      "path": "src/kernel/codec.h",
+      "git_blob": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "sha256": "123f8d5dfb496659c4e5dbac297e835ea2c9b06af5587877e4ba3c813be6710d"
+    },
+    {
+      "path": "crc-extract.c",
+      "git_blob": "52bfba1d7dabd0a54f7effacf9da924bc76105ad",
+      "sha256": "d4eb8c04482521f2e65e35c4d73e3c72ca3d7bc33adde1ed72f16105fb32f9f5"
+    },
+    {
+      "path": "src/kernel/zswap-original-decode.h",
+      "git_blob": "a247d1aaf9865de71f97cd980be806b8d8c7c20e",
+      "sha256": "329414126550332298e9df055ffce64956b7e46b590d6e5084a14bdc7198db5e"
+    },
+    {
+      "path": "src/kernel/zswap-import-decoder-owner.h",
+      "git_blob": "e1b4b903567070e2307f7d05f8e48c14e0bb3768",
+      "sha256": "cfef7e3b3b2d7666769219fa8067bf977390fce91235719df097c9f2841b7b89"
+    },
+    {
+      "path": "src/kernel/zswap-import-decoder-owner.c",
+      "git_blob": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
+      "sha256": "ce94441cebae169cdab66a5b1cbb0ca6ae135f1b3bb0b701de6063cd099057d5"
+    },
+    {
+      "path": "preimage/zswap-import-codec.h",
+      "git_blob": "6e1ad279d0384311a4092bdc9a13d5f1f16676e2",
+      "sha256": "f3e90e9ab5f38ca2233b37938e2e1f19c474dc29278f1eaa5560cd9f93d832b7"
+    },
+    {
+      "path": "preimage/zswap-original-decode.c",
+      "git_blob": "eb1cd7f90d5edade9640e1ffe9dac3c8fe774644",
+      "sha256": "2e105828bdc6eb44b71a58a273df267bebf4148b808b55c4be1f86773bd4e867"
+    },
+    {
+      "path": "src/kernel/zswap-import-codec.h",
+      "git_blob": "657b51396e26b34d15c430bb2f5856910cb9cbf6",
+      "sha256": "16dee688ac1152c46bc012d725303d1224ba24a23fe144824e9bf7406b61b1ae"
+    },
+    {
+      "path": "src/kernel/zswap-original-decode.c",
+      "git_blob": "9c41872ce90726af28231d206e34a7c065578a97",
+      "sha256": "c17bac1e8c9796e40dcfd8f7325523f72d1d91aea7392d053afba9b47463beba"
+    },
+    {
+      "path": "tests/tools/opaque-original-decoder-profile-test.c",
+      "git_blob": "d6ce7042f68521197abfe34bdfb0ea8f501c7550",
+      "sha256": "7999901ef1feb38c28a808b9d994f4d542b89845592ef6a622d3b240ebd4d7f9"
+    }
+  ],
+  "crc_original_blob": "d920dcaac6f2b7de1334d4133770bd649719c66d",
+  "standards": {
+    "preimage": "c10a1cce1338ed3dea5ec68879f74e48c680beb2",
+    "postimage": "7534e5323161771720637d10b6632bc608c16343",
+    "append_chars": 2247,
+    "prefix_verified": true,
+    "remote_readback_verified": true
+  },
+  "toolchain": {
+    "gcc": "14.2.0 Debian 14.2.0-19",
+    "clang": "17.0.0 10999b6d034fe318f3d56c83bddb6572593a8bb0",
+    "liblz4": "1.10.0",
+    "openssl": "3.5.7"
+  },
+  "commands": [
+    {
+      "command": "gcc -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -I. -DCONFIG_X86_64 -DCONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS -D__LITTLE_ENDIAN=1234 -c lzo1x_compress_safe.c -o build/gcc-lzo1x_compress_safe.o",
+      "exit": 0
+    },
+    {
+      "command": "gcc -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -I. -DCONFIG_X86_64 -DCONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS -D__LITTLE_ENDIAN=1234 -c lzo1x_decompress_safe.c -o build/gcc-lzo1x_decompress_safe.o",
+      "exit": 0
+    },
+    {
+      "command": "gcc -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -I. -Wconversion -Wsign-conversion -Wshadow -pedantic -DSWAPZ_ZSWAP_IMPORT_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_ORIGINAL_LZO_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST -pthread opaque-original-decoder-profile-test.c preimage/zswap-original-decode.c zswap-import-decoder-owner.c crc-extract.c build/gcc-lzo1x_compress_safe.o build/gcc-lzo1x_decompress_safe.o -llz4 -lcrypto -o build/old-second-test",
+      "exit": 0
+    },
+    {
+      "command": "./build/old-second-test",
+      "exit": 1,
+      "expected_failure": true,
+      "first_error": "FIRST_ERROR scenario=real_rle_v1_refusal path=original_m3568 expected=-95 actual=0"
+    },
+    {
+      "command": "gcc -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -I. -Wconversion -Wsign-conversion -Wshadow -pedantic -DSWAPZ_ZSWAP_IMPORT_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_ORIGINAL_LZO_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST -pthread opaque-original-decoder-profile-test.c zswap-original-decode.c zswap-import-decoder-owner.c crc-extract.c build/gcc-lzo1x_compress_safe.o build/gcc-lzo1x_decompress_safe.o -llz4 -lcrypto -o build/gcc-test",
+      "exit": 0
+    },
+    {
+      "command": "./build/gcc-test",
+      "exit": 0,
+      "stdout": "PASS_OFFLINE assertions=194 accepted=13 refused=50 lz4=1.10.0"
+    },
+    {
+      "command": "clang -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -I. -DCONFIG_X86_64 -DCONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS -D__LITTLE_ENDIAN=1234 -c lzo1x_compress_safe.c -o build/clang-lzo1x_compress_safe.o",
+      "exit": 0
+    },
+    {
+      "command": "clang -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -I. -DCONFIG_X86_64 -DCONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS -D__LITTLE_ENDIAN=1234 -c lzo1x_decompress_safe.c -o build/clang-lzo1x_decompress_safe.o",
+      "exit": 0
+    },
+    {
+      "command": "clang -std=c23 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -I. -Wconversion -Wsign-conversion -Wshadow -pedantic -DSWAPZ_ZSWAP_IMPORT_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_ORIGINAL_LZO_HOST_TEST -DSWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST -pthread opaque-original-decoder-profile-test.c zswap-original-decode.c zswap-import-decoder-owner.c crc-extract.c build/clang-lzo1x_compress_safe.o build/clang-lzo1x_decompress_safe.o -llz4 -lcrypto -o build/clang-test",
+      "exit": 0
+    },
+    {
+      "command": "./build/clang-test",
+      "exit": 0,
+      "stdout": "PASS_OFFLINE assertions=194 accepted=13 refused=50 lz4=1.10.0"
+    }
+  ],
+  "execution": {
+    "unprivileged": "runuser -u nobody -- ./run-tests.sh",
+    "script_exit": 0,
+    "gcc": {
+      "assertions": 194,
+      "accepted": 13,
+      "refused": 50,
+      "exit": 0
+    },
+    "clang": {
+      "assertions": 194,
+      "accepted": 13,
+      "refused": 50,
+      "exit": 0
+    },
+    "asan_ubsan_diagnostics": 0,
+    "compiler_diagnostics": 0,
+    "old_second_expected_exit": 1,
+    "old_second_first_error": "FIRST_ERROR scenario=real_rle_v1_refusal path=original_m3568 expected=-95 actual=0",
+    "real_boundary": [
+      3568,
+      3569
+    ],
+    "m3568_reject_3569": true,
+    "m4095_accept_3569": true,
+    "binaries_sha256": {
+      "clang-lzo1x_compress_safe.o": "f94522d1f857d7aaa6ba2087f1b75a889299fbc8570fc4002bd9efb63b37bb0d",
+      "clang-lzo1x_decompress_safe.o": "a77461ef24f820a3834a2407dadf5e25ee434bf3c1a7b2b8b37f1ab88242a739",
+      "gcc-lzo1x_compress_safe.o": "e48b5f6bc1b03836ad56d9268a3e3fcc5ed67da042566f0772b7122985ff1bf6",
+      "gcc-lzo1x_decompress_safe.o": "e8d254927dd2e1220a6a5af7479c0ed4f39e76fab3ec1ef8bdfa182b3d398a06",
+      "clang-test": "7c1bf233da295aae86032c2c6943ca34aa91b9c511f93ba08fa7b675bc8962f0",
+      "gcc-test": "f389f6580d78ff01a534667f5c660a15a828e7a200c2391f653a000a1fb947de",
+      "old-second-test": "41e095576dc57eec6bd08d40eae271699bafb61f275d35fa337c7fdc7924b13d"
+    }
+  },
+  "local_git": {
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "first_error": "Could not resolve host: github.com",
+    "connector_exact_transfer": true,
+    "no_index_diff_check_exits": [
+      1,
+      1,
+      1
+    ],
+    "whitespace_diagnostics": 0,
+    "full_policy": "NOT_RUN"
+  },
+  "ci": {
+    "run_id": null,
+    "job_id": null,
+    "artifact_id": null,
+    "status": "NOT_RUN"
+  },
+  "limitations": [
+    "isolated pinned LZO algorithm and actual dormant product TUs only",
+    "host LZ4/OpenSSL prebuilt not instrumented",
+    "CRC exact extraction only; not full codec.c",
+    "callback/provider seams not proven",
+    "native source provenance/SG/module lifetime not executed",
+    "no full native kernel link/modpost/runtime/device qualification",
+    "A1 current-source pin reconciliation outstanding"
+  ],
+  "gates": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "actual": "ORDINARY",
+    "experimental_routes": "OFF",
+    "native_runtime": "NO_GO",
+    "physical": "NO_GO",
+    "main_ref_moved": false,
+    "branches_prs_forks_force": false
+  }
+}

@@ -5,6 +5,11 @@ on:
     paths:
       - 'tests/runtime/native/fixtures/round074-original-owned-copy-lifetime.c'
       - 'tests/tools/round074-original-owned-copy-lifetime-verify.py'
+      - 'tests/tools/current_source_qualification.py'
+      - 'tests/runtime/native/fixtures/round067-import-disk-payload-read.c'
+      - 'src/kernel/codec.c'
+      - 'src/kernel/codec.h'
+      - 'src/kernel/gc-cost.h'
       - '.github/workflows/phase-a-round074-original-owned-copy-lifetime-host-noauth.yml'
       - 'src/kernel/authority.c'
       - 'src/kernel/authority.h'
@@ -43,6 +48,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          umask 077
+          python3 -B tests/tools/current_source_qualification.py
           python3 -B tests/tools/round074-original-owned-copy-lifetime-verify.py \
             --json "$RUNNER_TEMP/round074-agent5-owned-copy-host.json"
           test -s "$RUNNER_TEMP/round074-agent5-owned-copy-host.json"

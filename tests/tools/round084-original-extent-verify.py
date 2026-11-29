@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 
+from current_source_qualification import verify_current
+
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/kernel/zswap-original-extent.c"
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round084-original-extent.c"
@@ -28,15 +30,20 @@ PINS = {
     "tests/runtime/native/fixtures/round084-original-extent.c": "473389e30b193626d8c33dba1cf1aad4c738fd8a",
     "tests/runtime/native/repository-policy-test.py": "b200e0ca3e20d4c1f37e350ac9ef1c6426179817",
 }
-# These are the actual current extent translation inputs that must retain
-# their original exact identity. The current authority header is separately
-# compiled by the fixture (including its 20-byte map assertion); unrelated
-# authority/engine/DM bodies are historical context, not extent host inputs.
-CURRENT_EXTENT_PINS = (
-    "src/kernel/codec.h", "src/kernel/codec.c",
-    "src/kernel/zswap-original-extent.h", "src/kernel/zswap-original-extent.c",
-    "tests/runtime/native/fixtures/round084-original-extent.c",
-)
+# Reviewed current translation inputs, independently of historical provenance.
+# The current authority header is compiled by the fixture (including its
+# 20-byte map assertion); unrelated authority/engine/DM bodies are historical.
+CURRENT_EXTENT_PINS = {
+    "src/kernel/codec.h": PINS["src/kernel/codec.h"],
+    "src/kernel/codec.c": PINS["src/kernel/codec.c"],
+    "src/kernel/authority.h": "c63741157141b2aa9a15de1e9182e27435fc0a3e",
+    "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
+    "src/kernel/zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
+    "tests/runtime/native/fixtures/round084-original-extent.c": PINS["tests/runtime/native/fixtures/round084-original-extent.c"],
+    "tests/runtime/native/fixtures/round127-original-pack.c": "111cc76bf5592b9ba0f72cf11f7d2328ab285e4f",
+    "src/kernel/zswap-reclaim-policy.h": "e43e589508ec04e6c278ba17bc75df2690b22a7c",
+    "tests/tools/zswap-reclaim-policy-test.c": "87e35704f8b9f6a7c13e7cd281aa1470e4ab1ced",
+}
 MUTANTS = [
     [
         "capacity_init",
@@ -190,11 +197,11 @@ def run(args):
                               "ASAN_OPTIONS": "detect_leaks=1:halt_on_error=1",
                               "UBSAN_OPTIONS": "halt_on_error=1"})
 
-def compile_and_run(compiler, standard, source, binary, name):
+def compile_and_run(compiler, standard, source, binary, name, fixture=FIXTURE):
     result = run([compiler, "-std=" + standard, "-O1", "-g", "-Wall", "-Wextra",
                   "-Werror", "-fsanitize=address,undefined", "-fno-omit-frame-pointer",
                   "-fno-pie", "-no-pie", "-DSWAPZ_ORIGINAL_EXTENT_TEST",
-                  "-I", str(ROOT / "src/kernel"), str(source), str(FIXTURE),
+                  "-I", str(ROOT / "src/kernel"), str(source), str(fixture),
                   str(ROOT / "src/kernel/codec.c"), "-o", str(binary)])
     if result.returncode:
         diagnostic = next((line for line in result.stderr.splitlines()
@@ -274,8 +281,10 @@ def preflight():
         require(git("cat-file", "-t", expected) == "blob",
                 "historical pinned object unavailable " + path)
     current = {path: git("hash-object", path) for path in PINS}
-    for path in CURRENT_EXTENT_PINS:
-        require(current[path] == PINS[path], "current extent input mismatch " + path)
+    require(verify_current(ROOT, CURRENT_EXTENT_PINS) == sha,
+            "current extent checkout mismatch")
+    current.update(CURRENT_EXTENT_PINS)
+    REPORT["reviewed_current_blobs"] = CURRENT_EXTENT_PINS
     REPORT["historical_commit"] = HISTORICAL_COMMIT
     REPORT["historical_source_blobs"] = PINS
     REPORT["source_blobs"] = current | {
@@ -340,7 +349,28 @@ def main():
                 report["compiled_executed_killed"].append(
                     {"name": name, "assertion": result.stderr.strip()})
             print(f"PASS {compiler} checks={counts[0]} record={counts[1]} builder={counts[2]} map={counts[3]} semantic_mutants={len(MUTANTS)}", flush=True)
-    require(not git("status", "--porcelain", "--untracked-files=all"), "test modified checkout")
+            # Qualify the new frozen pack fixture with actual codec.c, not a CRC shim.
+            packed = compile_and_run(compiler, standard, SOURCE, binary, "current-pack",
+                                     ROOT / "tests/runtime/native/fixtures/round127-original-pack.c")
+            require(packed.returncode == 0 and not packed.stderr and
+                    re.fullmatch(r"PASS checks=217 descriptor_bytes=192 builder_bytes=48 image_bytes=4096\n", packed.stdout),
+                    f"{compiler}/current-pack: exit={packed.returncode}")
+            report["current_pack_checks"] = 217
+            # Actual unreferenced reclaim helper, no allocator/runtime claim.
+            compiled = run([compiler, "-std=" + standard, "-O2", "-Wall", "-Wextra",
+                            "-Wconversion", "-Wsign-conversion", "-Wshadow", "-Wpedantic", "-Werror",
+                            "-fsanitize=address,undefined", "-fno-pie", "-no-pie",
+                            str(ROOT / "tests/tools/zswap-reclaim-policy-test.c"), "-o", str(binary)])
+            require(compiled.returncode == 0 and not compiled.stderr,
+                    f"{compiler}/current-reclaim compile: exit={compiled.returncode}")
+            reclaimed = run([str(binary)])
+            require(reclaimed.returncode == 0 and not reclaimed.stderr and
+                    reclaimed.stdout.startswith("PASS directed_assertions=249 credit_combinations=17280 assertions=52089 "),
+                    f"{compiler}/current-reclaim: exit={reclaimed.returncode}")
+            report["current_reclaim_assertions"] = 52089
+            print(f"PASS {compiler} actual codec pack=217 reclaim=52089", flush=True)
+    require(verify_current(ROOT, CURRENT_EXTENT_PINS) == REPORT["tested_commit"],
+            "test modified checkout")
 
 if __name__ == "__main__":
     os.umask(0o077)

@@ -77,6 +77,8 @@ int swapz_original_decode(
 #if !defined(SWAPZ_ZSWAP_IMPORT_HOST_TEST) || defined(SWAPZ_ZSWAP_IMPORT_ORIGINAL_LZO_HOST_TEST)
 		size_t decoded_length = SWAPZ_BLOCK_BYTES;
 
+		if (!swapz_zswap_import_lzo_unversioned(input, record->compressed_length))
+			return -EOPNOTSUPP;
 		result = lzo1x_decompress_safe(input, record->compressed_length,
 			scratch, &decoded_length);
 		if (result != LZO_E_OK)
