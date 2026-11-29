@@ -1,0 +1,68 @@
+{
+  "round": 125,
+  "agent": 1,
+  "status": "PASS_DIRECTED_BASELINE_BLOCKED_NATIVE",
+  "previous_main": "f9a8ba20b2b745ddd77bc7eff18a917c93f4836b",
+  "ci": {
+    "frozen_success": 9,
+    "returned": 9,
+    "run": 46252577224,
+    "job": 141313958364,
+    "attempt": 1,
+    "source": "63956b05c975364f0d4d55fdd6a533b63960f51b",
+    "conclusion": "success",
+    "artifact": 15306896692,
+    "zip_sha256": "e37835ab4d8af150c620f128b7a8bdf2ffff54bd8e50b070d52e41bf851b87b9",
+    "manifest_sha256": "ad86e796d2d5c97ddd20b7b5709ea17b12c10b026ccfba5bbc10f71536af91c0",
+    "diff_sha256": "26ecaf44cd3fa88e1988de0d152ad4f4557063f76d7b450609561d0aadab5f52",
+    "zip_entries": 235,
+    "crc": "PASS",
+    "object_hashes": 16,
+    "log_hashes": 38,
+    "scope_off_bytes": 80,
+    "scope_on_bytes": 88,
+    "origin_on_bytes": 72,
+    "core_symbols": [
+      "dm_swapz_ordinary_map_note",
+      "dm_swapz_ordinary_origin_snapshot"
+    ],
+    "on_target_relocations": 4,
+    "core_gpl_exports": 0,
+    "full_link": "NOT_RUN",
+    "modpost": "NOT_RUN"
+  },
+  "a11": {
+    "status": "STAGED_QUALIFICATION_ONLY",
+    "reported_baseline": 45,
+    "reported_corrected": 51,
+    "guard_off": 8,
+    "patch": "00c6b7c91f24461243383c6f1c5a339aa3d50428"
+  },
+  "a12": {
+    "reported_roundtrips": 320,
+    "eligible": 234,
+    "batches": 594,
+    "median_savings_us": [
+      1.03,
+      6.12
+    ]
+  },
+  "a13": {
+    "reported_assertions": 274448,
+    "mutations": 75456,
+    "incorrect_plaintext": 0
+  },
+  "local_policy": "NOT_RUN",
+  "local_diff_check": "NOT_RUN",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experimental": "OFF",
+  "opaque": "OFF",
+  "forced_raw": "OFF",
+  "import": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}

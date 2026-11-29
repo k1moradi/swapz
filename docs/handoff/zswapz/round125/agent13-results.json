@@ -1,0 +1,192 @@
+{
+  "round": 125,
+  "agent": 13,
+  "kind": "actual-host-codec-integrity-conformance",
+  "conclusion": "REPORT_READY_HOST_ONLY",
+  "source": "1e2430a6ef73846239bf92bf560415645d421f81",
+  "source_tree": "57c2b217f53a12811c5a52c78c2e1a0e134b6b12",
+  "task": "fe29d529002fae1f3e6bcc62ec2d3676d92e45f3",
+  "parent": "fe29d529002fae1f3e6bcc62ec2d3676d92e45f3",
+  "parent_tree": "0754b50857466cb22a153bc148ca4eb1478e88d7",
+  "pins": {
+    "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "linux_zswap": "ae19e301fced7e357a4c7587dfdd6abb890b9163",
+    "linux_lz4": "57b713516aefac823f2af9481c828027b42490dd",
+    "linux_lzo": "d43242b24b4e831e7e0d26f38d2f263877d5748e",
+    "linux_zstd": "76bdaca32733055333adc0a38b296196d6bd55a5",
+    "linux_zstd_compress_wrapper": "7651b53551c89111da4b5aa4296668411fd18d64",
+    "linux_zstd_decompress_wrapper": "0ae819f0c927d21c519ee7edb95eb17d5e20e9db",
+    "target": "94ee1133771ffa225f14912ba260df46d258874b",
+    "direct": "864abf9a12071b98f5c157a44f4ed0c04d4a594c",
+    "import_codec": "0d888fe4c74115ab2388f1df1dc0b86ae4b9b6c6",
+    "import_admission": "a411da35437cbf9a43c88083d830dc9280f108e8",
+    "original_decode": "eb1cd7f90d5edade9640e1ffe9dac3c8fe774644",
+    "original_storage": "38924c3931419a93a7783de9ba622024a5e2e65c",
+    "prior_model": "02a8ee5bbb2c3097122751d3d90988c85fc4ba23",
+    "prior_contract": "032616b485d9987b28419aa477369ef48aaeb589",
+    "prior_probe": "88e25e035a559856d37452486811a9d50d52da96",
+    "standards": "b8eaa0ef165eb80a92554485bf4abebca271d877"
+  },
+  "test_source": {
+    "path": "tests/tools/opaque-codec-conformance.c",
+    "blob": "515821c817cbd6c3c29692b6c0721223aa5844e2",
+    "sha256": "5995943b7b56d0e2fa97ec34990fec473c894218d4d5e4dd52a41715a80bc44d",
+    "bytes": 13707
+  },
+  "libraries": {
+    "lz4": "1.10.0",
+    "zstd": "1.5.7",
+    "openssl_pkg_config": "3.5.7",
+    "lzo": "NOT_RUN; runtime library exists but development header absent"
+  },
+  "commands": [
+    {
+      "command": "git ls-remote https://github.com/torvalds/linux.git HEAD",
+      "exit": 128,
+      "first_error": "Could not resolve host: github.com"
+    },
+    {
+      "command": "pkg-config --modversion liblz4 libzstd openssl",
+      "exit": 0,
+      "output": [
+        "1.10.0",
+        "1.5.7",
+        "3.5.7"
+      ]
+    },
+    {
+      "command": "runuser -u nobody -- gcc -std=c23 -O2 -Wall -Wextra -Wconversion -Wsign-conversion -Wshadow -Werror -pedantic -fsanitize=address,undefined -fno-sanitize-recover=all /mnt/data/a13-r125/opaque-codec-conformance.c -llz4 -lzstd -lcrypto -o /tmp/a13-r125/gcc",
+      "exit": 0
+    },
+    {
+      "command": "runuser -u nobody -- /tmp/a13-r125/gcc",
+      "exit": 0
+    },
+    {
+      "command": "runuser -u nobody -- clang -std=c23 -O2 -Wall -Wextra -Wconversion -Wsign-conversion -Wshadow -Werror -pedantic -fsanitize=address,undefined -fno-sanitize-recover=all /mnt/data/a13-r125/opaque-codec-conformance.c -llz4 -lzstd -lcrypto -o /tmp/a13-r125/clang",
+      "exit": 0
+    },
+    {
+      "command": "runuser -u nobody -- /tmp/a13-r125/clang",
+      "exit": 0
+    }
+  ],
+  "compilers": [
+    {
+      "name": "gcc",
+      "version": "14.2.0 Debian 14.2.0-19",
+      "compile_exit": 0,
+      "execution_exit": 0,
+      "result": {
+        "status": "PASS_HOST_ONLY",
+        "lz4": "1.10.0",
+        "zstd": "1.5.7",
+        "assertions": 137224,
+        "accepted": 6,
+        "size_refused": 2,
+        "negative_cases": 152,
+        "truncations": 4710,
+        "mutations": 37728,
+        "crc_refused": 37728,
+        "decode_refused": 908,
+        "digest_refused": 36804,
+        "exact_original_after_reseal": 16,
+        "ownership_transitions": 16,
+        "lengths": [
+          [
+            26,
+            19
+          ],
+          [
+            123,
+            117
+          ],
+          [
+            2210,
+            2221
+          ],
+          [
+            4114,
+            4106
+          ]
+        ]
+      }
+    },
+    {
+      "name": "clang",
+      "version": "17.0.0 10999b6d034fe318f3d56c83bddb6572593a8bb0",
+      "compile_exit": 0,
+      "execution_exit": 0,
+      "result": {
+        "status": "PASS_HOST_ONLY",
+        "lz4": "1.10.0",
+        "zstd": "1.5.7",
+        "assertions": 137224,
+        "accepted": 6,
+        "size_refused": 2,
+        "negative_cases": 152,
+        "truncations": 4710,
+        "mutations": 37728,
+        "crc_refused": 37728,
+        "decode_refused": 908,
+        "digest_refused": 36804,
+        "exact_original_after_reseal": 16,
+        "ownership_transitions": 16,
+        "lengths": [
+          [
+            26,
+            19
+          ],
+          [
+            123,
+            117
+          ],
+          [
+            2210,
+            2221
+          ],
+          [
+            4114,
+            4106
+          ]
+        ]
+      }
+    }
+  ],
+  "first_error": "Pinned upstream local git transport unavailable: exit128 Could not resolve host: github.com; explicitly permitted host library fallback used",
+  "first_test_failure": null,
+  "host_qualification": "PASS_HOST_ONLY",
+  "pinned_kernel_codec_execution": "NOT_RUN",
+  "native": "NOT_RUN",
+  "physical": "NO_GO",
+  "composed_artifact_restore": "NOT_RUN",
+  "artifact_hash_verification": "NOT_RUN; not used for host-library fallback",
+  "jobs": [],
+  "current_ci": {
+    "production_c": 46251052212,
+    "native_rootless": 46251052202,
+    "status": "not inspected by A13"
+  },
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental_switches": "OFF",
+  "source_mapped_authenticated": false,
+  "actual_physical_io": false,
+  "ref_movement": false,
+  "limitations": [
+    "host library self-roundtrips, not kernel-host cross-ABI; actual pinned objects not built",
+    "source wrapper lookups at lib/zstd/compress_module.c and decompress_module.c first returned 404; corrected actual paths fetched",
+    "four deterministic page patterns; six admitted records, two size refusals; no exact-3568 real encoded sample, only metadata boundary",
+    "LZ4_decompress_safe returns output count, not explicit consumed byte count; single trailing zero and all strict nonempty prefixes tested for these six records, no universal consumption proof",
+    "ZSTD standard single-frame no advertised dictionary ID profile; no actual dictionary/concatenated/skippable fixtures; metadata wrong dictionary tested",
+    "six valid original host payloads copied unchanged; 16 altered payloads passed re-sealed CRC and original SHA and byte equality; not arbitrary malicious metadata integrity",
+    "CRC/SHA are integrity checks not provenance/authentication; no product functions called",
+    "ASan/UBSan instrument test translation unit, system libraries not rebuilt/instrumented",
+    "identity/lease and lower receipts/atomicity simulated; no real lease lifecycle or concurrency; no actual 4/8/16 packing/GC/I/O",
+    "no production policy or standards modification, proposal only; no exact local repository policy/diff check or CI execution"
+  ]
+}
