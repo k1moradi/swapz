@@ -2,8 +2,8 @@
   "round": 121,
   "agent": 10,
   "kind": "frozen-R120-connected-compile-link-only",
-  "status": "IN_PROGRESS",
-  "conclusion": null,
+  "status": "REPORT_READY",
+  "conclusion": "PASS_CONNECTED_COMPILE_LINK_ONLY",
   "source_freeze": "43da53a6345eab9b3a15b129291bd9d2d20e0ede",
   "source_tree": "d44f6d929300c2e4029d86f39e1015bdccb12e0f",
   "kernel_subtree": "8b1933053ca4e06b88feef8267aa14f182ba56fa",
@@ -108,16 +108,15 @@
     "r111_diff_sha256": "eb83b239cee6e378a7d00f2998f9a7e4bb78371cdaf70f637611b6481ddfe50d",
     "r111_results_sha256": "9d36b1702eaa3465cfc97137a4bc74c004ffa1dd2c4029ff834fb619c36f4a0c"
   },
-  "local_verifier_ast": "NOT_RUN_LOCALLY_HOSTED_GATE_REQUIRED",
+  "local_verifier_ast": "NOT_RUN_LOCALLY_HOSTED_GATE_PASS",
   "run_id": 46225067519,
   "workflow_url": "https://github.com/k1moradi/swapz/actions/runs/46225067519",
   "run_attempt": 1,
   "jobs": [
     {
       "job_id": 141228160272,
-      "url": "https://github.com/k1moradi/swapz/actions/runs/46225067519/job/141228160272",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "steps": [
         {
           "name": "Set up job",
@@ -199,67 +198,82 @@
         },
         {
           "name": "Actual R120 composition directed compile and one genuine link",
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "number": 14
         },
         {
           "name": "Bounded actual build evidence",
-          "status": "pending",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "number": 15
         },
         {
           "name": "Post Run actions/checkout@v4",
-          "status": "pending",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "number": 24
         },
         {
           "name": "Post Run actions/checkout@v4",
-          "status": "pending",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "number": 25
         },
         {
           "name": "Post Run actions/checkout@v4",
-          "status": "pending",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "number": 26
         },
         {
           "name": "Post Run actions/checkout@v4",
-          "status": "pending",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "number": 27
         },
         {
           "name": "Post Run actions/checkout@v4",
-          "status": "pending",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "number": 28
         },
         {
           "name": "Post Run actions/checkout@v4",
-          "status": "pending",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "number": 29
         },
         {
           "name": "Post Run actions/checkout@v4",
-          "status": "pending",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "number": 30
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 31
         }
       ]
     }
   ],
-  "artifacts": [],
-  "directed": "NOT_VERIFIED",
-  "full_build_attempts": "NOT_VERIFIED",
-  "full_kernel_link": "NOT_VERIFIED",
-  "modpost": "NOT_VERIFIED",
-  "module_link": "NOT_VERIFIED",
+  "artifacts": [
+    {
+      "id": 15295656831,
+      "name": "round121-agent10-connected-build",
+      "bytes": 5106356,
+      "digest": "sha256:10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+      "expires_at": "2026-12-13T04:36:02Z",
+      "url": "https://github.com/k1moradi/swapz/actions/runs/46225067519/artifacts/15295656831"
+    }
+  ],
+  "directed": "PASS_GUARD_ON_OFF_W1",
+  "full_build_attempts": 1,
+  "full_kernel_link": "PASS",
+  "modpost": "PASS_GENUINE",
+  "module_link": "PASS",
   "first_error": null,
   "target_semantics": "ARCHIVED_PARTIAL_COMPILE_ONLY_NOT_ORIGINAL_ACK",
   "AUTH": 0,
@@ -278,5 +292,72 @@
   "reruns": 0,
   "historical_full_build_repeat": false,
   "peer_dependencies": false,
-  "writer_lease": "A10_PENDING_TERMINAL_DISPOSITION"
+  "writer_lease": "RELEASE_AT_TERMINAL_ISSUE_COMMENT",
+  "run_status": "completed",
+  "run_conclusion": "success",
+  "stage": "PASS_R120_EXACT_COMPOSITION",
+  "r111_stage_verified": true,
+  "recorder_host_regression": "PASS_4_GCC_CLANG_NORMAL_SANITIZED",
+  "compiler": "gcc 13.3.0 Ubuntu 24.04",
+  "linker": "GNU ld 2.42",
+  "independent_artifact_verification": {
+    "archive_bytes": 5106356,
+    "archive_sha256": "10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+    "zip_members": 228,
+    "zip_crc": "PASS_ALL",
+    "retained_artifacts_hashes": "PASS_15_OF_15_SIZE_SHA256_GIT_BLOB",
+    "results_sha256": "7b0a8be51855e5e9678f065c0a5129c6ce91801995afbb5af13b85bc7261bfce",
+    "stage_diff_sha256": "53abfa00564919e4bb8271a10f594902112c3aeb0b6db456955dcc9e5166ebf1",
+    "stage_diff_bytes": 389212,
+    "linux_stage_paths": 36,
+    "module_stage_paths": 58,
+    "r111_diff_sha256": "eb83b239cee6e378a7d00f2998f9a7e4bb78371cdaf70f637611b6481ddfe50d",
+    "restore_json_sha256": "d292f19b8bf54b2c47c99d1dfb4bcbb4753f8841d03fe62d9f5c4d2de3f71ffe",
+    "config_sha256": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d",
+    "config_blob": "6d368f5e8210f8a6ad4e3ecadc4e76c4c97131eb",
+    "module_sha256": "92e1178c7cc44ccbce79e4491e527866834aeac7c0ef910b498654a411055c7e",
+    "vmlinux_sha256": "d268c8ffb9907ea8059bd0963f9bca345fc1cca7f4fd7ea8b8bacf5af19bbc11",
+    "symvers_sha256": "d307393c3523aa75dfb457eca814ec08d192e77779b20e161e31893aee684ca6",
+    "target_patch_blob": "44187b51dcc0ffe3a9984284ac47f558db45a981",
+    "mm_post": "942161e3ddfc0214162835952126224c443c6a35",
+    "terminal_post": "387312bc04cadc88e3aaba1326a1638b6bd62fe9",
+    "target_post": "a65289d6a049bba34dd8bd9d79b4f213f5ca725a",
+    "recorder_staged_c": "1d1b10ceb88d4ad41db052cead14b1f69ae8e711",
+    "recorder_h": "345e22a9df7ca1146aa253c34137784043833d9a",
+    "elf": "PASS_X86_64_EXEC_VMLINUX_REL_MODULE",
+    "module_strong_undefined": 131,
+    "missing_symvers": [],
+    "recorder_module_relocations": {
+      "active": 7,
+      "append": 2,
+      "invalidate": 8,
+      "mint": 1
+    },
+    "recorder_gpl_exports": [
+      "active",
+      "append",
+      "invalidate",
+      "mint"
+    ],
+    "cold_exports": [],
+    "guard_off_ordinary_symbols": "ABSENT_4_OBJECTS",
+    "guard_off_dm_on_dm_identical": true,
+    "negative_admission": "BOTH_EACCES_MACHINE_CODE",
+    "compiler_diagnostics_in_directed_and_link_logs": 0,
+    "independent_rebuild": false
+  },
+  "other_ci_failure": {
+    "run_id": 46225067447,
+    "job_id": 141228160152,
+    "conclusion": "failure",
+    "first_error": "FAIL: Python is test-only and must live under tests/",
+    "exit": 1,
+    "aggregate_failed_job": 141230436143,
+    "owner": "A1 existing CI reconciliation",
+    "offending_path": "NOT_ESTABLISHED_FROM_LOG"
+  },
+  "overall_exact_sha_ci": "FAIL",
+  "command_receipt": "Artifact r121-evidence/results.json commands and completed_steps; retained logs per stage; R098_PASS for each completed command",
+  "build_trigger": "push",
+  "qualification": "Frozen R120 archived target compile/link only; no original ACK correctness or guard-off full baseline binary equality claim"
 }
