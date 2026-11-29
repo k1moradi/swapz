@@ -1,0 +1,331 @@
+{
+  "round": 128,
+  "agent": 10,
+  "status": "BLOCKED",
+  "reason": "Terminal expanded-config boot-image/link evidence not yet available; the single existing hosted attempt is in progress, not a failed run.",
+  "source_freeze": "ea486df6b04d12ba453e32a2ee68bc1842b9e164",
+  "freeze_tree": "2a3d346dd1c666c374cf53a6cdd27768b6ebcb61",
+  "task": "557bbf931365c5af29a55b87279b029754170ccb",
+  "task_tree": "240933f481892dc7038270cd51d3e34bfe38e9ff",
+  "tested_commit": "d4393ca0c90e2c4e1df0a489becb3780eab827b2",
+  "tested_tree": "344f662711cc5511b5e2ea2d039f649f2419c5e1",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "local_preflight": {
+    "status": "NOT_RUN",
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "first_error": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com",
+    "policy": "NOT_RUN",
+    "diff": "NOT_RUN",
+    "ast": "NOT_RUN",
+    "negative_controls": "NOT_RUN"
+  },
+  "remote_static": {
+    "status": "PASS",
+    "complete_trees_verified": true,
+    "exact_single_parent": "557bbf931365c5af29a55b87279b029754170ccb",
+    "changed_paths": {
+      "tests/tools/round128-runtime-capable-build-verify.py": "100644:19f89c12c4b472a5645672e0d51bb538e4ef9de5",
+      ".github/workflows/phase-a-round128-runtime-capable-build-noauth.yml": "100644:4b1eb4a095ea10c33c6859b02163e325ced3ca82",
+      "docs/testing_standards.md": "100644:cb0e8b4f7f67903ece4b96b684dc637c78a78201"
+    },
+    "standards_preimage": "c10a1cce1338ed3dea5ec68879f74e48c680beb2",
+    "standards_preimage_bytes": 2004534,
+    "append_bytes": 1901,
+    "complete_prefix_match": true,
+    "historical_helper_pins": "14/14",
+    "historical_artifacts_available": 24,
+    "artifact_ids": {
+      "r119_manifest": 15272669102,
+      "r119_chunks": 18,
+      "r111": 15226473013,
+      "r121": 15295656831,
+      "r125": 15306896692,
+      "r126": 15311676273,
+      "r127": 15315023191
+    }
+  },
+  "historical_r127": {
+    "source": "5dff147f77868045c8dcd1e9e5cbef2b2a5e9b0f",
+    "run": 46273232564,
+    "job": 141378615279,
+    "artifact": 15315023191,
+    "zip_sha256": "2247d59e20b1f7f7a9e78c7469498f9993745287eb777870e23ff2a8dc18d058",
+    "manifest_sha256": "185f9ba5d340ed1ba144f418c4c30ff7c2ae44b2815993fbacd770cb17d5026f",
+    "diff_sha256": "7193bb94eaef4ef0495d968e261d73cf3aa5d4ec6e631d0f4a9f40ce6f195b73",
+    "config_sha256": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d",
+    "local_archive_verified": {
+      "bytes": 43277731,
+      "entries": 202,
+      "crc": "PASS",
+      "retained_image_hashes": "6/6",
+      "command_log_hashes": "52/52",
+      "historical_import_count": 132,
+      "historical_unresolved": 0,
+      "guard_off_composed": 8,
+      "historical_bzimage": false
+    },
+    "new_compile": false
+  },
+  "source_scope": {
+    "historical_stage_linux_count": 37,
+    "historical_stage_module_count": 59,
+    "excluded_dormant_sources": {
+      "zswap-import-codec.h": {
+        "frozen_blob": "6e1ad279d0384311a4092bdc9a13d5f1f16676e2",
+        "staged_blob": "0d888fe4c74115ab2388f1df1dc0b86ae4b9b6c6"
+      },
+      "zswap-original-extent.c": {
+        "frozen_blob": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
+        "staged_blob": "c6c5af281a636447126e1a8b67484d954158a300"
+      },
+      "zswap-original-extent.h": {
+        "frozen_blob": "5664e6078f7186a7791ea16764f770b8f67d6626",
+        "staged_blob": "34572d01fffe1b276c2d023822266eda29a2137e"
+      },
+      "zswap-reclaim-policy.h": {
+        "frozen_blob": "e43e589508ec04e6c278ba17bc75df2690b22a7c",
+        "staged_blob": null
+      }
+    },
+    "reason": "exact R127 staged source qualification only; no current R128 product source qualification",
+    "embedded_provenance_requested": {
+      "source": "5dff147f77868045c8dcd1e9e5cbef2b2a5e9b0f",
+      "clean": 0
+    }
+  },
+  "overlays": {
+    "lifetime": {
+      "blob": "00c6b7c91f24461243383c6f1c5a339aa3d50428",
+      "historical_postimages": 4
+    },
+    "link": {
+      "blob": "a179c18e0b4efe62f72427a2dcb7d69259a2ae96",
+      "preimage": "25a0534d818a11c492ca5a077149c9fcec79048e",
+      "expected_postimage": "9d335f61bdeee80aa3f25875c756962b9427d5e1",
+      "guard": "SWAPZ_ROUND126_ORDINARY_LINK_TEST",
+      "names": [
+        "dm_swapz_ordinary_origin_snapshot",
+        "dm_swapz_ordinary_map_note"
+      ],
+      "active_production_exports": 0,
+      "staged_result": "UNKNOWN"
+    }
+  },
+  "config": {
+    "requested_symbols": [
+      "BLK_DEV_INITRD",
+      "RD_GZIP",
+      "BINFMT_ELF",
+      "BINFMT_SCRIPT",
+      "PROC_FS",
+      "SYSFS",
+      "DEVTMPFS",
+      "TMPFS",
+      "SHMEM",
+      "CGROUPS",
+      "MEMCG",
+      "PSI",
+      "TTY",
+      "SERIAL_8250",
+      "SERIAL_8250_CONSOLE",
+      "PCI",
+      "VIRTIO_MENU",
+      "VIRTIO",
+      "VIRTIO_PCI",
+      "VIRTIO_BLK",
+      "BLK_DEV",
+      "BLK_DEV_LOOP",
+      "CRYPTO_LZO",
+      "CRYPTO_LZ4",
+      "CRYPTO_ZSTD"
+    ],
+    "retain": {
+      "SWAP": "y",
+      "ZSWAP": "y",
+      "ZSWAP_DEFAULT_ON": "n",
+      "ZSWAP_SHRINKER_DEFAULT_ON": "n",
+      "ZSWAP_COMPRESSOR_DEFAULT": "lzo",
+      "BLK_DEV_DM": "y",
+      "MODULES": "y",
+      "MODULE_UNLOAD": "y",
+      "MODULE_FORCE_LOAD": "n",
+      "MODULE_FORCE_UNLOAD": "n",
+      "MODULE_ALLOW_MISSING_NAMESPACE_IMPORTS": "n",
+      "MODVERSIONS": "n",
+      "SWAPZ_ORIGINAL_MM_CARRIER_TEST": "y"
+    },
+    "effective_config_sha256": null,
+    "effective_delta": null,
+    "requested_config_sha256": null
+  },
+  "hosted": {
+    "run_id": 46281806391,
+    "job_id": 141405457371,
+    "attempt": 1,
+    "status_at_observation": "in_progress",
+    "conclusion": null,
+    "steps": [
+      {
+        "number": 3,
+        "name": "Exact task, verifier and policy",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Hosted build prerequisites",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 8,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 10,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 11,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 12,
+        "name": "Download exact R119 transport",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 13,
+        "name": "Download genuine R111 stage",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 14,
+        "name": "Download genuine R121 composed source evidence",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 15,
+        "name": "Download exact R125 artifact ZIP",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 16,
+        "name": "Download exact R126 artifact ZIP",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 17,
+        "name": "Download exact R127 artifact ZIP",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 18,
+        "name": "Preflight exact helper chain, inputs, negative controls and config",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 19,
+        "name": "Restore actual pinned Linux source",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 20,
+        "name": "Actual expanded config bzImage and same-kernel link only",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "number": 21,
+        "name": "Bounded actual build evidence",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "policy_diff_ast_controls": "PASS_STEP_SUCCESS",
+    "job_log_access": "NOT_REQUESTED_WHILE_ACTIVE",
+    "terminal_log_excerpt": null,
+    "artifacts": [],
+    "first_hosted_failure": null,
+    "stage_result": "UNKNOWN",
+    "kernel_build_exit": null,
+    "bzimage": "UNKNOWN",
+    "full_kernel_link": "UNKNOWN",
+    "module_link": "UNKNOWN",
+    "modpost": "UNKNOWN",
+    "kernel_release": null,
+    "toolchain": null,
+    "kernel_images": null,
+    "module_images": null,
+    "module_imports": null,
+    "eacces_actual": "UNKNOWN",
+    "disk_threshold_bytes": 12884901888,
+    "kernel_timeout_seconds": 3600,
+    "module_timeout_seconds": 900,
+    "workflow_timeout_minutes": 90,
+    "planned_kernel_targets": [
+      "bzImage",
+      "vmlinux",
+      "modules"
+    ],
+    "planned_external_target": "modules",
+    "duplicate_directed_baseline_builds": 0
+  },
+  "directed_source_attempts": 1,
+  "manual_dispatches": 0,
+  "reruns": 0,
+  "lease_release": "Upon evidence publication and issue notification, no further A10 source write.",
+  "limitations": [
+    "Local exact repository execution blocked by DNS; actual hosted policy step successful; no individual command result inferred from pending steps.",
+    "R128 effective config and boot/module artifact not yet verified; requested capabilities are not evidence of Kconfig resolution or bootability.",
+    "Historical staging excludes four newer frozen source files; their exact identities recorded; no claim current-source qualification.",
+    "Existing hosted run may finish after this observation; do not rerun or dispatch; A1 can inspect its exact terminal logs/artifact.",
+    "No native execution, load, device I/O, runtime/physical acceptance, or upstream publication."
+  ]
+}
