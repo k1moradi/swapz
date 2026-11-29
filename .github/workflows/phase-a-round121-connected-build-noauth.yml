@@ -1,0 +1,130 @@
+name: Round121 A10 one frozen R120 connected compile link AUTH0
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase-a-round121-connected-build-noauth.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-connected-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: swapz
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact task, verifier and policy
+        working-directory: swapz
+        env:
+          SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git branch --show-current)" = main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SWAPZ_PUSH_BEFORE_SHA"
+          test "$SWAPZ_PUSH_BEFORE_SHA" = a89ad1b75785ae9fbd3c38483b3a90bfb91e044c
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git diff --check HEAD^ HEAD
+          test "$(git hash-object tests/tools/round121-connected-build-verify.py)" = 168542125ce490dc045a787f9cf3eb56cb2de110
+          test "$(git hash-object tests/tools/round119-pinned-source-transport.py)" = aa36a89b28c02f92eddc0b6e369e59886cbe1082
+          python3 -B tests/runtime/native/repository-policy-test.py --enforce
+          python3 -B - <<'PY'
+          import ast, subprocess
+          from pathlib import Path
+          old = subprocess.check_output(["git", "show", "HEAD^:docs/testing_standards.md"])
+          new = Path("docs/testing_standards.md").read_bytes()
+          assert new.startswith(old) and len(new) > len(old)
+          ast.parse(Path("tests/tools/round121-connected-build-verify.py").read_bytes())
+          PY
+      - name: Hosted build prerequisites
+        run: |
+          set -Eeuo pipefail
+          sudo -n apt-get update -qq
+          sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            build-essential clang binutils bc bison flex libelf-dev libssl-dev pkg-config openssl perl python3 xz-utils cpio kmod
+      - uses: actions/checkout@v4
+        with:
+          ref: 43da53a6345eab9b3a15b129291bd9d2d20e0ede
+          path: frozen
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4345f21b1da720e6c8d685c7b232bfcebe635d50
+          path: r111
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1ede7cfc7be8e870cadf34afec7a655d4630750e
+          path: composition
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6394bf9aec7709744caf294f8bd7e935ca481dcd
+          path: connected
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d2baba1bda02b78eb7df265d22c5e9dbee09e2b1
+          path: historical
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5a36cabf0989dfffc75de52a6ab8cc021092ebf6
+          path: baseline
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Download exact R119 transport
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46170807374
+          pattern: round119-source-*
+          merge-multiple: true
+          path: transport
+      - name: Download genuine R111 stage
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46055928263
+          name: round111-agent10-connected-build
+          path: r111-archive
+      - name: Restore actual pinned Linux source
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          printf '%s  %s\n' 9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336 transport/manifest.json | sha256sum --check
+          python3 -B swapz/tests/tools/round119-pinned-source-transport.py restore transport linux > r119-restore.json
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("r119-restore.json").read_text())
+          assert result["pack_sha256"] == "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5"
+          assert result["tracked"] == 97310 and result["packed_objects"] == 102990
+          assert result["status"] == "PASS_SOURCE_RESTORE_ONLY"
+          PY
+      - name: Actual R120 composition directed compile and one genuine link
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          python3 -B swapz/tests/tools/round121-connected-build-verify.py frozen r111 composition connected historical baseline linux r111-archive r121-build r121-evidence
+      - name: Bounded actual build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: round121-agent10-connected-build
+          path: |
+            r121-evidence/
+            r119-restore.json
+          if-no-files-found: warn
+          retention-days: 14
