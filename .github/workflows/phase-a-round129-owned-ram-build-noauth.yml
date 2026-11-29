@@ -1,0 +1,228 @@
+name: Round129 A10 policy-first owned RAM config bzImage link only AUTH0
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase-a-round129-owned-ram-build-noauth.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-connected-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: swapz
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact task, verifier and policy
+        working-directory: swapz
+        env:
+          SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git branch --show-current)" = main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SWAPZ_PUSH_BEFORE_SHA"
+          test "$SWAPZ_PUSH_BEFORE_SHA" = 92ceed78a1b42f99992461cd865e25f4a768ca48
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD^^)" = 3f09c7fc3a43e34461ea178b513168d1487dfdf6
+          test "$(git rev-parse HEAD^^^{tree})" = f6c1b4cd5e26af6c175909c683745a6a687e9922
+          test "$(git rev-parse HEAD^:docs/testing_standards.md)" = b69d23cb563409b1509b06168c01d57487ba567e
+          test "$(git rev-parse e1a7c019128415bfab8371b5eddac5033c342b84:tests/tools/round111-connected-composed-verify.py)" = fef867e688b2c8342f4447cc908bd3c13ec34f16
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git diff --check HEAD^ HEAD
+          test "$(git hash-object tests/tools/round129-owned-ram-build-verify.py)" = 47061bc65c4e5785a404a9c5fc0aa5dce9bf48c3
+          test "$(git hash-object tests/tools/round119-pinned-source-transport.py)" = aa36a89b28c02f92eddc0b6e369e59886cbe1082
+          test "$(git hash-object tests/tools/round126-original-bio-lifetime.patch)" = 00c6b7c91f24461243383c6f1c5a339aa3d50428
+          test "$(git hash-object tests/runtime/native/round126-original-bio-lifetime-test.py)" = 6b3ffe0bfbbb4a894684df867c5fb5edef618b3a
+          test "$(git hash-object tests/tools/round125-directed-composition-verify.py)" = 9ebc45d41ed0156124791f3e507b54972dbe5c6e
+          test "$(git hash-object tests/tools/round126-ordinary-link-exports.patch)" = a179c18e0b4efe62f72427a2dcb7d69259a2ae96
+          test "$(git hash-object tests/tools/round126-directed-lifetime-verify.py)" = 500459d91a00c7550221d11682cbc517f19f383c
+          test "$(git hash-object tests/tools/round127-same-kernel-link-verify.py)" = 2d06ed83d7a07b78089d4ec59a8f80a0ef110b7a
+          test "$(git hash-object tests/tools/round128-runtime-capable-build-verify.py)" = 19f89c12c4b472a5645672e0d51bb538e4ef9de5
+          python3 -B tests/runtime/native/repository-policy-test.py --enforce
+          python3 -B - <<'PY'
+          import ast, subprocess
+          from pathlib import Path
+          old = subprocess.check_output(["git", "show", "HEAD^:docs/testing_standards.md"])
+          new = Path("docs/testing_standards.md").read_bytes()
+          assert new.startswith(old) and new[len(old):].strip()
+          assert b"Round129 Agent10" in new[len(old):]
+          ast.parse(Path("tests/tools/round129-owned-ram-build-verify.py").read_bytes())
+          PY
+          python3 -B tests/tools/round129-owned-ram-build-verify.py --self-test
+          python3 -B - <<'PY'
+          import runpy
+          from pathlib import Path
+          harness = runpy.run_path("tests/runtime/native/repository-policy-test.py")
+          fixture_type = harness["SyntheticRepositoryPolicy"]
+          paths = (".github/workflows/phase-a-round129-owned-ram-build-noauth.yml",
+                   "tests/tools/round129-owned-ram-build-verify.py")
+          contents = {name: Path(name).read_text() for name in paths}
+          for mode in ("missing", "whitespace", "meaningful"):
+              fixture = fixture_type()
+              fixture.setUp()
+              try:
+                  for name, content in contents.items():
+                      fixture.write(name, content)
+                  if mode == "whitespace":
+                      fixture.write("docs/testing_standards.md", "# Rules   \nOriginal invariant.\n\n")
+                  elif mode == "meaningful":
+                      fixture.write("docs/testing_standards.md", "# Rules\nOriginal invariant.\nRequire actual exact-SHA policy before directed object preparation.\n")
+                  fixture.commit("Round129 " + mode)
+                  result = fixture.audit()
+                  print("R129_POLICY_CONTROL", mode, result.returncode, flush=True)
+                  if mode == "meaningful":
+                      assert result.returncode == 0, result.stderr
+                  else:
+                      assert result.returncode != 0 and "missing applicable canonical standards update" in result.stderr, result.stderr
+              finally:
+                  fixture.doCleanups()
+          PY
+      - name: Hosted build prerequisites
+        run: |
+          set -Eeuo pipefail
+          sudo -n apt-get update -qq
+          sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            build-essential clang binutils bc bison flex libelf-dev libssl-dev pkg-config openssl perl python3 python3-pyelftools xz-utils cpio kmod
+      - uses: actions/checkout@v4
+        with:
+          ref: 3f09c7fc3a43e34461ea178b513168d1487dfdf6
+          path: frozen
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e1a7c019128415bfab8371b5eddac5033c342b84
+          path: r121
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4345f21b1da720e6c8d685c7b232bfcebe635d50
+          path: r111
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1ede7cfc7be8e870cadf34afec7a655d4630750e
+          path: composition
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6394bf9aec7709744caf294f8bd7e935ca481dcd
+          path: connected
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d2baba1bda02b78eb7df265d22c5e9dbee09e2b1
+          path: historical
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5a36cabf0989dfffc75de52a6ab8cc021092ebf6
+          path: baseline
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Download exact R119 transport
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46170807374
+          pattern: round119-source-*
+          merge-multiple: true
+          path: transport
+      - name: Download genuine R111 stage
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46055928263
+          name: round111-agent10-connected-build
+          path: r111-archive
+      - name: Download genuine R121 composed source evidence
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46225067519
+          name: round121-agent10-connected-build
+          path: r121-archive
+      - name: Download exact R125 artifact ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/k1moradi/swapz/actions/artifacts/15306896692/zip" -o r125.zip
+          printf '%s  %s\n' e37835ab4d8af150c620f128b7a8bdf2ffff54bd8e50b070d52e41bf851b87b9 r125.zip | sha256sum --check
+      - name: Download exact R126 artifact ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/k1moradi/swapz/actions/artifacts/15311676273/zip" -o r126.zip
+          printf '%s  %s\n' eba4b6da070a133e1f2ab70442624d536b51a2d84fa5ecdb0c107e394743051f r126.zip | sha256sum --check
+      - name: Download exact R127 artifact ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/k1moradi/swapz/actions/artifacts/15315023191/zip" -o r127.zip
+          printf '%s  %s\n' 2247d59e20b1f7f7a9e78c7469498f9993745287eb777870e23ff2a8dc18d058 r127.zip | sha256sum --check
+      - name: Download exact R128 artifact ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/k1moradi/swapz/actions/artifacts/15318458103/zip" -o r128.zip
+          printf '%s  %s\n' eaa6a8269de19f7dd7c567a7ac68add207de411dec02da9628c417241892ec78 r128.zip | sha256sum --check
+      - name: Preflight exact helper chain, inputs, negative controls and config
+        run: |
+          set -Eeuo pipefail
+          /usr/bin/python3 -B swapz/tests/tools/round129-owned-ram-build-verify.py --preflight frozen r121 r111 composition connected historical baseline r111-archive r121-archive transport r125.zip r126.zip r127.zip r128.zip
+      - name: Restore actual pinned Linux source
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          printf '%s  %s\n' 9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336 transport/manifest.json | sha256sum --check
+          python3 -B swapz/tests/tools/round119-pinned-source-transport.py restore transport linux > r119-restore.json
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("r119-restore.json").read_text())
+          assert result["pack_sha256"] == "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5"
+          assert result["tracked"] == 97310 and result["packed_objects"] == 102990
+          assert result["status"] == "PASS_SOURCE_RESTORE_ONLY"
+          PY
+      - name: Actual owned RAM config bzImage and same-kernel link only
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          /usr/bin/python3 -B swapz/tests/tools/round129-owned-ram-build-verify.py frozen r121 r111 composition connected historical baseline linux r111-archive r121-archive transport r125.zip r126.zip r127.zip r128.zip r129-build r129-evidence
+      - name: Bounded actual build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: round129-agent10-owned-ram-build
+          path: |
+            r129-evidence/
+            r119-restore.json
+          if-no-files-found: warn
+          retention-days: 14
