@@ -1,0 +1,193 @@
+{
+  "round": 123,
+  "agent": 11,
+  "issue": 241,
+  "round_open_comment": 7252247906,
+  "status": "BLOCKED_NATIVE_COMPOSITION_AND_LIFETIME_QUALIFICATION",
+  "source_change_required": false,
+  "new_core_defect_proven": false,
+  "evidence_only": true,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experimental_switches": "OFF",
+  "native_execution": "NO_GO",
+  "physical_execution": "NO_GO",
+  "freeze": "3f8012f7ddb2cbf0707d8d0e2771ef8279c2f3ca",
+  "freeze_tree": "50456f966d4766164d92b1c6db29ab16fbd56a08",
+  "task": "2eb4873998316d4ff5670bdea5c3e7c235566819",
+  "task_tree": "291ebaf2eaf597cceb7560fff39bf633ebe2b923",
+  "linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+  "source_pins": {
+    "r121_core_patch": "e43f70e1a08c90805af80aa3d6ffdc537cc5489d",
+    "r122_core_patch": "65a7e1c7f2497093cb1d38ec184fb3f01d3cad26",
+    "target": "94ee1133771ffa225f14912ba260df46d258874b",
+    "module_header": "ca3d7b3547c8970ebabc0a92a5c4bf0366bed3c2",
+    "r120_connected_diff_sha256": "53abfa00564919e4bb8271a10f594902112c3aeb0b6db456955dcc9e5166ebf1",
+    "r119_pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5"
+  },
+  "source_restore": {
+    "r119_18_chunks_verified": true,
+    "pack_bytes": 300837789,
+    "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "shallow_boundary": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "index_pack_strict_exit_after_shallow": 0,
+    "fsck_connectivity_exit": 0,
+    "detached_checkout_exact": true,
+    "restore_manifest_source_files_verified": 12,
+    "r120_composed_patch_index_apply": 0,
+    "r120_indexed_reverse_check": 0,
+    "r120_indexed_reverse": 0,
+    "r120_indexed_reapply_check": 0,
+    "r120_indexed_reapply": 0,
+    "r120_git_diff_cached_check": 0,
+    "r120_worktree_index_equality": 0
+  },
+  "source_probes": {
+    "positive": 18,
+    "positive_pass": 18,
+    "negative_mutations": 6,
+    "negative_detected": 6,
+    "positive_checks": [
+      "R121 MM original callback seam on native READ/WRITE",
+      "R121 core final owner not clone",
+      "R121 actual embedded clone relationship and map note",
+      "R121 terminal status/split/requeue refusal",
+      "R122 MM explicit direction",
+      "R122 no manufactured REQ_SWAP on READ",
+      "R122 native SIO bvec/bdev/geometry proof",
+      "R122 swapcache provenance check",
+      "R122 same-direction clone/source-bvec proof",
+      "R122 saved original terminal source and slot",
+      "R122 saved sector arithmetic overflow guard",
+      "target READ note after destination copy",
+      "target BIO copy preserves iterator via local bvec_iter",
+      "target queue_lock before core snapshot",
+      "target clone endio cannot emit original completion",
+      "target MAP_PUBLISHED before generation note",
+      "module forwards canonical guarded header",
+      "R122 patches do not add normal-route I/O or flag writes"
+    ],
+    "negative_controls": [
+      "wrongly require REQ_SWAP on READ",
+      "erase swapcache provenance",
+      "erase exact cloned bvec identity",
+      "erase terminal saved scope key",
+      "omit target generation transfer after READ copy",
+      "consume clone iterator in target copy"
+    ],
+    "execution": "GitHub pinned literal R121/R122 patch additions plus full frozen 20379-line DM target and canonical module header; bounded text-level assertions",
+    "native_C_compilation": false
+  },
+  "native_C_tests": {
+    "round123_run": false,
+    "historical_round122_modeled_cases": 42,
+    "historical_not_rerun": true,
+    "first_prerequisites": {
+      "flex": "MISSING",
+      "bison": "MISSING",
+      "bc": "MISSING",
+      "libelf_h": "MISSING"
+    }
+  },
+  "overlay_composition": {
+    "r121_r122_local_indexed_apply": "NOT_RUN_TRANSFER_INTEGRITY_FAILURE",
+    "exact_full_R122_postimage": "NOT_VERIFIED_LOCAL",
+    "full_native_guard_off_equivalence": "NOT_RUN",
+    "kernel_object": "NOT_RUN",
+    "modpost_link": "NOT_RUN",
+    "runtime": "NOT_RUN"
+  },
+  "errors": [
+    {
+      "stage": "initial unpack",
+      "command": "git index-pack --strict --stdin",
+      "exit": 128,
+      "first": "fatal: did not receive expected object 9d3475065167197742b0882aff21cf8e78393277",
+      "resolution": "Exact manifest shallow boundary installed, file-based strict index-pack and fsck exit 0"
+    },
+    {
+      "stage": "R122 patch transfer",
+      "command": "python /mnt/data/r123/receive.py ...",
+      "exit": 1,
+      "first": "AssertionError: compressed stream backreference outside decoded output",
+      "resolution": "Not accepted; no R122 local staging or full composed verification claimed"
+    }
+  ],
+  "invariant_verdicts": [
+    {
+      "invariant": "Genuine native SIO READ without REQ_SWAP",
+      "verdict": "SOURCE_GO",
+      "proof": "R119 mm/page_io.c:694-716 read initializes REQ_OP_READ alone; frozen R122 MM prepare explicitly uses SWAPZ_ORD_ORIGIN_READ and genuine direct SWP_BLKDEV SIO, exact bvec/folio/slot; mutation check rejects artificially added REQ_SWAP"
+    },
+    {
+      "invariant": "WRITE retained native flag and SIO provenance",
+      "verdict": "SOURCE_GO",
+      "proof": "R119 write submit uses REQ_OP_WRITE|REQ_SWAP, R122 scope bio_kind requires flag; typed carrier, incorrect bdev or swapcache, merged geometry are excluded"
+    },
+    {
+      "invariant": "Actual selected DM original/clone lineage",
+      "verdict": "SOURCE_GO",
+      "proof": "R121 io original key minted before alloc_io; R122 clone owner checks embedded tio/io, operation kind, original and clone bvec identity, non-split; no target local token"
+    },
+    {
+      "invariant": "Native READ not rejected due to target copy iter consumption",
+      "verdict": "SOURCE_GO",
+      "proof": "Pinned target swapz_copy_bio at source 8802-8839 reads bio_iter_iovec and bio_for_each_segment with local bvec_iter; no bio_advance; native terminal source uses saved SIO slot rather than consumed original bi_iter"
+    },
+    {
+      "invariant": "Original final status, one generation note, no clone ACK",
+      "verdict": "SOURCE_GO",
+      "proof": "R121 core io->lock serializes one note; clone callback only clears; __dm_io_complete core final precedes free_io and bio_endio; original swap callbacks observe before bio_uninit"
+    },
+    {
+      "invariant": "Split, requeue, chain, duplicate or failed note retirement",
+      "verdict": "SOURCE_GO",
+      "proof": "Source guards refuse split, reissue, chain, duplicate note and failed status; concurrency not executed"
+    },
+    {
+      "invariant": "Scope/RCU and dtr/swapoff safe concurrency",
+      "verdict": "NO_GO_NATIVE_UNVERIFIED",
+      "proof": "Scope snapshot uses RCU and saved identity; no independent actual concurrent teardown, swapoff, target removal, or recorder join executed"
+    },
+    {
+      "invariant": "Nested queue_lock -> core io lock",
+      "verdict": "SOURCE_GO_NATIVE_UNVERIFIED",
+      "proof": "Target current holds queue_lock around non-sleeping core snapshot; core io lock released before global invalidate; no demonstrated inverse core->target callback in frozen source; lockdep/native concurrency absent"
+    },
+    {
+      "invariant": "Kernel and module canonical header symbol ownership",
+      "verdict": "NO_GO_LINK_UNVERIFIED",
+      "proof": "src/kernel/native-ordinary-origin.h forwards canonical guarded header; cross-module target imports core map_note/snapshot; actual modpost/link and export policy belong A10/A1, no export added"
+    },
+    {
+      "invariant": "Native/physical runtime qualification",
+      "verdict": "NO_GO",
+      "proof": "No object build, module link, native or device run, original full-lifetime trace, persistence or hardware evidence"
+    }
+  ],
+  "dependencies": {
+    "same_round_peer_inputs": false,
+    "A10_direct_main_lease": "UNTOUCHED",
+    "A1_integration": "REQUIRED",
+    "cross_module_symbols": "UNQUALIFIED"
+  },
+  "safety": {
+    "main_ref_moves": 0,
+    "branches": 0,
+    "pull_requests": 0,
+    "force_updates": 0,
+    "full_builds": 0,
+    "hosted_workflows": 0,
+    "native_runs": 0,
+    "physical_runs": 0,
+    "extra_io": 0,
+    "flag_mutations": 0,
+    "exports": 0,
+    "positive_admission": 0,
+    "selector_retunes": 0
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "round": 123,
+  "agent": 1,
+  "status": "BLOCKED_NATIVE",
+  "previous_main": "b60a25dda17b8c460a598c5ccdf9336e75b7a1e1",
+  "frozen": "3f8012f7ddb2cbf0707d8d0e2771ef8279c2f3ca",
+  "verified_frozen_workflows": {
+    "returned": 29,
+    "success": 29,
+    "production_C": {
+      "run": 46236052782,
+      "jobs": [
+        141262209005,
+        141262209270
+      ],
+      "negative_per_arch": 56
+    },
+    "rootless": {
+      "run": 46236052787,
+      "jobs": 7,
+      "success": 7
+    }
+  },
+  "a3": {
+    "candidate": "af9d16e1ba39db261ceb4343da5e53fcc94ba245",
+    "full_expanded": "NOT_RUN",
+    "expected": 61
+  },
+  "a10": {
+    "run": 46239903887,
+    "job": 141274113790,
+    "exit": 1,
+    "first_error": "SOURCE_CONTRACT_MISMATCH missing applicable same-commit testing standards",
+    "directed_objects": "NOT_RUN",
+    "lease": "RELEASED"
+  },
+  "a11": {
+    "latest": "b38b047c662250aaa4fa93137325cda86d7e536f",
+    "earlier": "5c7887779c5099b08dc4de4ad499f003fd436e0d",
+    "candidate": "ef65a5e38869ae95b95efb5cef2ce956ca8f9767",
+    "disposition": "ARCHIVE_RECONCILE_NOT_APPLIED"
+  },
+  "a12": {
+    "candidate": "7e9ee2c6dcca8a650948588142a410f2b312f5ca",
+    "reported_rows": 28,
+    "reported_assertions": 56,
+    "model": "tests/archive/round123-agent12/agent12-model.js",
+    "runtime": "NOT_RUN"
+  },
+  "local_git": {
+    "exit": 128,
+    "error": "Could not resolve host: github.com"
+  },
+  "local_diff_check": "NOT_RUN",
+  "local_policy": "NOT_RUN",
+  "native_objects": "NOT_RUN",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experimental": "OFF",
+  "opaque": "OFF",
+  "forced_raw": "OFF",
+  "import": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "manual_reruns": 0
+}

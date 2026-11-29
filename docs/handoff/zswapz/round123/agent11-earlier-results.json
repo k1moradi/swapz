@@ -1,0 +1,228 @@
+{
+  "round": 123,
+  "agent": 11,
+  "issue": 241,
+  "round_open_comment": 7252247906,
+  "status": "BLOCKED_NATIVE_QUALIFICATION_SOURCE_CANDIDATE_READY",
+  "freeze": "3f8012f7ddb2cbf0707d8d0e2771ef8279c2f3ca",
+  "freeze_tree": "50456f966d4766164d92b1c6db29ab16fbd56a08",
+  "task": "2eb4873998316d4ff5670bdea5c3e7c235566819",
+  "task_tree": "291ebaf2eaf597cceb7560fff39bf633ebe2b923",
+  "source": "ef65a5e38869ae95b95efb5cef2ce956ca8f9767",
+  "source_tree": "824149e15950b479f996824cbdfce2efde0784fb",
+  "source_parent": "2eb4873998316d4ff5670bdea5c3e7c235566819",
+  "assignment_blob": "347a060c43f583b89f071e93a0dcc44e64c6e962",
+  "contract_blob": "183336b48886fb4006d2a297fad2522d2580df7e",
+  "patch": {
+    "path": "tests/tools/round123-original-bio-lifetime.patch",
+    "blob": "00c6b7c91f24461243383c6f1c5a339aa3d50428",
+    "sha256": "68fdecfc8bfd468dd87369a2dfb58f02219aac8a17767b9cbf705adad259a7f0",
+    "bytes": 3913,
+    "insertions": 55,
+    "deletions": 2,
+    "files": [
+      {
+        "path": "drivers/md/dm.c",
+        "preimage": "8f7e48c079a0de859af95b137a9f6cb1c4558f60",
+        "postimage": "25a0534d818a11c492ca5a077149c9fcec79048e"
+      },
+      {
+        "path": "include/linux/swapz_ordinary_origin.h",
+        "preimage": "eda762be64efadc4fde1114f0cb3b62522572c1e",
+        "postimage": "a5ad7a54889ad37cfe244b7933c9a23cca380604"
+      },
+      {
+        "path": "mm/page_io.c",
+        "preimage": "4ae32889c3597556e44c980f0e60d74f147ed1ee",
+        "postimage": "a66bd7dc4a05df19ba0eeeeca3607f75ee695824"
+      },
+      {
+        "path": "mm/swapz-trial-terminal.inc",
+        "preimage": "abbeb9e6bb436cf0767dfb1e8665f9170f59c6e4",
+        "postimage": "d602dc8b606819ece6cf2939b28d89bea2651d5b"
+      }
+    ]
+  },
+  "test": {
+    "path": "tests/runtime/native/round123-original-bio-lifetime-test.py",
+    "blob": "6b3ffe0bfbbb4a894684df867c5fb5edef618b3a",
+    "sha256": "ea9009f7e8b23a53b3ae5273307839515d4159c1ca4276f453b5233f00a86d2f",
+    "bytes": 9515,
+    "frozen_fixture_blob": "e2710d4c202257a01dcdb9195577918605dca534",
+    "frozen_fixture_sha256": "812f38a869f21734c29fb8d8c65422303b7b13f022608516a679230c69bd202c",
+    "compiler": "GCC 14.2.0 Debian 14.2.0-19",
+    "flags": "-std=gnu2x -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all; baseline additionally -DBASELINE -Wno-unused-variable",
+    "frozen_r122": {
+      "passed": 42,
+      "total": 42,
+      "exit": 0
+    },
+    "baseline": {
+      "passed": 45,
+      "total": 45,
+      "reproduced_gaps": 3,
+      "exit": 0
+    },
+    "candidate": {
+      "passed": 51,
+      "total": 51,
+      "new_cases": 9,
+      "extracted_producer_functions": 16,
+      "actual_debt_header": true,
+      "exit": 0
+    },
+    "repeat_not_counted": true,
+    "callback_anchors": "PASS",
+    "guard_off_delta_files": 4,
+    "guard_off_connected_r120_preimages": 8,
+    "negative_admission_guards": "PASS"
+  },
+  "restoration": {
+    "linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "tracked_files": 97310,
+    "manifest_source_files_verified": 12,
+    "r119_manifest_artifact": 15272669102,
+    "r119_run": 46170807374,
+    "r119_job": 141058585035,
+    "manifest_sha256": "9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336",
+    "pack_bytes": 300837789,
+    "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "chunk_ids": [
+      15272699164,
+      15272754136,
+      15273502320,
+      15272694186,
+      15272514888,
+      15272654258,
+      15272908735,
+      15272998431,
+      15272833825,
+      15273302847,
+      15272868653,
+      15272903733,
+      15273267941,
+      15272714069,
+      15272689254,
+      15272854087,
+      15272793957,
+      15272813967
+    ],
+    "crc_and_lengths_hashes": "PASS",
+    "strict_index_pack_exit": 0,
+    "fsck_exit": 0,
+    "r121_run": 46225067519,
+    "r121_artifact": 15295656831,
+    "r121_zip_sha256": "10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+    "r120_composed_diff_sha256": "53abfa00564919e4bb8271a10f594902112c3aeb0b6db456955dcc9e5166ebf1",
+    "r121_manifest_sha256": "7b0a8be51855e5e9678f065c0a5129c6ce91801995afbb5af13b85bc7261bfce",
+    "r111_inherited_not_replayed": true,
+    "r121_patch_blob": "e43f70e1a08c90805af80aa3d6ffdc537cc5489d",
+    "r121_patch_sha256": "db44de6682c3626f6627a2d05c6fbfcf18eea3a73b3df8615d9965ec3e648cac",
+    "r122_patch_blob": "65a7e1c7f2497093cb1d38ec184fb3f01d3cad26",
+    "r122_patch_sha256": "b79278647f44e204f57b9020476e819817ed9c817a5283a74cb650ba1e5aa7c4",
+    "r122_core_postimages_verified": 9,
+    "indexed_apply_reverse_reapply": "PASS_R121_R122_R123",
+    "git_diff_exit": 0,
+    "git_diff_cached_check_exit": 0
+  },
+  "target_blob": "94ee1133771ffa225f14912ba260df46d258874b",
+  "forwarding_header_blob": "ca3d7b3547c8970ebabc0a92a5c4bf0366bed3c2",
+  "invariants": [
+    {
+      "name": "Native READ/WRITE entry and unchanged flags",
+      "decision": "GO_SOURCE_ONLY",
+      "basis": "Direct whole swap device and native SIO/folio/slot checks; READ lacks REQ_SWAP, WRITE retains it, synchronous native REQ_SYNC allowed; arbitrary and non-swapcache READ refused."
+    },
+    {
+      "name": "Clone geometry and operation direction",
+      "decision": "GO_CANDIDATE_SOURCE_ONLY",
+      "basis": "Original-to-clone exact single-page geometry, mapper, old sector, shared bvec, direction, nonchain and no split. Frozen R122 NO_GO for equal-geometry BIO_REMAPPED clone; candidate explicitly rejects."
+    },
+    {
+      "name": "MM callback ownership",
+      "decision": "GO_CANDIDATE_SOURCE_ONLY",
+      "basis": "Frozen R122 NO_GO for missing MM debt at prepare/complete; candidate checks the already retained SIO ticket at both boundaries."
+    },
+    {
+      "name": "DM callback ownership",
+      "decision": "GO_CANDIDATE_SOURCE_ONLY",
+      "basis": "Frozen R122 NO_GO for absent DM retention; candidate requires existing exact original callback wrapper and retained debt before mint."
+    },
+    {
+      "name": "Original terminal completion and consumed iterator",
+      "decision": "GO_SOURCE_ONLY",
+      "basis": "Only actual original SIO callback before release emits fact; core final transfers aggregate result/generation scalars, no append; synchronous wait may have retired DM ticket but MM ticket remains; local mapped page released on append refusal."
+    },
+    {
+      "name": "Split, requeue, cancellation and map note",
+      "decision": "GO_SOURCE_ONLY",
+      "basis": "Existing split/chain/reissue/trim/uninit rejection and stale/duplicate/zero/failed note checks remain; no completion on note or partial/failed target copy."
+    },
+    {
+      "name": "Target/core lock order",
+      "decision": "GO_STATIC_SOURCE_ONLY",
+      "basis": "Queue lock -> io lock only; note after queue unlock under ordered_owner; no target callback under io lock; new gate lookups occur at SIO prepare, preclone and SIO completion, not inside target queue lock."
+    },
+    {
+      "name": "Scope RCU and existing terminal debt",
+      "decision": "GO_CANDIDATE_SOURCE_ONLY",
+      "basis": "Retained capture scope equals current scope; exact scope tuple and live area epoch; gate-closed/fault rejected. Bounded existing 192-slot lookup, no new debt, refs or waits. Actual concurrent teardown not proved."
+    },
+    {
+      "name": "Canonical declarations and guard-off",
+      "decision": "GO_SOURCE_ONLY",
+      "basis": "Core canonical include and frozen target forwarding header; two target interface signatures/layout unchanged; eight exact stripped native files and both EACCES denials preserved."
+    },
+    {
+      "name": "Guarded kernel module linkage",
+      "decision": "NO_GO_UNQUALIFIED",
+      "basis": "Snapshot/map_note are core definitions without exports; external target requires separate A1 guarded ownership acceptance. Existing recorder producer GPL exports in staged R120 unchanged; no new exports."
+    },
+    {
+      "name": "Actual swapoff, dtr and ordinary recorder join",
+      "decision": "NO_GO_UNQUALIFIED",
+      "basis": "Actual native drain and quarantine exist, but no independent clean dtr/ordinary cold owner join or end-to-end retired identity proof; no positive caller."
+    },
+    {
+      "name": "Native concurrency, physical persistence and AUTH",
+      "decision": "NO_GO",
+      "basis": "No native execution, directed objects, link, physical run, independent store/slot/lower/user/dtr join or activation."
+    }
+  ],
+  "blockers": {
+    "first_local_error": "curl exit 6, DNS resolution failed; recovered exact connector transfer",
+    "corrected_guard_off_error": "Initial R123 added blank outside R121 guard; removed before final test and patch",
+    "publication_transfer": "Initial test blob mismatch; corrected exact tested SHA before candidate commit",
+    "local_prerequisites_missing": [
+      "flex",
+      "bison",
+      "bc",
+      "libelf.h"
+    ],
+    "historical_r122_diagnostic": {
+      "run": 46230837707,
+      "job": 141246036958,
+      "artifact": 15297842118,
+      "first_error": "[Errno 2] No such file or directory: '/home/runner/work/swapz/swapz/r111/tests/tools/round111-connected-composed-verify.py'",
+      "credit": false
+    },
+    "directed_object_compile": "NOT_RUN_NOT_ASSIGNED",
+    "native_link": "NOT_RUN",
+    "worker_ci": null
+  },
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "experimental_switches": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "new_io": false,
+  "new_refs": false,
+  "new_exports": false,
+  "flag_mutation": false,
+  "main_ref_moved": false,
+  "peer_dependencies": false,
+  "shared_standards_edits": false
+}

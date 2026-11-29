@@ -1,0 +1,235 @@
+{
+  "round": 123,
+  "agent": 3,
+  "message": "BLOCKED",
+  "qualification": "FROZEN_FULL_CI_PASS_LOCAL_TARGET_PASS_CANDIDATE_FULL_VERIFIER_NOT_RUN",
+  "issue": 241,
+  "round_open_comment": 7252247906,
+  "freeze": {
+    "source": "3f8012f7ddb2cbf0707d8d0e2771ef8279c2f3ca",
+    "tree": "50456f966d4766164d92b1c6db29ab16fbd56a08",
+    "task": "2eb4873998316d4ff5670bdea5c3e7c235566819",
+    "task_tree": "291ebaf2eaf597cceb7560fff39bf633ebe2b923",
+    "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3"
+  },
+  "candidate": {
+    "commit": "af9d16e1ba39db261ceb4343da5e53fcc94ba245",
+    "parent": "2eb4873998316d4ff5670bdea5c3e7c235566819",
+    "tree": "1631bbfa76dad3c853044a25e913d6846d81ff9b",
+    "changed_paths": 2,
+    "blobs": {
+      "tests/runtime/native/zswap-origin-consumer-source-test.py": "0b22157932490a32e99a58cc80408f81a0845ccd",
+      "docs/testing_standards.md": "9c4eb7425fa325c342c6b37603afd13e445f2405"
+    },
+    "readback": "PASS",
+    "standards_append_only": "PASS",
+    "production_source_changed": false,
+    "ref_movement": false,
+    "full_regression": "NOT_RUN",
+    "expected_negative_controls": 61
+  },
+  "frozen_ci": {
+    "head": "3f8012f7ddb2cbf0707d8d0e2771ef8279c2f3ca",
+    "production_c": {
+      "run_id": 46236052782,
+      "attempt": 1,
+      "conclusion": "success",
+      "command": "python3 -B tests/runtime/native/zswap-origin-consumer-source-test.py",
+      "exact_c_jobs": [
+        {
+          "id": 141262209005,
+          "arch": "x86_64",
+          "conclusion": "success",
+          "legacy": 24,
+          "typed": 6,
+          "scoped_typed": 4,
+          "guarded_fallback": 22,
+          "total": 56,
+          "real_C_compilers": 2
+        },
+        {
+          "id": 141262209270,
+          "arch": "arm64",
+          "conclusion": "success",
+          "legacy": 24,
+          "typed": 6,
+          "scoped_typed": 4,
+          "guarded_fallback": 22,
+          "total": 56,
+          "real_C_compilers": 2
+        }
+      ],
+      "compile_only_jobs": [
+        141262209456,
+        141262209238
+      ],
+      "negative_controls_distinct": 56,
+      "negative_executions": 112,
+      "verified_actual_logs": true
+    },
+    "native_rootless": {
+      "run_id": 46236052787,
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        141262209229,
+        141262209450,
+        141262209463,
+        141262209578,
+        141262209583,
+        141262209599,
+        141265238078
+      ]
+    },
+    "existing_runs_count": 29,
+    "existing_runs_success": 29,
+    "rerun": false
+  },
+  "target": {
+    "blob": "94ee1133771ffa225f14912ba260df46d258874b",
+    "header": "ca3d7b3547c8970ebabc0a92a5c4bf0366bed3c2",
+    "fixture": "3b9dac08f4983b44c9a83c208794715795554206",
+    "verifier": "edf631ef4bc32b4451715bf8d2cf67e3a3f84df5",
+    "extraction": "2e0f1eaab85e7e8c3b5d1ee41338b82eacb7b474",
+    "extracted_helpers": 13,
+    "local_hashes": "PASS",
+    "command": "python3 -B round122-target-read-verify.py --extracted actual-extracted.h --fixture round122-target-read.c --header native-ordinary-origin.h",
+    "exit": 0,
+    "compilers": [
+      {
+        "name": "gcc",
+        "version": "14.2.0",
+        "cases": 64,
+        "passed": 64,
+        "checks": 1045,
+        "compile_exit": 0
+      },
+      {
+        "name": "clang",
+        "version": "17.0.0",
+        "cases": 64,
+        "passed": 64,
+        "checks": 1045,
+        "compile_exit": 0
+      }
+    ],
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "flags": "-std=gnu11 -Wall -Wextra -Werror -Wconversion -Wshadow -fno-pie -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all",
+    "distinct_cases": 64,
+    "executions": 128,
+    "assertions": 2090,
+    "all_case_exits": 0,
+    "all_case_stderr_empty": true,
+    "qualification": "PASS_EXTRACTED_HOST_ONLY",
+    "guard_blocks": 16,
+    "guard_off_blob": "5ecc477dc6c795d89e2a67ad2f6424a94d314b2d",
+    "guard_off": "PASS_CONNECTOR",
+    "source_order_anchors": 9,
+    "source_order": "PASS_CONNECTOR",
+    "target_completion_emissions": 0,
+    "target_token_mints": 0,
+    "canonical_r122": "eda762be64efadc4fde1114f0cb3b62522572c1e",
+    "canonical_agreement": "PASS",
+    "unknown_scope": "CONSERVATIVE_LOSS_ONLY",
+    "parallel_coalesced": "FAIL_CLOSED_WITHOUT_NOTE",
+    "lock_audit": "SOURCE_ONLY",
+    "native_lifetime": "UNPROVEN",
+    "denials": {
+      "scope_publish": "PRESERVED_SOURCE",
+      "controller_begin_registered": "PRESERVED_SOURCE"
+    }
+  },
+  "raw": {
+    "frozen_verifier": "e7fb3aa42463ca45c6b9ed754982ec33c06370c4",
+    "candidate_verifier": "0b22157932490a32e99a58cc80408f81a0845ccd",
+    "actual_raw_excerpt": "146b317598a5720603fcfb31ccb5adf7f0627ce0",
+    "old_checker_excerpt": "44bd336eccc418fbb0f82d41ab5f02b78d39f384",
+    "candidate_checker_excerpt": "ba0fc23da92081e11fe658d5af22d9d7340b5cf3",
+    "old_bypass_reproduced": [
+      "marker_renamed_removed",
+      "early_extra_call"
+    ],
+    "candidate_positive_pass": true,
+    "focused_negative_controls": 16,
+    "focused_negative_rejected": 16,
+    "focused_exit": 0,
+    "new_full_controls": 5,
+    "full_guarded_expected": 27,
+    "full_expected": 61,
+    "full_candidate_executed": false,
+    "full_source_new_mutation_anchors_verified": 5
+  },
+  "artifacts": {
+    "r111": {
+      "id": 15226473013,
+      "zip_sha256": "b9172cfc4ea113318fec02d516121b4db847e77b616c1d27cd62ba8a691c2aeb",
+      "members": 184,
+      "crc": "PASS",
+      "staged_diff_sha256": "eb83b239cee6e378a7d00f2998f9a7e4bb78371cdaf70f637611b6481ddfe50d",
+      "reused": true
+    },
+    "r121": {
+      "id": 15295656831,
+      "zip_sha256": "10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+      "members": 228,
+      "crc": "PASS",
+      "staged_diff_sha256": "53abfa00564919e4bb8271a10f594902112c3aeb0b6db456955dcc9e5166ebf1",
+      "results_sha256": "7b0a8be51855e5e9678f065c0a5129c6ce91801995afbb5af13b85bc7261bfce",
+      "actual_diff_reused": true
+    },
+    "r119": {
+      "manifest": 15272669102,
+      "chunks": 18,
+      "metadata": "AVAILABLE_UNEXPIRED",
+      "restored": false,
+      "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5"
+    }
+  },
+  "blocker": {
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "error": "Could not resolve host: github.com",
+    "connector_exact_extracted_transport": "PASS",
+    "local_full_source_transport": "BLOCKED",
+    "local_full_candidate_verifier": "NOT_RUN",
+    "local_git_diff_check": "NOT_RUN",
+    "candidate_ci_run_ids": [],
+    "candidate_ci_job_ids": [],
+    "native_directed_object": "NOT_RUN",
+    "native_link": "NOT_RUN"
+  },
+  "safety": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "actual_route": "ORDINARY",
+    "experimental_switches": "OFF",
+    "native_execution": false,
+    "physical_execution": false,
+    "positive_admission": false,
+    "evidence_induced_io": false,
+    "flag_mutation": false,
+    "selector_retune": false,
+    "duplicate_build": false,
+    "historical_rerun": false,
+    "branches_created": false,
+    "pr_created": false,
+    "forks_created": false,
+    "force_updates": false,
+    "ref_movement": false,
+    "peer_input": false,
+    "A1_integration_authority": true
+  },
+  "limitations": [
+    "Frozen full verifier independently verified existing CI, not new local full execution.",
+    "Expanded candidate full program and 61 controls not run; 16 focused actual checker mutations passed.",
+    "Local target exact extracted verifier uses serial host doubles; full source checks connector-side.",
+    "Lock/denial preservation source-level only; no native ownership/link/runtime qualification.",
+    "R119 pack not restored; R111/R121 actual retained ZIP/diff reused."
+  ]
+}
