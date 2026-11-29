@@ -21409,3 +21409,7 @@ Use the new focused actual-source fixture with the unchanged pinned original Lin
 ## Round128 A1 — source reconciliation and retirement policy
 
 Retain exact historical source receipts; rebind only explicitly reviewed current-input pins to the selected tested decoder variant. Keep the uncompiled packed-authority increment outside main until the full actual TUs compile and execute, not just an extracted validator. Use terminal artifact bytes for independent image, log, symbol-table and configuration checks; static prerequisites never admit runtime. Repository cleanup must preserve active tests, pinned restore helpers, ownership gates and immutable provenance; remove only dependency-audited obsolete paths, retain a concise historical index and exact commit/blob links, never rewrite history or waive standards. Prefer actual source qualification to adding more speculative fixtures.
+
+## Round128 A1 — exact duplicate archival retirement
+
+Keep the exact active Round126 lifetime fixture and overlay; retire the byte-identical Round123 copies from tests/archive only, with original path, blob, size, retained path, and immutable reachable preimage in the retirement ledger. Test current-source policy and relevant consumers; never delete unique active inputs merely because they are dormant. Source-history archives remain recoverable without extra tracked copies.
