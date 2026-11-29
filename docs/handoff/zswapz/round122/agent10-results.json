@@ -1,0 +1,369 @@
+{
+  "round": 122,
+  "agent": 10,
+  "status": "BLOCKED",
+  "conclusion": "BLOCKED_STAGING_HELPER_PATH_BEFORE_COMPILATION",
+  "source_freeze": "e1a7c019128415bfab8371b5eddac5033c342b84",
+  "source_tree": "31102903b577bd2a47da6027e24b3fdb090d3c66",
+  "kernel_subtree": "6f3bf0ae10f3d45bf6def0d2bda4a165ac8252f3",
+  "task": "ff1d998ae36a630e2ab7f5b94e3d25ae8b5a0a58",
+  "round_open_comment": 7251311130,
+  "tested_commit": "c33ee6b6ac37324cbc7cbcaea6b63599c16924a9",
+  "tested_tree": "8a10a74f422d4d3df0d7a086a444fd4b359b674a",
+  "tested_parent": "ff1d998ae36a630e2ab7f5b94e3d25ae8b5a0a58",
+  "verifier_blob": "3178f18aa5d7bfeb256851caf41023578cca39d7",
+  "workflow_blob": "4246cf3e68ebdd45868fa736af21fcbaa53ecf9c",
+  "standards_parent_blob": "74377f577700df29cf8ca63aad9cc8937a936c4d",
+  "standards_blob": "cba99e2082e512fe6998e0c9ad94b31f801a2729",
+  "standards_exact_prefix_verified": true,
+  "linux": {
+    "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "tracked": 97310,
+    "packed_objects": 102990,
+    "reachable_objects": 102990,
+    "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "status": "PASS_SOURCE_RESTORE_ONLY",
+    "required_file_hashes": 12,
+    "restore_json_sha256": "d292f19b8bf54b2c47c99d1dfb4bcbb4753f8841d03fe62d9f5c4d2de3f71ffe"
+  },
+  "inputs": {
+    "core_patch": "e43f70e1a08c90805af80aa3d6ffdc537cc5489d",
+    "canonical_header": "2db4abcfe0c95b9acb4e632863c5ff13ee3bb0c3",
+    "target": "ec6f76692f7b5a17d1c4427610b7a1badf799081",
+    "module_literal_header": "d7e981ea30f4c1e95ad7d8e822d00f060e30e481",
+    "recorder_c": "e11728d441a6cb87b9ac7a7ef65467c595753041",
+    "recorder_h": "345e22a9df7ca1146aa253c34137784043833d9a",
+    "r111_helper": "fef867e688b2c8342f4447cc908bd3c13ec34f16"
+  },
+  "r111": {
+    "artifact": 15226473013,
+    "archive_sha256": "b9172cfc4ea113318fec02d516121b4db847e77b616c1d27cd62ba8a691c2aeb",
+    "bytes": 4585568,
+    "crc": "PASS_184",
+    "diff_sha256": "eb83b239cee6e378a7d00f2998f9a7e4bb78371cdaf70f637611b6481ddfe50d",
+    "results_sha256": "9d36b1702eaa3465cfc97137a4bc74c004ffa1dd2c4029ff834fb619c36f4a0c",
+    "hosted_download": "PASS",
+    "current_stage": "NOT_RUN"
+  },
+  "r119": {
+    "run": 46170807374,
+    "manifest": 15272669102,
+    "chunks": [
+      15273502320,
+      15273302847,
+      15273267941,
+      15272998431,
+      15272908735,
+      15272903733,
+      15272868653,
+      15272854087,
+      15272833825,
+      15272813967,
+      15272793957,
+      15272754136,
+      15272714069,
+      15272699164,
+      15272694186,
+      15272689254,
+      15272654258,
+      15272514888
+    ],
+    "hosted_download": "PASS",
+    "restore": "PASS_SOURCE_RESTORE_ONLY"
+  },
+  "r121": {
+    "artifact": 15295656831,
+    "archive_bytes": 5106356,
+    "archive_sha256": "10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+    "crc": "PASS_228",
+    "diff_sha256": "53abfa00564919e4bb8271a10f594902112c3aeb0b6db456955dcc9e5166ebf1",
+    "results_sha256": "7b0a8be51855e5e9678f065c0a5129c6ce91801995afbb5af13b85bc7261bfce",
+    "historical_config_sha256": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d",
+    "hosted_download": "PASS",
+    "historical_binary_credit": false,
+    "stage": "NOT_RUN"
+  },
+  "workflow": {
+    "id": 46230837707,
+    "job": 141246036958,
+    "status": "completed",
+    "conclusion": "failure",
+    "event": "push",
+    "attempt": 1,
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2
+      },
+      {
+        "name": "Exact task, verifier and policy",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3
+      },
+      {
+        "name": "Hosted build prerequisites",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 4
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 7
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 8
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 9
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 10
+      },
+      {
+        "name": "Download exact R119 transport",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 11
+      },
+      {
+        "name": "Download genuine R111 stage",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 12
+      },
+      {
+        "name": "Download genuine R121 composed source evidence",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 13
+      },
+      {
+        "name": "Restore actual pinned Linux source",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 14
+      },
+      {
+        "name": "Actual frozen R121 directed objects only",
+        "status": "completed",
+        "conclusion": "failure",
+        "number": 15
+      },
+      {
+        "name": "Bounded actual build evidence",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 16
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 26
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 27
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 28
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 29
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 30
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 31
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 32
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 33
+      }
+    ]
+  },
+  "first_error": {
+    "step": "Actual frozen R121 directed objects only",
+    "exit": 1,
+    "exception": "FileNotFoundError",
+    "errno": 2,
+    "path": "r111/tests/tools/round111-connected-composed-verify.py",
+    "exact": "[Errno 2] No such file or directory: '/home/runner/work/swapz/swapz/r111/tests/tools/round111-connected-composed-verify.py'",
+    "cause": "A10 verifier selected the historical R111 source checkout instead of the frozen R121 checkout for the pinned R111 verifier helper.",
+    "wrong_ref": "4345f21b1da720e6c8d685c7b232bfcebe635d50",
+    "wrong_ref_file_lookup": "HTTP_404",
+    "correct_ref": "e1a7c019128415bfab8371b5eddac5033c342b84",
+    "correct_ref_file_blob": "fef867e688b2c8342f4447cc908bd3c13ec34f16",
+    "proposed_unexecuted_fix": "prior_path = frozen / \"tests/tools/round111-connected-composed-verify.py\"; preserve hash gate and inspect any subsequent stage prerequisites",
+    "corrected_workflow_dispatched": false
+  },
+  "commands": [
+    {
+      "command": "python3 -B swapz/tests/tools/round119-pinned-source-transport.py restore transport linux > r119-restore.json",
+      "exit": 0
+    },
+    {
+      "command": "/usr/bin/python3 -B swapz/tests/tools/round122-directed-composition-verify.py frozen r111 composition connected historical baseline linux r111-archive r121-archive r122-build r122-evidence",
+      "exit": 1
+    }
+  ],
+  "verifier_commands": [],
+  "objects": {},
+  "stage": "NOT_RUN",
+  "r121_overlay_roundtrip": "NOT_RUN",
+  "canonical_header_adaptation": "NOT_RUN",
+  "guard_off_source": "NOT_RUN",
+  "guard_off_objects": "NOT_RUN",
+  "scope_layout": "NOT_RUN",
+  "compiler_objects": "NOT_RUN",
+  "negative_admission_machine_code": "NOT_RUN",
+  "guarded_gpl_imports_exports": "NOT_RUN",
+  "full_build_attempts": 0,
+  "full_kernel_link": "NOT_RUN",
+  "modpost": "NOT_RUN",
+  "module_link": "NOT_RUN",
+  "read_qualification": "FROZEN_R121_REFUSES_UNFLAGGED_READ_NOT_QUALIFIED",
+  "new_artifact": {
+    "id": 15297842118,
+    "bytes": 1724,
+    "sha256": "3034b618a716d4714873a262e93fd0b4b135019c2cb56af84ca9208c88c16bf9",
+    "expires_at": "2026-12-13T05:51:34Z",
+    "independent_zip_crc": "PASS_2",
+    "results_sha256": "60cce4796541c05fde069c134f8f4892fb6bbc767a4c434ba6d35cc8d5718ca2",
+    "restore_json_sha256": "d292f19b8bf54b2c47c99d1dfb4bcbb4753f8841d03fe62d9f5c4d2de3f71ffe",
+    "retained_objects": 0
+  },
+  "other_automatic_ci": [
+    {
+      "id": 46230837672,
+      "path": ".github/workflows/phase-a-zswap-dm-original-table-gc-lifetime-noauth.yml",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46230837705,
+      "path": ".github/workflows/physical-evidence-rootless.yml",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46230837696,
+      "path": ".github/workflows/kernel-debug.yml",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46230837670,
+      "path": ".github/workflows/project-goals.yml",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46230837706,
+      "path": ".github/workflows/phase-a-round064-original-slot-current-target-noauth-source-push.yml",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46230837703,
+      "path": ".github/workflows/systemd-package-readiness.yml",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46230837734,
+      "path": ".github/workflows/phase-a-round063-original-mm-dm-carrier-noauth-source-push.yml",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46230837664,
+      "path": ".github/workflows/phase-a-round072-original-mm-bio-authority-decoder-noauth-source-push.yml",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46230837669,
+      "path": ".github/workflows/product-codec.yml",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "other_ci_owner": "A1",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental_switches": "OFF",
+  "compressed_handoff": "OFF",
+  "forced_RAW": "OFF",
+  "import": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "runtime": "NOT_RUN",
+  "positive_admission": false,
+  "physical_io": false,
+  "extra_io": false,
+  "selector_retuning": false,
+  "peer_input": false,
+  "manual_dispatches": 0,
+  "reruns": 0,
+  "writer_lease": "RELEASE_AT_TERMINAL_ISSUE_COMMENT"
+}
