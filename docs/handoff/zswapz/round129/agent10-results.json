@@ -1,0 +1,340 @@
+{
+  "round": 129,
+  "agent": 10,
+  "status": "BLOCKED",
+  "reason": "Terminal owned-RAM kernel package evidence not yet available; existing hosted attempt in progress, not a failed run.",
+  "source_freeze": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+  "freeze_tree": "f6c1b4cd5e26af6c175909c683745a6a687e9922",
+  "task": "92ceed78a1b42f99992461cd865e25f4a768ca48",
+  "task_tree": "6f5c01910ce7d692b4e76cf3b2b4f90adc06bd68",
+  "tested_commit": "a129bbc44c32da302ab3989fd3ad7b02672c1ce5",
+  "tested_tree": "0c12d6d60752797bdb2181f736bd9a2b08b604a1",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "local_preflight": {
+    "status": "NOT_RUN",
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "first_error": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com",
+    "policy": "NOT_RUN",
+    "diff": "NOT_RUN",
+    "ast": "NOT_RUN",
+    "negative_controls": "NOT_RUN",
+    "local_pyelftools": "UNAVAILABLE"
+  },
+  "remote_static": {
+    "status": "PASS",
+    "complete_trees_verified": true,
+    "exact_single_parent": "92ceed78a1b42f99992461cd865e25f4a768ca48",
+    "changed_paths": {
+      "tests/tools/round129-owned-ram-build-verify.py": "100644:47061bc65c4e5785a404a9c5fc0aa5dce9bf48c3",
+      ".github/workflows/phase-a-round129-owned-ram-build-noauth.yml": "100644:5531b1fbec5b662c3e0cc91096cd200a41512e4c",
+      "docs/testing_standards.md": "100644:c58f0bc1a18831cab9033305a1feb9ceee14da5d"
+    },
+    "standards_preimage": "b69d23cb563409b1509b06168c01d57487ba567e",
+    "standards_preimage_bytes": 2015366,
+    "append_bytes": 1807,
+    "complete_prefix_match": true,
+    "historical_helper_pins": "14/14",
+    "inherited_current_pins": "20/20",
+    "explicit_new_pins": "8/8",
+    "historical_artifacts_available": 25,
+    "artifact_ids": {
+      "r119_manifest": 15272669102,
+      "r119_chunks": 18,
+      "r111": 15226473013,
+      "r121": 15295656831,
+      "r125": 15306896692,
+      "r126": 15311676273,
+      "r127": 15315023191,
+      "r128": 15318458103
+    }
+  },
+  "debloat": {
+    "status": "SHARED_HELPERS_NO_SAFE_DELETION_IN_OWNERSHIP",
+    "new_verifier_lines": 801,
+    "prior_verifier_lines": 934,
+    "shared_helper_blob": "19f89c12c4b472a5645672e0d51bb538e4ef9de5",
+    "retired_paths": [],
+    "gross_removed_bytes": 0,
+    "reason": "Historical R125-R128 workflows/verifiers/patches are preserved; current qualification uses their exact pins or imported functions, no dependency-audited abandoned path identified in assigned scope. Separate A15/A16 ownership."
+  },
+  "historical_r128": {
+    "source": "d4393ca0c90e2c4e1df0a489becb3780eab827b2",
+    "run": 46281806391,
+    "job": 141405457371,
+    "artifact": 15318458103,
+    "zip_sha256": "eaa6a8269de19f7dd7c567a7ac68add207de411dec02da9628c417241892ec78",
+    "manifest_sha256": "e3e2b64b09b231ae26061ae4ce1e88fbf0813f7e4c8e35d8bd868d561281e617",
+    "diff_sha256": "7193bb94eaef4ef0495d968e261d73cf3aa5d4ec6e631d0f4a9f40ce6f195b73",
+    "config_sha256": "cac47b4eddbe116e5ace2465d7388e707413c73458f6caa85dee852b2fef51c0",
+    "local_archive_verified": {
+      "bytes": 56984042,
+      "entries": 209,
+      "crc": "PASS",
+      "retained_image_hashes": "7/7",
+      "command_log_hashes": "55/55",
+      "historical_import_count": 132,
+      "historical_unresolved": 0,
+      "readiness": "24/28_HISTORICAL_A1_VERIFIED"
+    },
+    "new_compile": false
+  },
+  "source_scope": {
+    "historical_stage_linux_count": 37,
+    "historical_stage_module_count": 59,
+    "excluded_dormant_sources": {
+      "zswap-import-codec.h": {
+        "frozen_blob": "5620e090815943407e863fd8888e390f1cd00c2f",
+        "staged_blob": "0d888fe4c74115ab2388f1df1dc0b86ae4b9b6c6"
+      },
+      "zswap-original-extent.c": {
+        "frozen_blob": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
+        "staged_blob": "c6c5af281a636447126e1a8b67484d954158a300"
+      },
+      "zswap-original-extent.h": {
+        "frozen_blob": "5664e6078f7186a7791ea16764f770b8f67d6626",
+        "staged_blob": "34572d01fffe1b276c2d023822266eda29a2137e"
+      },
+      "zswap-reclaim-policy.h": {
+        "frozen_blob": "e43e589508ec04e6c278ba17bc75df2690b22a7c",
+        "staged_blob": null
+      },
+      "zswap-original-decode.c": {
+        "frozen_blob": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
+        "staged_blob": "eb1cd7f90d5edade9640e1ffe9dac3c8fe774644"
+      },
+      "zswap-reclaim-credits.h": {
+        "frozen_blob": "91ab3243c0877ff492d84887d673aaa239f14326",
+        "staged_blob": null
+      }
+    },
+    "reason": "exact R128 staged source qualification only; no current R129 product source qualification",
+    "embedded_provenance_requested": {
+      "source": "5dff147f77868045c8dcd1e9e5cbef2b2a5e9b0f",
+      "clean": 0
+    }
+  },
+  "overlays": {
+    "lifetime": {
+      "blob": "00c6b7c91f24461243383c6f1c5a339aa3d50428",
+      "historical_postimages": 4
+    },
+    "link": {
+      "blob": "a179c18e0b4efe62f72427a2dcb7d69259a2ae96",
+      "preimage": "25a0534d818a11c492ca5a077149c9fcec79048e",
+      "expected_postimage": "9d335f61bdeee80aa3f25875c756962b9427d5e1",
+      "guard": "SWAPZ_ROUND126_ORDINARY_LINK_TEST",
+      "names": [
+        "dm_swapz_ordinary_origin_snapshot",
+        "dm_swapz_ordinary_map_note"
+      ],
+      "active_production_exports": 0,
+      "staged_result": "UNKNOWN"
+    }
+  },
+  "config": {
+    "requested_symbols": {
+      "BLK_DEV_NULL_BLK": "m",
+      "CONFIGFS_FS": "y",
+      "DMIID": "y",
+      "NET": "y",
+      "UNIX": "y",
+      "INOTIFY_USER": "y"
+    },
+    "prior_effective": {
+      "BLK_DEV_NULL_BLK": "n",
+      "CONFIGFS_FS": "n",
+      "DMIID": "n",
+      "NET": "n",
+      "UNIX": null,
+      "INOTIFY_USER": "n"
+    },
+    "retain_prior_requested": 25,
+    "retain_invariants": 18,
+    "readiness_expected": 28,
+    "readiness_actual": null,
+    "effective_config_sha256": null,
+    "effective_delta": null,
+    "requested_config_sha256": null
+  },
+  "hosted": {
+    "run_id": 46289828817,
+    "job_id": 141430681725,
+    "attempt": 1,
+    "status_at_observation": "in_progress",
+    "conclusion": null,
+    "steps": [
+      {
+        "number": 3,
+        "name": "Exact task, verifier and policy",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Hosted build prerequisites",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 8,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 10,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 11,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 12,
+        "name": "Download exact R119 transport",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 13,
+        "name": "Download genuine R111 stage",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 14,
+        "name": "Download genuine R121 composed source evidence",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 15,
+        "name": "Download exact R125 artifact ZIP",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 16,
+        "name": "Download exact R126 artifact ZIP",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 17,
+        "name": "Download exact R127 artifact ZIP",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 18,
+        "name": "Download exact R128 artifact ZIP",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 19,
+        "name": "Preflight exact helper chain, inputs, negative controls and config",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 20,
+        "name": "Restore actual pinned Linux source",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 21,
+        "name": "Actual owned RAM config bzImage and same-kernel link only",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "number": 22,
+        "name": "Bounded actual build evidence",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "policy_diff_ast_controls": "PASS_STEP_SUCCESS",
+    "job_log_access": "NOT_REQUESTED_WHILE_ACTIVE",
+    "terminal_log_excerpt": null,
+    "artifacts": [],
+    "first_hosted_failure": null,
+    "stage_result": "UNKNOWN",
+    "kernel_build_exit": null,
+    "bzimage": "UNKNOWN",
+    "payload_identity": "UNKNOWN",
+    "full_kernel_link": "UNKNOWN",
+    "module_link": "UNKNOWN",
+    "modpost": "UNKNOWN",
+    "nullblk": "UNKNOWN",
+    "configfs_built_in": "UNKNOWN",
+    "build_ids": null,
+    "kernel_release": null,
+    "toolchain": null,
+    "kernel_images": null,
+    "module_images": null,
+    "module_imports": null,
+    "eacces_actual": "UNKNOWN",
+    "disk_threshold_bytes": 12884901888,
+    "kernel_timeout_seconds": 3600,
+    "module_timeout_seconds": 900,
+    "workflow_timeout_minutes": 90,
+    "planned_kernel_targets": [
+      "bzImage",
+      "vmlinux",
+      "modules"
+    ],
+    "planned_external_target": "modules",
+    "duplicate_directed_baseline_builds": 0
+  },
+  "directed_source_attempts": 1,
+  "manual_dispatches": 0,
+  "reruns": 0,
+  "lease_release": "Upon evidence publication and issue notification, no further A10 source write.",
+  "limitations": [
+    "Local exact repository execution blocked by DNS; local pyelftools unavailable; actual hosted policy step successful; no individual command result inferred from pending steps.",
+    "R129 effective config, actual null_blk, payload, build IDs and linked package not yet verified; requested capabilities are not evidence of Kconfig resolution or bootability.",
+    "Historical staging excludes six newer frozen source files; exact identities recorded; no claim current-source qualification.",
+    "No safe owned abandoned path deletion identified; reuse instead of copying helper functions, preserve exact historical dependency pins.",
+    "Existing hosted run may finish after this observation; do not rerun or dispatch; A1 can inspect its exact terminal logs/artifact.",
+    "No native execution, load, device I/O, userspace payload qualification, runtime/physical acceptance, or upstream publication."
+  ]
+}
