@@ -1,0 +1,52 @@
+{
+  "round": 127,
+  "initial_main": "e00d4ad4ec040a1adf80f5c8c40471ae90f71a24",
+  "integrated_main": "ea486df6b04d12ba453e32a2ee68bc1842b9e164",
+  "tree": "2a3d346dd1c666c374cf53a6cdd27768b6ebcb61",
+  "worker_blobs": 13,
+  "standards": "c10a1cce1338ed3dea5ec68879f74e48c680beb2",
+  "workers": {
+    "3": "ACCEPT_PACK_PREFLIGHT_ONLY_ATOMIC_PUBLICATION_BLOCKED",
+    "10": "PASS_STAGED_LINK_MODPOST_ONLY",
+    "12": "ACCEPT_DORMANT_ADVICE_ONLY",
+    "13": "ACCEPT_IMPORT_PROFILE_ONLY"
+  },
+  "link": {
+    "source": "5dff147f77868045c8dcd1e9e5cbef2b2a5e9b0f",
+    "run": 46273232564,
+    "job": 141378615279,
+    "artifact": 15315023191,
+    "zip_sha256": "2247d59e20b1f7f7a9e78c7469498f9993745287eb777870e23ff2a8dc18d058",
+    "results_sha256": "185f9ba5d340ed1ba144f418c4c30ff7c2ae44b2815993fbacd770cb17d5026f",
+    "config_sha256": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d",
+    "candidate_diff_sha256": "7193bb94eaef4ef0495d968e261d73cf3aa5d4ec6e631d0f4a9f40ce6f195b73",
+    "retained_images_verified": 6,
+    "command_logs_verified": 52,
+    "command_failures": 0,
+    "zip_entries": 202,
+    "imports": 132,
+    "missing_exports": 0,
+    "external_private": 34,
+    "internal_private": 51,
+    "kernel_exports": 4054,
+    "eacces_actual": 2,
+    "kernelrelease": "7.3.0+",
+    "vermagic": "7.3.0+ SMP preempt mod_unload",
+    "runtime": "NOT_RUN",
+    "boot_image": "ABSENT",
+    "runtime_config": "INSUFFICIENT"
+  },
+  "r126_general_ci": "PASS",
+  "r127_general_ci": "PENDING_AT_INSPECTION",
+  "r127_failed_runs": [
+    46280379693,
+    46280379533,
+    46280379688
+  ],
+  "worker_host_rerun": "NOT_RUN",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "actual_route": "ORDINARY",
+  "experimental": "OFF",
+  "native_runtime_physical": "NO_GO"
+}
