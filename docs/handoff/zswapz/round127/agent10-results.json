@@ -1,0 +1,255 @@
+{
+  "round": 127,
+  "agent": 10,
+  "status": "BLOCKED",
+  "reason": "Terminal same-kernel linkage evidence not yet available; existing hosted attempt in progress at observation, not a failed run.",
+  "source_freeze": "cc12e354d8dd39e66952b988a908649f06b1d96f",
+  "freeze_tree": "5acc7919016a91cc23a54381ea072b00e5bd9e49",
+  "task": "75d4082884b15ea327d3aea6b9f964c51b6ff07c",
+  "task_tree": "3534a2025c8abc5c3de43592469fc214ce7221a8",
+  "tested_commit": "5dff147f77868045c8dcd1e9e5cbef2b2a5e9b0f",
+  "tested_tree": "4ad8ae6f1784dc9f50ee721dfd78391434a86419",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "local_preflight": {
+    "status": "NOT_RUN",
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "first_error": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com",
+    "policy": "NOT_RUN",
+    "diff": "NOT_RUN",
+    "ast": "NOT_RUN",
+    "negative_controls": "NOT_RUN"
+  },
+  "remote_static": {
+    "status": "PASS",
+    "complete_trees_verified": true,
+    "exact_single_parent": "75d4082884b15ea327d3aea6b9f964c51b6ff07c",
+    "changed_paths": {
+      "tests/tools/round127-same-kernel-link-verify.py": "100644:2d06ed83d7a07b78089d4ec59a8f80a0ef110b7a",
+      ".github/workflows/phase-a-round127-same-kernel-link-noauth.yml": "100644:96d7b726d186aa2dc1e29d4273c2f8309bb8c89e",
+      "docs/testing_standards.md": "100644:aa8fe7a1fe870723b8f762afbd7728267e30eb1d"
+    },
+    "standards_preimage": "e13f5440f4ec1a6f7b918a5aa58b99221ddd5309",
+    "standards_preimage_bytes": 1996241,
+    "append_bytes": 1834,
+    "complete_prefix_match": true,
+    "historical_helper_pins": "14/14",
+    "historical_artifacts_available": 23,
+    "artifact_ids": {
+      "r119_manifest": 15272669102,
+      "r119_chunks": 18,
+      "r111": 15226473013,
+      "r121": 15295656831,
+      "r125": 15306896692,
+      "r126": 15311676273
+    }
+  },
+  "historical_r125": {
+    "source": "63956b05c975364f0d4d55fdd6a533b63960f51b",
+    "run": 46252577224,
+    "artifact": 15306896692,
+    "zip_sha256": "e37835ab4d8af150c620f128b7a8bdf2ffff54bd8e50b070d52e41bf851b87b9",
+    "manifest_sha256": "ad86e796d2d5c97ddd20b7b5709ea17b12c10b026ccfba5bbc10f71536af91c0",
+    "diff_sha256": "26ecaf44cd3fa88e1988de0d152ad4f4557063f76d7b450609561d0aadab5f52",
+    "historical_object_count": 16,
+    "new_compile": false
+  },
+  "historical_r126": {
+    "source": "1d59c2ad7988dc976afe72af9cd906d655d4c036",
+    "run": 46264912429,
+    "job": 141352632393,
+    "artifact": 15311676273,
+    "zip_sha256": "eba4b6da070a133e1f2ab70442624d536b51a2d84fa5ecdb0c107e394743051f",
+    "manifest_sha256": "78828b51f79e60668ff1ba7e9e41df264cb7d9aa77228406b65191f7f97ca4e2",
+    "diff_sha256": "7966fd99006b55c9536578c53734b0721afed633aa5fdeda2626215c5aa7a1ce",
+    "config_sha256": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d",
+    "local_archive_verified": {
+      "entries": 202,
+      "crc": "PASS",
+      "object_hashes": "8/8",
+      "command_log_hashes": "32/32",
+      "guard_off_symbol_dumps": "2/2",
+      "historical_baseline_cases": 45,
+      "historical_candidate_cases": 51,
+      "guard_off_composed": 8
+    },
+    "new_compile": false
+  },
+  "overlays": {
+    "lifetime": {
+      "blob": "00c6b7c91f24461243383c6f1c5a339aa3d50428",
+      "historical_postimages": 4
+    },
+    "link": {
+      "blob": "a179c18e0b4efe62f72427a2dcb7d69259a2ae96",
+      "preimage": "25a0534d818a11c492ca5a077149c9fcec79048e",
+      "expected_postimage": "9d335f61bdeee80aa3f25875c756962b9427d5e1",
+      "guard": "SWAPZ_ROUND126_ORDINARY_LINK_TEST",
+      "names": [
+        "dm_swapz_ordinary_origin_snapshot",
+        "dm_swapz_ordinary_map_note"
+      ],
+      "active_production_exports": 0,
+      "staged_result": "UNKNOWN"
+    }
+  },
+  "hosted": {
+    "run_id": 46273232564,
+    "job_id": 141378615279,
+    "attempt": 1,
+    "status_at_observation": "in_progress",
+    "conclusion": null,
+    "steps": [
+      {
+        "number": 3,
+        "name": "Exact task, verifier and policy",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Hosted build prerequisites",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 8,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 10,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 11,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 12,
+        "name": "Download exact R119 transport",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 13,
+        "name": "Download genuine R111 stage",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 14,
+        "name": "Download genuine R121 composed source evidence",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 15,
+        "name": "Download exact R125 artifact ZIP",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 16,
+        "name": "Download exact R126 artifact ZIP",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 17,
+        "name": "Preflight exact helper chain, inputs, negative controls and config",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 18,
+        "name": "Restore actual pinned Linux source",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 19,
+        "name": "Actual same-kernel link and modpost only",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "number": 20,
+        "name": "Bounded actual build evidence",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "policy_diff_ast_controls": "PASS_STEP_SUCCESS",
+    "job_log_access": "NOT_REQUESTED_WHILE_ACTIVE",
+    "terminal_log_excerpt": null,
+    "artifacts": [],
+    "first_hosted_failure": null,
+    "stage_result": "UNKNOWN",
+    "kernel_build_exit": null,
+    "full_kernel_link": "UNKNOWN",
+    "module_link": "UNKNOWN",
+    "modpost": "UNKNOWN",
+    "kernel_release": null,
+    "toolchain": null,
+    "kernel_images": null,
+    "module_images": null,
+    "module_imports": null,
+    "eacces_actual": "UNKNOWN",
+    "disk_threshold_bytes": 6442450944,
+    "kernel_timeout_seconds": 2700,
+    "module_timeout_seconds": 600,
+    "workflow_timeout_minutes": 70,
+    "planned_kernel_targets": [
+      "vmlinux",
+      "modules"
+    ],
+    "planned_external_target": "modules",
+    "duplicate_directed_baseline_builds": 0
+  },
+  "directed_source_attempts": 1,
+  "manual_dispatches": 0,
+  "reruns": 0,
+  "lease_release": "Upon evidence publication and issue notification, no further A10 source write.",
+  "limitations": [
+    "Local exact repository execution blocked by DNS; actual hosted policy step successful; no individual command result inferred from pending steps.",
+    "Existing hosted run may finish after this observation; do not rerun or dispatch; A1 can inspect its exact terminal logs/artifact.",
+    "No link, modpost, native runtime, lock/order, or physical acceptance claim until respective actual evidence exists."
+  ]
+}
