@@ -1,0 +1,58 @@
+{
+  "round": 128,
+  "source_freeze": "ea486df6b04d12ba453e32a2ee68bc1842b9e164",
+  "task": "557bbf931365c5af29a55b87279b029754170ccb",
+  "integrated": "a45ad9aff4e5316764aca6e9fc1d42f29fad2934",
+  "cleanup": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+  "tree": "f6c1b4cd5e26af6c175909c683745a6a687e9922",
+  "changed_paths": 25,
+  "worker_disposition": {
+    "3": "EVIDENCE_ONLY_SOURCE_HELD_FULL_TU_NOT_RUN",
+    "10": "PASS_EXPANDED_CONFIG_LINK_ONLY",
+    "11": "INTEGRATED_THREE_REPAIRED_CI_PASS_DOWNSTREAM_BRIDGE_FAIL",
+    "12": "SUPERSEDING_DORMANT_CREDITS_ACCEPTED",
+    "13": "SELECTED_9013d506_ALTERNATE_EVIDENCE_RETAINED"
+  },
+  "artifact": {
+    "run": 46281806391,
+    "job": 141405457371,
+    "id": 15318458103,
+    "zip_sha256": "eaa6a8269de19f7dd7c567a7ac68add207de411dec02da9628c417241892ec78",
+    "manifest_sha256": "e3e2b64b09b231ae26061ae4ce1e88fbf0813f7e4c8e35d8bd868d561281e617",
+    "config_sha256": "cac47b4eddbe116e5ace2465d7388e707413c73458f6caa85dee852b2fef51c0",
+    "entries": 209,
+    "images_verified": 7,
+    "command_logs_verified": 55,
+    "actual_module_imports": 132,
+    "unresolved_imports": 0,
+    "warning_lines": 0,
+    "readiness_self_test": 8,
+    "readiness_exit": 2,
+    "readiness_checks_pass": 24,
+    "readiness_checks_total": 28,
+    "missing": [
+      "BLK_DEV_NULL_BLK",
+      "CONFIGFS_FS",
+      "DMIID",
+      "NET"
+    ],
+    "runtime": "NOT_RUN"
+  },
+  "ci": {
+    "repaired_pass": [
+      46287451009,
+      46287450858,
+      46287451025
+    ],
+    "bridge_fail": 46287450787,
+    "general": "PENDING_AT_INSPECTION"
+  },
+  "cleanup_files_removed": 2,
+  "cleanup_gross_bytes": 13428,
+  "old_index_bytes": 275609,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "actual_route": "ORDINARY",
+  "experimental": "OFF",
+  "native_runtime_physical": "NO_GO"
+}

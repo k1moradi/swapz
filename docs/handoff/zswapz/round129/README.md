@@ -1,0 +1,5 @@
+# R129 — close actual qualification gaps and reduce repository bloat
+
+Issue [#247](https://github.com/k1moradi/swapz/issues/247). Freeze 3f09c7fc3a43e34461ea178b513168d1487dfdf6, tree f6c1b4cd5e26af6c175909c683745a6a687e9922, immutable task in ROUND_OPEN. [R128 A1 closeout](../round128/agent1-evidence.md), [binding contract](frozen-contract.md).
+
+Six independent agents: [A10 owned-RAM staged kernel P0](agent10-owned-ram-build-p0.md), [A14 offline initramfs packaging P0](agent14-initramfs-p0.md), [A11 downstream CI P0](agent11-ci-p0.md), [A3 actual packed authority qualification P1](agent3-packed-qualification-p1.md), [A15 obsolete-code retirement P1](agent15-code-retirement-p1.md), [A16 documentation consolidation P1](agent16-doc-consolidation-p1.md). A10 sole temporary main writer; other candidates immutable main-based. No same-round dependency; no runtime authorization. A12/A13 stand down: do not duplicate already completed isolated helpers; revisit native connection only after real authority/qualification prerequisites.

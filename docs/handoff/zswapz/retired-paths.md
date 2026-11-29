@@ -4,7 +4,7 @@ Git history is the archive; no history rewrite. Retired paths below are byte-ide
 
 | Retired path (immutable history) | Retained exact copy | Git blob | Bytes |
 |---|---|---|---:|
-| [tests/archive/round123-agent11/round123-original-bio-lifetime-test.py](https://github.com/k1moradi/swapz/blob/a45ad9aff4e5316764aca6e9fc1d42f29fad2934/tests/archive/round123-agent11/round123-original-bio-lifetime-test.py) | [tests/runtime/native/round126-original-bio-lifetime-test.py](../../../../tests/runtime/native/round126-original-bio-lifetime-test.py) | `6b3ffe0bfbbb4a894684df867c5fb5edef618b3a` | 9515 |
-| [tests/archive/round123-agent11/round123-original-bio-lifetime.patch](https://github.com/k1moradi/swapz/blob/a45ad9aff4e5316764aca6e9fc1d42f29fad2934/tests/archive/round123-agent11/round123-original-bio-lifetime.patch) | [tests/tools/round126-original-bio-lifetime.patch](../../../../tests/tools/round126-original-bio-lifetime.patch) | `00c6b7c91f24461243383c6f1c5a339aa3d50428` | 3913 |
+| [tests/archive/round123-agent11/round123-original-bio-lifetime-test.py](https://github.com/k1moradi/swapz/blob/a45ad9aff4e5316764aca6e9fc1d42f29fad2934/tests/archive/round123-agent11/round123-original-bio-lifetime-test.py) | [tests/runtime/native/round126-original-bio-lifetime-test.py](../../../tests/runtime/native/round126-original-bio-lifetime-test.py) | `6b3ffe0bfbbb4a894684df867c5fb5edef618b3a` | 9515 |
+| [tests/archive/round123-agent11/round123-original-bio-lifetime.patch](https://github.com/k1moradi/swapz/blob/a45ad9aff4e5316764aca6e9fc1d42f29fad2934/tests/archive/round123-agent11/round123-original-bio-lifetime.patch) | [tests/tools/round126-original-bio-lifetime.patch](../../../tests/tools/round126-original-bio-lifetime.patch) | `00c6b7c91f24461243383c6f1c5a339aa3d50428` | 3913 |
 
 Total: two redundant files, 13,428 bytes removed from the working tree. This does not shrink immutable Git history.
