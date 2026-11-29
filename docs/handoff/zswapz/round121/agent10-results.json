@@ -1,0 +1,282 @@
+{
+  "round": 121,
+  "agent": 10,
+  "kind": "frozen-R120-connected-compile-link-only",
+  "status": "IN_PROGRESS",
+  "conclusion": null,
+  "source_freeze": "43da53a6345eab9b3a15b129291bd9d2d20e0ede",
+  "source_tree": "d44f6d929300c2e4029d86f39e1015bdccb12e0f",
+  "kernel_subtree": "8b1933053ca4e06b88feef8267aa14f182ba56fa",
+  "task": "a89ad1b75785ae9fbd3c38483b3a90bfb91e044c",
+  "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+  "tested_commit": "11dd5f1850b4e70b4a9b4781d62455e9ce85b6f7",
+  "tested_parent": "a89ad1b75785ae9fbd3c38483b3a90bfb91e044c",
+  "tested_tree": "05f8c94bbd9dbd27d6926d66a353e6fcace362b0",
+  "verifier_blob": "168542125ce490dc045a787f9cf3eb56cb2de110",
+  "workflow_blob": "7c275a69c275629e2c270df4a3e1e79469e70c0b",
+  "standards_parent_blob": "663c3da89137dab8ec2f0b2ac477738a76ee2183",
+  "standards_blob": "3946af933e7529ae39ee1b29e0d641d22ad5b062",
+  "standards_full_parent_prefix_verified": true,
+  "round_open_comment": 7246418090,
+  "source_inputs": {
+    "r111_freeze": "4345f21b1da720e6c8d685c7b232bfcebe635d50",
+    "r111_verifier": "fef867e688b2c8342f4447cc908bd3c13ec34f16",
+    "composition": "1ede7cfc7be8e870cadf34afec7a655d4630750e",
+    "connected": "6394bf9aec7709744caf294f8bd7e935ca481dcd",
+    "historical": "d2baba1bda02b78eb7df265d22c5e9dbee09e2b1",
+    "baseline": "5a36cabf0989dfffc75de52a6ab8cc021092ebf6",
+    "mm_patch": "34954cf8a98e43b1ed7e86368f7c8d3c92a66226",
+    "target_archive_patch": "44187b51dcc0ffe3a9984284ac47f558db45a981",
+    "mm_post": "942161e3ddfc0214162835952126224c443c6a35",
+    "terminal_post": "387312bc04cadc88e3aaba1326a1638b6bd62fe9",
+    "target_pre": "5ecc477dc6c795d89e2a67ad2f6424a94d314b2d",
+    "target_post": "a65289d6a049bba34dd8bd9d79b4f213f5ca725a",
+    "recorder_c": "e11728d441a6cb87b9ac7a7ef65467c595753041",
+    "recorder_h": "345e22a9df7ca1146aa253c34137784043833d9a"
+  },
+  "local_actual_restore": {
+    "manifest_artifact": 15272669102,
+    "manifest_zip_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+    "manifest_sha256": "9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336",
+    "chunk_ids": [
+      15272699164,
+      15272754136,
+      15273502320,
+      15272694186,
+      15272514888,
+      15272654258,
+      15272908735,
+      15272998431,
+      15272833825,
+      15273302847,
+      15272868653,
+      15272903733,
+      15273267941,
+      15272714069,
+      15272689254,
+      15272854087,
+      15272793957,
+      15272813967
+    ],
+    "chunk_crc": "PASS_18",
+    "chunk_manifest_sizes_and_sha256": "PASS_18",
+    "pack_bytes": 300837789,
+    "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "commands": [
+      {
+        "command": "git index-pack --stdin --strict",
+        "exit": 0
+      },
+      {
+        "command": "git checkout --quiet --detach exact-linux-pin",
+        "exit": 0
+      },
+      {
+        "command": "git fsck --connectivity-only --no-reflogs",
+        "exit": 0
+      },
+      {
+        "command": "git rev-parse HEAD HEAD^{tree}",
+        "exit": 0
+      },
+      {
+        "command": "git status --porcelain",
+        "exit": 0
+      },
+      {
+        "command": "git apply --check --index --unidiff-zero --whitespace=error ../r111.diff",
+        "exit": 0
+      }
+    ],
+    "tracked": 97310,
+    "packed": 102990,
+    "packs": 1,
+    "loose": 0,
+    "required_source_hash_matches": 12,
+    "clean": true,
+    "remotes": 0,
+    "refs": 0,
+    "git": "2.47.3",
+    "gcc": "14.2.0",
+    "container_uid": 0,
+    "container_path": "/mnt/data/r121-a10/linux",
+    "local_compile": "NOT_RUN_missing_flex_bison_bc_libelf_header",
+    "r111_artifact": 15226473013,
+    "r111_archive_sha256": "b9172cfc4ea113318fec02d516121b4db847e77b616c1d27cd62ba8a691c2aeb",
+    "r111_crc_members": 184,
+    "r111_diff_sha256": "eb83b239cee6e378a7d00f2998f9a7e4bb78371cdaf70f637611b6481ddfe50d",
+    "r111_results_sha256": "9d36b1702eaa3465cfc97137a4bc74c004ffa1dd2c4029ff834fb619c36f4a0c"
+  },
+  "local_verifier_ast": "NOT_RUN_LOCALLY_HOSTED_GATE_REQUIRED",
+  "run_id": 46225067519,
+  "workflow_url": "https://github.com/k1moradi/swapz/actions/runs/46225067519",
+  "run_attempt": 1,
+  "jobs": [
+    {
+      "job_id": 141228160272,
+      "url": "https://github.com/k1moradi/swapz/actions/runs/46225067519/job/141228160272",
+      "status": "in_progress",
+      "conclusion": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Exact task, verifier and policy",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Hosted build prerequisites",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Download exact R119 transport",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Download genuine R111 stage",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Restore actual pinned Linux source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Actual R120 composition directed compile and one genuine link",
+          "status": "in_progress",
+          "conclusion": null,
+          "number": 14
+        },
+        {
+          "name": "Bounded actual build evidence",
+          "status": "pending",
+          "conclusion": null,
+          "number": 15
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "pending",
+          "conclusion": null,
+          "number": 24
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "pending",
+          "conclusion": null,
+          "number": 25
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "pending",
+          "conclusion": null,
+          "number": 26
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "pending",
+          "conclusion": null,
+          "number": 27
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "pending",
+          "conclusion": null,
+          "number": 28
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "pending",
+          "conclusion": null,
+          "number": 29
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "pending",
+          "conclusion": null,
+          "number": 30
+        }
+      ]
+    }
+  ],
+  "artifacts": [],
+  "directed": "NOT_VERIFIED",
+  "full_build_attempts": "NOT_VERIFIED",
+  "full_kernel_link": "NOT_VERIFIED",
+  "modpost": "NOT_VERIFIED",
+  "module_link": "NOT_VERIFIED",
+  "first_error": null,
+  "target_semantics": "ARCHIVED_PARTIAL_COMPILE_ONLY_NOT_ORIGINAL_ACK",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "compressed_handoff": "OFF",
+  "forced_RAW": "OFF",
+  "import": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "runtime": "NOT_RUN",
+  "actual_physical_io": false,
+  "manual_dispatches": 0,
+  "reruns": 0,
+  "historical_full_build_repeat": false,
+  "peer_dependencies": false,
+  "writer_lease": "A10_PENDING_TERMINAL_DISPOSITION"
+}
