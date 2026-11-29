@@ -1,0 +1,53 @@
+{
+  "round": 122,
+  "agent": 1,
+  "status": "BLOCKED",
+  "prior_main": "90f0afc72d4fef367226cb2ab13c764e1dc03f40",
+  "task": "ff1d998ae36a630e2ab7f5b94e3d25ae8b5a0a58",
+  "a3_candidate": "04150e6f8b47c521d7858c09e28936aaa1ac5413",
+  "a11_candidate": "74f99fafe5d346ea1d9ed49c02c1920198836002",
+  "publication": "SOURCE_ONLY_UNQUALIFIED",
+  "worker_reported": {
+    "a3_host_executions": 128,
+    "a3_assertions": 2090,
+    "a3_focused_RAW_negative": 11,
+    "a11_host_cases": 42
+  },
+  "verified_runs": [
+    {
+      "run": 46230837707,
+      "job": 141246036958,
+      "result": "FAIL_PRECOMPILATION",
+      "first_error": "r111/tests/tools/round111-connected-composed-verify.py missing"
+    },
+    {
+      "run": 46231096272,
+      "jobs": [
+        141246838324,
+        141246838371
+      ],
+      "result": "FAIL_RAW_SOURCE_INVARIANT"
+    }
+  ],
+  "local_git": {
+    "exit": 128,
+    "error": "Could not resolve host: github.com"
+  },
+  "full_consumer_verifier": "NOT_RUN",
+  "native_objects": "NOT_RUN",
+  "composed_ownership": "UNPROVEN",
+  "diff_check": "NOT_RUN",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental_routing": "OFF",
+  "compressed_handoff": "OFF",
+  "forced_raw": "OFF",
+  "import": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "full_builds": 0,
+  "manual_reruns": 0
+}

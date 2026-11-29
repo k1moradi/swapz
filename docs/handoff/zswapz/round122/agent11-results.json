@@ -1,0 +1,155 @@
+{
+  "round": 122,
+  "agent": 11,
+  "issue": 240,
+  "round_open_comment": 7251311130,
+  "status": "BLOCKED_KERNEL_OBJECT_PREREQUISITES",
+  "source_candidate_ready": true,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "experimental_routing": "OFF",
+  "native_execution": "NO_GO",
+  "physical_execution": "NO_GO",
+  "freeze": "e1a7c019128415bfab8371b5eddac5033c342b84",
+  "freeze_tree": "31102903b577bd2a47da6027e24b3fdb090d3c66",
+  "task": "ff1d998ae36a630e2ab7f5b94e3d25ae8b5a0a58",
+  "task_tree": "f800d4fd2fc8755c311d3c0c64fe49c18cba1911",
+  "source": "74f99fafe5d346ea1d9ed49c02c1920198836002",
+  "source_tree": "7464ff7dda2ffc6edc00c195324eb2a80a7c4275",
+  "source_parent": "ff1d998ae36a630e2ab7f5b94e3d25ae8b5a0a58",
+  "source_blobs": {
+    "patch": "65a7e1c7f2497093cb1d38ec184fb3f01d3cad26",
+    "test": "e2710d4c202257a01dcdb9195577918605dca534",
+    "coding_standards": "e529c6e5e16d72f4ffa8176ae731853c7beabe59",
+    "testing_standards": "6c318c8dfdc0161743b2fb86c91ebfc92d123170"
+  },
+  "patch": {
+    "path": "tests/tools/round122-original-bio-native-read.patch",
+    "bytes": 9862,
+    "sha256": "b79278647f44e204f57b9020476e819817ed9c817a5283a74cb650ba1e5aa7c4",
+    "insertions": 99,
+    "deletions": 31,
+    "files": [
+      {
+        "path": "drivers/md/dm.c",
+        "pre": "fb6a55b8f8b9394670253fd204343d25abb74fe4",
+        "post": "8f7e48c079a0de859af95b137a9f6cb1c4558f60"
+      },
+      {
+        "path": "include/linux/swapz_ordinary_origin.h",
+        "pre": "2db4abcfe0c95b9acb4e632863c5ff13ee3bb0c3",
+        "post": "eda762be64efadc4fde1114f0cb3b62522572c1e"
+      },
+      {
+        "path": "mm/page_io.c",
+        "pre": "eb2f16f6e71ec9c743b41435660366cf94fcc646",
+        "post": "4ae32889c3597556e44c980f0e60d74f147ed1ee"
+      },
+      {
+        "path": "mm/swapz-trial-terminal.inc",
+        "pre": "8d8940d30ae5db8a684e0f69463b7b5e5e88daea",
+        "post": "abbeb9e6bb436cf0767dfb1e8665f9170f59c6e4"
+      }
+    ]
+  },
+  "test": {
+    "path": "tests/runtime/native/round122-original-bio-native-read-test.py",
+    "bytes": 18713,
+    "sha256": "812f38a869f21734c29fb8d8c65422303b7b13f022608516a679230c69bd202c",
+    "command": "runuser -u oai -- python ../round122-original-bio-native-read-test.py . --check-guard-off-index",
+    "compiler": "GCC 14.2.0",
+    "flags": "-std=gnu2x -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all",
+    "actual_extracted_functions": 13,
+    "unique_cases": 42,
+    "passed": 42,
+    "failed": 0,
+    "repeated_run_not_counted_as_distinct": true,
+    "guard_off_exact_files": 4,
+    "exit": 0
+  },
+  "restoration": {
+    "linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "tracked_files": 97310,
+    "manifest_hash_checks": 12,
+    "r119_manifest_artifact": 15272669102,
+    "r119_run": 46170807374,
+    "r119_job": 141058585035,
+    "r119_manifest_sha256": "9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336",
+    "pack_bytes": 300837789,
+    "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "chunks": [
+      15272699164,
+      15272754136,
+      15273502320,
+      15272694186,
+      15272514888,
+      15272654258,
+      15272908735,
+      15272998431,
+      15272833825,
+      15273302847,
+      15272868653,
+      15272903733,
+      15273267941,
+      15272714069,
+      15272689254,
+      15272854087,
+      15272793957,
+      15272813967
+    ],
+    "crc_and_chunk_hashes": "PASS",
+    "strict_index_pack_exit": 0,
+    "fsck_connectivity_exit": 0,
+    "r121_artifact": 15295656831,
+    "r121_run": 46225067519,
+    "r121_zip_sha256": "10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+    "r120_connected_diff_sha256": "53abfa00564919e4bb8271a10f594902112c3aeb0b6db456955dcc9e5166ebf1",
+    "r121_results_manifest_sha256": "7b0a8be51855e5e9678f065c0a5129c6ce91801995afbb5af13b85bc7261bfce",
+    "r121_overlay_blob": "e43f70e1a08c90805af80aa3d6ffdc537cc5489d",
+    "r121_overlay_sha256": "db44de6682c3626f6627a2d05c6fbfcf18eea3a73b3df8615d9965ec3e648cac",
+    "r121_overlay_preimages_verified": 8,
+    "r121_overlay_postimages_verified": 9,
+    "strict_indexed_apply_reverse_reapply": "PASS",
+    "r111_inherited_in_connected_diff": true,
+    "r111_separate_replay": false
+  },
+  "checks": {
+    "diff_check_exit": 0,
+    "strict_indexed_patch_apply_reverse_reapply": "PASS",
+    "worktree_index_comparison_exit": 0,
+    "guard_off_source_equality": "PASS",
+    "standards_append_only": "PASS",
+    "source_commit_readback": "PASS"
+  },
+  "blockers": {
+    "first_local_error": "curl exit 6 DNS; recovered via pinned connector blob transfer",
+    "recovered_transfer_error": "initial base64 transcription assertion; corrected and exact SHA256 verified before apply",
+    "recovered_index_error": "strict indexed check exit 1 after unstaged reverse; exact preimage hashes matched; git update-index --refresh then strict check/apply/reverse/reapply passed",
+    "native_prerequisites": {
+      "command -v flex": 1,
+      "command -v bison": 1,
+      "command -v bc": 1,
+      "test -f /usr/include/libelf.h": 1
+    },
+    "historical_r121_failure": "flex Permission denied, recipe 127, defconfig 2; not a new R122 build",
+    "native_object_compile": "NOT_RUN_MISSING_PREREQUISITES",
+    "native_link": "NOT_RUN",
+    "worker_ci": null
+  },
+  "decisions": [
+    "READ requires genuine native swap SIO provenance, not REQ_SWAP; WRITE retains native REQ_SWAP",
+    "Non-swapcache synchronous paths deliberately refused",
+    "Terminal geometry comes from validated original SIO and saved slot, not consumed iterator",
+    "Pinned bvec iterator member bi_offset; no reliance on SIO bi_vcnt",
+    "A3 canonical target header and A10/A1 guarded symbol linkage remain independent integration duties; no new exports added"
+  ],
+  "limitations": [
+    "Host models are not native concurrency, native object compilation, or runtime evidence",
+    "No actual lower/user/dtr/persistence/auth join established",
+    "No native/physical execution, no positive admission, no induced I/O",
+    "No same-round peer inputs, ref changes, workflow or duplicate builds"
+  ],
+  "main_ref_moved": false,
+  "peer_dependencies": false
+}

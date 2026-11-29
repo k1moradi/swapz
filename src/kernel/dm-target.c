@@ -2350,6 +2350,16 @@ static bool swapz_ordinary_target_scope_locked(const struct swapz_dm *ctx,
 	       bio->bi_iter.bi_size == SWAPZ_BLOCK_BYTES;
 }
 
+/* READ has no native REQ_SWAP requirement: only the core snapshot proves
+ * genuine MM ownership. WRITE still requires the native swap flag. */
+static bool swapz_ordinary_target_request(const struct bio *bio)
+{
+	return (bio_op(bio) == REQ_OP_READ ||
+		(bio_op(bio) == REQ_OP_WRITE && (bio->bi_opf & REQ_SWAP))) &&
+	       !(bio->bi_opf & (REQ_PREFLUSH | REQ_FUA | REQ_NOWAIT | REQ_POLLED | REQ_ATOMIC)) &&
+	       !bio->bi_status;
+}
+
 static bool swapz_ordinary_target_origin_matches_locked(const struct swapz_dm *ctx,
 		const struct bio *bio, const struct swapz_ordinary_origin *origin)
 {
@@ -2388,10 +2398,7 @@ static bool swapz_ordinary_target_current(struct swapz_dm *ctx,
 	bool matches;
 
 	spin_lock_irqsave(&ctx->queue_lock, flags);
-	matches = !bio->bi_status &&
-		(bio_op(bio) == REQ_OP_WRITE || bio_op(bio) == REQ_OP_READ) &&
-		(bio->bi_opf & REQ_SWAP) &&
-		!(bio->bi_opf & (REQ_PREFLUSH | REQ_FUA | REQ_NOWAIT | REQ_POLLED | REQ_ATOMIC)) &&
+	matches = swapz_ordinary_target_request(bio) &&
 		swapz_ordinary_target_origin_matches_locked(ctx, bio, saved) &&
 		dm_swapz_ordinary_origin_snapshot(ctx->target, bio, &observed) &&
 		swapz_ordinary_target_origin_matches_locked(ctx, bio, &observed) &&
@@ -17347,8 +17354,10 @@ static bool swapz_ordinary_target_selected_locked(const struct swapz_dm *ctx,
 	sector_t sector = bio->bi_iter.bi_sector;
 
 	lockdep_assert_held(&ctx->queue_lock);
+	/* Unknown scope cannot silently exclude an unflagged native READ.
+	 * This is only a loss-selection hint, never positive provenance. */
 	if (!scope->identity || scope->bdev != bio->bi_bdev || !scope->sector_count)
-		return !!(bio->bi_opf & REQ_SWAP);
+		return bio_op(bio) == REQ_OP_READ || !!(bio->bi_opf & REQ_SWAP);
 	if (sector >= scope->first_sector)
 		return sector - scope->first_sector < scope->sector_count;
 	return bio_sectors(bio) > scope->first_sector - sector;
@@ -17363,10 +17372,8 @@ static void swapz_ordinary_target_admit_locked(struct swapz_dm *ctx,
 	lockdep_assert_held(&ctx->queue_lock);
 	if (!swapz_ordinary_facts_active() || !swapz_ordinary_target_selected_locked(ctx, bio))
 		return;
-	if (typed || (bio_op(bio) != REQ_OP_WRITE && bio_op(bio) != REQ_OP_READ) ||
-	    !(bio->bi_opf & REQ_SWAP) ||
-	    (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA | REQ_NOWAIT | REQ_POLLED | REQ_ATOMIC)) ||
-	    bio->bi_status || !swapz_ordinary_target_scope_locked(ctx, bio) ||
+	if (typed || !swapz_ordinary_target_request(bio) ||
+	    !swapz_ordinary_target_scope_locked(ctx, bio) ||
 	    !dm_swapz_ordinary_origin_snapshot(ctx->target, bio, &origin) ||
 	    !swapz_ordinary_target_origin_matches_locked(ctx, bio, &origin)) {
 		swapz_ordinary_facts_invalidate();

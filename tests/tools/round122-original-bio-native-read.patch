@@ -1,0 +1,170 @@
+diff --git a/drivers/md/dm.c b/drivers/md/dm.c
+index fb6a55b8f8b9394670253fd204343d25abb74fe4..8f7e48c079a0de859af95b137a9f6cb1c4558f60 100644
+--- a/drivers/md/dm.c
++++ b/drivers/md/dm.c
+@@ -1109,0 +1110 @@ static void dm_swapz_ordinary_final(struct dm_io *io, bool unsupported)
++	    swapz_mm_ordinary_bio_kind(bio) != io->ordinary_origin.operation_kind ||
+@@ -1830,2 +1831,10 @@ static struct dm_io *dm_swapz_ordinary_clone_owner(struct dm_target *ti,
+-	    !(clone->bi_opf & REQ_SWAP) ||
+-	    (clone->bi_opf & (REQ_PREFLUSH | REQ_FUA | REQ_NOWAIT | REQ_POLLED | REQ_ATOMIC)) ||
++	    !swapz_ordinary_origin_equal(&bio->bi_swapz_ordinary, &io->ordinary_origin) ||
++	    swapz_mm_ordinary_bio_kind(bio) != io->ordinary_origin.operation_kind ||
++	    swapz_mm_ordinary_bio_kind(clone) != io->ordinary_origin.operation_kind ||
++	    bio_flagged(bio, BIO_CLONED) || bio_flagged(bio, BIO_CHAIN) ||
++	    bio_flagged(bio, BIO_REMAPPED) || atomic_read(&bio->__bi_remaining) != 1 ||
++	    !bio_flagged(clone, BIO_CLONED) || bio_flagged(clone, BIO_CHAIN) ||
++	    atomic_read(&clone->__bi_remaining) != 1 ||
++	    rcu_access_pointer(bio->bi_swapz_original) ||
++	    rcu_access_pointer(clone->bi_swapz_original) ||
++	    clone->bi_bdev != bio->bi_bdev ||
+@@ -1833,0 +1843,2 @@ static struct dm_io *dm_swapz_ordinary_clone_owner(struct dm_target *ti,
++	    bio->bi_iter.bi_sector != clone->bi_iter.bi_sector ||
++	    bio->bi_iter.bi_size != 4096 || bio->bi_iter.bi_idx || bio->bi_iter.bi_offset ||
+@@ -1835 +1846,4 @@ static struct dm_io *dm_swapz_ordinary_clone_owner(struct dm_target *ti,
+-	    clone->bi_iter.bi_offset || clone->bi_io_vec != bio->bi_io_vec ||
++	    clone->bi_iter.bi_offset || !bio->bi_io_vec ||
++	    clone->bi_io_vec != bio->bi_io_vec ||
++	    !bio->bi_io_vec[0].bv_page || bio->bi_io_vec[0].bv_offset ||
++	    bio->bi_io_vec[0].bv_len != 4096 ||
+@@ -1927,3 +1941,5 @@ static void dm_swapz_ordinary_preclone(struct dm_table *map, struct bio *bio)
+-	    rcu_access_pointer(bio->bi_swapz_original) || !(bio->bi_opf & REQ_SWAP) ||
+-	    (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA | REQ_NOWAIT | REQ_POLLED | REQ_ATOMIC)) ||
+-	    bio->bi_iter.bi_size != 4096 || bio->bi_iter.bi_idx || bio->bi_iter.bi_offset)
++	    rcu_access_pointer(bio->bi_swapz_original) ||
++	    swapz_mm_ordinary_bio_kind(bio) != origin->operation_kind ||
++	    bio->bi_iter.bi_size != 4096 || bio->bi_iter.bi_idx || bio->bi_iter.bi_offset ||
++	    !bio->bi_io_vec || !bio->bi_io_vec[0].bv_page ||
++	    bio->bi_io_vec[0].bv_offset || bio->bi_io_vec[0].bv_len != 4096)
+diff --git a/include/linux/swapz_ordinary_origin.h b/include/linux/swapz_ordinary_origin.h
+index 2db4abcfe0c95b9acb4e632863c5ff13ee3bb0c3..eda762be64efadc4fde1114f0cb3b62522572c1e 100644
+--- a/include/linux/swapz_ordinary_origin.h
++++ b/include/linux/swapz_ordinary_origin.h
+@@ -26,0 +27 @@ bool dm_swapz_ordinary_map_note(struct dm_target *target,
++u32 swapz_mm_ordinary_bio_kind(const struct bio *bio);
+@@ -28,0 +30,3 @@ bool swapz_mm_ordinary_scope_snapshot(const struct bio *bio,
++/* Only the actual original SIO completion owner may use saved geometry. */
++bool swapz_mm_ordinary_scope_matches_saved(const struct bio *bio,
++	const struct swapz_ordinary_origin *saved);
+diff --git a/mm/page_io.c b/mm/page_io.c
+index eb2f16f6e71ec9c743b41435660366cf94fcc646..4ae32889c3597556e44c980f0e60d74f147ed1ee 100644
+--- a/mm/page_io.c
++++ b/mm/page_io.c
+@@ -581,2 +581,2 @@ static void swap_fs_write_complete(struct kiocb *iocb, long ret)
+- * for evidence; the pinned ordinary read path lacks REQ_SWAP and is refused. */
+-static void swapz_ordinary_sio_prepare(struct swap_io_ctx *ctx)
++ * for evidence; the genuine native read path has REQ_OP_READ alone. */
++static void swapz_ordinary_sio_prepare(struct swap_io_ctx *ctx, u32 kind)
+@@ -591,2 +591,6 @@ static void swapz_ordinary_sio_prepare(struct swap_io_ctx *ctx)
+-	if (!(bio->bi_opf & REQ_SWAP) || !origin.operation_kind ||
+-	    sio->original || sio->nr_bvecs != 1 || sio->len != 4096 ||
++	if (origin.operation_kind != kind || sio->original ||
++	    rcu_access_pointer(bio->bi_swapz_original) ||
++	    bio_flagged(bio, BIO_CLONED) || bio_flagged(bio, BIO_REMAPPED) ||
++	    bio_flagged(bio, BIO_CHAIN) || atomic_read(&bio->__bi_remaining) != 1 ||
++	    bio->bi_iter.bi_idx || bio->bi_iter.bi_offset ||
++	    sio->nr_bvecs != 1 || sio->len != 4096 || bio->bi_io_vec != sio->bvecs ||
+@@ -593,0 +598 @@ static void swapz_ordinary_sio_prepare(struct swap_io_ctx *ctx)
++	    !(ctx->sis->flags & SWP_BLKDEV) || ctx->sis->bdev != bio->bi_bdev ||
+@@ -603 +608,2 @@ static void swapz_ordinary_sio_prepare(struct swap_io_ctx *ctx)
+-	     !folio_test_writeback(folio) : !folio_test_locked(folio)))
++	     !folio_test_writeback(folio) :
++	     (!folio_test_locked(folio) || folio_test_uptodate(folio))))
+@@ -616 +622 @@ static void swapz_ordinary_sio_complete(struct swap_iocb *sio, u32 kind)
+-	struct swapz_ordinary_origin origin = bio->bi_swapz_ordinary, current_origin;
++	struct swapz_ordinary_origin origin = bio->bi_swapz_ordinary;
+@@ -626,7 +632,6 @@ static void swapz_ordinary_sio_complete(struct swap_iocb *sio, u32 kind)
+-	    origin.operation_kind != kind || sio->nr_bvecs != 1 ||
+-	    sio->len != 4096 || sio->bvecs[0].bv_offset ||
+-	    sio->bvecs[0].bv_len != 4096 || !sio->bvecs[0].bv_page ||
+-	    !swapz_mm_ordinary_scope_snapshot(bio, &current_origin))
+-		goto loss;
+-	current_origin.operation = origin.operation;
+-	if (!swapz_ordinary_origin_equal(&origin, &current_origin))
++	    origin.operation_kind != kind || swapz_mm_ordinary_bio_kind(bio) != kind ||
++	    sio->original || bio_flagged(bio, BIO_CHAIN) ||
++	    atomic_read(&bio->__bi_remaining) != 1 ||
++	    sio->nr_bvecs != 1 || sio->len != 4096 ||
++	    bio->bi_io_vec != sio->bvecs || sio->bvecs[0].bv_offset ||
++	    sio->bvecs[0].bv_len != 4096 || !sio->bvecs[0].bv_page)
+@@ -635,2 +640,7 @@ static void swapz_ordinary_sio_complete(struct swap_iocb *sio, u32 kind)
+-	if (folio_order(folio) || (kind == SWAPZ_ORD_ORIGIN_READ ?
+-	    !folio_test_locked(folio) : !folio_test_writeback(folio)))
++	if (folio_order(folio) || !folio_test_swapcache(folio) ||
++	    swp_type(folio->swap) != origin.swap_type ||
++	    swp_offset(folio->swap) != origin.slot ||
++	    (kind == SWAPZ_ORD_ORIGIN_READ ?
++	     (!folio_test_locked(folio) || folio_test_uptodate(folio)) :
++	     !folio_test_writeback(folio)) ||
++	    !swapz_mm_ordinary_scope_matches_saved(bio, &origin))
+@@ -637,0 +648,2 @@ static void swapz_ordinary_sio_complete(struct swap_iocb *sio, u32 kind)
++	/* The original's iterator may have been consumed by completion. The
++	 * native SIO still owns the exact original bvec and validated slot. */
+@@ -772 +784 @@ static void swap_bdev_submit_write(struct swap_io_ctx *ctx)
+-	swapz_ordinary_sio_prepare(ctx);
++	swapz_ordinary_sio_prepare(ctx, SWAPZ_ORD_ORIGIN_WRITE);
+@@ -803 +815 @@ static void swap_bdev_submit_read(struct swap_io_ctx *ctx)
+-	swapz_ordinary_sio_prepare(ctx);
++	swapz_ordinary_sio_prepare(ctx, SWAPZ_ORD_ORIGIN_READ);
+diff --git a/mm/swapz-trial-terminal.inc b/mm/swapz-trial-terminal.inc
+index 8d8940d30ae5db8a684e0f69463b7b5e5e88daea..abbeb9e6bb436cf0767dfb1e8665f9170f59c6e4 100644
+--- a/mm/swapz-trial-terminal.inc
++++ b/mm/swapz-trial-terminal.inc
+@@ -14,0 +15,14 @@ static bool swapz_mm_scope_files_detached;
++/* Native READ is unflagged; direction alone is not MM provenance.
++ * WRITE still requires the actual native swap flag. No flags are changed. */
++u32 swapz_mm_ordinary_bio_kind(const struct bio *bio)
++{
++	if (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA | REQ_NOWAIT | REQ_POLLED |
++			   REQ_ATOMIC | REQ_DMABUF))
++		return 0;
++	if (bio_op(bio) == REQ_OP_READ)
++		return SWAPZ_ORD_ORIGIN_READ;
++	if (bio_op(bio) == REQ_OP_WRITE && (bio->bi_opf & REQ_SWAP))
++		return SWAPZ_ORD_ORIGIN_WRITE;
++	return 0;
++}
++
+@@ -16,3 +30,4 @@ static bool swapz_mm_scope_files_detached;
+- * the read-side section. No typed observation mint or mutation is used. */
+-bool swapz_mm_ordinary_scope_snapshot(const struct bio *bio,
+-	struct swapz_ordinary_origin *origin)
++ * the read-side section. No typed observation mint or mutation is used.
++ * The terminal SIO owner supplies previously proven original geometry. */
++static bool swapz_mm_ordinary_scope_geometry(const struct bio *bio,
++	sector_t sector, unsigned int bytes, struct swapz_ordinary_origin *origin)
+@@ -21 +36 @@ bool swapz_mm_ordinary_scope_snapshot(const struct bio *bio,
+-	sector_t sector = bio->bi_iter.bi_sector;
++	u32 kind;
+@@ -42 +57 @@ bool swapz_mm_ordinary_scope_snapshot(const struct bio *bio,
+-		loss = bio_sectors(bio) > scope->first_sector - sector;
++		loss = (bytes >> SECTOR_SHIFT) > scope->first_sector - sector;
+@@ -47 +62,2 @@ bool swapz_mm_ordinary_scope_snapshot(const struct bio *bio,
+-	if ((sector & 7) || bio->bi_iter.bi_size != 4096 ||
++	kind = swapz_mm_ordinary_bio_kind(bio);
++	if (!kind || (sector & 7) || bytes != 4096 ||
+@@ -59,2 +75 @@ bool swapz_mm_ordinary_scope_snapshot(const struct bio *bio,
+-		.operation_kind = bio_op(bio) == REQ_OP_WRITE ? SWAPZ_ORD_ORIGIN_WRITE :
+-			bio_op(bio) == REQ_OP_READ ? SWAPZ_ORD_ORIGIN_READ : 0,
++		.operation_kind = kind,
+@@ -69,0 +85,21 @@ unlock:
++bool swapz_mm_ordinary_scope_snapshot(const struct bio *bio,
++	struct swapz_ordinary_origin *origin)
++{
++	return swapz_mm_ordinary_scope_geometry(bio, bio->bi_iter.bi_sector,
++		bio->bi_iter.bi_size, origin);
++}
++
++bool swapz_mm_ordinary_scope_matches_saved(const struct bio *bio,
++	const struct swapz_ordinary_origin *saved)
++{
++	struct swapz_ordinary_origin current_origin;
++
++	if (!saved->scope_identity || !saved->operation ||
++	    saved->slot > ((sector_t)-1 >> 3) ||
++	    !swapz_mm_ordinary_scope_geometry(bio, (sector_t)saved->slot << 3,
++		4096, &current_origin))
++		return false;
++	current_origin.operation = saved->operation;
++	return swapz_ordinary_origin_equal(saved, &current_origin);
++}
++

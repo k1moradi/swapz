@@ -392,9 +392,25 @@ def replace_pattern_once(source: str, expression: str, new: str) -> str:
     return source[:match.start()] + new + source[match.end():]
 
 
+# Exact bounded observation permitted only between authoritative finish and
+# the existing typed RAW witness. Do not strip arbitrary guarded statements.
+RAW_ORDINARY_OBSERVATION = (
+    "#if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST) && defined(SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST)\n"
+    "\tif (!error)\n"
+    "\t\tswapz_ordinary_target_publish(ctx, entry, logical, completed == 1 &&\n"
+    "\t\t\tctx->maps[logical].generation == transaction->records[0].generation &&\n"
+    "\t\t\tctx->maps[logical].start_block == transaction->start_block);\n"
+    "#endif\n"
+)
+
+
 def verify_guarded_raw_commit(source: str) -> None:
     """The intervening observer must not modify the authority result."""
     raw = exact_function(source, "swapz_raw_write")
+    ordinary = "swapz_ordinary_target_publish" in source
+    if ordinary and raw.count(RAW_ORDINARY_OBSERVATION) != 1:
+        raise AssertionError("RAW ordinary publication block missing or changed")
+    observation = re.escape(RAW_ORDINARY_OBSERVATION) + r"\s*" if ordinary else ""
     exactly_one(raw,
         r"bool witness = observed && \(entry->observation_plain_write \|\| entry->observation_fallback\) &&\s*"
         r"!entry->original_claimed && \(bio->bi_opf & REQ_FUA\);\s*"
@@ -403,6 +419,7 @@ def verify_guarded_raw_commit(source: str) -> None:
     exactly_one(raw,
         r"finish_error = swapz_finish_raw\(&ctx->authority, transaction, ctx->input_page,\s*"
         r"completed, error\);\s*error = swapz_preserve_first_error\(error, finish_error\);\s*"
+        + observation +
         r"#if defined\(SWAPZ_ROUND104_INTEGRATION_TEST\)\s*if \(witness\) \{\s*"
         r"const struct swapz_map \*map = &ctx->maps\[logical\];\s*"
         r"if \(!error && map->valid && map->raw &&\s*"
@@ -642,6 +659,27 @@ def run_guarded_fallback_negative_mutations(source: str) -> int:
             "swapz_scope_observe_simple(entry, SWAPZ_OBS_FALLBACK, 0, 0);\n"
             "\t\t\tentry->observation_fallback = true;")),
     ]
+    if "swapz_ordinary_target_publish" in source:
+        raw = exact_function(source, "swapz_raw_write")
+        observation = RAW_ORDINARY_OBSERVATION
+        before_finish = "\tfinish_error = swapz_finish_raw("
+        controls.extend([
+            ("RAW ordinary note removed", lambda: replace_exactly_once(source, observation, "")),
+            ("RAW ordinary publication before finish", lambda: replace_exactly_once(
+                source, raw, replace_exactly_once(raw.replace(observation, ""),
+                    before_finish, observation + before_finish))),
+            ("RAW ordinary note accepts error", lambda: replace_exactly_once(
+                source, observation, observation.replace("if (!error)", "if (error)"))),
+            ("RAW ordinary note wrong generation", lambda: replace_exactly_once(
+                source, observation, observation.replace("transaction->records[0].generation",
+                    "transaction->records[0].generation + 1"))),
+            ("RAW ordinary observation guard changed", lambda: replace_exactly_once(
+                source, observation, observation.replace(" && defined(SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST)", ""))),
+            ("RAW typed success count moved before finish", lambda: replace_exactly_once(
+                source, raw, replace_exactly_once(
+                    raw.replace("\t\tswapz_count_verified_zswap_writeback_commit(ctx, bio);\n", ""),
+                    before_finish, "\tswapz_count_verified_zswap_writeback_commit(ctx, bio);\n" + before_finish))),
+        ])
     return reject_mutations(source, controls)
 
 

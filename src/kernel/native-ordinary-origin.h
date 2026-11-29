@@ -3,12 +3,11 @@
 #define SWAPZ_NATIVE_ORDINARY_ORIGIN_H
 
 #if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST) && defined(SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST)
-/* Fixed R121 private core interface; A1 reconciles the staging include path.
- * No positive caller or symbol export is introduced by this declaration. */
+/* Kernel builds share the canonical core declaration, including when
+ * blk_types.h already included it. The literal is host-test-only. */
 #ifndef SWAPZ_ORDINARY_FACTS_HOST_TEST
-#include <linux/types.h>
-#endif
-
+#include <linux/swapz_ordinary_origin.h>
+#else
 struct dm_target;
 struct bio;
 struct swapz_ordinary_origin {
@@ -25,5 +24,6 @@ bool dm_swapz_ordinary_origin_snapshot(struct dm_target *target,
 bool dm_swapz_ordinary_map_note(struct dm_target *target,
 	struct bio *clone, const struct swapz_ordinary_origin *origin,
 	u64 map_generation);
+#endif /* SWAPZ_ORDINARY_FACTS_HOST_TEST */
 #endif
 #endif
