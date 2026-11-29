@@ -1,0 +1,260 @@
+{
+  "round": 126,
+  "agent": 10,
+  "status": "BLOCKED",
+  "reason": "Terminal directed result not yet observed; job in progress; not a failed run.",
+  "source_freeze": "344ea42d6e3e41d739c164e1e85cc40b609ad4f7",
+  "freeze_tree": "2a0f96fce1af60c901b8a3e2e914c5ce3c49ce2d",
+  "task": "8552121d8958a8df7833f8dc9e39973f1283cbb9",
+  "task_tree": "ec3eb9051d410945d80461be34aeb00e1212b09a",
+  "tested_commit": "1d59c2ad7988dc976afe72af9cd906d655d4c036",
+  "tested_tree": "0d90a5e5705a852a24802e109e411aa1e34e295c",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "runtime": "NOT_RUN",
+  "local_preflight": {
+    "status": "NOT_RUN",
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "first_error": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com",
+    "policy": "NOT_RUN",
+    "diff": "NOT_RUN",
+    "ast": "NOT_RUN",
+    "negative_controls": "NOT_RUN"
+  },
+  "remote_static": {
+    "status": "PASS",
+    "parent": "8552121d8958a8df7833f8dc9e39973f1283cbb9",
+    "complete_trees_verified": true,
+    "changed_paths": {
+      "tests/tools/round126-directed-lifetime-verify.py": "100644:500459d91a00c7550221d11682cbc517f19f383c",
+      ".github/workflows/phase-a-round126-directed-lifetime-noauth.yml": "100644:1b287d8587d71f425ebb95947222e772ebfc13c2",
+      "docs/testing_standards.md": "100644:6b9db20ccc4b18cefc15b2eebab253c672fd1727"
+    },
+    "standards_preimage": "d847609b6e06e7ae4d63390a1d2b34e1ee4060db",
+    "standards_preimage_bytes": 1988196,
+    "append_bytes": 1745,
+    "complete_prefix_match": true,
+    "helper_r121": "fef867e688b2c8342f4447cc908bd3c13ec34f16",
+    "historical_artifacts_available": 22,
+    "artifact_ids": {
+      "r119_manifest": 15272669102,
+      "r119_chunks": 18,
+      "r111": 15226473013,
+      "r121": 15295656831,
+      "r125": 15306896692
+    }
+  },
+  "historical_r125": {
+    "source": "63956b05c975364f0d4d55fdd6a533b63960f51b",
+    "run": 46252577224,
+    "job": 141313958364,
+    "attempt": 1,
+    "conclusion": "success",
+    "actual_16_object_passes_confirmed_in_logs": true,
+    "artifact": 15306896692,
+    "zip_sha256": "e37835ab4d8af150c620f128b7a8bdf2ffff54bd8e50b070d52e41bf851b87b9",
+    "manifest_sha256": "ad86e796d2d5c97ddd20b7b5709ea17b12c10b026ccfba5bbc10f71536af91c0",
+    "diff_sha256": "26ecaf44cd3fa88e1988de0d152ad4f4557063f76d7b450609561d0aadab5f52",
+    "new_binary_credit": false,
+    "linux_stage_count": 37,
+    "module_stage_count": 59,
+    "prior_controller_eacces": "historical PASS per R125 evidence",
+    "prior_missing_exports": [
+      "dm_swapz_ordinary_origin_snapshot",
+      "dm_swapz_ordinary_map_note"
+    ]
+  },
+  "overlay": {
+    "blob": "00c6b7c91f24461243383c6f1c5a339aa3d50428",
+    "test_blob": "6b3ffe0bfbbb4a894684df867c5fb5edef618b3a",
+    "postimages": {
+      "drivers/md/dm.c": "25a0534d818a11c492ca5a077149c9fcec79048e",
+      "include/linux/swapz_ordinary_origin.h": "a5ad7a54889ad37cfe244b7933c9a23cca380604",
+      "mm/page_io.c": "a66bd7dc4a05df19ba0eeeeca3607f75ee695824",
+      "mm/swapz-trial-terminal.inc": "d602dc8b606819ece6cf2939b28d89bea2651d5b"
+    },
+    "stage": "NOT_QUALIFIED_AT_OBSERVATION"
+  },
+  "hosted": {
+    "run_id": 46264912429,
+    "job_id": 141352632393,
+    "attempt": 1,
+    "status_at_observation": "in_progress",
+    "conclusion": null,
+    "steps": [
+      {
+        "number": 3,
+        "name": "Exact task, verifier and policy",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Hosted build prerequisites",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 8,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 10,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 11,
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 12,
+        "name": "Download exact R119 transport",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 13,
+        "name": "Download genuine R111 stage",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 14,
+        "name": "Download genuine R121 composed source evidence",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 15,
+        "name": "Download exact R125 artifact ZIP",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 16,
+        "name": "Preflight exact helper chain, inputs, negative controls and config",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 17,
+        "name": "Restore actual pinned Linux source",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 18,
+        "name": "Actual accepted lifetime directed objects only",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 19,
+        "name": "Bounded actual build evidence",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "policy_diff_ast_controls": "PASS_STEP_SUCCESS",
+    "job_log_access": "404 BlobNotFound while job active (earlier observation)",
+    "terminal_log_excerpt": null,
+    "artifacts": [
+      {
+        "id": 15311676273,
+        "name": "round126-agent10-directed-lifetime",
+        "digest": "sha256:eba4b6da070a133e1f2ab70442624d536b51a2d84fa5ecdb0c107e394743051f",
+        "expired": false,
+        "expires_at": "2026-12-13T13:00:01Z"
+      }
+    ],
+    "first_hosted_failure": null,
+    "baseline_45_test": "UNKNOWN",
+    "candidate_51_test": "UNKNOWN",
+    "guard_off_8": "UNKNOWN",
+    "object_success_count": null,
+    "object_results": null,
+    "dwarf_layouts": null,
+    "retained_helper_definitions_and_relocations": null,
+    "planned_new_objects": [
+      "off-dm",
+      "off-page-io",
+      "off-zswap",
+      "off-target",
+      "on-dm",
+      "on-page-io",
+      "on-zswap",
+      "on-target"
+    ],
+    "planned_historical_reuse": [
+      "off-bio",
+      "off-swapfile",
+      "off-controller",
+      "off-recorder",
+      "on-bio",
+      "on-swapfile",
+      "on-controller",
+      "on-recorder"
+    ],
+    "full_build_attempts": 0,
+    "full_kernel_link": "NOT_AUTHORIZED",
+    "module_link": "NOT_AUTHORIZED",
+    "modpost": "NOT_AUTHORIZED"
+  },
+  "historical_consumer": {
+    "source": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+    "run": 46246809424,
+    "jobs": [
+      141295701702,
+      141295701435
+    ],
+    "controls_per_job": 61,
+    "consumer_blob": "0b22157932490a32e99a58cc80408f81a0845ccd",
+    "kernel_tree": "5347e2f83e368d90031f684a8afa3d66dce813c9",
+    "new_execution": false
+  },
+  "directed_attempts": 1,
+  "manual_dispatches": 0,
+  "reruns": 0,
+  "lease_release": "upon evidence publication and issue notification; no further A10 source write",
+  "limitations": [
+    "Step metadata not individual command logs when active; no unobserved compiler exit, exact host case count or object qualification claimed.",
+    "A1 may collect existing terminal logs/artifact once; no retry or new build. Historical flag source SHA retained for identical staged compile flags; actual R126 tested source and candidate diff recorded separately."
+  ]
+}
