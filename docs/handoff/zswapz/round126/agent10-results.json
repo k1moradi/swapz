@@ -1,8 +1,8 @@
 {
   "round": 126,
   "agent": 10,
-  "status": "BLOCKED",
-  "reason": "Terminal directed result not yet observed; job in progress; not a failed run.",
+  "status": "REPORT_READY",
+  "reason": "PASS_LIFETIME_DIRECTED_OBJECTS_ONLY_LINK_NOT_QUALIFIED; native/physical qualification remains blocked",
   "source_freeze": "344ea42d6e3e41d739c164e1e85cc40b609ad4f7",
   "freeze_tree": "2a0f96fce1af60c901b8a3e2e914c5ce3c49ce2d",
   "task": "8552121d8958a8df7833f8dc9e39973f1283cbb9",
@@ -80,14 +80,14 @@
       "mm/page_io.c": "a66bd7dc4a05df19ba0eeeeca3607f75ee695824",
       "mm/swapz-trial-terminal.inc": "d602dc8b606819ece6cf2939b28d89bea2651d5b"
     },
-    "stage": "NOT_QUALIFIED_AT_OBSERVATION"
+    "stage": "PASS_EXACT_R125_PLUS_LIFETIME"
   },
   "hosted": {
     "run_id": 46264912429,
     "job_id": 141352632393,
     "attempt": 1,
-    "status_at_observation": "in_progress",
-    "conclusion": null,
+    "status_at_observation": "completed",
+    "conclusion": "success",
     "steps": [
       {
         "number": 3,
@@ -192,9 +192,47 @@
         "conclusion": "success"
       }
     ],
-    "policy_diff_ast_controls": "PASS_STEP_SUCCESS",
-    "job_log_access": "404 BlobNotFound while job active (earlier observation)",
-    "terminal_log_excerpt": null,
+    "policy_diff_ast_controls": "PASS_ACTUAL",
+    "job_log_access": "PASS terminal logs retrieved; initial active-run 404 resolved",
+    "terminal_log_excerpt": [
+      "R126_PREFLIGHT_NEGATIVES missing=REJECTED wrong=REJECTED exact=PASS",
+      "R126_POLICY_CONTROL missing 1",
+      "R126_POLICY_CONTROL whitespace 1",
+      "R126_POLICY_CONTROL meaningful 0",
+      "R126_R125_SOURCE_RECEIPT verified ZIP/CRC/manifest/diff/config/16 objects/38 logs",
+      "R126_PASS r111-artifact-check",
+      "R126_PASS r111-artifact-reverse-check",
+      "R126_PASS r111-artifact-reverse",
+      "R126_PASS r120-reference-check",
+      "R126_PASS r120-reference-apply",
+      "R126_PASS r120-reference-reverse-check",
+      "R126_PASS r120-reference-reverse",
+      "R126_PASS r125-baseline-check",
+      "R126_PASS r125-baseline-apply",
+      "R126_PASS r125-baseline-reverse-check",
+      "R126_PASS r125-baseline-reverse",
+      "R126_PASS r125-baseline-reapply",
+      "R126_PASS lifetime-baseline",
+      "R126_PASS lifetime-check",
+      "R126_PASS lifetime-apply",
+      "R126_PASS lifetime-reverse-check",
+      "R126_PASS lifetime-reverse",
+      "R126_PASS lifetime-reapply",
+      "R126_PASS lifetime-candidate",
+      "R126_PASS staged-diff-check",
+      "R126_PASS off-olddefconfig",
+      "R126_PASS off-prepare",
+      "R126_PASS off-dm",
+      "R126_PASS off-page-io",
+      "R126_PASS off-zswap",
+      "R126_PASS off-target",
+      "R126_PASS on-olddefconfig",
+      "R126_PASS on-prepare",
+      "R126_PASS on-dm",
+      "R126_PASS on-page-io",
+      "R126_PASS on-zswap",
+      "R126_PASS on-target"
+    ],
     "artifacts": [
       {
         "id": 15311676273,
@@ -205,13 +243,271 @@
       }
     ],
     "first_hosted_failure": null,
-    "baseline_45_test": "UNKNOWN",
-    "candidate_51_test": "UNKNOWN",
-    "guard_off_8": "UNKNOWN",
-    "object_success_count": null,
-    "object_results": null,
-    "dwarf_layouts": null,
-    "retained_helper_definitions_and_relocations": null,
+    "baseline_45_test": {
+      "cases": 45,
+      "exit": 0,
+      "expected_baseline_gaps": 3
+    },
+    "candidate_51_test": {
+      "cases": 51,
+      "exit": 0
+    },
+    "guard_off_8": {
+      "cases": 8,
+      "pass": 8
+    },
+    "object_success_count": 8,
+    "object_results": {
+      "off-dm": {
+        "exit": 0,
+        "blob": "a9818a10d6807e3f33b7c9ed2acb501af4bd2c96",
+        "bytes": 876464,
+        "sha256": "61cf0bb51083b50fad570d51f47d1b694249728a5a71ecd2791a452a5015d78d"
+      },
+      "off-page-io": {
+        "exit": 0,
+        "blob": "66f484877e2866432a8bc56450220b7169fe66dc",
+        "bytes": 379120,
+        "sha256": "9527d52fd4d3ee4de9445cade3cd2a61707c8ccb710db57aa8afbccb2c59aba9"
+      },
+      "off-target": {
+        "exit": 0,
+        "blob": "7f317bcecf170690bff7364123dcc236280d441c",
+        "bytes": 1887360,
+        "sha256": "97d0668fa2b862772d7ccdfd056e0f4ff3f7dd0c1013dc5fa600f240c4e5eea6"
+      },
+      "off-zswap": {
+        "exit": 0,
+        "blob": "bf1677083c117fc7a3d01ab38a488677c4d62250",
+        "bytes": 756016,
+        "sha256": "a4572d9b18891e907aeca100fe41626d678dca077019b001a07c05ae227222e9"
+      },
+      "on-dm": {
+        "exit": 0,
+        "blob": "3036d50275bf8e67f54660d9f99c1eaa3cc2cbf7",
+        "bytes": 910296,
+        "sha256": "5686ca96921ee1e17a5d2e3a02c6dd389f424b5bc3ce50c23719f7e526e88b81"
+      },
+      "on-page-io": {
+        "exit": 0,
+        "blob": "233d5f74bddb6e96bbc440a1452410ada4c6c937",
+        "bytes": 417832,
+        "sha256": "da66c7f95f422447f847509b78c5f00bfe4085b1949d9d1a108da890c6709d04"
+      },
+      "on-target": {
+        "exit": 0,
+        "blob": "01b07ac4952f3b8cd267bf553986daa846c60adf",
+        "bytes": 1916600,
+        "sha256": "fe9184ae1a681a6945f58bda2937b144f76a56be21720b694bac4f07caa25d63"
+      },
+      "on-zswap": {
+        "exit": 0,
+        "blob": "9c50fc086910e5e5e2500d670237bb77014f8757",
+        "bytes": 802888,
+        "sha256": "02eec602507e49a0b820aa3b95eb31b765543d5a5fcfe77d2586dc9cd03f3221"
+      }
+    },
+    "dwarf_layouts": {
+      "off_scope": {
+        "size": 80,
+        "members": [
+          [
+            "bdev",
+            0
+          ],
+          [
+            "broker",
+            8
+          ],
+          [
+            "identity",
+            16
+          ],
+          [
+            "session",
+            24
+          ],
+          [
+            "table_epoch",
+            32
+          ],
+          [
+            "target_epoch",
+            40
+          ],
+          [
+            "area_epoch",
+            48
+          ],
+          [
+            "first_sector",
+            56
+          ],
+          [
+            "sector_count",
+            64
+          ],
+          [
+            "swap_type",
+            72
+          ]
+        ],
+        "new_tus": [
+          "off-target",
+          "off-zswap"
+        ],
+        "historical_tus": [
+          "off-controller"
+        ]
+      },
+      "on_scope": {
+        "size": 88,
+        "members": [
+          [
+            "bdev",
+            0
+          ],
+          [
+            "broker",
+            8
+          ],
+          [
+            "identity",
+            16
+          ],
+          [
+            "session",
+            24
+          ],
+          [
+            "table_epoch",
+            32
+          ],
+          [
+            "target_epoch",
+            40
+          ],
+          [
+            "area_epoch",
+            48
+          ],
+          [
+            "registration_epoch",
+            56
+          ],
+          [
+            "first_sector",
+            64
+          ],
+          [
+            "sector_count",
+            72
+          ],
+          [
+            "swap_type",
+            80
+          ]
+        ],
+        "new_tus": [
+          "on-target",
+          "on-zswap"
+        ],
+        "historical_tus": [
+          "on-controller"
+        ]
+      },
+      "on_origin": {
+        "size": 72,
+        "members": [
+          [
+            "scope_identity",
+            0
+          ],
+          [
+            "session",
+            8
+          ],
+          [
+            "table_epoch",
+            16
+          ],
+          [
+            "registration_epoch",
+            24
+          ],
+          [
+            "area_epoch",
+            32
+          ],
+          [
+            "target",
+            40
+          ],
+          [
+            "slot",
+            48
+          ],
+          [
+            "operation",
+            56
+          ],
+          [
+            "swap_type",
+            64
+          ],
+          [
+            "operation_kind",
+            68
+          ]
+        ],
+        "new_tus": [
+          "on-dm",
+          "on-page-io",
+          "on-target",
+          "on-zswap"
+        ],
+        "historical_tus": [
+          "on-bio",
+          "on-controller",
+          "on-swapfile"
+        ]
+      },
+      "off_origin": "ABSENT"
+    },
+    "retained_helper_definitions_and_relocations": [
+      {
+        "name": "swapz_mm_ordinary_dm_retained",
+        "definition": "on-zswap",
+        "caller": "on-dm",
+        "relocations": 1,
+        "kind": "R_X86_64_PLT32",
+        "gpl_export_source": []
+      },
+      {
+        "name": "swapz_mm_ordinary_sio_retained",
+        "definition": "on-zswap",
+        "caller": "on-page-io",
+        "relocations": 2,
+        "kind": "R_X86_64_PLT32",
+        "gpl_export_source": []
+      },
+      {
+        "name": "dm_swapz_ordinary_origin_snapshot",
+        "definition": "on-dm",
+        "caller": "on-target",
+        "relocations": 2,
+        "kind": "R_X86_64_PLT32",
+        "gpl_export_source": []
+      },
+      {
+        "name": "dm_swapz_ordinary_map_note",
+        "definition": "on-dm",
+        "caller": "on-target",
+        "relocations": 2,
+        "kind": "R_X86_64_PLT32",
+        "gpl_export_source": []
+      }
+    ],
     "planned_new_objects": [
       "off-dm",
       "off-page-io",
@@ -233,9 +529,87 @@
       "on-recorder"
     ],
     "full_build_attempts": 0,
-    "full_kernel_link": "NOT_AUTHORIZED",
-    "module_link": "NOT_AUTHORIZED",
-    "modpost": "NOT_AUTHORIZED"
+    "full_kernel_link": "NOT_RUN",
+    "module_link": "NOT_RUN",
+    "modpost": "NOT_RUN",
+    "policy_control_exits": {
+      "missing": 1,
+      "whitespace": 1,
+      "meaningful": 0
+    },
+    "helper_controls": {
+      "missing": "REJECTED",
+      "wrong": "REJECTED",
+      "exact": "PASS"
+    },
+    "runtime": "NOT_RUN",
+    "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "linker": "GNU ld (GNU Binutils for Ubuntu) 2.42",
+    "command_exits": {
+      "r111-artifact-check": 0,
+      "r111-artifact-reverse-check": 0,
+      "r111-artifact-reverse": 0,
+      "r120-reference-check": 0,
+      "r120-reference-apply": 0,
+      "r120-reference-reverse-check": 0,
+      "r120-reference-reverse": 0,
+      "r125-baseline-check": 0,
+      "r125-baseline-apply": 0,
+      "r125-baseline-reverse-check": 0,
+      "r125-baseline-reverse": 0,
+      "r125-baseline-reapply": 0,
+      "lifetime-baseline": 0,
+      "lifetime-check": 0,
+      "lifetime-apply": 0,
+      "lifetime-reverse-check": 0,
+      "lifetime-reverse": 0,
+      "lifetime-reapply": 0,
+      "lifetime-candidate": 0,
+      "staged-diff-check": 0,
+      "off-olddefconfig": 0,
+      "off-prepare": 0,
+      "off-dm": 0,
+      "off-page-io": 0,
+      "off-zswap": 0,
+      "off-target": 0,
+      "on-olddefconfig": 0,
+      "on-prepare": 0,
+      "on-dm": 0,
+      "on-page-io": 0,
+      "on-zswap": 0,
+      "on-target": 0
+    },
+    "commands_verified": 32,
+    "actual_manifest_status": "PASS_LIFETIME_DIRECTED_OBJECTS_ONLY_LINK_NOT_QUALIFIED",
+    "stage": "PASS_EXACT_R125_PLUS_LIFETIME",
+    "linux_stage_count": 37,
+    "module_stage_count": 59,
+    "artifact_independent_check": {
+      "id": 15311676273,
+      "zip_sha256": "eba4b6da070a133e1f2ab70442624d536b51a2d84fa5ecdb0c107e394743051f",
+      "entries": 202,
+      "crc": "PASS",
+      "results_sha256": "78828b51f79e60668ff1ba7e9e41df264cb7d9aa77228406b65191f7f97ca4e2",
+      "candidate_diff_sha256": "7966fd99006b55c9536578c53734b0721afed633aa5fdeda2626215c5aa7a1ce",
+      "off_config_sha256": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d",
+      "on_config_sha256": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d",
+      "object_hashes_verified": 8,
+      "command_log_hashes_verified": 32,
+      "independent_nm_readelf_all_eight_objects": "PASS"
+    },
+    "eacces": {
+      "zswap_off": "PASS actual mov 0xfffffff3",
+      "zswap_on": "PASS actual mov 0xfffffff3",
+      "controller": "PASS historical verified R125 disassembly"
+    },
+    "canonical_header": {
+      "linux": "a5ad7a54889ad37cfe244b7933c9a23cca380604",
+      "module": "ca3d7b3547c8970ebabc0a92a5c4bf0366bed3c2",
+      "staging_adaptation": false
+    },
+    "guard_off_symbol_absence": "PASS",
+    "linkage": "UNQUALIFIED; core DM target imports unresolved as external exports; retained helper exports absent; exact final module ownership requires A11/A1",
+    "historical_object_receipts": 8
   },
   "historical_consumer": {
     "source": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
@@ -254,7 +628,9 @@
   "reruns": 0,
   "lease_release": "upon evidence publication and issue notification; no further A10 source write",
   "limitations": [
-    "Step metadata not individual command logs when active; no unobserved compiler exit, exact host case count or object qualification claimed.",
-    "A1 may collect existing terminal logs/artifact once; no retry or new build. Historical flag source SHA retained for identical staged compile flags; actual R126 tested source and candidate diff recorded separately."
-  ]
+    "No kernel/module link, modpost, native concurrency, loaded runtime, physical I/O, admission or persistence proof. The full command argv/log hashes, per-path staged hashes and compiler flags are in the verified artifact manifest.",
+    "Historical controller and six other unchanged object receipts retain original attribution (eight total across guard configurations). Canonical scope/origin layout census combines actual new and separately attributed historical objects. Historical build-source macro retained from R125; new candidate source/diff pinned separately.",
+    "A11 owns full module ownership classification; the broad target import list includes internal composite references, no new exports or speculative link success."
+  ],
+  "supersedes_provisional_evidence": "08e89fda0b0399ece8992079f2136c8dfac58dee"
 }
