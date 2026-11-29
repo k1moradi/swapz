@@ -1,0 +1,432 @@
+{
+  "round": 126,
+  "agent": 11,
+  "issue": 244,
+  "round_open_comment": 7255133268,
+  "status": "REPORT_READY_INACTIVE_LINKAGE_PROPOSAL",
+  "qualification": {
+    "symbol_census": "PASS_85_CLASSIFIED",
+    "actual_same_kernel_module_link": "NOT_RUN",
+    "modpost": "NOT_RUN",
+    "candidate_native_object": "NOT_RUN",
+    "native_lifetime": "UNQUALIFIED",
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "experimental": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO"
+  },
+  "freeze": "344ea42d6e3e41d739c164e1e85cc40b609ad4f7",
+  "freeze_tree": "2a0f96fce1af60c901b8a3e2e914c5ce3c49ce2d",
+  "task": "8552121d8958a8df7833f8dc9e39973f1283cbb9",
+  "task_tree": "ec3eb9051d410945d80461be34aeb00e1212b09a",
+  "source": "054c9644cc7bff07e613b0f6e48934a4286c48c1",
+  "source_tree": "c4fc85881fef09db6459ba86ff4059d56232ec3d",
+  "source_parent": "8552121d8958a8df7833f8dc9e39973f1283cbb9",
+  "artifact": {
+    "run": 46252577224,
+    "job": 141313958364,
+    "attempt": 1,
+    "id": 15306896692,
+    "source_commit": "63956b05c975364f0d4d55fdd6a533b63960f51b",
+    "zip_sha256": "e37835ab4d8af150c620f128b7a8bdf2ffff54bd8e50b070d52e41bf851b87b9",
+    "zip_entries": 235,
+    "zip_crc": "PASS",
+    "manifest_sha256": "ad86e796d2d5c97ddd20b7b5709ea17b12c10b026ccfba5bbc10f71536af91c0",
+    "composed_diff_sha256": "26ecaf44cd3fa88e1988de0d152ad4f4557063f76d7b450609561d0aadab5f52",
+    "objects_size_git_sha1_sha256": 16,
+    "command_log_sha256": 38,
+    "new_compile": false
+  },
+  "restoration": {
+    "linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "r119_pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "chunks_verified": 18,
+    "manifest_source_files": 12,
+    "linux_stage_manifest_files_verified": 37,
+    "index_pack_strict_exit": 0,
+    "fsck_connectivity_exit": 0,
+    "r125_indexed_apply_exit": 0,
+    "r125_diff_cached_check_exit": 0
+  },
+  "module": {
+    "historical_baseline": "5a36cabf0989dfffc75de52a6ab8cc021092ebf6",
+    "historical_makefile_blob": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
+    "staged_makefile_blob": "75967e7acc46417a21b993611699ad113f82ac7c",
+    "staged_makefile_bytes": 5751,
+    "staged_makefile_reconstruction": "PASS_GIT_BLOB",
+    "member_objects": [
+      "dm-target.o",
+      "codec.o",
+      "authority.o",
+      "engine.o",
+      "predictor.o",
+      "zswap-original-extent.o",
+      "zswap-original-storage.o",
+      "zswap-original-decode.o",
+      "zswap-import-decoder-owner.o",
+      "zswap-original-decoder-bridge.o",
+      "zswap-original-decoder-handles.o",
+      "zswap-original-storage-value.o",
+      "zswap-original-decoder-shared.o",
+      "zswap-original-storage-shared-decoder.o",
+      "predictor-sse2.o",
+      "predictor-avx2.o",
+      "predictor-avx512.o"
+    ],
+    "target_blob": "94ee1133771ffa225f14912ba260df46d258874b",
+    "forwarding_header_blob": "ca3d7b3547c8970ebabc0a92a5c4bf0366bed3c2",
+    "license_actual": "GPL",
+    "config": {
+      "BLK_DEV_DM": "y",
+      "BLK_DEV_DM_BUILTIN": "y",
+      "ZSWAP": "y",
+      "MODULES": "y",
+      "MODULE_UNLOAD": "y",
+      "MODULE_FORCE_UNLOAD": "n",
+      "MODVERSIONS": "n",
+      "SWAPZ_ORIGINAL_MM_CARRIER_TEST": "y",
+      "TREE_RCU": "y",
+      "SMP": "y",
+      "MODULE_ALLOW_MISSING_NAMESPACE_IMPORTS": "n"
+    },
+    "scope_layout_R125_existing_off": 80,
+    "scope_layout_R125_existing_on": 88,
+    "origin_layout_R125_existing_on": 72
+  },
+  "census": {
+    "total": 85,
+    "counts": {
+      "internal_composite_source": 51,
+      "kernel_GPL_object_and_source": 18,
+      "kernel_GPL_source": 14,
+      "kernel_external_missing_export_R125": 2
+    },
+    "groups": [
+      {
+        "classification": "internal_composite_source",
+        "owner": "authority.c",
+        "source_blob": "14fe52cf4cf28f18568d3bf2b6ced449c9c182a3",
+        "symbols": [
+          "swapz_shared_original_segment_pinned",
+          "swapz_shared_original_pin",
+          "swapz_shared_original_view",
+          "swapz_shared_original_put",
+          "swapz_authority_validate_geometry",
+          "swapz_authority_init",
+          "swapz_enable_extent_sequence_index",
+          "swapz_enable_segment_rotation",
+          "swapz_enable_segment_mapping_counts",
+          "swapz_enable_segment_program_counts",
+          "swapz_enable_segment_page_lists",
+          "swapz_enable_segment_gc_accounting",
+          "swapz_gc_begin_rotation",
+          "swapz_gc_advance_rotation_destination",
+          "swapz_gc_roll_forward_rotation",
+          "swapz_gc_commit_rotation",
+          "swapz_open_segment_fits",
+          "swapz_stage",
+          "swapz_finish_raw",
+          "swapz_verify_raw",
+          "swapz_prevalidate_discard_range",
+          "swapz_discard_page"
+        ]
+      },
+      {
+        "classification": "internal_composite_source",
+        "owner": "engine.c",
+        "source_blob": "e7c50c3e78449157439fba9c69e5d23b1c317f4e",
+        "symbols": [
+          "swapz_page_is_zero",
+          "swapz_engine_next_uniform_pack_limit",
+          "swapz_engine_invalidate_read_cache",
+          "swapz_engine_invalidate_read_range",
+          "swapz_engine_merge_read_telemetry",
+          "swapz_engine_prime_read_slot",
+          "swapz_engine_absorb_read_slot",
+          "swapz_engine_required_read_range_cached",
+          "swapz_engine_seed_read_range",
+          "swapz_engine_coalesce_read_chain",
+          "swapz_engine_prepare_batched_run",
+          "swapz_engine_complete_batched_run",
+          "swapz_engine_write_window_batched_read_cap",
+          "swapz_engine_write_window_batched",
+          "swapz_engine_read_page"
+        ]
+      },
+      {
+        "classification": "internal_composite_source",
+        "owner": "codec.c",
+        "source_blob": "d920dcaac6f2b7de1334d4133770bd649719c66d",
+        "symbols": [
+          "swapz_crc32c_bytes"
+        ]
+      },
+      {
+        "classification": "internal_composite_source",
+        "owner": "zswap-original-storage.c",
+        "source_blob": "1f9030030f5d0fb3b06d0b0a159dd8aa6818f8dd",
+        "symbols": [
+          "swapz_shared_storage_commit_reserved",
+          "swapz_shared_storage_cancel_reserved",
+          "swapz_shared_storage_reserve",
+          "swapz_shared_storage_relocate"
+        ]
+      },
+      {
+        "classification": "internal_composite_source",
+        "owner": "zswap-original-decoder-shared.c",
+        "source_blob": "3b48a4f6f31ef9c45034db7e0509efe92583e404",
+        "symbols": [
+          "swapz_original_decoder_shared_gate_init"
+        ]
+      },
+      {
+        "classification": "internal_composite_source",
+        "owner": "predictor.c",
+        "source_blob": "b1ce85ef0fb6a20d720dfba562d3a9a3588f127c",
+        "symbols": [
+          "swapz_predictor_init",
+          "swapz_predict_delta64_sample_score",
+          "swapz_unpredict_delta64",
+          "swapz_predict_delta64_shuf8",
+          "swapz_unpredict_delta64_shuf8"
+        ]
+      },
+      {
+        "classification": "internal_composite_source",
+        "owner": "zswap-original-storage-shared-decoder.c",
+        "source_blob": "c59cdf4d4e203a9a40d09e9048d3eba786d2e0cc",
+        "symbols": [
+          "swapz_shared_storage_decoder_init",
+          "swapz_shared_storage_decoder_read",
+          "swapz_shared_storage_decoder_close"
+        ]
+      },
+      {
+        "classification": "kernel_GPL_object_and_source",
+        "owner": "drivers/md/dm.c",
+        "object": "on-dm.o",
+        "license": "GPL",
+        "namespace": "empty",
+        "symbols": [
+          "dm_swapz_round091_accepted_clone_matches",
+          "dm_swapz_round090_selected_origin",
+          "dm_swapz_round090_route_live",
+          "dm_swapz_trial_observation_origin"
+        ]
+      },
+      {
+        "classification": "kernel_GPL_object_and_source",
+        "owner": "mm/zswap.c",
+        "object": "on-zswap.o",
+        "license": "GPL",
+        "namespace": "empty",
+        "symbols": [
+          "swapz_mm_register_provider",
+          "swapz_mm_unregister_provider",
+          "swapz_mm_trial_scope_matches_route",
+          "swapz_mm_candidate_get",
+          "swapz_mm_candidate_observation"
+        ]
+      },
+      {
+        "classification": "kernel_GPL_object_and_source",
+        "owner": "mm/swapz-trial-terminal.inc",
+        "object": "on-zswap.o",
+        "license": "GPL",
+        "namespace": "empty",
+        "symbols": [
+          "swapz_mm_trial_scope_matches_exact"
+        ]
+      },
+      {
+        "classification": "kernel_GPL_object_and_source",
+        "owner": "mm/round098-swapz/native-observation-controller.c",
+        "object": "on-controller.o",
+        "license": "GPL",
+        "namespace": "empty",
+        "symbols": [
+          "swapz_trial_controller_stop_capture",
+          "swapz_trial_target_register",
+          "swapz_trial_target_unregister",
+          "swapz_trial_controller_revoke_joined",
+          "swapz_trial_controller_finish"
+        ]
+      },
+      {
+        "classification": "kernel_GPL_object_and_source",
+        "owner": "mm/round098-swapz/native-ordinary-facts.c",
+        "object": "on-recorder.o",
+        "license": "GPL",
+        "namespace": "empty",
+        "symbols": [
+          "swapz_ordinary_facts_active",
+          "swapz_ordinary_facts_append",
+          "swapz_ordinary_facts_invalidate"
+        ]
+      },
+      {
+        "classification": "kernel_GPL_source",
+        "owner": "mm/round098-swapz/zswap-original-ticket.c",
+        "license": "GPL_source_macro",
+        "namespace": "empty_default_source_only",
+        "symbols": [
+          "swapz_ticket_put",
+          "swapz_ticket_view",
+          "swapz_ticket_broker_put",
+          "swapz_ticket_claim_under_queue_lock"
+        ]
+      },
+      {
+        "classification": "kernel_GPL_source",
+        "owner": "mm/round098-swapz/zswap-original-broker-owner.inc",
+        "license": "GPL_source_macro",
+        "namespace": "empty_default_source_only",
+        "symbols": [
+          "swapz_mm_broker_owner_open",
+          "swapz_mm_broker_owner_begin_close",
+          "swapz_mm_broker_owner_finish_close"
+        ]
+      },
+      {
+        "classification": "kernel_GPL_source",
+        "owner": "mm/round098-swapz/native-observation-owner.c",
+        "license": "GPL_source_macro",
+        "namespace": "empty_default_source_only",
+        "symbols": [
+          "swapz_trial_observation_active",
+          "swapz_trial_observation_mint",
+          "swapz_trial_observation_append",
+          "swapz_trial_observation_append_sequence"
+        ]
+      },
+      {
+        "classification": "kernel_GPL_source",
+        "owner": "mm/round098-swapz/native-observation-byte-bridge.c",
+        "license": "GPL_source_macro",
+        "namespace": "empty_default_source_only",
+        "symbols": [
+          "swapz_trial_byte_active",
+          "swapz_trial_byte_event",
+          "swapz_trial_byte_invalidate"
+        ]
+      },
+      {
+        "classification": "kernel_external_missing_export_R125",
+        "owner": "drivers/md/dm.c",
+        "object": "on-dm.o",
+        "symbols": [
+          "dm_swapz_ordinary_origin_snapshot",
+          "dm_swapz_ordinary_map_note"
+        ]
+      }
+    ],
+    "off_target_swapz_undefined": 80,
+    "ambiguity": "No unclassified names in requested on-target prefix census; 51 internal and 14 external are source/Kbuild ownership only, not linked ELF proof. No full module composite in retained artifact.",
+    "actual_tools": "GNU Binutils 2.44 nm/readelf/objdump/objcopy",
+    "on_dm_T": {
+      "dm_swapz_ordinary_origin_snapshot": "0x41f0",
+      "dm_swapz_ordinary_map_note": "0x4310"
+    },
+    "on_target_relocations": [
+      {
+        "offset": "0x47a9",
+        "symbol": "dm_swapz_ordinary_origin_snapshot"
+      },
+      {
+        "offset": "0x49af",
+        "symbol": "dm_swapz_ordinary_map_note"
+      },
+      {
+        "offset": "0xf322",
+        "symbol": "dm_swapz_ordinary_map_note"
+      },
+      {
+        "offset": "0x165d1",
+        "symbol": "dm_swapz_ordinary_origin_snapshot"
+      }
+    ],
+    "relocation_type": "R_X86_64_PLT32",
+    "guard_off_two_symbols_absent": true,
+    "actual_export_symbol_metadata": "18 exact __export_symbol_NAME offsets GPL NUL empty namespace; 2 new symbols absent",
+    "actual_denials": {
+      "scope_publish": "mov $0xfffffff3,%eax; ret",
+      "controller_begin": "mov $0xfffffff3,%eax; ret"
+    }
+  },
+  "lifetime": {
+    "accepted_patch_blob": "00c6b7c91f24461243383c6f1c5a339aa3d50428",
+    "accepted_patch_sha256": "68fdecfc8bfd468dd87369a2dfb58f02219aac8a17767b9cbf705adad259a7f0",
+    "strict_indexed_apply_exit": 0,
+    "postimages": {
+      "drivers/md/dm.c": "25a0534d818a11c492ca5a077149c9fcec79048e",
+      "include/linux/swapz_ordinary_origin.h": "a5ad7a54889ad37cfe244b7933c9a23cca380604",
+      "mm/page_io.c": "a66bd7dc4a05df19ba0eeeeca3607f75ee695824",
+      "mm/swapz-trial-terminal.inc": "d602dc8b606819ece6cf2939b28d89bea2651d5b"
+    },
+    "existing_R125_host": "42/45/51 historical exact source, not rerun",
+    "same_kernel_mm_helpers": "built-in owner MM and built-in DM, no export needed under pinned config; DM=m not qualified",
+    "source_review": "existing retained MM and DM debt, original callback outside IRQ gate, sync original SIO still held after DM detach, saved source geometry, queue_lock->io lock, no inverse proven, RCU+gate protects scope, cold teardown join only; native concurrency not tested"
+  },
+  "proposal": {
+    "path": "tests/tools/round126-ordinary-link-exports.patch",
+    "blob": "a179c18e0b4efe62f72427a2dcb7d69259a2ae96",
+    "sha256": "5072bd95c20ae6a1f105ef1c1408ed2f036c3f31f9d638d9aa63ec8d36f3b236",
+    "native_path": "drivers/md/dm.c",
+    "pre": "25a0534d818a11c492ca5a077149c9fcec79048e",
+    "post": "9d335f61bdeee80aa3f25875c756962b9427d5e1",
+    "insertions": 6,
+    "deletions": 0,
+    "outer_guard": "SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST",
+    "separate_opt_in_guard": "SWAPZ_ROUND126_ORDINARY_LINK_TEST",
+    "new_guard_not_in_r125_or_r126_authorized_A10_flags": true,
+    "export_count_if_separately_authorized": 2,
+    "active_exports_added": 0,
+    "strict_indexed_check_apply_reverse_reapply_exit": 0,
+    "guard_off_exact_accepted_preimage": true,
+    "final_local_reverse_exit": 0,
+    "production_kbuild_changes": 0
+  },
+  "errors": [
+    {
+      "first": "Initial bulk connector source inspection timed out (Code Mode execution timed out); no source result accepted",
+      "resolution": "bounded per-file anchored source inspection at exact historical baseline; source blob match for all relevant files"
+    },
+    {
+      "error": "GET staged Makefile blob 75967e7... returned 404",
+      "resolution": "reconstructed exact staged Makefile from actual historical Makefile and pinned helper's 9-object addition; independently computed Git blob matches 75967e7..."
+    }
+  ],
+  "limitations": [
+    "Historical R125 objects reused for inspection only; no candidate object or new native build/host regression rerun",
+    "51 internal source owners and 14 source GPL externals still need actual composite/kernel linked symbol verification",
+    "No authorized full link/modpost, no same-kernel Module.symvers for R126 accepted candidate, no native lockdep/dtr/swapoff runtime proof",
+    "Inactive optional export patch is not added to A10 build or product source; integration requires A1 separate acceptance"
+  ],
+  "safety": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "route": "ORDINARY",
+    "experimental_switches": "OFF",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "new_builds": 0,
+    "full_builds": 0,
+    "historical_reruns": 0,
+    "active_new_exports": 0,
+    "main_ref_moves": 0,
+    "branches": 0,
+    "prs": 0,
+    "force_pushes": 0,
+    "extra_io": 0,
+    "new_references": 0,
+    "admission_changes": 0,
+    "selector_changes": 0,
+    "same_round_peer_dependencies": 0,
+    "A10_lease": "UNTOUCHED"
+  }
+}

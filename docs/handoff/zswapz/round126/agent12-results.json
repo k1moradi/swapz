@@ -1,0 +1,3146 @@
+{
+  "round": 126,
+  "agent": 12,
+  "report_status": "REPORT_READY",
+  "promotion": "BLOCKED",
+  "source": "344ea42d6e3e41d739c164e1e85cc40b609ad4f7",
+  "source_tree": "2a0f96fce1af60c901b8a3e2e914c5ce3c49ce2d",
+  "task": "8552121d8958a8df7833f8dc9e39973f1283cbb9",
+  "task_tree": "ec3eb9051d410945d80461be34aeb00e1212b09a",
+  "candidate_parent": "8552121d8958a8df7833f8dc9e39973f1283cbb9",
+  "source_blob": "469905620a41250af553f2036f854a272fc22ddc",
+  "source_sha256": "40b170c25fa926138ebb681f3bf5542b211b57a455d848c5042a37f05763457f",
+  "timing_blob": "f181bb87ab81cb3c6bb372da7aab92c0a503da53",
+  "timing_sha256": "9d09cf57abaec861c03ef40d2710512e2fcc78bba0f994005add12eee6b97d15",
+  "check_blob": "b6ac799d11d2f471905404efcefa929396487c61",
+  "check_sha256": "6c28f99498aab409f5a56361880b84707af172ef3baa2a457796f236d38abc18",
+  "host": {
+    "cpu": "Intel Xeon Platinum 8573C",
+    "arch": "x86_64",
+    "cpu_affinity": 0,
+    "cpus_allowed": "0-4",
+    "cpu_quota": "400000 100000",
+    "gcc": "14.2.0 Debian 14.2.0-19",
+    "clang": "17.0.0",
+    "lz4": "1.10.0",
+    "zstd": "1.5.7",
+    "openssl_runtime": "3.5.5",
+    "openssl_pkg_config": "3.5.7",
+    "crc": "SSE4.2 CRC32C",
+    "clock": "CLOCK_MONOTONIC_RAW"
+  },
+  "commands": [
+    {
+      "command": "clang -std=c17 -O2 -Wall -Wextra -Wconversion -Wshadow -Werror -msse4.2 -fsanitize=address,undefined digest-cost.c -llz4 -lzstd -lcrypto -o check",
+      "exit": 0
+    },
+    {
+      "command": "./check --check > check.csv",
+      "exit": 0
+    },
+    {
+      "command": "gcc -std=c17 -O3 -Wall -Wextra -Wconversion -Wshadow -Werror -msse4.2 digest-cost.c -llz4 -lzstd -lcrypto -o bench",
+      "exit": 1,
+      "stage": "initial draft",
+      "error": "-Werror=misleading-indentation at operation case 4/5; corrected by splitting statements"
+    },
+    {
+      "command": "clang -std=c17 -O2 -Wall -Wextra -Wconversion -Wshadow -Werror -msse4.2 -fsanitize=address,undefined digest-cost.c -llz4 -lzstd -lcrypto -o check",
+      "exit": 0,
+      "stage": "final"
+    },
+    {
+      "command": "./check --check > check.csv",
+      "exit": 0,
+      "stage": "final"
+    },
+    {
+      "command": "gcc -std=c17 -O3 -Wall -Wextra -Wconversion -Wshadow -Werror -msse4.2 digest-cost.c -llz4 -lzstd -lcrypto -o bench",
+      "exit": 0,
+      "stage": "final"
+    },
+    {
+      "command": "taskset -c 0 ./bench > timing.csv",
+      "exit": 0,
+      "stage": "final"
+    },
+    {
+      "command": "diff <(grep '^sizes,' /mnt/data/r125a12/timing.csv) <(grep '^sizes,' timing.csv)",
+      "exit": 0
+    }
+  ],
+  "first_error": "Initial GCC compilation exit 1: -Werror=misleading-indentation (line 57); split statements and reran corrected source; no warning suppression.",
+  "counts": {
+    "pages": 160,
+    "codec_roundtrips": 320,
+    "checked_operations": 2810,
+    "modified_plaintext_rejected": 160,
+    "eligible": 234,
+    "refused": 86,
+    "batch_samples": 756,
+    "samples_per_stage": 9,
+    "reps": 48,
+    "eligible_groups": 8,
+    "positive_median_shared": 8,
+    "negative_sample_groups": 2,
+    "negative_paired_samples": 2
+  },
+  "memory": {
+    "record": 96,
+    "lz4_workspace": 16416,
+    "zstd_encoder": 73760,
+    "shared_zstd_decoder": 95992,
+    "dedicated_zstd_decoder": 95992,
+    "dedicated_output": 4096,
+    "shared_scratch_staging_output_hash": 16416,
+    "corpus": 657408,
+    "evp_context_bytes": null,
+    "assumed_map_per_page": 20,
+    "assumed_zswap_entry": 64,
+    "additional_store_digest_if_not_already_present": 32
+  },
+  "analysis": {
+    "groups": [
+      {
+        "pattern": 0,
+        "codec": 0,
+        "eligible": 32,
+        "selected": 32,
+        "selectedIDs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "lengths": [
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26
+        ],
+        "stage": [
+          {
+            "median": 3803.1412760416665,
+            "min": 3166.3841145833335,
+            "max": 4284.912760416667,
+            "negative": 0
+          },
+          {
+            "median": 17.15234375,
+            "min": 17.140625,
+            "max": 75.88932291666667,
+            "negative": 0
+          },
+          {
+            "median": 4711.970052083333,
+            "min": 4225.619791666667,
+            "max": 5571.919270833333,
+            "negative": 0
+          },
+          {
+            "median": 4571.786458333333,
+            "min": 4463.182942708333,
+            "max": 5299.270833333333,
+            "negative": 0
+          },
+          {
+            "median": 2478.91015625,
+            "min": 2217.302734375,
+            "max": 3893.5813802083335,
+            "negative": 0
+          },
+          {
+            "median": 6522.848958333333,
+            "min": 5821.630859375,
+            "max": 7408.90234375,
+            "negative": 0
+          },
+          {
+            "median": 4957.375651041667,
+            "min": 4380.67578125,
+            "max": 6463.455729166667,
+            "negative": 0
+          },
+          {
+            "median": 1682.365234375,
+            "min": 1541.7975260416667,
+            "max": 2587.4453125,
+            "negative": 0
+          },
+          {
+            "median": 4406.828125,
+            "min": 3823.7356770833335,
+            "max": 5650.909505208333,
+            "negative": 0
+          }
+        ],
+        "commonStoreSHA": {
+          "median": 3803.1412760416665,
+          "min": 3166.3841145833335,
+          "max": 4284.912760416667,
+          "negative": 0
+        },
+        "transcode": {
+          "median": 7507.814453125,
+          "min": 6675.436197916666,
+          "max": 9302.852213541668,
+          "negative": 0
+        },
+        "eager": {
+          "median": 11136.005208333334,
+          "min": 10338.3515625,
+          "max": 12986.3046875,
+          "negative": 0
+        },
+        "raw": {
+          "median": 6349.225260416667,
+          "min": 5583.951171875,
+          "max": 7423.498046875,
+          "negative": 0
+        },
+        "opaque": {
+          "median": 4787.859375,
+          "min": 4253.608072916667,
+          "max": 5589.067057291666,
+          "negative": 0
+        },
+        "dedicated": {
+          "median": 4588.938802083333,
+          "min": 4480.337239583333,
+          "max": 5375.16015625,
+          "negative": 0
+        },
+        "pairedSaving": {
+          "median": 2533.016276041667,
+          "min": 2310.034505208334,
+          "max": 4212.910807291666,
+          "negative": 0
+        },
+        "pairedDedicatedSaving": {
+          "median": 3003.419270833334,
+          "min": 2179.850260416666,
+          "max": 4302.558593750002,
+          "negative": 0
+        },
+        "pairedEagerSaving": {
+          "median": 6624.382812500001,
+          "min": 5779.266927083335,
+          "max": 7728.231770833332,
+          "negative": 0
+        },
+        "dedicatedReadDelta": {
+          "median": 39.037109375,
+          "min": -588.7734375,
+          "max": 587.30078125,
+          "negative": 4
+        },
+        "rawSaving": {
+          "median": 1406.888020833333,
+          "min": 800.638020833333,
+          "max": 2941.007161458334,
+          "negative": 0
+        },
+        "writeSaving": {
+          "median": 2461.744140625,
+          "min": 2200.162109375,
+          "max": 3817.692057291667,
+          "negative": 0
+        },
+        "readPenalty": {
+          "median": -155.05598958333303,
+          "min": -891.5364583333339,
+          "max": 27.18880208333303,
+          "negative": 6
+        },
+        "priorSaving": {
+          "median": 2483.08203125,
+          "min": 66.73828125,
+          "max": 7112.06640625,
+          "p95": 7112.06640625,
+          "p99": 7112.06640625
+        },
+        "mem": {
+          "avg": 26,
+          "assumedMargin": -26,
+          "minimumPages": [
+            null,
+            null
+          ],
+          "requiredReleasePerPageAtN": [
+            {
+              "n": 32,
+              "shared": 629,
+              "dedicated": 3756.75,
+              "sharedPlusLiveStoreDigest": 661,
+              "dedicatedPlusLiveStoreDigest": 3788.75
+            },
+            {
+              "n": 128,
+              "shared": 244.25,
+              "dedicated": 1026.1875,
+              "sharedPlusLiveStoreDigest": 276.25,
+              "dedicatedPlusLiveStoreDigest": 1058.1875
+            },
+            {
+              "n": 1024,
+              "shared": 132.03125,
+              "dedicated": 229.7734375,
+              "sharedPlusLiveStoreDigest": 164.03125,
+              "dedicatedPlusLiveStoreDigest": 261.7734375
+            }
+          ]
+        },
+        "packing": [
+          {
+            "cap": 1,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 2,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 4,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          }
+        ]
+      },
+      {
+        "pattern": 0,
+        "codec": 1,
+        "eligible": 32,
+        "selected": 32,
+        "selectedIDs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "lengths": [
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19
+        ],
+        "stage": [
+          {
+            "median": 3470.41796875,
+            "min": 3226.291015625,
+            "max": 4111.4921875,
+            "negative": 0
+          },
+          {
+            "median": 18.114583333333332,
+            "min": 18.072265625,
+            "max": 68.84505208333333,
+            "negative": 0
+          },
+          {
+            "median": 5206.607421875,
+            "min": 4742.405598958333,
+            "max": 5890.352864583333,
+            "negative": 0
+          },
+          {
+            "median": 5067.167317708333,
+            "min": 4505.174479166667,
+            "max": 5891.29296875,
+            "negative": 0
+          },
+          {
+            "median": 1855.0325520833333,
+            "min": 1728.509765625,
+            "max": 2609.6497395833335,
+            "negative": 0
+          },
+          {
+            "median": 5364.43359375,
+            "min": 4998.511067708333,
+            "max": 6022.930989583333,
+            "negative": 0
+          },
+          {
+            "median": 4570.791666666667,
+            "min": 4198.862630208333,
+            "max": 5504.658854166667,
+            "negative": 0
+          },
+          {
+            "median": 1806.365234375,
+            "min": 1589.1920572916667,
+            "max": 2117.751953125,
+            "negative": 0
+          },
+          {
+            "median": 4379.455078125,
+            "min": 3933.76171875,
+            "max": 6704.869140625,
+            "negative": 0
+          }
+        ],
+        "commonStoreSHA": {
+          "median": 3470.41796875,
+          "min": 3226.291015625,
+          "max": 4111.4921875,
+          "negative": 0
+        },
+        "transcode": {
+          "median": 6469.537760416666,
+          "min": 6053.895182291666,
+          "max": 7274.729166666667,
+          "negative": 0
+        },
+        "eager": {
+          "median": 10196.305989583332,
+          "min": 9569.302734375,
+          "max": 11527.58984375,
+          "negative": 0
+        },
+        "raw": {
+          "median": 6091.684244791667,
+          "min": 5663.62109375,
+          "max": 8822.62109375,
+          "negative": 0
+        },
+        "opaque": {
+          "median": 5275.452473958333,
+          "min": 4760.477864583333,
+          "max": 5908.48828125,
+          "negative": 0
+        },
+        "dedicated": {
+          "median": 5085.293619791666,
+          "min": 4523.309895833334,
+          "max": 5960.138020833333,
+          "negative": 0
+        },
+        "pairedSaving": {
+          "median": 1336.396484375,
+          "min": 436.25390625,
+          "max": 2292.972656249999,
+          "negative": 0
+        },
+        "pairedDedicatedSaving": {
+          "median": 1623.02734375,
+          "min": 1140.108072916666,
+          "max": 1912.757161458334,
+          "negative": 0
+        },
+        "pairedEagerSaving": {
+          "median": 5092.013020833335,
+          "min": 3786.3671875,
+          "max": 6058.228515625,
+          "negative": 0
+        },
+        "dedicatedReadDelta": {
+          "median": -36.23958333333394,
+          "min": -1385.178385416666,
+          "max": 684.685546875,
+          "negative": 5
+        },
+        "rawSaving": {
+          "median": 958.9205729166661,
+          "min": 199.82356770833394,
+          "max": 3512.8203125,
+          "negative": 0
+        },
+        "writeSaving": {
+          "median": 1836.9602864583333,
+          "min": 1710.3743489583333,
+          "max": 2540.8046875,
+          "negative": 0
+        },
+        "readPenalty": {
+          "median": 549.03515625,
+          "min": -53.40950520833394,
+          "max": 1274.120442708333,
+          "negative": 1
+        },
+        "priorSaving": {
+          "median": 2215.3372395833335,
+          "min": -388.5690104166667,
+          "max": 6078.795572916667,
+          "p95": 6078.795572916667,
+          "p99": 6078.795572916667
+        },
+        "mem": {
+          "avg": 19,
+          "assumedMargin": -33,
+          "minimumPages": [
+            null,
+            null
+          ],
+          "requiredReleasePerPageAtN": [
+            {
+              "n": 32,
+              "shared": 629,
+              "dedicated": 3756.75,
+              "sharedPlusLiveStoreDigest": 661,
+              "dedicatedPlusLiveStoreDigest": 3788.75
+            },
+            {
+              "n": 128,
+              "shared": 244.25,
+              "dedicated": 1026.1875,
+              "sharedPlusLiveStoreDigest": 276.25,
+              "dedicatedPlusLiveStoreDigest": 1058.1875
+            },
+            {
+              "n": 1024,
+              "shared": 132.03125,
+              "dedicated": 229.7734375,
+              "sharedPlusLiveStoreDigest": 164.03125,
+              "dedicatedPlusLiveStoreDigest": 261.7734375
+            }
+          ]
+        },
+        "packing": [
+          {
+            "cap": 1,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 2,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 4,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          }
+        ]
+      },
+      {
+        "pattern": 1,
+        "codec": 0,
+        "eligible": 32,
+        "selected": 32,
+        "selectedIDs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "lengths": [
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123,
+          123
+        ],
+        "stage": [
+          {
+            "median": 4316.869791666667,
+            "min": 3297.115234375,
+            "max": 6401.65234375,
+            "negative": 0
+          },
+          {
+            "median": 27.136067708333332,
+            "min": 27.111979166666668,
+            "max": 34.21484375,
+            "negative": 0
+          },
+          {
+            "median": 4357.693359375,
+            "min": 3685.4765625,
+            "max": 6669.112630208333,
+            "negative": 0
+          },
+          {
+            "median": 4256.953776041667,
+            "min": 3929.8932291666665,
+            "max": 5571.594401041667,
+            "negative": 0
+          },
+          {
+            "median": 2436.97265625,
+            "min": 2220.9921875,
+            "max": 2695.30859375,
+            "negative": 0
+          },
+          {
+            "median": 7028.878255208333,
+            "min": 5741.28515625,
+            "max": 12892.783854166666,
+            "negative": 0
+          },
+          {
+            "median": 4166.294921875,
+            "min": 3833.455078125,
+            "max": 5460.801432291667,
+            "negative": 0
+          },
+          {
+            "median": 938.521484375,
+            "min": 856.603515625,
+            "max": 1575.8841145833333,
+            "negative": 0
+          },
+          {
+            "median": 4608.745442708333,
+            "min": 4056.541015625,
+            "max": 42697.084635416664,
+            "negative": 0
+          }
+        ],
+        "commonStoreSHA": {
+          "median": 4316.869791666667,
+          "min": 3297.115234375,
+          "max": 6401.65234375,
+          "negative": 0
+        },
+        "transcode": {
+          "median": 6679.667317708334,
+          "min": 6270.427734375,
+          "max": 7780.013020833334,
+          "negative": 0
+        },
+        "eager": {
+          "median": 11360.632161458334,
+          "min": 9989.756510416668,
+          "max": 17031.783203125,
+          "negative": 0
+        },
+        "raw": {
+          "median": 5547.266927083333,
+          "min": 4935.807942708333,
+          "max": 44272.96875,
+          "negative": 0
+        },
+        "opaque": {
+          "median": 4384.849609375,
+          "min": 3712.5930989583335,
+          "max": 6696.24609375,
+          "negative": 0
+        },
+        "dedicated": {
+          "median": 4284.065755208334,
+          "min": 3957.009765625,
+          "max": 5598.733723958334,
+          "negative": 0
+        },
+        "pairedSaving": {
+          "median": 2416.244791666667,
+          "min": -45.185546875,
+          "max": 3179.9934895833335,
+          "negative": 1
+        },
+        "pairedDedicatedSaving": {
+          "median": 2249.5436197916665,
+          "min": 1039.9641927083321,
+          "max": 3561.813151041668,
+          "negative": 0
+        },
+        "pairedEagerSaving": {
+          "median": 6810.323567708332,
+          "min": 5887.587890625001,
+          "max": 10335.537109375,
+          "negative": 0
+        },
+        "dedicatedReadDelta": {
+          "median": -26.66471354166697,
+          "min": -1757.766276041666,
+          "max": 1097.126302083334,
+          "negative": 5
+        },
+        "rawSaving": {
+          "median": 1104.912109375,
+          "min": -1148.979166666667,
+          "max": 40372.921875,
+          "negative": 1
+        },
+        "writeSaving": {
+          "median": 2409.859375,
+          "min": 2193.8359375,
+          "max": 2668.1966145833335,
+          "negative": 0
+        },
+        "readPenalty": {
+          "median": 191.3984375,
+          "min": -841.145182291667,
+          "max": 2530.11328125,
+          "negative": 4
+        },
+        "priorSaving": {
+          "median": 3484.12109375,
+          "min": 2171.2981770833335,
+          "max": 4938.388020833333,
+          "p95": 4938.388020833333,
+          "p99": 4938.388020833333
+        },
+        "mem": {
+          "avg": 123,
+          "assumedMargin": 71,
+          "minimumPages": [
+            232,
+            1641
+          ],
+          "requiredReleasePerPageAtN": [
+            {
+              "n": 32,
+              "shared": 629,
+              "dedicated": 3756.75,
+              "sharedPlusLiveStoreDigest": 661,
+              "dedicatedPlusLiveStoreDigest": 3788.75
+            },
+            {
+              "n": 128,
+              "shared": 244.25,
+              "dedicated": 1026.1875,
+              "sharedPlusLiveStoreDigest": 276.25,
+              "dedicatedPlusLiveStoreDigest": 1058.1875
+            },
+            {
+              "n": 1024,
+              "shared": 132.03125,
+              "dedicated": 229.7734375,
+              "sharedPlusLiveStoreDigest": 164.03125,
+              "dedicatedPlusLiveStoreDigest": 261.7734375
+            }
+          ]
+        },
+        "packing": [
+          {
+            "cap": 1,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 2,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 4,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          }
+        ]
+      },
+      {
+        "pattern": 1,
+        "codec": 1,
+        "eligible": 32,
+        "selected": 32,
+        "selectedIDs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "lengths": [
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117,
+          117
+        ],
+        "stage": [
+          {
+            "median": 3929.1471354166665,
+            "min": 3376.8932291666665,
+            "max": 4506.466145833333,
+            "negative": 0
+          },
+          {
+            "median": 28.227864583333332,
+            "min": 28.12109375,
+            "max": 56.517578125,
+            "negative": 0
+          },
+          {
+            "median": 4275.956380208333,
+            "min": 3826.8522135416665,
+            "max": 7110.884114583333,
+            "negative": 0
+          },
+          {
+            "median": 4309.294921875,
+            "min": 3987.7161458333335,
+            "max": 5445.185546875,
+            "negative": 0
+          },
+          {
+            "median": 1286.56640625,
+            "min": 1191.904296875,
+            "max": 2208.6946614583335,
+            "negative": 0
+          },
+          {
+            "median": 5131.7734375,
+            "min": 4723.639322916667,
+            "max": 6742.955729166667,
+            "negative": 0
+          },
+          {
+            "median": 4325.609375,
+            "min": 3797.4479166666665,
+            "max": 5091.918619791667,
+            "negative": 0
+          },
+          {
+            "median": 1085.193359375,
+            "min": 980.91015625,
+            "max": 1576.7298177083333,
+            "negative": 0
+          },
+          {
+            "median": 4355.931640625,
+            "min": 3831.1178385416665,
+            "max": 5757.794921875,
+            "negative": 0
+          }
+        ],
+        "commonStoreSHA": {
+          "median": 3929.1471354166665,
+          "min": 3376.8932291666665,
+          "max": 4506.466145833333,
+          "negative": 0
+        },
+        "transcode": {
+          "median": 5607.692057291667,
+          "min": 5093.485677083333,
+          "max": 7300.61328125,
+          "negative": 0
+        },
+        "eager": {
+          "median": 9611.665364583334,
+          "min": 8811.396484375,
+          "max": 10745.743489583334,
+          "negative": 0
+        },
+        "raw": {
+          "median": 5461.09375,
+          "min": 4812.027994791666,
+          "max": 6842.98828125,
+          "negative": 0
+        },
+        "opaque": {
+          "median": 4304.155598958333,
+          "min": 3855.0065104166665,
+          "max": 7139.005208333333,
+          "negative": 0
+        },
+        "dedicated": {
+          "median": 4365.8125,
+          "min": 4015.966796875,
+          "max": 5473.306640625,
+          "negative": 0
+        },
+        "pairedSaving": {
+          "median": 1181.197916666666,
+          "min": -1382.402994791666,
+          "max": 1644.104817708333,
+          "negative": 1
+        },
+        "pairedDedicatedSaving": {
+          "median": 1247.535807291667,
+          "min": 116.42252604166606,
+          "max": 2652.828125,
+          "negative": 0
+        },
+        "pairedEagerSaving": {
+          "median": 4991.960286458334,
+          "min": 2378.294921874999,
+          "max": 6832.270833333334,
+          "negative": 0
+        },
+        "dedicatedReadDelta": {
+          "median": -215.20703124999955,
+          "min": -1665.698567708333,
+          "max": 1043.67578125,
+          "negative": 6
+        },
+        "rawSaving": {
+          "median": 1065.8945312500005,
+          "min": -296.01692708333303,
+          "max": 2019.116536458334,
+          "negative": 2
+        },
+        "writeSaving": {
+          "median": 1258.3255208333333,
+          "min": 1163.74609375,
+          "max": 2180.4622395833335,
+          "negative": 0
+        },
+        "readPenalty": {
+          "median": 96.35416666666697,
+          "min": -117.55598958333303,
+          "max": 2584.823567708333,
+          "negative": 2
+        },
+        "priorSaving": {
+          "median": 1025.0598958333333,
+          "min": -726.1875,
+          "max": 4188.029947916667,
+          "p95": 4188.029947916667,
+          "p99": 4188.029947916667
+        },
+        "mem": {
+          "avg": 117,
+          "assumedMargin": 65,
+          "minimumPages": [
+            253,
+            1793
+          ],
+          "requiredReleasePerPageAtN": [
+            {
+              "n": 32,
+              "shared": 629,
+              "dedicated": 3756.75,
+              "sharedPlusLiveStoreDigest": 661,
+              "dedicatedPlusLiveStoreDigest": 3788.75
+            },
+            {
+              "n": 128,
+              "shared": 244.25,
+              "dedicated": 1026.1875,
+              "sharedPlusLiveStoreDigest": 276.25,
+              "dedicatedPlusLiveStoreDigest": 1058.1875
+            },
+            {
+              "n": 1024,
+              "shared": 132.03125,
+              "dedicated": 229.7734375,
+              "sharedPlusLiveStoreDigest": 164.03125,
+              "dedicatedPlusLiveStoreDigest": 261.7734375
+            }
+          ]
+        },
+        "packing": [
+          {
+            "cap": 1,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 2,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 4,
+            "opaque": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 4096,
+              "writeRequests": 1,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          }
+        ]
+      },
+      {
+        "pattern": 2,
+        "codec": 0,
+        "eligible": 32,
+        "selected": 32,
+        "selectedIDs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "lengths": [
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210,
+          2210
+        ],
+        "stage": [
+          {
+            "median": 3839.6555989583335,
+            "min": 3564.7005208333335,
+            "max": 15094.721354166666,
+            "negative": 0
+          },
+          {
+            "median": 355.1302083333333,
+            "min": 305.3033854166667,
+            "max": 1048.46484375,
+            "negative": 0
+          },
+          {
+            "median": 4503.656901041667,
+            "min": 4110.097005208333,
+            "max": 6567.889322916667,
+            "negative": 0
+          },
+          {
+            "median": 4380.311197916667,
+            "min": 4040.873046875,
+            "max": 5374.018229166667,
+            "negative": 0
+          },
+          {
+            "median": 4828.469401041667,
+            "min": 4173.59375,
+            "max": 6368.701822916667,
+            "negative": 0
+          },
+          {
+            "median": 9038.692057291666,
+            "min": 7985.078776041667,
+            "max": 13194.611979166666,
+            "negative": 0
+          },
+          {
+            "median": 6197.003255208333,
+            "min": 4834.649088541667,
+            "max": 10084.615234375,
+            "negative": 0
+          },
+          {
+            "median": 1288.3307291666667,
+            "min": 1091.1516927083333,
+            "max": 1804.3984375,
+            "negative": 0
+          },
+          {
+            "median": 4500.375651041667,
+            "min": 4007.0143229166665,
+            "max": 5350.326171875,
+            "negative": 0
+          }
+        ],
+        "commonStoreSHA": {
+          "median": 3839.6555989583335,
+          "min": 3564.7005208333335,
+          "max": 15094.721354166666,
+          "negative": 0
+        },
+        "transcode": {
+          "median": 11266.748046875,
+          "min": 9663.118489583334,
+          "max": 14775.153645833332,
+          "negative": 0
+        },
+        "eager": {
+          "median": 16577.619791666668,
+          "min": 13126.944010416668,
+          "max": 21145.681640625,
+          "negative": 0
+        },
+        "raw": {
+          "median": 5788.706380208334,
+          "min": 5156.016276041667,
+          "max": 6947.582682291667,
+          "negative": 0
+        },
+        "opaque": {
+          "median": 4844.513671875,
+          "min": 4469.678385416666,
+          "max": 7616.354166666667,
+          "negative": 0
+        },
+        "dedicated": {
+          "median": 4700.319010416667,
+          "min": 4396.003255208333,
+          "max": 6422.483072916667,
+          "negative": 0
+        },
+        "pairedSaving": {
+          "median": 6692.006510416666,
+          "min": 4658.560546875001,
+          "max": 9741.196614583332,
+          "negative": 0
+        },
+        "pairedDedicatedSaving": {
+          "median": 6170.220052083333,
+          "min": 4692.561197916668,
+          "max": 10105.862630208332,
+          "negative": 0
+        },
+        "pairedEagerSaving": {
+          "median": 11727.074869791668,
+          "min": 7909.655598958333,
+          "max": 13529.327473958332,
+          "negative": 0
+        },
+        "dedicatedReadDelta": {
+          "median": -336.81901041666697,
+          "min": -1193.87109375,
+          "max": 521.786458333333,
+          "negative": 6
+        },
+        "rawSaving": {
+          "median": 686.3378906250009,
+          "min": -1004.8255208333339,
+          "max": 2214.760416666667,
+          "negative": 2
+        },
+        "writeSaving": {
+          "median": 4448.632161458333,
+          "min": 3812.7291666666665,
+          "max": 5466.600260416667,
+          "negative": 0
+        },
+        "readPenalty": {
+          "median": -1383.180338541666,
+          "min": -5373.947916666667,
+          "max": -209.92838541666697,
+          "negative": 9
+        },
+        "priorSaving": {
+          "median": 4533.717447916667,
+          "min": 3696.9049479166665,
+          "max": 10775.873697916666,
+          "p95": 10775.873697916666,
+          "p99": 10775.873697916666
+        },
+        "mem": {
+          "avg": 2210,
+          "assumedMargin": 2158,
+          "minimumPages": [
+            8,
+            54
+          ],
+          "requiredReleasePerPageAtN": [
+            {
+              "n": 32,
+              "shared": 629,
+              "dedicated": 3756.75,
+              "sharedPlusLiveStoreDigest": 661,
+              "dedicatedPlusLiveStoreDigest": 3788.75
+            },
+            {
+              "n": 128,
+              "shared": 244.25,
+              "dedicated": 1026.1875,
+              "sharedPlusLiveStoreDigest": 276.25,
+              "dedicatedPlusLiveStoreDigest": 1058.1875
+            },
+            {
+              "n": 1024,
+              "shared": 132.03125,
+              "dedicated": 229.7734375,
+              "sharedPlusLiveStoreDigest": 164.03125,
+              "dedicatedPlusLiveStoreDigest": 261.7734375
+            }
+          ]
+        },
+        "packing": [
+          {
+            "cap": 1,
+            "opaque": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 2,
+            "opaque": {
+              "writeBytes": 90112,
+              "writeRequests": 11,
+              "allReadBytes": 262144
+            },
+            "transcode": {
+              "writeBytes": 90112,
+              "writeRequests": 11,
+              "allReadBytes": 262144
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 4,
+            "opaque": {
+              "writeBytes": 81920,
+              "writeRequests": 5,
+              "allReadBytes": 524288
+            },
+            "transcode": {
+              "writeBytes": 81920,
+              "writeRequests": 5,
+              "allReadBytes": 524288
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          }
+        ]
+      },
+      {
+        "pattern": 2,
+        "codec": 1,
+        "eligible": 32,
+        "selected": 32,
+        "selectedIDs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "lengths": [
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085,
+          2085
+        ],
+        "stage": [
+          {
+            "median": 3998.8971354166665,
+            "min": 3386.2643229166665,
+            "max": 4838.442708333333,
+            "negative": 0
+          },
+          {
+            "median": 303.2545572916667,
+            "min": 288.7994791666667,
+            "max": 452.6946614583333,
+            "negative": 0
+          },
+          {
+            "median": 5094.738932291667,
+            "min": 4579.194010416667,
+            "max": 7176.875651041667,
+            "negative": 0
+          },
+          {
+            "median": 5388.925130208333,
+            "min": 4643.415364583333,
+            "max": 5963.87109375,
+            "negative": 0
+          },
+          {
+            "median": 3030.7486979166665,
+            "min": 2603.822265625,
+            "max": 5260.176432291667,
+            "negative": 0
+          },
+          {
+            "median": 6887.48828125,
+            "min": 5960.496744791667,
+            "max": 11087.189453125,
+            "negative": 0
+          },
+          {
+            "median": 4244.164713541667,
+            "min": 3945.7838541666665,
+            "max": 6198.805338541667,
+            "negative": 0
+          },
+          {
+            "median": 1894.1608072916667,
+            "min": 1749.1647135416667,
+            "max": 3919.0852864583335,
+            "negative": 0
+          },
+          {
+            "median": 4219.723307291667,
+            "min": 3865.4947916666665,
+            "max": 7466.134114583333,
+            "negative": 0
+          }
+        ],
+        "commonStoreSHA": {
+          "median": 3998.8971354166665,
+          "min": 3386.2643229166665,
+          "max": 4838.442708333333,
+          "negative": 0
+        },
+        "transcode": {
+          "median": 7456.08203125,
+          "min": 6750.033854166666,
+          "max": 9970.052734375,
+          "negative": 0
+        },
+        "eager": {
+          "median": 11312.821614583332,
+          "min": 10201.533854166668,
+          "max": 15157.536458333334,
+          "negative": 0
+        },
+        "raw": {
+          "median": 6258.414713541667,
+          "min": 5714.242838541666,
+          "max": 11385.219401041666,
+          "negative": 0
+        },
+        "opaque": {
+          "median": 5408.34375,
+          "min": 4906.198567708334,
+          "max": 7629.5703125,
+          "negative": 0
+        },
+        "dedicated": {
+          "median": 5817.175130208333,
+          "min": 4932.314453125,
+          "max": 6324.080078125,
+          "negative": 0
+        },
+        "pairedSaving": {
+          "median": 1771.778645833333,
+          "min": 828.0240885416661,
+          "max": 5063.854166666666,
+          "negative": 0
+        },
+        "pairedDedicatedSaving": {
+          "median": 1796.205729166667,
+          "min": 471.30989583333303,
+          "max": 4634.228515625,
+          "negative": 0
+        },
+        "pairedEagerSaving": {
+          "median": 5844.208984375,
+          "min": 4778.123046875,
+          "max": 9850.411458333334,
+          "negative": 0
+        },
+        "dedicatedReadDelta": {
+          "median": 356.71419270833303,
+          "min": -1812.395182291667,
+          "max": 856.7975260416661,
+          "negative": 2
+        },
+        "rawSaving": {
+          "median": 852.463541666667,
+          "min": -1295.78125,
+          "max": 6377.652994791666,
+          "negative": 2
+        },
+        "writeSaving": {
+          "median": 2733.0436197916665,
+          "min": 2314.9231770833335,
+          "max": 4807.481770833334,
+          "negative": 0
+        },
+        "readPenalty": {
+          "median": 868.381510416667,
+          "min": -1619.611328125,
+          "max": 3106.5286458333335,
+          "negative": 1
+        },
+        "priorSaving": {
+          "median": 1343.5091145833333,
+          "min": 452.16015625,
+          "max": 5469.904947916667,
+          "p95": 5469.904947916667,
+          "p99": 5469.904947916667
+        },
+        "mem": {
+          "avg": 2085,
+          "assumedMargin": 2033,
+          "minimumPages": [
+            9,
+            58
+          ],
+          "requiredReleasePerPageAtN": [
+            {
+              "n": 32,
+              "shared": 629,
+              "dedicated": 3756.75,
+              "sharedPlusLiveStoreDigest": 661,
+              "dedicatedPlusLiveStoreDigest": 3788.75
+            },
+            {
+              "n": 128,
+              "shared": 244.25,
+              "dedicated": 1026.1875,
+              "sharedPlusLiveStoreDigest": 276.25,
+              "dedicatedPlusLiveStoreDigest": 1058.1875
+            },
+            {
+              "n": 1024,
+              "shared": 132.03125,
+              "dedicated": 229.7734375,
+              "sharedPlusLiveStoreDigest": 164.03125,
+              "dedicatedPlusLiveStoreDigest": 261.7734375
+            }
+          ]
+        },
+        "packing": [
+          {
+            "cap": 1,
+            "opaque": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            },
+            "transcode": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 2,
+            "opaque": {
+              "writeBytes": 90112,
+              "writeRequests": 11,
+              "allReadBytes": 262144
+            },
+            "transcode": {
+              "writeBytes": 90112,
+              "writeRequests": 11,
+              "allReadBytes": 262144
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 4,
+            "opaque": {
+              "writeBytes": 81920,
+              "writeRequests": 5,
+              "allReadBytes": 524288
+            },
+            "transcode": {
+              "writeBytes": 81920,
+              "writeRequests": 5,
+              "allReadBytes": 524288
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          }
+        ]
+      },
+      {
+        "pattern": 3,
+        "codec": 0,
+        "eligible": 28,
+        "selected": 28,
+        "selectedIDs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27
+        ],
+        "lengths": [
+          3477,
+          3480,
+          3483,
+          3486,
+          3489,
+          3492,
+          3495,
+          3498,
+          3500,
+          3504,
+          3507,
+          3510,
+          3513,
+          3516,
+          3519,
+          3522,
+          3525,
+          3528,
+          3531,
+          3534,
+          3537,
+          3540,
+          3543,
+          3545,
+          3549,
+          3552,
+          3555,
+          3558,
+          3594,
+          3597,
+          3600,
+          3638
+        ],
+        "stage": [
+          {
+            "median": 4116.130952380952,
+            "min": 3534.3489583333335,
+            "max": 4642.788690476191,
+            "negative": 0
+          },
+          {
+            "median": 533.1860119047619,
+            "min": 476.28497023809524,
+            "max": 781.7083333333334,
+            "negative": 0
+          },
+          {
+            "median": 4768.835565476191,
+            "min": 4073.9308035714284,
+            "max": 5691.292410714285,
+            "negative": 0
+          },
+          {
+            "median": 4384.308779761905,
+            "min": 4073.862351190476,
+            "max": 5210.90625,
+            "negative": 0
+          },
+          {
+            "median": 6743.6875,
+            "min": 6346.738095238095,
+            "max": 7454.980654761905,
+            "negative": 0
+          },
+          {
+            "median": 11551.362351190477,
+            "min": 10592.941220238095,
+            "max": 15293.333333333334,
+            "negative": 0
+          },
+          {
+            "median": 4946.691964285715,
+            "min": 3990.967261904762,
+            "max": 6383.306547619048,
+            "negative": 0
+          },
+          {
+            "median": 1286.250744047619,
+            "min": 1146.938988095238,
+            "max": 1665.8080357142858,
+            "negative": 0
+          },
+          {
+            "median": 4476.921130952381,
+            "min": 3912.0840773809523,
+            "max": 8783.589285714286,
+            "negative": 0
+          }
+        ],
+        "commonStoreSHA": {
+          "median": 4116.130952380952,
+          "min": 3534.3489583333335,
+          "max": 4642.788690476191,
+          "negative": 0
+        },
+        "transcode": {
+          "median": 11994.879464285714,
+          "min": 10588.558779761905,
+          "max": 13838.287202380952,
+          "negative": 0
+        },
+        "eager": {
+          "median": 16473.17261904762,
+          "min": 14808.547619047618,
+          "max": 19988.776785714286,
+          "negative": 0
+        },
+        "raw": {
+          "median": 5777.321428571428,
+          "min": 5198.334821428572,
+          "max": 10078.395833333334,
+          "negative": 0
+        },
+        "opaque": {
+          "median": 5455.851190476191,
+          "min": 4550.215773809524,
+          "max": 6224.478422619048,
+          "negative": 0
+        },
+        "dedicated": {
+          "median": 5131.932291666667,
+          "min": 4550.147321428572,
+          "max": 5767.513392857143,
+          "negative": 0
+        },
+        "pairedSaving": {
+          "median": 6504.427827380953,
+          "min": 4364.080357142857,
+          "max": 7972.735119047619,
+          "negative": 0
+        },
+        "pairedDedicatedSaving": {
+          "median": 6426.381696428571,
+          "min": 5200.417410714286,
+          "max": 8681.189732142859,
+          "negative": 0
+        },
+        "pairedEagerSaving": {
+          "median": 11605.969494047618,
+          "min": 8584.06919642857,
+          "max": 15044.005952380952,
+          "negative": 0
+        },
+        "dedicatedReadDelta": {
+          "median": -384.52678571428623,
+          "min": -836.3370535714284,
+          "max": 912.2075892857147,
+          "negative": 8
+        },
+        "rawSaving": {
+          "median": 744.2306547619055,
+          "min": -667.2172619047615,
+          "max": 5146.718005952382,
+          "negative": 2
+        },
+        "writeSaving": {
+          "median": 6267.402529761905,
+          "min": 5659.722470238095,
+          "max": 6907.335565476191,
+          "negative": 0
+        },
+        "readPenalty": {
+          "median": -283.54985119047615,
+          "min": -1305.4389880952385,
+          "max": 1700.3251488095234,
+          "negative": 6
+        },
+        "priorSaving": {
+          "median": 6118.148809523809,
+          "min": 4794.895833333333,
+          "max": 19683.005952380954,
+          "p95": 19683.005952380954,
+          "p99": 19683.005952380954
+        },
+        "mem": {
+          "avg": 3517.4285714285716,
+          "assumedMargin": 3465.4285714285716,
+          "minimumPages": [
+            5,
+            34
+          ],
+          "requiredReleasePerPageAtN": [
+            {
+              "n": 32,
+              "shared": 629,
+              "dedicated": 3756.75,
+              "sharedPlusLiveStoreDigest": 661,
+              "dedicatedPlusLiveStoreDigest": 3788.75
+            },
+            {
+              "n": 128,
+              "shared": 244.25,
+              "dedicated": 1026.1875,
+              "sharedPlusLiveStoreDigest": 276.25,
+              "dedicatedPlusLiveStoreDigest": 1058.1875
+            },
+            {
+              "n": 1024,
+              "shared": 132.03125,
+              "dedicated": 229.7734375,
+              "sharedPlusLiveStoreDigest": 164.03125,
+              "dedicatedPlusLiveStoreDigest": 261.7734375
+            }
+          ]
+        },
+        "packing": [
+          {
+            "cap": 1,
+            "opaque": {
+              "writeBytes": 114688,
+              "writeRequests": 28,
+              "allReadBytes": 114688
+            },
+            "transcode": {
+              "writeBytes": 114688,
+              "writeRequests": 28,
+              "allReadBytes": 114688
+            },
+            "raw": {
+              "writeBytes": 114688,
+              "writeRequests": 28,
+              "allReadBytes": 114688
+            }
+          },
+          {
+            "cap": 2,
+            "opaque": {
+              "writeBytes": 114688,
+              "writeRequests": 14,
+              "allReadBytes": 229376
+            },
+            "transcode": {
+              "writeBytes": 114688,
+              "writeRequests": 21,
+              "allReadBytes": 172032
+            },
+            "raw": {
+              "writeBytes": 114688,
+              "writeRequests": 28,
+              "allReadBytes": 114688
+            }
+          },
+          {
+            "cap": 4,
+            "opaque": {
+              "writeBytes": 114688,
+              "writeRequests": 7,
+              "allReadBytes": 458752
+            },
+            "transcode": {
+              "writeBytes": 114688,
+              "writeRequests": 18,
+              "allReadBytes": 270336
+            },
+            "raw": {
+              "writeBytes": 114688,
+              "writeRequests": 28,
+              "allReadBytes": 114688
+            }
+          }
+        ]
+      },
+      {
+        "pattern": 3,
+        "codec": 1,
+        "eligible": 14,
+        "selected": 14,
+        "selectedIDs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "lengths": [
+          3505,
+          3508,
+          3511,
+          3514,
+          3517,
+          3520,
+          3523,
+          3526,
+          3528,
+          3532,
+          3535,
+          3538,
+          3541,
+          3544,
+          3666,
+          3669,
+          3672,
+          3675,
+          3678,
+          3681,
+          3684,
+          3687,
+          3690,
+          3607,
+          3611,
+          3614,
+          3617,
+          3620,
+          3623,
+          3626,
+          3629,
+          3632
+        ],
+        "stage": [
+          {
+            "median": 3514.6488095238096,
+            "min": 3176.1071428571427,
+            "max": 4436.044642857143,
+            "negative": 0
+          },
+          {
+            "median": 571.9910714285714,
+            "min": 478.4002976190476,
+            "max": 1594.297619047619,
+            "negative": 0
+          },
+          {
+            "median": 4851.075892857143,
+            "min": 3997.5223214285716,
+            "max": 5567.077380952381,
+            "negative": 0
+          },
+          {
+            "median": 4486.269345238095,
+            "min": 3876.589285714286,
+            "max": 5174.714285714285,
+            "negative": 0
+          },
+          {
+            "median": 2584.0758928571427,
+            "min": 2264.2083333333335,
+            "max": 3280.1785714285716,
+            "negative": 0
+          },
+          {
+            "median": 6426.90625,
+            "min": 5775.102678571428,
+            "max": 8595.683035714286,
+            "negative": 0
+          },
+          {
+            "median": 4721.049107142857,
+            "min": 4185.196428571428,
+            "max": 5155.397321428572,
+            "negative": 0
+          },
+          {
+            "median": 1195.34375,
+            "min": 1108.3839285714287,
+            "max": 1430.5848214285713,
+            "negative": 0
+          },
+          {
+            "median": 4174.190476190476,
+            "min": 3707.315476190476,
+            "max": 5079.653273809524,
+            "negative": 0
+          }
+        ],
+        "commonStoreSHA": {
+          "median": 3514.6488095238096,
+          "min": 3176.1071428571427,
+          "max": 4436.044642857143,
+          "negative": 0
+        },
+        "transcode": {
+          "median": 7197.736607142857,
+          "min": 6824.745535714286,
+          "max": 8435.575892857143,
+          "negative": 0
+        },
+        "eager": {
+          "median": 11323.428571428572,
+          "min": 10340.520833333332,
+          "max": 13751.080357142859,
+          "negative": 0
+        },
+        "raw": {
+          "median": 5465.571428571428,
+          "min": 4815.699404761905,
+          "max": 6510.238095238095,
+          "negative": 0
+        },
+        "opaque": {
+          "median": 5423.066964285715,
+          "min": 4476.697916666667,
+          "max": 6778.485119047619,
+          "negative": 0
+        },
+        "dedicated": {
+          "median": 5003.28869047619,
+          "min": 4480.933035714286,
+          "max": 6256.400297619048,
+          "negative": 0
+        },
+        "pairedSaving": {
+          "median": 2115.330357142858,
+          "min": 463.89732142857247,
+          "max": 2990.732142857143,
+          "negative": 0
+        },
+        "pairedDedicatedSaving": {
+          "median": 2348.3690476190477,
+          "min": 1070.8497023809523,
+          "max": 3458.8497023809523,
+          "negative": 0
+        },
+        "pairedEagerSaving": {
+          "median": 5575.2068452380945,
+          "min": 4833.203869047619,
+          "max": 8270.84523809524,
+          "negative": 0
+        },
+        "dedicatedReadDelta": {
+          "median": -239.5967261904757,
+          "min": -1357.5595238095239,
+          "max": 422.46577380952385,
+          "negative": 7
+        },
+        "rawSaving": {
+          "median": 339.0014880952376,
+          "min": -1271.2261904761908,
+          "max": 1789.708333333334,
+          "negative": 4
+        },
+        "writeSaving": {
+          "median": 1997.5119047619048,
+          "min": 669.9107142857144,
+          "max": 2801.778273809524,
+          "negative": 0
+        },
+        "readPenalty": {
+          "median": -93.88392857142844,
+          "min": -723.5267857142853,
+          "max": 1326.4077380952376,
+          "negative": 5
+        },
+        "priorSaving": {
+          "median": 1972.8095238095239,
+          "min": -2012.2619047619048,
+          "max": 5693.285714285715,
+          "p95": 5693.285714285715,
+          "p99": 5693.285714285715
+        },
+        "mem": {
+          "avg": 3524.4285714285716,
+          "assumedMargin": 3472.4285714285716,
+          "minimumPages": [
+            5,
+            34
+          ],
+          "requiredReleasePerPageAtN": [
+            {
+              "n": 32,
+              "shared": 629,
+              "dedicated": 3756.75,
+              "sharedPlusLiveStoreDigest": 661,
+              "dedicatedPlusLiveStoreDigest": 3788.75
+            },
+            {
+              "n": 128,
+              "shared": 244.25,
+              "dedicated": 1026.1875,
+              "sharedPlusLiveStoreDigest": 276.25,
+              "dedicatedPlusLiveStoreDigest": 1058.1875
+            },
+            {
+              "n": 1024,
+              "shared": 132.03125,
+              "dedicated": 229.7734375,
+              "sharedPlusLiveStoreDigest": 164.03125,
+              "dedicatedPlusLiveStoreDigest": 261.7734375
+            }
+          ]
+        },
+        "packing": [
+          {
+            "cap": 1,
+            "opaque": {
+              "writeBytes": 57344,
+              "writeRequests": 14,
+              "allReadBytes": 57344
+            },
+            "transcode": {
+              "writeBytes": 57344,
+              "writeRequests": 14,
+              "allReadBytes": 57344
+            },
+            "raw": {
+              "writeBytes": 57344,
+              "writeRequests": 14,
+              "allReadBytes": 57344
+            }
+          },
+          {
+            "cap": 2,
+            "opaque": {
+              "writeBytes": 57344,
+              "writeRequests": 7,
+              "allReadBytes": 114688
+            },
+            "transcode": {
+              "writeBytes": 57344,
+              "writeRequests": 7,
+              "allReadBytes": 114688
+            },
+            "raw": {
+              "writeBytes": 57344,
+              "writeRequests": 14,
+              "allReadBytes": 57344
+            }
+          },
+          {
+            "cap": 4,
+            "opaque": {
+              "writeBytes": 57344,
+              "writeRequests": 4,
+              "allReadBytes": 212992
+            },
+            "transcode": {
+              "writeBytes": 57344,
+              "writeRequests": 4,
+              "allReadBytes": 212992
+            },
+            "raw": {
+              "writeBytes": 57344,
+              "writeRequests": 14,
+              "allReadBytes": 57344
+            }
+          }
+        ]
+      },
+      {
+        "pattern": 4,
+        "codec": 0,
+        "eligible": 0,
+        "selected": 32,
+        "selectedIDs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "lengths": [
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114,
+          4114
+        ],
+        "stage": [
+          {
+            "median": 3872.7447916666665,
+            "min": 3432.1041666666665,
+            "max": 7140.50390625,
+            "negative": 0
+          },
+          null,
+          null,
+          null,
+          {
+            "median": 5126.7421875,
+            "min": 4824.6484375,
+            "max": 5755.546223958333,
+            "negative": 0
+          },
+          {
+            "median": 9486.884114583334,
+            "min": 8915.3125,
+            "max": 9819.455729166666,
+            "negative": 0
+          },
+          {
+            "median": 4446.720052083333,
+            "min": 3895.2298177083335,
+            "max": 5280.4921875,
+            "negative": 0
+          },
+          {
+            "median": 1263.9615885416667,
+            "min": 1073.6256510416667,
+            "max": 1554.875,
+            "negative": 0
+          },
+          {
+            "median": 4456.867838541667,
+            "min": 4010.4986979166665,
+            "max": 5381.962890625,
+            "negative": 0
+          }
+        ],
+        "commonStoreSHA": {
+          "median": 3872.7447916666665,
+          "min": 3432.1041666666665,
+          "max": 7140.50390625,
+          "negative": 0
+        },
+        "transcode": {
+          "median": 9655.736979166668,
+          "min": 8767.063802083334,
+          "max": 10683.621744791666,
+          "negative": 0
+        },
+        "eager": {
+          "median": 13852.76953125,
+          "min": 13050.37890625,
+          "max": 14889.755859375,
+          "negative": 0
+        },
+        "raw": {
+          "median": 5748.000651041667,
+          "min": 5084.124348958333,
+          "max": 6683.224609375,
+          "negative": 0
+        },
+        "opaque": null,
+        "dedicated": null,
+        "pairedSaving": null,
+        "pairedDedicatedSaving": null,
+        "pairedEagerSaving": null,
+        "dedicatedReadDelta": null,
+        "rawSaving": null,
+        "writeSaving": null,
+        "readPenalty": null,
+        "priorSaving": null,
+        "mem": null,
+        "packing": [
+          {
+            "cap": 1,
+            "opaque": null,
+            "transcode": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 2,
+            "opaque": null,
+            "transcode": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 4,
+            "opaque": null,
+            "transcode": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          }
+        ]
+      },
+      {
+        "pattern": 4,
+        "codec": 1,
+        "eligible": 0,
+        "selected": 32,
+        "selectedIDs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "lengths": [
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106,
+          4106
+        ],
+        "stage": [
+          {
+            "median": 3690.970703125,
+            "min": 3366.2102864583335,
+            "max": 8858.634114583334,
+            "negative": 0
+          },
+          null,
+          null,
+          null,
+          {
+            "median": 2338.2356770833335,
+            "min": 2014.1432291666667,
+            "max": 3236.6666666666665,
+            "negative": 0
+          },
+          {
+            "median": 5854.7890625,
+            "min": 5511.155598958333,
+            "max": 7816.985677083333,
+            "negative": 0
+          },
+          {
+            "median": 4482.615234375,
+            "min": 3851.2623697916665,
+            "max": 6607.4296875,
+            "negative": 0
+          },
+          {
+            "median": 1307.9876302083333,
+            "min": 1042.4270833333333,
+            "max": 2166.4850260416665,
+            "negative": 0
+          },
+          {
+            "median": 4370.880859375,
+            "min": 3807.1770833333335,
+            "max": 6160.395833333333,
+            "negative": 0
+          }
+        ],
+        "commonStoreSHA": {
+          "median": 3690.970703125,
+          "min": 3366.2102864583335,
+          "max": 8858.634114583334,
+          "negative": 0
+        },
+        "transcode": {
+          "median": 6746.259114583333,
+          "min": 5865.405598958333,
+          "max": 9378.567057291666,
+          "negative": 0
+        },
+        "eager": {
+          "median": 10083.060546875,
+          "min": 9637.446614583334,
+          "max": 14424.415364583332,
+          "negative": 0
+        },
+        "raw": {
+          "median": 5582.819661458333,
+          "min": 5095.501953125,
+          "max": 8326.880859375,
+          "negative": 0
+        },
+        "opaque": null,
+        "dedicated": null,
+        "pairedSaving": null,
+        "pairedDedicatedSaving": null,
+        "pairedEagerSaving": null,
+        "dedicatedReadDelta": null,
+        "rawSaving": null,
+        "writeSaving": null,
+        "readPenalty": null,
+        "priorSaving": null,
+        "mem": null,
+        "packing": [
+          {
+            "cap": 1,
+            "opaque": null,
+            "transcode": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 2,
+            "opaque": null,
+            "transcode": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          },
+          {
+            "cap": 4,
+            "opaque": null,
+            "transcode": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            },
+            "raw": {
+              "writeBytes": 131072,
+              "writeRequests": 32,
+              "allReadBytes": 131072
+            }
+          }
+        ]
+      }
+    ],
+    "stages": [
+      "common_store_SHA256",
+      "opaque_copy_CRC_descriptor",
+      "opaque_read_shared_CRC_decode_SHA256",
+      "opaque_read_dedicated_CRC_decode_SHA256",
+      "transcode_write_source_CRC_decode_encode_CRC_descriptor",
+      "transcode_write_eager_SHA256",
+      "transcode_read_CRC_decode_SHA256_or_raw",
+      "raw_write_source_CRC_decode_copy_CRC_descriptor",
+      "raw_read_CRC_copy_SHA256"
+    ],
+    "units": "ns per completed operation, nine batch means per stage; paired by sample index; not per-page latency",
+    "samples": 756,
+    "previousTimingBlob": "c410e24ef7eb848fe76f0e53d19141ecd3860fa2",
+    "previousSourceBlob": "c597ba0022e3a9da9ac33d872921a9d4fbddca13",
+    "exact320Sizes": true
+  },
+  "packing_sensitivity": [
+    {
+      "readWriteRatio": 0.5,
+      "gcCostKiB": 0,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": 0.625,
+      "rawThreshold": 0.625
+    },
+    {
+      "readWriteRatio": 0.5,
+      "gcCostKiB": 0,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": 0.25,
+      "rawThreshold": 0.25
+    },
+    {
+      "readWriteRatio": 0.5,
+      "gcCostKiB": 16,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": 0.375,
+      "rawThreshold": 0.375
+    },
+    {
+      "readWriteRatio": 0.5,
+      "gcCostKiB": 16,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": 0.16666666666666666,
+      "rawThreshold": 0.16666666666666666
+    },
+    {
+      "readWriteRatio": 0.5,
+      "gcCostKiB": 32,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": 0.125,
+      "rawThreshold": 0.125
+    },
+    {
+      "readWriteRatio": 0.5,
+      "gcCostKiB": 32,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": 0.08333333333333333,
+      "rawThreshold": 0.08333333333333333
+    },
+    {
+      "readWriteRatio": 0.5,
+      "gcCostKiB": 64,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": null,
+      "rawThreshold": -0.375
+    },
+    {
+      "readWriteRatio": 0.5,
+      "gcCostKiB": 64,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": null,
+      "rawThreshold": -0.08333333333333333
+    },
+    {
+      "readWriteRatio": 1,
+      "gcCostKiB": 0,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": 0.3125,
+      "rawThreshold": 0.3125
+    },
+    {
+      "readWriteRatio": 1,
+      "gcCostKiB": 0,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": 0.125,
+      "rawThreshold": 0.125
+    },
+    {
+      "readWriteRatio": 1,
+      "gcCostKiB": 16,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": 0.1875,
+      "rawThreshold": 0.1875
+    },
+    {
+      "readWriteRatio": 1,
+      "gcCostKiB": 16,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": 0.08333333333333333,
+      "rawThreshold": 0.08333333333333333
+    },
+    {
+      "readWriteRatio": 1,
+      "gcCostKiB": 32,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": 0.0625,
+      "rawThreshold": 0.0625
+    },
+    {
+      "readWriteRatio": 1,
+      "gcCostKiB": 32,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": 0.041666666666666664,
+      "rawThreshold": 0.041666666666666664
+    },
+    {
+      "readWriteRatio": 1,
+      "gcCostKiB": 64,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": null,
+      "rawThreshold": -0.1875
+    },
+    {
+      "readWriteRatio": 1,
+      "gcCostKiB": 64,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": null,
+      "rawThreshold": -0.041666666666666664
+    },
+    {
+      "readWriteRatio": 2,
+      "gcCostKiB": 0,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": 0.15625,
+      "rawThreshold": 0.15625
+    },
+    {
+      "readWriteRatio": 2,
+      "gcCostKiB": 0,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": 0.0625,
+      "rawThreshold": 0.0625
+    },
+    {
+      "readWriteRatio": 2,
+      "gcCostKiB": 16,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": 0.09375,
+      "rawThreshold": 0.09375
+    },
+    {
+      "readWriteRatio": 2,
+      "gcCostKiB": 16,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": 0.041666666666666664,
+      "rawThreshold": 0.041666666666666664
+    },
+    {
+      "readWriteRatio": 2,
+      "gcCostKiB": 32,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": 0.03125,
+      "rawThreshold": 0.03125
+    },
+    {
+      "readWriteRatio": 2,
+      "gcCostKiB": 32,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": 0.020833333333333332,
+      "rawThreshold": 0.020833333333333332
+    },
+    {
+      "readWriteRatio": 2,
+      "gcCostKiB": 64,
+      "cap": 8,
+      "writeSavingKiB": 40,
+      "extraReadKiB": 128,
+      "strictRefaultUpperBound": null,
+      "rawThreshold": -0.09375
+    },
+    {
+      "readWriteRatio": 2,
+      "gcCostKiB": 64,
+      "cap": 16,
+      "writeSavingKiB": 48,
+      "extraReadKiB": 384,
+      "strictRefaultUpperBound": null,
+      "rawThreshold": -0.020833333333333332
+    }
+  ],
+  "first_promotion_blocker": "Actual native allocator release and context lease, transaction/identity cost and lower I/O/GC cost unknown; host benchmark cannot qualify promotion.",
+  "limitations": [
+    "Equivalent final digest verification on both routes; eager transcode variant separately; source digest common once, comparison is against digest-protected alternative not current unmeasured ordinary production path",
+    "Precomputed read inputs, no actual lower completion/lease or publication, SHA256 plaintext digest not authentication/MAC or metadata identity",
+    "Host shared CPU wall time, warm corpus, nine batch means; no per-page tail or statistically robust confidence",
+    "EVP/provider allocator and native workspace sizes unknown; no native pool reuse assumption",
+    "Packing from R125 analytical equal sizes, isolated RAW, full extent reads, no actual device/GC"
+  ],
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experimental_routing": false,
+  "opaque_handoff": false,
+  "forced_raw": false,
+  "import": false,
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "actual_physical_io": false,
+  "actual_runtime_io": false,
+  "ci": "NOT_RUN",
+  "native_compile": "NOT_RUN",
+  "jobs": []
+}

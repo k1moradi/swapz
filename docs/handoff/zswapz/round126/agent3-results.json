@@ -1,0 +1,163 @@
+{
+  "round": 126,
+  "agent": 3,
+  "message": "REPORT_READY",
+  "qualification": "DISABLED_HOST_ONLY_STORAGE_INCREMENT_PASS",
+  "freeze": {
+    "source": "344ea42d6e3e41d739c164e1e85cc40b609ad4f7",
+    "tree": "2a0f96fce1af60c901b8a3e2e914c5ce3c49ce2d",
+    "task": "8552121d8958a8df7833f8dc9e39973f1283cbb9",
+    "task_tree": "ec3eb9051d410945d80461be34aeb00e1212b09a"
+  },
+  "candidate": {
+    "commit": "1ab1cbada75360460d88ffc61af598bb8cfca63e",
+    "parent": "8552121d8958a8df7833f8dc9e39973f1283cbb9",
+    "tree": "84aeb259b145f43c4250762854779c7f0235a026",
+    "paths": [
+      {
+        "path": "tests/tools/round126-opaque-storage.c",
+        "blob": "9b90b33e3f6f92d1a78d6a50966ed2dbfea05d29",
+        "sha256": "73c0246b475ce308a5e714f75850ee0d8a32e56c1e2853a40f4df6399c9c8c2a",
+        "bytes": 26209,
+        "lines": 532
+      },
+      {
+        "path": "docs/testing_standards.md",
+        "blob": "57bda5f4da4693e6d57dc415b6b418e1958bebc9",
+        "append_only": true,
+        "previous": "d847609b6e06e7ae4d63390a1d2b34e1ee4060db"
+      }
+    ],
+    "remote_readback": "PASS",
+    "production_changed": false,
+    "workflow_changed": false,
+    "ref_movement": false
+  },
+  "implementation": {
+    "production_active": 0,
+    "extent_bytes": 4096,
+    "compressed_min": 1,
+    "compressed_max": 3568,
+    "logical_bytes": 4096,
+    "records": 4,
+    "logical_maps": 2,
+    "pin_credits": 4,
+    "descriptor_bytes": 160,
+    "record_bytes": 4288,
+    "pin_bytes": 16,
+    "storage_bytes": 17312,
+    "staging_bytes": 16384,
+    "metadata_overhead_bytes": 928,
+    "fake_lower_bytes": 16384,
+    "dynamic_allocations": 0,
+    "actual_lower_io": false,
+    "actual_codec": false,
+    "actual_sha": false,
+    "crc32c_known_vector": "PASS",
+    "serialized_owner": true,
+    "source_retention": "MODELED",
+    "provider_lease": "MODELED",
+    "native_publication": "NOT_IMPLEMENTED",
+    "packing": "ONE_RECORD_4K",
+    "quarantine_recovery": "NOT_IMPLEMENTED"
+  },
+  "host": {
+    "command_flags": "-std=c23 -O2 -Wall -Wextra -Wconversion -Wsign-conversion -Wshadow -Werror -pedantic -fno-pie -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all",
+    "execution": "runuser -u nobody -- ./<compiler>",
+    "compilers": [
+      {
+        "name": "gcc",
+        "version": "14.2.0",
+        "compile_exit": 0,
+        "run_exit": 0,
+        "cases": 50,
+        "assertions": 29645
+      },
+      {
+        "name": "clang",
+        "version": "17.0.0",
+        "compile_exit": 0,
+        "run_exit": 0,
+        "cases": 50,
+        "assertions": 29645
+      }
+    ],
+    "distinct_cases": 50,
+    "total_executions": 100,
+    "total_assertions": 59290,
+    "diagnostics": "none in final runs",
+    "initial_failure": "GCC -Werror=misleading-indentation in fixture; corrected",
+    "final_failure": null,
+    "kernel_guard": {
+      "command": "gcc -D__KERNEL__ -std=c23 -fsyntax-only opaque-storage.c",
+      "exit": 1,
+      "expected": true
+    },
+    "local_new_file_whitespace": {
+      "exit": 1,
+      "diagnostics": "none",
+      "scope": "no-index diff /dev/null"
+    },
+    "full_checkout": {
+      "exit": 128,
+      "error": "Could not resolve host: github.com"
+    },
+    "full_repo_diff_check": "NOT_RUN",
+    "full_repo_policy": "NOT_RUN"
+  },
+  "baseline": {
+    "run": 46252577224,
+    "job": 141313958364,
+    "attempt": 1,
+    "head": "63956b05c975364f0d4d55fdd6a533b63960f51b",
+    "conclusion": "success",
+    "actual_logs_inspected": true,
+    "artifact": 15306896692,
+    "metadata_digest": "e37835ab4d8af150c620f128b7a8bdf2ffff54bd8e50b070d52e41bf851b87b9",
+    "expired": false,
+    "restored": false,
+    "new_build": false
+  },
+  "artifacts": {
+    "r111": {
+      "id": 15226473013,
+      "expired": false
+    },
+    "r119": {
+      "manifest": 15272669102,
+      "chunks": 18,
+      "all_unexpired": true
+    },
+    "r121": {
+      "id": 15295656831,
+      "expired": false
+    },
+    "byte_restore": "NOT_REQUIRED_NOT_RUN"
+  },
+  "limitations": [
+    "Standalone serial host test with fake lower receipts and modeled source/provider lease; no actual MM ownership, codec or plaintext SHA validation.",
+    "Only one 4KiB extent per record, no multi-record 8/16KiB packing or production allocator/GC.",
+    "No native publication, quarantine recovery, link, kernel/device execution or actual concurrency.",
+    "No local full repo policy/diff check; no new candidate hosted CI. 4097 boundary not explicitly tested."
+  ],
+  "safety": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "actual_route": "ORDINARY",
+    "experimental_switches": "OFF",
+    "native_execution": false,
+    "physical_execution": false,
+    "positive_admission": false,
+    "actual_io": false,
+    "selector_retune": false,
+    "new_exports": false,
+    "duplicate_build": false,
+    "historical_rerun": false,
+    "full_build": false,
+    "ref_movement": false,
+    "peer_inputs": false,
+    "A1_integration_authority": true
+  }
+}

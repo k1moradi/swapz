@@ -4,7 +4,7 @@ These are the exact C source files used in the Round 124 lifetime audit and reru
 
 Pinned staged Linux commit: `c339f4010dea8b0d754f84ace70cd1b089878ef8` (tree `7494ea078a05b0b824c3f263260e45c1f78bcfd3`). Use the already verified R119/R121 artifacts and R120 composed diff, followed by the exact immutable R121/R122 patches. This is an offline host test only; no module insertion or physical I/O.
 
-From this archive directory, after `LINUX_ROOT` points to the staged, source-only Linux tree:
+From the repository's `tests/archive/round125-agent11/` directory, after `LINUX_ROOT` points to the staged, source-only Linux tree:
 
 ```sh
 set -eu

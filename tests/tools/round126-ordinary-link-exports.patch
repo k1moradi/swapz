@@ -1,0 +1,11 @@
+diff --git a/drivers/md/dm.c b/drivers/md/dm.c
+index 25a0534d818a11c492ca5a077149c9fcec79048e..9d335f61bdeee80aa3f25875c756962b9427d5e1 100644
+--- a/drivers/md/dm.c
++++ b/drivers/md/dm.c
+@@ -1927,0 +1928,6 @@ bool dm_swapz_ordinary_map_note(struct dm_target *target,
++#ifdef SWAPZ_ROUND126_ORDINARY_LINK_TEST
++/* Compile/link qualification only; the original-owner checks stay above. */
++EXPORT_SYMBOL_GPL(dm_swapz_ordinary_origin_snapshot);
++EXPORT_SYMBOL_GPL(dm_swapz_ordinary_map_note);
++#endif
++
