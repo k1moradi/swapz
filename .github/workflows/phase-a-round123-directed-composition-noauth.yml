@@ -1,0 +1,148 @@
+name: Round123 A10 composed frozen R122 directed objects only AUTH0
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase-a-round123-directed-composition-noauth.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-connected-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: swapz
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact task, verifier and policy
+        working-directory: swapz
+        env:
+          SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git branch --show-current)" = main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SWAPZ_PUSH_BEFORE_SHA"
+          test "$SWAPZ_PUSH_BEFORE_SHA" = 2eb4873998316d4ff5670bdea5c3e7c235566819
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git diff --check HEAD^ HEAD
+          test "$(git hash-object tests/tools/round123-directed-composition-verify.py)" = 95fd845ac2abe0571fd5872e95b4a00a443a768a
+          test "$(git hash-object tests/tools/round119-pinned-source-transport.py)" = aa36a89b28c02f92eddc0b6e369e59886cbe1082
+          python3 -B tests/runtime/native/repository-policy-test.py --enforce
+          python3 -B - <<'PY'
+          import ast, subprocess
+          from pathlib import Path
+          old = subprocess.check_output(["git", "show", "HEAD^:docs/testing_standards.md"])
+          new = Path("docs/testing_standards.md").read_bytes()
+          assert new == old  # R123 A10 must not edit shared standards
+          ast.parse(Path("tests/tools/round123-directed-composition-verify.py").read_bytes())
+          PY
+          python3 -B tests/tools/round123-directed-composition-verify.py --self-test
+      - name: Hosted build prerequisites
+        run: |
+          set -Eeuo pipefail
+          sudo -n apt-get update -qq
+          sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            build-essential clang binutils bc bison flex libelf-dev libssl-dev pkg-config openssl perl python3 python3-pyelftools xz-utils cpio kmod
+      - uses: actions/checkout@v4
+        with:
+          ref: 3f8012f7ddb2cbf0707d8d0e2771ef8279c2f3ca
+          path: frozen
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e1a7c019128415bfab8371b5eddac5033c342b84
+          path: r121
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4345f21b1da720e6c8d685c7b232bfcebe635d50
+          path: r111
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1ede7cfc7be8e870cadf34afec7a655d4630750e
+          path: composition
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6394bf9aec7709744caf294f8bd7e935ca481dcd
+          path: connected
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d2baba1bda02b78eb7df265d22c5e9dbee09e2b1
+          path: historical
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5a36cabf0989dfffc75de52a6ab8cc021092ebf6
+          path: baseline
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Download exact R119 transport
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46170807374
+          pattern: round119-source-*
+          merge-multiple: true
+          path: transport
+      - name: Download genuine R111 stage
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46055928263
+          name: round111-agent10-connected-build
+          path: r111-archive
+      - name: Download genuine R121 composed source evidence
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46225067519
+          name: round121-agent10-connected-build
+          path: r121-archive
+      - name: Preflight exact helper chain, inputs, negative controls and config
+        run: |
+          set -Eeuo pipefail
+          /usr/bin/python3 -B swapz/tests/tools/round123-directed-composition-verify.py --preflight frozen r121 r111 composition connected historical baseline r111-archive r121-archive
+      - name: Restore actual pinned Linux source
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          printf '%s  %s\n' 9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336 transport/manifest.json | sha256sum --check
+          python3 -B swapz/tests/tools/round119-pinned-source-transport.py restore transport linux > r119-restore.json
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("r119-restore.json").read_text())
+          assert result["pack_sha256"] == "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5"
+          assert result["tracked"] == 97310 and result["packed_objects"] == 102990
+          assert result["status"] == "PASS_SOURCE_RESTORE_ONLY"
+          PY
+      - name: Actual composed frozen R122 directed objects only
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          /usr/bin/python3 -B swapz/tests/tools/round123-directed-composition-verify.py frozen r121 r111 composition connected historical baseline linux r111-archive r121-archive r123-build r123-evidence
+      - name: Bounded actual build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: round123-agent10-directed-composition
+          path: |
+            r123-evidence/
+            r119-restore.json
+          if-no-files-found: warn
+          retention-days: 14
