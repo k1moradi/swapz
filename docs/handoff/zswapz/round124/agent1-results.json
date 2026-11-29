@@ -1,0 +1,103 @@
+{
+  "round": 124,
+  "agent": 1,
+  "status": "BLOCKED_NATIVE",
+  "prior_main": "47de36f8891ddfd7175458082233667258b62cbb",
+  "frozen": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+  "ci": {
+    "returned": 11,
+    "success": 10,
+    "cancelled": [
+      46246809294
+    ],
+    "production_C": {
+      "run": 46246809424,
+      "jobs": [
+        141295701702,
+        141295701435
+      ],
+      "per_arch": 61,
+      "total": 122
+    },
+    "rootless": {
+      "run": 46246809437,
+      "success": 7
+    }
+  },
+  "a10": {
+    "candidate": "56ce7b6d7cbcd441c958b7e43b630e0a472339b8",
+    "status": "ARCHIVED_INACTIVE",
+    "hosted_attempt_spent": 0,
+    "lease": "RELEASED"
+  },
+  "a11": {
+    "status": "RECONCILED_CANDIDATE_NOT_APPLIED",
+    "reported_host_assertions_per_compiler": 60,
+    "replay": "NOT_RUN"
+  },
+  "a12": {
+    "reported_rows": 210,
+    "matched_net_losses": 17,
+    "matched_cpu_increases": 17
+  },
+  "a13": {
+    "reported_cases": 54,
+    "reported_assertions": 3951,
+    "mock": true
+  },
+  "a1_codec_probe": {
+    "blob": "88e25e035a559856d37452486811a9d50d52da96",
+    "sha256": "973119f5077ffb24116febd213440903408933edc312d71d66bd0ce1460176b4",
+    "compilers": [
+      "gcc",
+      "clang"
+    ],
+    "flags": "-std=c17 -O2 -Wall -Wextra -Wconversion -Werror -fsanitize=undefined,address",
+    "liblz4": "1.10.0",
+    "libzstd": "1.5.7",
+    "roundtrips_per_compiler": 8,
+    "eligible_per_compiler": 6,
+    "exit": [
+      0,
+      0
+    ],
+    "length_pairs": [
+      [
+        26,
+        19
+      ],
+      [
+        123,
+        117
+      ],
+      [
+        2210,
+        2085
+      ],
+      [
+        4114,
+        4106
+      ]
+    ],
+    "native": "NOT_RUN",
+    "timing": "NOT_RUN"
+  },
+  "local_git": {
+    "exit": 128,
+    "error": "Could not resolve host: github.com"
+  },
+  "local_policy": "NOT_RUN",
+  "local_diff_check": "NOT_RUN",
+  "native_objects": "NOT_RUN",
+  "AUTH": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experimental": "OFF",
+  "opaque": "OFF",
+  "forced_raw": "OFF",
+  "import": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}

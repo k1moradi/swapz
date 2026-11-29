@@ -1,0 +1,203 @@
+{
+  "round": 124,
+  "agent": 3,
+  "message": "REPORT_READY",
+  "qualification": "EXACT_FROZEN_FULL_61_CONTROL_CI_PASS_EVIDENCE_ONLY",
+  "issue": 242,
+  "round_open_comment": 7253723898,
+  "freeze": {
+    "source": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+    "tree": "28a31bfdbe012b0638d65055b985fbb956638c8e",
+    "task": "dbc88438742a81bb91adfb3c1f61eea4d6cb2bf8",
+    "task_tree": "7b15a5440524a3b60c0e8b2bba003f1906a75828",
+    "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3"
+  },
+  "candidate": {
+    "type": "EVIDENCE_ONLY",
+    "source_candidate": null,
+    "product_source_changed": false,
+    "test_changed": false,
+    "ref_movement": false
+  },
+  "source_audit": {
+    "target": "94ee1133771ffa225f14912ba260df46d258874b",
+    "header": "ca3d7b3547c8970ebabc0a92a5c4bf0366bed3c2",
+    "verifier": "0b22157932490a32e99a58cc80408f81a0845ccd",
+    "prior_verifier": "e7fb3aa42463ca45c6b9ed754982ec33c06370c4",
+    "target_verifier": "edf631ef4bc32b4451715bf8d2cf67e3a3f84df5",
+    "freeze_task_exact_contents": "PASS",
+    "guard_off": "PASS_CONNECTOR",
+    "guard_blocks": 16,
+    "guard_off_blob": "5ecc477dc6c795d89e2a67ad2f6424a94d314b2d",
+    "unchanged_verifier_function_regions": 19,
+    "control_census": {
+      "legacy": 24,
+      "typed": 6,
+      "scoped_typed": 4,
+      "guarded_fallback": 27,
+      "total": 61
+    },
+    "raw_publication_calls": 1,
+    "raw_order": "PASS_CONNECTOR",
+    "target_original_completion_emissions": 0,
+    "target_token_mints": 0,
+    "new_defect_identified": false
+  },
+  "ci": {
+    "production_c": {
+      "run_id": 46246809424,
+      "head": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+      "attempt": 1,
+      "conclusion": "success",
+      "command": "python3 -B tests/runtime/native/zswap-origin-consumer-source-test.py",
+      "exit": 0,
+      "exit_basis": "terminal PASS and successful step/job; no separate numeric exit line",
+      "exact_checkout_log_verified": true,
+      "actual_logs_verified": true,
+      "exact_c_jobs": [
+        {
+          "id": 141295701702,
+          "arch": "x86_64",
+          "conclusion": "success",
+          "legacy": 24,
+          "typed": 6,
+          "scoped_typed": 4,
+          "guarded_fallback": 27,
+          "negative_rejected": 61,
+          "real_c_compilers": 2,
+          "round044_scoped": "PASS",
+          "tsan": "success"
+        },
+        {
+          "id": 141295701435,
+          "arch": "arm64",
+          "conclusion": "success",
+          "legacy": 24,
+          "typed": 6,
+          "scoped_typed": 4,
+          "guarded_fallback": 27,
+          "negative_rejected": 61,
+          "real_c_compilers": 2,
+          "round044_scoped": "PASS",
+          "tsan": "skipped"
+        }
+      ],
+      "distinct_negative_controls": 61,
+      "negative_executions": 122,
+      "helper_qualification": "EXTRACTED_SERIAL_C_UBSAN",
+      "rootless_eacces_zero_mutation_cases": "PASS_IN_BOTH_LOGS",
+      "compile_only_jobs": [
+        {
+          "id": 141295701672,
+          "arch": "x86_64",
+          "conclusion": "success"
+        },
+        {
+          "id": 141295701707,
+          "arch": "arm64",
+          "conclusion": "success"
+        }
+      ],
+      "first_failure": null
+    },
+    "native_rootless": {
+      "run_id": 46246809437,
+      "head": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        141295701680,
+        141295701913,
+        141295701945,
+        141295701958,
+        141295702051,
+        141295702077,
+        141299137492
+      ],
+      "success_count": 7,
+      "first_failure": null
+    },
+    "bounded_freeze_listing": {
+      "total": 11,
+      "success": 8,
+      "in_progress": 3
+    },
+    "new_runs": [],
+    "reruns": []
+  },
+  "local": {
+    "full_consumer_verifier": "NOT_RUN_EXISTING_TERMINAL_CI_USED",
+    "new_helper_compilation": "NOT_RUN_EXISTING_TERMINAL_CI_USED",
+    "target_host_verifier": "NOT_RUN_THIS_ROUND",
+    "full_checkout": "NOT_ATTEMPTED",
+    "git_diff_check": "NOT_RUN",
+    "current_local_failure": null
+  },
+  "artifacts": {
+    "r111": {
+      "run": 46055928263,
+      "id": 15226473013,
+      "expired": false,
+      "expiry": "2026-12-11T19:24:22Z",
+      "metadata_zip_sha256": "b9172cfc4ea113318fec02d516121b4db847e77b616c1d27cd62ba8a691c2aeb",
+      "downloaded": false
+    },
+    "r119": {
+      "run": 46170807374,
+      "manifest": 15272669102,
+      "chunks": 18,
+      "all_unexpired": true,
+      "expiry": "2026-12-12T17:31:24Z",
+      "manifest_metadata_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+      "pack_sha256_contract": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+      "restored": false
+    },
+    "r121": {
+      "run": 46225067519,
+      "id": 15295656831,
+      "expired": false,
+      "expiry": "2026-12-13T04:36:02Z",
+      "metadata_zip_sha256": "10fdc8df4520e1b7e761d44929773ed50956336aa963d7329b40b211fa7f800c",
+      "downloaded": false
+    }
+  },
+  "native": {
+    "directed_object": "NOT_RUN_BY_A3",
+    "link": "NOT_RUN",
+    "original_ownership": "UNPROVEN",
+    "runtime": "NO_GO",
+    "eacces_native_gates_changed": false
+  },
+  "safety": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "actual_route": "ORDINARY",
+    "experimental_switches": "OFF",
+    "native_execution": false,
+    "physical_execution": false,
+    "positive_admission": false,
+    "evidence_induced_io": false,
+    "flag_mutation": false,
+    "selector_retune": false,
+    "duplicate_build": false,
+    "full_build": false,
+    "historical_rerun": false,
+    "branches_created": false,
+    "pr_created": false,
+    "forks_created": false,
+    "force_updates": false,
+    "ref_movement": false,
+    "peer_input": false,
+    "A1_integration_authority": true
+  },
+  "limitations": [
+    "Full current program and actual C helper qualification independently verified existing terminal exact-SHA CI, not new local executions.",
+    "Source audit bounded to current invariants and 61 controls; not arbitrary C semantic or preprocessor proof.",
+    "No native original ownership, composed directed-object, link or runtime claim.",
+    "Artifact metadata availability/digests only; no new byte restore needed for evidence-only A3 lane.",
+    "Other existing workflows still in progress at bounded inspection."
+  ]
+}

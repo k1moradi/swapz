@@ -1,0 +1,166 @@
+{
+  "round": 124,
+  "agent": 11,
+  "issue": 242,
+  "official_round_open_comment": 7253723898,
+  "status": "BLOCKED_FULL_R122_CANDIDATE_REPLAY_AND_NATIVE_LINKAGE",
+  "reconciliation_complete": true,
+  "source_candidate_new": false,
+  "existing_archived_candidate_recommended_for_A1_review": true,
+  "freeze": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+  "freeze_tree": "28a31bfdbe012b0638d65055b985fbb956638c8e",
+  "task": "dbc88438742a81bb91adfb3c1f61eea4d6cb2bf8",
+  "task_tree": "7b15a5440524a3b60c0e8b2bba003f1906a75828",
+  "evidence_parent": "dbc88438742a81bb91adfb3c1f61eea4d6cb2bf8",
+  "disputed_reports": {
+    "earlier": {
+      "issue_comment": 7252952296,
+      "source_commit": "ef65a5e38869ae95b95efb5cef2ce956ca8f9767",
+      "evidence_commit": "5c7887779c5099b08dc4de4ad499f003fd436e0d",
+      "patch_blob": "00c6b7c91f24461243383c6f1c5a339aa3d50428",
+      "patch_sha256": "68fdecfc8bfd468dd87369a2dfb58f02219aac8a17767b9cbf705adad259a7f0",
+      "test_blob": "6b3ffe0bfbbb4a894684df867c5fb5edef618b3a",
+      "historical_baseline_cases": "45/45 including 3 gap fixtures",
+      "historical_candidate_cases": "51/51",
+      "historical_R122_cases": "42/42",
+      "native_compile": "NOT_RUN",
+      "acceptance": "UNQUALIFIED"
+    },
+    "later": {
+      "issue_comment": 7253486809,
+      "evidence_commit": "b38b047c662250aaa4fa93137325cda86d7e536f",
+      "source_commit": null,
+      "source_guard_probes": "18/18",
+      "negative_mutation_controls": "6/6",
+      "local_R121_R122_composition": "NOT_VERIFIED",
+      "actual_C": "NOT_RUN",
+      "scope": "source audit; not contradictory execution of earlier candidate"
+    },
+    "interpretation": "The later report did not run tests covering archived MM/DM retention gaps and cannot negate the earlier modeled 45/51 results. The earlier candidate is a precisely bounded guarded source correction, not native verified or automatically accepted."
+  },
+  "exact_pins": {
+    "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "r119_pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "r120_connected_diff_sha256": "53abfa00564919e4bb8271a10f594902112c3aeb0b6db456955dcc9e5166ebf1",
+    "r121_overlay_blob": "e43f70e1a08c90805af80aa3d6ffdc537cc5489d",
+    "r122_overlay_blob": "65a7e1c7f2497093cb1d38ec184fb3f01d3cad26",
+    "archived_patch_blob": "00c6b7c91f24461243383c6f1c5a339aa3d50428",
+    "archived_test_blob": "6b3ffe0bfbbb4a894684df867c5fb5edef618b3a",
+    "frozen_R122_test_blob": "e2710d4c202257a01dcdb9195577918605dca534",
+    "target_blob": "94ee1133771ffa225f14912ba260df46d258874b",
+    "forwarding_header_blob": "ca3d7b3547c8970ebabc0a92a5c4bf0366bed3c2"
+  },
+  "archived_patch": {
+    "files": [
+      "drivers/md/dm.c",
+      "include/linux/swapz_ordinary_origin.h",
+      "mm/page_io.c",
+      "mm/swapz-trial-terminal.inc"
+    ],
+    "insertions": 55,
+    "deletions": 2,
+    "verified_git_blobs": true,
+    "archive_paths": [
+      "tests/archive/round123-agent11/round123-original-bio-lifetime.patch",
+      "tests/archive/round123-agent11/round123-original-bio-lifetime-test.py"
+    ],
+    "struct_or_contract_abi_change": false,
+    "exports_added": false,
+    "three_baseline_gaps": [
+      "same-geometry BIO_REMAPPED clone not explicitly excluded",
+      "SIO can acquire MM scope posthoc without a preexisting native SIO ticket",
+      "DM preclone may mint original identity without a preexisting original callback ticket"
+    ],
+    "candidate_guards": [
+      "BIO_REMAPPED clone rejected",
+      "SWAPZ_TRIAL_MM existing debt required at SIO prepare and before completion",
+      "SWAPZ_TRIAL_DM existing debt and exact callback wrapper required at preclone",
+      "scope tuple/area epoch/current==capture/terminal closed or fault checked under RCU and IRQ-safe gate"
+    ]
+  },
+  "current_execution": {
+    "restored_r119": true,
+    "linux_commit_verified": true,
+    "git_fsck_connectivity_exit": 0,
+    "r120_diff_cached_check_exit": 0,
+    "r120_reverse_index_check_exit": 0,
+    "r120_diff_sha256_verified": true,
+    "compiled_gcc": "14.2.0",
+    "compiled_clang": "17.0.0",
+    "host_flags": "-std=gnu2x -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
+    "compile_include": "-I /mnt/data/r123/linux/include",
+    "host_executions": 4,
+    "unique_host_assertions": 60,
+    "host_assertions_per_compiler": 60,
+    "distinct_coverage": [
+      "26 actual Linux swapz_trial_debt.h helper assertions, 192-slot overflow, duplicate/missing owner, detached callback, MM retained after DM put",
+      "34 isolated R123 candidate helper assertions with exact archived function logic and modeled RCU, spin gate, epoch, external callback"
+    ],
+    "cases_debt": 26,
+    "cases_candidate": 34,
+    "all_4_exit": 0,
+    "local_fixture_paths": [
+      "/mnt/data/r124/a11-debt-probe.c",
+      "/mnt/data/r124/a11-candidate-owner-probe.c"
+    ],
+    "local_fixture_sha256": [
+      "83bcd1cb3d7f844f6db2c43eb87c61a248a7f8fd1b55332fb45b411f60bdf4b4",
+      "44b749113d2f306b86c8941b518c8364127e11f44411d7fe86367f47955faa92"
+    ],
+    "github_archived_patch_checks": 17,
+    "github_archived_patch_checks_pass": 17,
+    "compiled_actual_full_R122_functions": false,
+    "archived_45_51_suite_rerun": false,
+    "error_first": "Local immutable R121 patch transfer via compact base64 to isolated Linux workspace failed (binascii.Error: Excess padding not allowed); rejected before apply; no full R121/R122/R123 indexed local replay or guard-off qualification claimed",
+    "kernel_build_prerequisites": {
+      "flex": "MISSING",
+      "bison": "MISSING",
+      "bc": "MISSING",
+      "libelf_header": "MISSING"
+    },
+    "native_object_compile": "NOT_RUN_A10_ONLY",
+    "native_module_link": "NOT_RUN",
+    "native_execution": "NOT_RUN",
+    "physical_execution": "NOT_RUN"
+  },
+  "native_order": {
+    "read": "mm/page_io.c swap_bdev_submit_read submits genuine REQ_OP_READ without REQ_SWAP",
+    "write": "mm/page_io.c swap_bdev_submit_write submits REQ_OP_WRITE|REQ_SWAP",
+    "synchronous": "block/bio.c bio_await sets bio_wait_end_io and REQ_SYNC before submit_bio and waits; callback restored by MM DM wrapper",
+    "MM": "swap_add_folio retains SIO ticket before submit; swap_read_end/write_end take and put ticket only at final MM completion; candidate terminal fact hooks execute before bio_uninit",
+    "DM": "dm_submit_bio enters original callback/entry ticket before live-table mapping, wrapper detaches DM ticket before original callback and puts after callback; terminal SIO fact cannot require DM ticket still attached",
+    "target": "frozen swapz_copy_bio uses local bvec_iter, no bio_advance; target clone endio is not original completion",
+    "scope": "RCU protects scope snapshot, existing terminal gate serializes 192-slot debt find; area epoch atomic read, no new ticket/reference or callback"
+  },
+  "outstanding": [
+    "Independent full R121/R122 staged native C baseline 45/51 replay and exact eight-file guard-off not completed this turn due transfer integrity failure",
+    "Archived 45/51 results remain historical worker claims with verified Git blobs, not new R124 executions",
+    "Actual guarded Kbuild object/module imports and GPL symbol ownership unqualified; core original snapshot/map_note and new MM retention helpers have no newly authorized exports",
+    "Real lockdep/RCU concurrency, SRCU/DM lifetime, swapoff/dtr joined teardown, firmware/media, persistence, original user-byte receipt remain unproven",
+    "Single active MM/zswap reclaim owner and no activation; no positive admission or new work"
+  ],
+  "decision": "A1 should keep earlier R123 patch archived as a reviewable guarded source candidate and prioritize its three concrete retention/remap checks in the next exact-source directed compile/replay. Do not auto-land merely on 51/51 modeled tests; later no-defect text audit is not a technically superseding test.",
+  "safety": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "route": "ORDINARY",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "experimental_switches": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "new_io": 0,
+    "new_refs": 0,
+    "new_exports": 0,
+    "new_flag_mutations": 0,
+    "positive_admission": 0,
+    "selector_retune": 0,
+    "branch_updates": 0,
+    "main_ref_moves": 0,
+    "full_builds": 0,
+    "worker_ci_reruns": 0,
+    "same_round_peer_inputs": 0,
+    "A10_direct_main_lease": "UNTOUCHED"
+  }
+}

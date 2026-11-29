@@ -1,0 +1,350 @@
+{
+  "round": 124,
+  "agent": 13,
+  "kind": "offline-contract-model",
+  "conclusion": "REPORT_READY_OFFLINE_ONLY",
+  "source": "a1106263bbbc1ed03ed06fe1e1f8162916c68d9c",
+  "source_tree": "28a31bfdbe012b0638d65055b985fbb956638c8e",
+  "task": "dbc88438742a81bb91adfb3c1f61eea4d6cb2bf8",
+  "parent": "dbc88438742a81bb91adfb3c1f61eea4d6cb2bf8",
+  "parent_tree": "7b15a5440524a3b60c0e8b2bba003f1906a75828",
+  "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+  "pins": {
+    "target": "94ee1133771ffa225f14912ba260df46d258874b",
+    "authority": "c63741157141b2aa9a15de1e9182e27435fc0a3e",
+    "zswap": "ae19e301fced7e357a4c7587dfdd6abb890b9163",
+    "shmem": "af21a89abb0f63278171cc1f43c83c764c236b6c",
+    "page_io": "c6824fcd483e0aa2c412e14dae0d2a356b17c373",
+    "direct_handoff": "864abf9a12071b98f5c157a44f4ed0c04d4a594c",
+    "import_admission": "a411da35437cbf9a43c88083d830dc9280f108e8",
+    "import_codec": "0d888fe4c74115ab2388f1df1dc0b86ae4b9b6c6",
+    "original_storage": "38924c3931419a93a7783de9ba622024a5e2e65c",
+    "original_storage_c": "1f9030030f5d0fb3b06d0b0a159dd8aa6818f8dd",
+    "decoder_shared": "19bce03addcee7a2eeb0983ea360d4e2a5df0912",
+    "r121": "e43f70e1a08c90805af80aa3d6ffdc537cc5489d",
+    "r122": "65a7e1c7f2497093cb1d38ec184fb3f01d3cad26",
+    "testing_standards": "3f307789dcc8ab4dfd73f9ac22c657f77f731cf5"
+  },
+  "model_path": "tests/tools/opaque-ownership-model.js",
+  "contract_path": "docs/handoff/zswapz/round124/agent13-opaque-contract.md",
+  "model_execution": {
+    "command": "runOpaqueModel() in isolated JavaScript V8 connector runtime",
+    "exit": 0,
+    "status": "PASS_MODEL_ONLY",
+    "case_count": 54,
+    "assertions": 3951,
+    "cases": [
+      {
+        "name": "crc_known_vector",
+        "assertions": 19,
+        "status": "PASS"
+      },
+      {
+        "name": "unknown_codec",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "wrong_version",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "wrong_dictionary",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "retired_pool",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "size_0",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "size_3569",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "size_4095",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "size_4096",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "size_4097",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "logical_length",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "crc_mismatch",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "original_digest_mismatch",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "oom",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "enospc",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "stale_boot",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "stale_target",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "stale_table",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "stale_type",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "stale_slot",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "stale_incarnation",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "stale_store",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "stale_entry",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "stale_logical",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "max_boundary_admission",
+        "assertions": 39,
+        "status": "PASS"
+      },
+      {
+        "name": "immutable_payload_copy",
+        "assertions": 74,
+        "status": "PASS"
+      },
+      {
+        "name": "short",
+        "assertions": 72,
+        "status": "PASS"
+      },
+      {
+        "name": "overlong",
+        "assertions": 72,
+        "status": "PASS"
+      },
+      {
+        "name": "lower_error",
+        "assertions": 72,
+        "status": "PASS"
+      },
+      {
+        "name": "uncertain",
+        "assertions": 72,
+        "status": "PASS"
+      },
+      {
+        "name": "ordering_failure",
+        "assertions": 72,
+        "status": "PASS"
+      },
+      {
+        "name": "cancel_unissued",
+        "assertions": 38,
+        "status": "PASS"
+      },
+      {
+        "name": "cancel_issued_then_success",
+        "assertions": 82,
+        "status": "PASS"
+      },
+      {
+        "name": "cancel_after_receipt",
+        "assertions": 82,
+        "status": "PASS"
+      },
+      {
+        "name": "torn_publication",
+        "assertions": 71,
+        "status": "PASS"
+      },
+      {
+        "name": "stale_publication",
+        "assertions": 71,
+        "status": "PASS"
+      },
+      {
+        "name": "duplicate_and_early_completion",
+        "assertions": 119,
+        "status": "PASS"
+      },
+      {
+        "name": "read_during_write",
+        "assertions": 118,
+        "status": "PASS"
+      },
+      {
+        "name": "read_short",
+        "assertions": 86,
+        "status": "PASS"
+      },
+      {
+        "name": "read_lower-error",
+        "assertions": 86,
+        "status": "PASS"
+      },
+      {
+        "name": "read_crc",
+        "assertions": 86,
+        "status": "PASS"
+      },
+      {
+        "name": "read_codec",
+        "assertions": 86,
+        "status": "PASS"
+      },
+      {
+        "name": "read_framing",
+        "assertions": 86,
+        "status": "PASS"
+      },
+      {
+        "name": "read_decode-short",
+        "assertions": 86,
+        "status": "PASS"
+      },
+      {
+        "name": "read_digest",
+        "assertions": 86,
+        "status": "PASS"
+      },
+      {
+        "name": "reader-before-gc",
+        "assertions": 196,
+        "status": "PASS"
+      },
+      {
+        "name": "reader-after-issue",
+        "assertions": 196,
+        "status": "PASS"
+      },
+      {
+        "name": "reader-after-receipt",
+        "assertions": 196,
+        "status": "PASS"
+      },
+      {
+        "name": "reader-after-publish",
+        "assertions": 185,
+        "status": "PASS"
+      },
+      {
+        "name": "gc_uncertain_old_mapping_survives",
+        "assertions": 109,
+        "status": "PASS"
+      },
+      {
+        "name": "slot_reuse_late_completion",
+        "assertions": 192,
+        "status": "PASS"
+      },
+      {
+        "name": "swapoff_pending",
+        "assertions": 112,
+        "status": "PASS"
+      },
+      {
+        "name": "teardown_reader",
+        "assertions": 136,
+        "status": "PASS"
+      },
+      {
+        "name": "uncertain_teardown_refusal",
+        "assertions": 80,
+        "status": "PASS"
+      }
+    ],
+    "portable_command": "node tests/tools/opaque-ownership-model.js",
+    "portable_command_status": "NOT_RUN"
+  },
+  "first_error": null,
+  "first_architectural_blocker": "mm/zswap.c:994–1088 original entry erased/freed before ordinary writeout; typed native slot publication and MM decode route absent",
+  "native": "NOT_RUN",
+  "actual_codec": "NOT_RUN",
+  "compiler": "NOT_RUN",
+  "physical": "NO_GO",
+  "composed_artifact_restore": "NOT_RUN",
+  "artifact_availability_and_hashes": "NOT_VERIFIED",
+  "jobs": [],
+  "historical_ci": {
+    "run": 46239903887,
+    "job": 141274113790,
+    "status": "failure",
+    "first_error": "SOURCE_CONTRACT_MISMATCH (R123 missing same-commit testing standards; not A13 execution)"
+  },
+  "current_ci": {
+    "production_c": 46246809424,
+    "native_rootless": 46246809437,
+    "status": "not inspected by A13; A1 tracks"
+  },
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental_switches": "OFF",
+  "source_mapped_authenticated": false,
+  "actual_physical_io": false,
+  "ref_movement": false,
+  "limitations": [
+    "single logical slot with reuse, two simulated extents/read pins; not actual preallocated kernel memory",
+    "mock repeat codec, independent noncryptographic FNV-like digest, real CRC32C arithmetic only",
+    "deterministic sequentially enumerated interleavings, not threads, lock-order proof or exhaustive state exploration",
+    "single modeled atomic route/map assignment; no real cross-domain commit or actual lower I/O",
+    "source excerpts and overlay text read; composed Linux artifacts not restored or verified",
+    "native/physical/actual codec/CI not executed; portable Node command not run",
+    "no mutation testing, no actual independent native plaintext digest capture"
+  ]
+}
