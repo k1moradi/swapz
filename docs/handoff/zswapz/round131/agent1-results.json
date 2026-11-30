@@ -1,0 +1,160 @@
+{
+  "round": 131,
+  "agent": 1,
+  "initial_main": "94a33836c98be7a539bf159a662d2d4c0009f359",
+  "integration": "4cb74ec692b3a1738a02ae1fea437469e10a6bdd",
+  "integration_tree": "809d066b372d98452bb88124b83a655e032670c2",
+  "integration_paths": 48,
+  "worker_report_blobs": 8,
+  "workers": {
+    "2": {
+      "candidate": "33e660354011c4db0d9c89a861664ccfc1c5beb5",
+      "disposition": "INTEGRATED",
+      "scope": "16 historical notifications, 8439 gross bytes and 97 net after worker overhead; zero archive deletions; worker full policy and 18+18+16 fixture/retrieval checks"
+    },
+    "3": {
+      "candidate": "1f60a7ab5e63b618612ec57a160f077e36ee4847",
+      "disposition": "INTEGRATED_DORMANT",
+      "scope": "GCC/Clang 8549 packed each; downstream R088 12990, R089 3703, R092 8972, R090 118930, R096 29196 per compiler; 88 semantic kills; original RAW guard-off; R084 full Clang legacy worker incomplete; R095 historical mismatch held"
+    },
+    "4": {
+      "candidate": "76f3df17431cae9278689bfb73269a88edb34c5a",
+      "disposition": "INTEGRATED_OFFLINE",
+      "scope": "57/57 actual worker cases, deterministic Debian archive digest; static ELF-only; A1 fixed restrictive umask test modes, hosted 57/57 PASS at repair SHA"
+    },
+    "5": {
+      "candidate": "76e18bae40b0c88b016f83053f1b17e3d4bb01c7",
+      "disposition": "INTEGRATED_DORMANT",
+      "scope": "1522 assertions per compiler, 3044 combined; 32 candidates/slots, 8 peers, one authoritative inspect/admission; MM capture and native ownership unqualified"
+    }
+  },
+  "standards": {
+    "merged": "d1f2cfab0244788496b40ebd5bc6a8b37dec777e",
+    "package_repair": "f21b2f845fcd6ff0e16e97a557a8bf15ec38470d",
+    "final": "a9b5e8e54f73f3ae56f578b51dc4fc41831275ca",
+    "exact_original_prefix": true
+  },
+  "a1_current_pins": [
+    "R069",
+    "R072",
+    "R074",
+    "R094"
+  ],
+  "transport": {
+    "run": 46363456681,
+    "job": 141663601407,
+    "conclusion": "success",
+    "manifest": 15350823545,
+    "manifest_zip_sha256": "61dbbe6a8ae2ab8d673acf1d9bf473959e772149c9014bd4547a1f0ee1b3cbc3",
+    "chunks": [
+      15351127989,
+      15350943232,
+      15350354587,
+      15351028132,
+      15350613858,
+      15350918276,
+      15350369606,
+      15350643735,
+      15350613875,
+      15350648906,
+      15350918298,
+      15351073011,
+      15350848527,
+      15351078135,
+      15350484106,
+      15351192818
+    ],
+    "verified_chunks": 16,
+    "pack_bytes": 255421908,
+    "pack_sha256": "92e9cec0a924bf5834b9865856029720e1d1978f13411221684e794b468d9b78",
+    "objects": 58147,
+    "restored_commit": "4cb74ec692b3a1738a02ae1fea437469e10a6bdd",
+    "restored_tree": "809d066b372d98452bb88124b83a655e032670c2",
+    "local_strict_index": "PASS",
+    "local_strict_fsck": "PASS",
+    "local_clean": "PASS"
+  },
+  "first_host_fixture": {
+    "run": 46363456807,
+    "packed": {
+      "job": 141663601442,
+      "status": "PASS",
+      "checks_per_compiler": 8549
+    },
+    "credit": {
+      "job": 141663601733,
+      "status": "PASS",
+      "checks_per_compiler": 1522
+    },
+    "package": {
+      "job": 141663601808,
+      "status": "FAIL",
+      "first_error": "dpkg-deb exit2 in setUpClass under umask077",
+      "packaging_cases_passed": 16
+    }
+  },
+  "package_repair": {
+    "commit": "c6c1a14f63d929b707b3e25bb0808fc3bf6519e0",
+    "tree": "e873338c9fb1c01ac1c61f42b102d809a92a2a67",
+    "blob": "6abd822e4be1ea3e153aabf8c624bb2f7fd0dad3",
+    "local_reproduction": "UID65534 control dir mode0700 dpkg-deb exit2, chmod0755 exit0",
+    "local_full_run": "TIMEOUT after 31 completed ok; 16 packaging, 10 ELF and several receipt/member cases; no terminal local suite claim",
+    "local_archive_sha256": "f0d6a2c4b26e3e1aa1caf581e7ef924f730e2629ffba5462b61587e79a0e4e52",
+    "hosted_run": 46364079302,
+    "hosted_jobs": [
+      141665590627,
+      141665590923,
+      141665591013
+    ],
+    "hosted_all": "PASS",
+    "hosted_package_cases": 57,
+    "hosted_archive_sha256": "64c762169d9b8344eea4724ef9a91d43fe0d46180483b187a146dc4abb31564a",
+    "archive_scope": "host-specific inputs/compression; deterministic within host, not cross-distro equality"
+  },
+  "model_repair": {
+    "commit": "2da50e51cb692c442591105c00d25ec77e909e5f",
+    "tree": "6e950860531c8e3c877dc6a3906581711a6fa068",
+    "blob": "b5310eda7c41ba7e3dac08d0becbbc8e733f5c84",
+    "original_failure_run": 46363456852,
+    "job": 141663601697,
+    "first_error": "frozen input mismatch tests/tools/round092-shared-storage-value-verify.py",
+    "repair_run": 46364271575,
+    "status": "IN_PROGRESS_AT_CENSUS"
+  },
+  "ci": {
+    "integration": {
+      "success": 25,
+      "failure": 2,
+      "pending": 4,
+      "total": 31
+    },
+    "package_repair": {
+      "success": 6,
+      "pending": 4,
+      "total": 10
+    },
+    "final_repair": {
+      "success": 0,
+      "pending": 10,
+      "total": 10
+    }
+  },
+  "r130": {
+    "repair_success": 10,
+    "total": 10,
+    "initial_success": 10,
+    "initial_failure": 1,
+    "closed": true,
+    "issue": 248
+  },
+  "safety": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native_runtime": "NO_GO",
+    "physical": "NO_GO"
+  }
+}
