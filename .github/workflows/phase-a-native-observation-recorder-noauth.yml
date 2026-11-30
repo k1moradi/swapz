@@ -1,3 +1,4 @@
+# R132 A1 whitespace correction: requalify exact current source; all checks retained.
 name: Native observation recorder host NO_AUTH
 on:
   push:

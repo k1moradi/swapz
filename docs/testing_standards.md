@@ -21497,3 +21497,7 @@ The opt-in paired-array reserve must not bypass capture's shared-fact and cost-o
 ## Round132 A1 — partial integration and current fixture CI (AUTH0)
 
 Integrate only A2 final, A4 superseding and A5 superseding postimages; hold A3 after the documented nonfinal packed replacement alias defect. Keep every historical pin, rebind only the reviewed current observation wrapper, run the recorder export suite as well as concurrency, and require both new credit PASS markers. No source qualification is inferred from integration. Keep AUTH0, Phase A BLOCKED, UNKNOWN, ORDINARY, experiments OFF and native/physical NO_GO.
+
+## Round132 A1 — exact revision after report whitespace failure (AUTH0)
+
+Retain the failed initial integrated CI and all diff, policy, source, historical prefix, semantic and runtime gates. Correct A1 report trailing whitespace by a normal single-parent commit and trigger applicable rootless-only workflows on the new exact revision; never claim that a previously failing run passed or that a doc-only correction establishes integrated qualification. Preserve native/physical NO_GO.

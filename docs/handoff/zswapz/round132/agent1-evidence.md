@@ -11,4 +11,8 @@ A1 preserves exact candidate source blobs, archives all eight evidence files, co
 
 A1 independently inspected [R094 failure log](https://github.com/k1moradi/swapz/actions/runs/46364271575/job/141666207363): frozen input mismatch tests/tools/round085-original-decode-verify.py, exit 1. Not fixed by these three lanes. Current task four observed workflows success, previous freeze nine success/one failure in returned page; no all-CI PASS claim. Keep #250 open until held source and applicable integrated qualification disposition recorded.
 
-AUTH=0; Phase A BLOCKED; Observation UNKNOWN; Persistence UNPROVEN; Route ORDINARY; Experiments OFF; native/physical NO_GO. No runtime, device or pressure action. Single writer A1, main only, no PRs or branches, nonforce expected-head update. 
+AUTH=0; Phase A BLOCKED; Observation UNKNOWN; Persistence UNPROVEN; Route ORDINARY; Experiments OFF; native/physical NO_GO. No runtime, device or pressure action. Single writer A1, main only, no PRs or branches, nonforce expected-head update.
+
+## A1 qualification correction
+
+Initial integrated run failed at `git diff --check` because of my report's trailing whitespace on line 14. See [recorder job](https://github.com/k1moradi/swapz/actions/runs/46429813480/job/141886267800), [credit/packed/package fixture run](https://github.com/k1moradi/swapz/actions/runs/46429813683) and [physical evidence run](https://github.com/k1moradi/swapz/actions/runs/46429813463). Remove only the offending whitespace; preserve original failures and all checks. Requalify six affected rootless-only workflow definitions on a new exact source revision; no dispatch or alteration of assertions. Other failed native/source/build workflows remain pending disposition. A3's held implementation and missing LZO development dependency are not resolved by this correction.
