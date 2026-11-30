@@ -13,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 
+from zswap_import_boundary import verify_current_boundary, verify_historical_stub
+
 ROOT = Path(__file__).resolve().parents[2]
 KERNEL = ROOT / "src/kernel"
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round057-transaction-product.c"
@@ -90,8 +92,10 @@ def source_boundaries():
         require(mapping, anchor, "real target map " + anchor)
     require(dm, "if (upper_bio->bi_flags & (1U << BIO_CLONED))\n\t\treturn -EOPNOTSUPP;",
             "current cloned BIO refusal")
-    require(dm, "#if 0 /* SWAPZ_ROUND023_COMPRESSED_DM_IMPORT_DISABLED_NO_AUTHENTIC_CARRIER */",
-            "disabled import callsite")
+    verify_current_boundary(dm,
+                            (KERNEL / "zswap-import-admission.h").read_text(),
+                            (KERNEL / "zswap-import-codec.h").read_text())
+    verify_historical_stub(ROOT)
     require(dm, "#define SWAPZ_SECTORS (SWAPZ_BLOCK_BYTES >> SECTOR_SHIFT)",
             "eight 512B target-relative sectors")
     require(dm, "return ((sector_t)ctx->data_start_block + data_block) * SWAPZ_SECTORS;",

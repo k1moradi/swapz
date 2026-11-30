@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -16,20 +17,17 @@ IMPORTER = ROOT / "src/kernel/zswap-import-codec.h"
 CODEC = ROOT / "src/kernel/codec.c"
 CODEC_HEADER = ROOT / "src/kernel/codec.h"
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round023-consumer-admission.c"
+sys.path.insert(0, str(ROOT / "tests/tools"))
+from zswap_import_boundary import verify_current_boundary
 
 
 class Round023DisabledConsumerAdmission(unittest.TestCase):
     def test_actual_production_dm_remains_disabled(self) -> None:
         dm = DM.read_text(encoding="utf-8")
-        gate = ("#if 0 /* "
-                "SWAPZ_ROUND023_COMPRESSED_DM_IMPORT_DISABLED_NO_AUTHENTIC_CARRIER */")
-        self.assertEqual(dm.count(gate), 1)
-        self.assertEqual(dm.count('#include "zswap-import-admission.h"'), 2)
-        self.assertIn("return -EOPNOTSUPP;", dm)
-        # The actual importer decoder is not included or used by the DM.
-        self.assertNotIn('#include "zswap-import-codec.h"', dm)
         importer = IMPORTER.read_text(encoding="utf-8")
         admission = ADMISSION.read_text(encoding="utf-8")
+        # Check the actual remaining guarded references, not the removed stub.
+        verify_current_boundary(dm, admission, importer)
         self.assertIn("#define SWAPZ_ZSWAP_IMPORT_ACTIVE 0U", importer)
         self.assertIn("#define SWAPZ_ZSWAP_IMPORT_ADMISSION_ACTIVE 0U",
                       admission)
@@ -46,6 +44,39 @@ class Round023DisabledConsumerAdmission(unittest.TestCase):
         self.assertIn("SWAPZ_CODEC_METADATA_ON_MEDIA 0U",
                       CODEC_HEADER.read_text(encoding="utf-8"))
         self.assertIn("swapz_crc32c_bytes", CODEC.read_text(encoding="utf-8"))
+
+    def test_current_import_boundary_rejects_source_mutations(self) -> None:
+        dm = DM.read_text(encoding="utf-8")
+        admission = ADMISSION.read_text(encoding="utf-8")
+        importer = IMPORTER.read_text(encoding="utf-8")
+        guard = "defined(SWAPZ_ROUND024_DM_IMPORT_KBUILD_PROBE)"
+        mutations = (
+            (dm + "\nstatic int swapz_compressed_import_disabled(void);\n",
+             admission, importer),
+            (dm.replace("#if " + guard, "#if 1", 1), admission, importer),
+            (dm.replace("#if " + guard, "#if " + guard + " || 1", 1),
+             admission, importer),
+            (dm + "\nvoid unguarded(void) { swapz_zswap_admission_try_live(NULL); }\n",
+             admission, importer),
+            (dm + f"\n#if {guard} || 1\n"
+             "void unguarded(void) { swapz_zswap_admission_try_live(NULL); }\n#endif\n",
+             admission, importer),
+            (dm + f"\n#if {guard}\n#else\n"
+             "void unguarded(void) { swapz_zswap_admission_try_live(NULL); }\n#endif\n",
+             admission, importer),
+            ("#define SWAPZ_ROUND024_DM_IMPORT_KBUILD_PROBE 1\n" + dm,
+             admission, importer),
+            (dm + "\nvoid caller(void) { swapz_round024_dm_import_kbuild_probe(); }\n",
+             admission, importer),
+            (dm, admission.replace("(void)transaction;\n\treturn -EOPNOTSUPP;",
+                                   "(void)transaction;\n\treturn 0;", 1), importer),
+            (dm, admission, importer.replace("SWAPZ_ZSWAP_IMPORT_ACTIVE 0U",
+                                             "SWAPZ_ZSWAP_IMPORT_ACTIVE 1U", 1)),
+        )
+        for mutation_index, mutated in enumerate(mutations):
+            with self.subTest(mutation=mutation_index):
+                with self.assertRaises(RuntimeError):
+                    verify_current_boundary(*mutated)
 
     def test_round024_kbuild_ingress_is_unreferenced_and_fails_closed(self) -> None:
         dm = DM.read_text(encoding="utf-8")

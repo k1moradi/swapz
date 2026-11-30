@@ -21548,3 +21548,19 @@ The initial refresh commit 1a7d0888 omitted its same-commit testing standards up
 ## Round133 A1 — remove unconsumed watch implementation from production source (AUTH0)
 
 Keep the staged swapzctl watch sampler and its existing regression in the test-only userspace directory, with the original strict C11 and sanitizer checks and unchanged native `test-userspace` registration. Preserve all earlier fixture and failure attribution rules. Verify that neither supported product link nor packaging consumes the sampler, and compare the production CLI build before and after the relocation. This is source isolation, not a new CLI feature or runtime authorization.
+
+## Round134 A2 - standalone shared decoder current-source qualification
+
+Preserve the accepted R095 witness at 21e8533bfdbdc8e09ee86e2a8e8c63f0a36a7cdd and its historical decoder and staging helper blobs. Standalone qualification of changed reviewed inputs must bind exact clean current main and historical commit objects before loading the current R085 helper, retain the original Linux source and staged LZ4 identities, and require at least the original 81 lifetime checks, 24-byte handle and all five exact semantic first-error kills per GCC/Clang strict ASan/UBSan run. Record current and historical pins separately; historical PASS is not current execution. No native build, activation or device access; AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+
+## Round134 A3 — compressed import scaffold removal (AUTH0)
+
+Qualify the current sole guarded admission include, absence of the removed stub and unguarded admission references, unconditional live refusal and disabled codec/admission flags with the shared source check and negative mutations. The full-history Round057 transaction suite also verifies the exact prior commit/blob and excluded stub; shallow current-source admission checks do not claim historical execution. Retain all original GCC/Clang admission, consumer, RAW/flush/GC, semantic mutants, source-extraction and first-error regressions. Rootless source evidence is not native/physical or activation authority.
+
+## Round134 A5 — coherent advisory batch qualification (AUTH0)
+
+Execute the actual reclaim policy and credit fixtures under strict GCC/Clang ASan/UBSan, preserving the scalar oracle and existing credit/capture/settlement controls. Reproduce late shared contradictions and masked retained-cost overflow at the policy-only boundary; assert whole-batch invalidation, zero gain/no index, exact visit count and immutable snapshots, including excluded/hot anon or shmem and capacity/read refusals. Coherent shared pressure/congestion and budget exhaustion refuse all; distinct per-candidate refault, requests, eligibility, costs and competing memcg fairness remain valid. Check reserve refusal before inspection and retain live revalidation, alias, native ties, 32-candidate and single-ledger-scan bounds. Record exact postimages, counts, optimized stack and undefined-symbol receipts; A1 alone rebinds active current-source pins and markers, preserving historical witnesses. No native allocator, runtime or physical qualification.
+
+## Round134 A1 — exact current cleanup and coherent reclaim qualification (AUTH0)
+
+Keep historical decoder/DM witness identities separate from current inputs. Require the exact new R084 52089 scalar and 446 batch assertions and R131 3336 credit checks including 186 shared checks per compiler; preserve earlier markers and pin only reviewed current inputs. Changes to the shared admission-boundary checker must trigger all active consuming rootless lanes. Keep timeout failures in replay/Make qualification, never extend watchdogs to claim success or waive a required gate. Preserve append-only standards and current authorization.

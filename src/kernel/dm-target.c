@@ -503,17 +503,10 @@ struct swapz_ack_dwell_batch {
  * existing origin scalar identify an ALREADY-DECOMPRESSED original 4096-byte
  * page; they are never a compression-aware byte carrier. No independent
  * source slot-generation, cloned BIO ownership or mapping translation is
- * currently authenticated, so the following typed import remains #if 0.
+ * currently authenticated, so there is no live compressed import here.
  * The host-only admission model exercises durable lower -> RAM publication
  * -> exactly-once ACK -> 4096 READ, not the live ordered worker.
  */
-#if 0 /* SWAPZ_ROUND023_COMPRESSED_DM_IMPORT_DISABLED_NO_AUTHENTIC_CARRIER */
-#include "zswap-import-admission.h"
-static int swapz_compressed_import_disabled(void)
-{
-	return -EOPNOTSUPP;
-}
-#endif /* SWAPZ_ROUND023_COMPRESSED_DM_IMPORT_DISABLED_NO_AUTHENTIC_CARRIER */
 
 /*
  * Round024: compiler-only, zero-call-site kernel ingress proof. The ordinary

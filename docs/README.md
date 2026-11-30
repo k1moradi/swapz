@@ -4,9 +4,9 @@
 
 **Three-tier test policy:** `make fast_test` is development-only; `make test` qualifies algorithm/RAM and stays INCOMPLETE (nonzero) pending physical admission; `make test_full` adds rootless integration. Privileged tiers report BLOCKED (nonzero) without noninteractive privilege. See [VISION.md](VISION.md) and the [root Make API](compile.md#root-make-api).
 
-**Current zswap collaboration:** Phase A observational provenance remains blocked; ordinary route only, experimental original-codec transport disabled. MM selects cold eligible anon/shmem/tmpfs entries; swapz owns packing and GC, not independent reclaim. Future typed RAW passthrough must retain compressed zswap bytes and original codec, protect read/ordinary reserves and prove actual net RAM release. See the [Round133 evidence](handoff/zswapz/round133/agent1-evidence.md) and [MM blueprint](ROADMAP.md#mm-aware-storage-blueprint-zswap-collaboration-and-locality). Historical round documents are evidence, not current operating instructions.
+**Current zswap collaboration:** See the [canonical current state and reopen gates](AGENT_CONTEXT.md#current-zswap-collaboration). The [MM blueprint](ROADMAP.md#mm-aware-storage-blueprint-zswap-collaboration-and-locality) retains design history, not activation authority.
 
-swapz is an experimental Linux Device Mapper target that compresses and packs 4KiB logical pages into 4/8/16KiB SWZ physical extents. Ordinary compression uses LZ4. **Main compression requirement:** every emulated-device test and benchmark runs the production stack with delta64 rescue enabled, the `DELTA64_SHUF8` 8-byte byte-plane shuffle (byte shuffle, confirmed by the owner as the requirement; not a bit-level bitshuffle), and LZ4. A scalar sampled classifier runs before ordinary LZ4; high-score pages may run delta64 + shuffle + LZ4 first and directly adopt a sufficiently small candidate, while lower-score pages retain the ordinary-LZ4 packing-cliff route. Delta64-off is not a supported emulated-device benchmark, plot series, or performance comparison. The module-level disable switch remains only as a debugging/compatibility escape hatch and does not qualify an emulated-device result. The project exists to reduce independently measured lower-device READ and WRITE bytes and requests for the same byte-exact logical workload without sacrificing mapping correctness, ordering, integrity, bounded resource use, or acceptable read latency.
+swapz compresses and packs independent 4KiB pages into 4/8/16KiB SWZ extents to reduce measured lower READ and WRITE bytes and requests for identical verified work. **Main compression requirement:** every emulated-device test/benchmark uses delta64 rescue, `DELTA64_SHUF8` 8-byte byte-plane shuffle (not bitshuffle), and LZ4. Delta64-off is debug/compatibility only, never a benchmark or qualification mode. See [VISION.md](VISION.md) for classifier, representation and correctness requirements.
 
 There is one product. The active product source is under `src/`; test-only code is under `tests/`; maintained documentation is under `docs/`; packaging support is under `packaging/`. Historical implementations and rejected experiments belong in Git history, not dormant source trees.
 
@@ -32,13 +32,7 @@ The product identity, ordinary SWAPSPACE2 backing policy and internal SWZ packin
 
 No legacy, recall, NBD, pressure, alternate-module, or historical-model subsystem is part of the working tree. Git history is the archive.
 
-**Local-only `make test`:** This tier runs against the clean local
-`main` currently checked out, without fetching or fast-forwarding remote
-GitHub commits. It retains a durable local RAM checkpoint and skips automatic
-GitHub report publication; remote updates never affect the qualification.
-A device trial still requires the same independent local source/artifact,
-operator-consent and owner-recovery checks. To test newer code, first
-synchronize the checkout explicitly with `git pull --ff-only origin main`.
+**Local-only `make test`:** Clean local main, no remote sync or automatic report publication; see the [source lease and admission rules](AGENT_CONTEXT.md#local-only-algorithm-qualification-owner-decision-2026-11-16). Synchronize explicitly before testing newer code.
 
 ## Supported commands
 
@@ -82,13 +76,11 @@ plus a valid unchanged SWAPSPACE2 header and exact ownership. A full `make test`
 report BLOCKED (nonzero) when safe noninteractive loaded qualification is
 unavailable.
 
-Completed `make test` runs replace root `test_results.json` with one sanitized,
-plain UTF-8 PASS/FAIL/BLOCKED/INCOMPLETE report and publish ordinary non-force fast-forward
-report commits on `main`. Prior evidence remains in Git history. A report-only
-commit is not new production source: `tested_commit_sha` identifies the nearest
-non-report code ancestor. Publication accepts concurrent advances only when
-they descend from the exact tested source; it never reverts newer source bytes.
-See [report publication](compile.md#report-publication).
+Completed local-only algorithm runs replace root test_results.json with a
+sanitized UTF-8 PASS/FAIL/BLOCKED/INCOMPLETE report and explicitly skip Git sync.
+For tiers with publication enabled, follow [report publication](compile.md#report-publication):
+non-force descendant-only report publication, preserving prior evidence and the
+exact tested_commit_sha. A report-only commit cannot qualify newer source.
 
 Loaded host CPU/PSI samples include background activity; see the
 [benchmark context](benchmark.md#cpu-and-host-load-context) before comparison.
@@ -108,17 +100,17 @@ retained Lubuntu development mapper is drained or owned. The human
 be combined with either. `stats NAME --watch SECONDS` remains
 **staged and unavailable** in the public CLI.
 
-The [swapzctl operator guide](handoff/swapzctl-operator-guide.md)
+The historical [swapzctl operator guide](https://github.com/k1moradi/swapz/blob/fe7396fe64bf51724e7b70e7a67d58539fdb815e/docs/handoff/swapzctl-operator-guide.md)
 documents exact supported commands and exit codes, build versus
 qualification-gated installation, read-only systemd inspection, Linux
 swap versus lifetime compression accounting, and the source-bound
-acceptance matrix. The [Agent 6 integration and security review](handoff/swapzctl-agent6-integration-security-review.md)
+acceptance matrix. The historical [Agent 6 integration and security review](https://github.com/k1moradi/swapz/blob/fe7396fe64bf51724e7b70e7a67d58539fdb815e/docs/handoff/swapzctl-agent6-integration-security-review.md)
 records the remaining watch adapter generation/identity and
 counter-completeness gates, plus development-trial ownership blockers. The primary mapper service is the **sole**
 `swapon`/`swapoff` owner; its `.swap` unit is passive and
 non-activating. Package installation leaves units disabled and does
-not authorize physical activation. See
-[systemd runtime-health](handoff/systemd-runtime-health.md).
+not authorize physical activation. See the historical
+[systemd runtime-health](https://github.com/k1moradi/swapz/blob/fe7396fe64bf51724e7b70e7a67d58539fdb815e/docs/handoff/systemd-runtime-health.md).
 
 
 ## Current evidence
@@ -133,7 +125,7 @@ navigation document.
   source-bound snapshot of read-only host observations, current CI observations,
   and open production gates. It is not a live monitor or a qualification result;
   use its capture timestamp and source SHA when interpreting it.
-- [`handoff/production-readiness.json`](handoff/production-readiness.json) is
+- [`handoff/production-readiness.json`](https://github.com/k1moradi/swapz/blob/fe7396fe64bf51724e7b70e7a67d58539fdb815e/docs/handoff/production-readiness.json) is
   explicitly marked `snapshot_kind: HISTORICAL` and `SNAPSHOT_CURRENT: NO`.
   Its `updated_at_utc` and repository SHAs document a past host observation,
   **not** current synchronization or production readiness. Never let its
@@ -163,7 +155,7 @@ fewer. Required CI must also PASS for that source; neither CI alone, a
 report-only commit, a dirty build, nor an older qualified source admits a newer
 `main`. The
 [production status](production-status.json) is a timestamped read-only
-observation; [handoff readiness](handoff/production-readiness.json) is
+observation; [handoff readiness](https://github.com/k1moradi/swapz/blob/fe7396fe64bf51724e7b70e7a67d58539fdb815e/docs/handoff/production-readiness.json) is
 explicitly **historical**, not a live release verdict.
 
 | Evidence gate | A PASS establishes only | Never infer |
@@ -178,7 +170,7 @@ explicitly **historical**, not a live release verdict.
 | Owner-observed next boot | The durable verifier's matching boot ID, source, PARTUUID/parent, mapper and services | Recovery of pre-crash swap pages or hibernation |
 
 See the normative [evidence levels](testing_standards.md#evidence-levels),
-[development-only card smoke](testing_standards.md#development-only-card-backed-data-path-smoke),
+[development-only card smoke](AGENT_CONTEXT.md#development-velocity-policy),
 [real-swap host qualification](testing_standards.md#primary-real-swap-native-host-qualification)
 and [release-evidence integrity](testing_standards.md#qualification-discovery-and-release-evidence-integrity).
 A synthetic or development PASS never upgrades another gate's evidence class.
@@ -246,9 +238,9 @@ as completion or permitting cleanup.
 | Package upgrade/uninstall/recover | Read the retained journal's **durable** phase, operation and snapshot hashes; refuse ambiguous files, DKMS state or owners. [Transactional packaging](compile.md#packaging) requires explicit recovery, not deleting a journal/marker or activating a partial install. |
 | Primary plan/prepare/start | The read-only `swapzctl primary plan` exposes selector, geometry, unchanged-header evidence, volatile runtime ownership, mount/swap inventories, module provenance and authorization checks. Protect the exact PARTUUID **and physical parent**, tmpfs runtime-state ownership and source-bound qualification token. Persistent qualification/build evidence is not swap recovery storage and is not a target-parent admission dependency. Prepare/start remain runtime-locked until qualified. Do not interpret an available `/dev/sda1` path as identity. The primary manager now scans visible non-leader tasks and directly enumerates pinned foreign mount namespaces, and source-extracted rootless fixtures exercise the reproduced namespace gaps plus the final prewrite snapshot; the original [issue #94](https://github.com/k1moradi/swapz/issues/94) description predates those fixes. Current [cross-namespace admission evidence](testing_standards.md#primary-cross-namespace-mount-admission-evidence-issue-94) covers retained selector-directory/file identities, manifest-to-pinned-selector content binding, and a final selector check after target revalidation. Source-extracted controls require `ESTALE` and zero intercepted mutations for the reproduced selector changes; negative controls demonstrate that omitting these checks reaches mutation boundaries. Mount/swap/inventory changes after the final read-only snapshot remain `UNPROVEN`: these checks do not establish atomic exclusion. Loaded and physical admission remain separate gates. |
 | Primary stop/recover | Use normal swapoff and only exact-owned teardown. A failed drain or unknown `READY`/`STARTING`/`ACTIVE`/`STOPPING`/`RECOVERING`/`RECOVERY_REQUIRED` record retains evidence; do not force-remove, write or replace the backing header, re-enable raw swap or unload a module with users. See [lifecycle safety](AGENT_CONTEXT.md#standing-owner-authorization). |
-| Development-only card preflight / byte oracle | An exact `unclaimed_null_blk` BLOCKED from `make fast_test` is an owned-RAM preflight outcome, **not** an SD-card test; only that specific environmental block may admit the private development smoke. `PHYSICAL_DEVELOPMENT_SMOKE=PASS` proves a source-bound 16 MiB mapper direct-I/O round-trip with the original SWAPSPACE2 header unchanged and Linux swap still inactive, **not** real swap, full physical acceptance or boot. See [the development-only contract](testing_standards.md#development-only-card-backed-data-path-smoke). |
+| Development-only card preflight / byte oracle | An exact `unclaimed_null_blk` BLOCKED from `make fast_test` is an owned-RAM preflight outcome, **not** an SD-card test; only that specific environmental block may admit the private development smoke. `PHYSICAL_DEVELOPMENT_SMOKE=PASS` proves a source-bound 16 MiB mapper direct-I/O round-trip with the original SWAPSPACE2 header unchanged and Linux swap still inactive, **not** real swap, full physical acceptance or boot. See [the development-only contract](AGENT_CONTEXT.md#development-velocity-policy). |
 | Loaded RAM or physical admission | Distinguish ID36 `MemAvailable`/PSI/cgroup pressure from byte mismatches. A loaded `null_blk` proof is not anonymous-page swap, full-capacity RAM, physical GC/churn or cold READ evidence. Recheck mounts, active swap aliases, protected parent, unchanged SWAPSPACE2 header and `allow_physical_backing=1` **without mutation**. Follow the [frozen physical protocol](benchmark.md#physical-media-and-workload-validity). |
-| Runtime health or cold-boot evidence | Read the latest `SWAPZ_RUNTIME_HEALTH=` journal result and the persisted boot verifier observation. `DEGRADED`/INCOMPLETE can mean telemetry missing, not confirmed target failure; only a separate **owner-initiated** reboot can establish cold-boot PASS. Never reboot as Codex; [hibernation stays unsupported](handoff/systemd-runtime-health.md#hibernation-and-resume-boundary). |
+| Runtime health or cold-boot evidence | Read the latest `SWAPZ_RUNTIME_HEALTH=` journal result and the persisted boot verifier observation. `DEGRADED`/INCOMPLETE can mean telemetry missing, not confirmed target failure; only a separate **owner-initiated** reboot can establish cold-boot PASS. Never reboot as Codex; [hibernation stays unsupported](https://github.com/k1moradi/swapz/blob/fe7396fe64bf51724e7b70e7a67d58539fdb815e/docs/handoff/systemd-runtime-health.md#hibernation-and-resume-boundary). |
 | Plot history `NOT UPDATED` | Check the renderer's local diagnostic log and [per-host history selection](benchmark.md#automatic-plots-for-each-computer); optional Matplotlib failure cannot change the source-pinned test verdict. |
 
 For card-smoke failures, start with the original process exit and explicit
@@ -303,16 +295,14 @@ or recovery device is required.
   not a history of retired A/B protocols.
 - [context.md](context.md): reusable Linux MM, folio, swap/zswap, BIO and SWZ
   technical context; implementation proposals and priorities stay in ROADMAP.
-- [handoff/README.md](handoff/README.md): index separating active supplementary
-  handoff references, historical evidence, abandoned/rejected experiments and
-  deferred optimization research.
-- [verified de-bloat register](handoff/verified-debloat-register.md): source-pinned
+- [zswapz coordination ledger](handoff/zswapz/README.md) and [historical handoff index](https://github.com/k1moradi/swapz/blob/fe7396fe64bf51724e7b70e7a67d58539fdb815e/docs/handoff/README.md): round evidence and archived decisions.
+- [verified de-bloat register](https://github.com/k1moradi/swapz/blob/fe7396fe64bf51724e7b70e7a67d58539fdb815e/docs/handoff/verified-debloat-register.md): source-pinned
   repeated logic, equivalence regressions and deferred kernel-owned changes;
   it does not authorize a refactor.
 - [compile.md](compile.md): build/install/test interface and artifacts.
 - [benchmark.md](benchmark.md): current benchmark methodology and qualification
   interpretation; source-pinned experiment narratives are archived under
-  [historical benchmark experiments](handoff/historical-benchmark-experiment-memory.md).
+  [historical benchmark experiments](https://github.com/k1moradi/swapz/blob/fe7396fe64bf51724e7b70e7a67d58539fdb815e/docs/handoff/historical-benchmark-experiment-memory.md).
 
 For settled ideas, keep the decision, evidence anchor and reopen condition in
 [ROADMAP](ROADMAP.md#optimization-evidence-table); detailed narratives remain

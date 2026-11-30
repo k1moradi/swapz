@@ -32,29 +32,18 @@ loaded, fault-injection, lifecycle and real-partition tests qualify this path.
 
 ## Development real-device activation baseline (do not revert)
 
-The development helper enables a temporary owned mapper with swap priority
-32767, while unrelated Linux processes continue running. They may assign a
-few host swap pages to this new device BEFORE the dedicated cgroup oracle
-starts. Treating any positive /proc/swaps Used KiB as swapz corruption made
-the real-device correctness test intermittently impossible on a healthy host.
-Only this explicitly bounded development path may pin 0..512 KiB of
-page-aligned preexisting host use (up to 128 Linux 4KiB pages). A fresh
-owner-host test observed 220KiB during activation, before the cgroup oracle.
-This sub-MiB cap is not a production acceptance rule and must not become a
-moving baseline. Those pages never count as oracle traffic:
-both test rounds MUST begin/end at exactly the pinned baseline with ZERO
-dedicated-cgroup swap charge, and each in-round increment of mapper Used
-bytes MUST equal dedicated-cgroup memory.swap.current. Any baseline drift,
-oversized/malformed usage, OOM, missing I/O, oracle mismatch or unsafe cleanup
-still fails closed. The official primary production zero-use baseline stays
-unchanged. Do not substitute a moving baseline, remove the equality check,
-or alter global host swap priorities. The two independent accounting
-readers can race at FILL completion; when they disagree, the development
-oracle may recheck for at most three seconds under existing guards and only
-accept two identical, byte-exact matching pairs against the original pinned
-baseline. Persistent discrepancies BLOCK with integer-only initial/current
-counts and signed gap in the automatic failure marker. This is not a swap
-charge tolerance or permission for foreign host pages.
+Only the bounded development helper (priority 32767) may pin 0..512 KiB
+of page-aligned preexisting host use (128 pages maximum); the production
+zero-use baseline is unchanged. Begin/end both oracle rounds at exactly that
+baseline with ZERO dedicated-cgroup swap charge. Every in-round increment of
+mapper Used bytes must equal dedicated-cgroup memory.swap.current. A sampling
+race at FILL completion permits at most three seconds of guarded rechecks,
+requiring two identical byte-exact matching pairs against the original baseline.
+Persistent discrepancy BLOCKS with integer-only initial/current counts and signed
+gap. Baseline drift, invalid usage, OOM, missing I/O, byte mismatch or unsafe
+cleanup fails closed. Never count foreign pages as oracle traffic, change global
+swap priorities or use a moving baseline. Historical 220 KiB observation and
+rationale: [pre-consolidation evidence](https://github.com/k1moradi/swapz/blob/6f8c259d65e1b79469279df0c877aa955a02b788/docs/AGENT_CONTEXT.md#development-real-device-activation-baseline-do-not-revert).
 
 ## Local-only algorithm qualification (owner decision, 2026-11-16)
 
@@ -88,49 +77,30 @@ Never change local HEAD/origin/main while a device is admitted.
 
 ## Development real-device progress-aware pressure safeguard
 
-The dedicated two-process cgroup is memory.max=128 MiB for 384 MiB of
-anonymous pages; sustained PSI FULL means the oracles are stalled, but swapz
-ordered kernel I/O runs OUTSIDE their cgroup. The real Inspiron run on
-5203bfe3 proved 6,782 WRITE completions and 27.9 million physical bytes
-in the same five-second window that exceeded 85% FULL. The unconditional
-stop therefore repeatedly prevented byte-exact pagein/reuse testing.
-ONLY the bounded development physical smoke may treat the existing 85%/5s
-PSI threshold as a demand for proven device progress instead of an immediate
-stop. Both failed/error status values must be zero and source-owned physical
-I/O must advance within at least three seconds of matched samples and no
-more than ten seconds since the last proven physical completion; a merely
-in-flight WRITE is not progress. Unknown or absent measurements still stop. Official production qualification keeps the
-unconditional 85% PSI stop. Host MemAvailable >=1 GiB, cgroup OOM/swap
-bounds, source/module/mapper ownership, 240s deadline, byte-verified pagein,
-slot reuse, and cleanup/recovery protections remain enforced. NEVER use
-host CPU/RAM utilization to dismiss the separate cgroup PSI pressure.
+Only the bounded development physical smoke may treat the 85% FULL/5s PSI
+stop as a demand for proven device progress. Both failure/error counters must
+be zero; source-owned physical completions must advance within at least three
+seconds of matched samples and no more than ten seconds since last proven
+completion. In-flight WRITE is not progress. Unknown measurements still stop.
+Production keeps the unconditional stop. The independent 1 GiB MemAvailable
+floor, cgroup OOM/swap limits, 240s deadline, ownership, byte-verified pagein,
+slot reuse and cleanup/recovery guards remain enforced. The historical Inspiron
+5203bfe3 observation is preserved in [the prior context](https://github.com/k1moradi/swapz/blob/6f8c259d65e1b79469279df0c877aa955a02b788/docs/AGENT_CONTEXT.md#development-real-device-progress-aware-pressure-safeguard).
 
 ## Real-swap memory-pressure measurement (do not revert)
 
-The two concurrent anonymous-pageout oracles intentionally allocate more
-memory (384 MiB) than the dedicated 128 MiB `memory.max` cgroup allows.
-That isolated group is expected to reclaim even if the machine has plenty of
-unused RAM. Linux PSI `some` indicates at least ONE oracle is blocked,
-which may coexist with ongoing successful swap writes from the other oracle.
-Do **not** treat 85% cgroup PSI `some` as an all-worker stall or confuse it
-with host RAM percentage (e.g. a reported 27% host utilization).
+The 384 MiB two-oracle workload in a dedicated 128 MiB memory.max cgroup
+intentionally reclaims. PSI SOME measures at least one stalled oracle; FULL
+measures all non-idle cgroup tasks stalled. The rolling five-second 85% stop
+uses cgroup memory.pressure full total=, not SOME or host RAM percentage.
+Record SOME separately. Ordered swapz I/O outside the cgroup may progress
+during FULL; production must not waive its stop. Compare same-window lower-WRITE
+service, non-I/O commit and preparation-wait deltas as overlapping wall durations,
+not additive CPU time. See the preceding development-only exception; never
+relax other memory/OOM/time/ownership/recovery limits to force PASS.
 
-The rolling five-second 85% whole-workload stop therefore samples dedicated
-cgroup `memory.pressure full total=`, meaning ALL non-idle cgroup tasks are
-simultaneously stalled. Cgroup PSI `some` remains separately recorded as
-performance evidence. The ordered swapz kernel worker runs OUTSIDE the
-oracle cgroup: positive lower-device WRITE progress can coexist with cgroup
-FULL. Do not call this a total device hang or use writes to waive the stop.
-For attribution, compare the new same-window lower-WRITE service, non-I/O
-commit and preparation-wait deltas; these are overlapping wall durations,
-not additive CPU time. The independent 1 GiB host `MemAvailable` floor,
-cgroup OOM/swap bounds, fixed workload/timeout, source/device admission and
-recovery checks are unchanged. Never substitute host-global RAM occupancy
-or relax these limits to force a physical PASS. See kernel PSI documentation
-and the source-bound FULL-versus-SOME rootless regression.
-
-Earlier permissions to format/repartition even the dedicated SD card
-are superseded; only post-swapoff swap *data* may be overwritten.
+Earlier formatting/repartitioning permission is superseded; only post-swapoff
+swap data may be overwritten.
 
 ## ARM64 qualification boundary
 
@@ -383,46 +353,19 @@ make teardown pass. See the testing standard and ROADMAP ID184.
 
 ## Main synchronization contract
 
-**Standing owner directive: `main` is the ONLY permitted development and
-publication branch. No agent or Codex session may create or use any other
-local or remote branch, including temporary, experimental, CI, backup,
-`agent-*` or `codex/*` branches. No pull requests of any kind, including
-draft PRs, PR-based qualification, or PR-based merges, may be created or used
-for current work. No secondary worktrees or forks. This applies to GitHub
-connector/API actions and CLI commands, not only to conventional Git use.**
-The root [AGENTS.md](../AGENTS.md) is the mandatory short entry point for
-every coding agent and contains explicit forbidden operations.
+**Standing owner directive: main is the ONLY permitted development and
+publication branch.** Follow [AGENTS.md](../AGENTS.md#non-negotiable-git-workflow)
+for clean checkout, canonical-source sync, non-force expected-head publication,
+reconciliation of unpublished work, and verification. No branches, PRs, forks,
+secondary worktrees or force pushes; historical refs are read-only. Report
+BLOCKED if the permitted publication route fails; preserve local work.
 
-Existing old branches and historical pull requests are read-only artifacts:
-fetching them does not authorize switching to them, creating more, opening
-PRs, or publishing to them. Do not delete them as a side effect of this
-policy. Direct `main` work is required even when a tool defaults to making
-a PR. If a tool or repository rule forbids direct `main` publication,
-report `BLOCKED`; never work around it by creating another branch/PR.
-
-Before beginning a new change or publishing evidence:
-
-1. require a clean local `main`;
-2. `git fetch origin`;
-3. require local `HEAD` to equal `origin/main` before editing, or
-   fast-forward to it;
-4. check the canonical remote head used by repository policy;
-5. never force-push or overwrite concurrent work.
-
-After every completed commit, push directly to `origin/main` and verify the
-local and remote commit IDs are identical. After a long-running test, fetch
-again before committing/publishing. If `origin/main` advanced while an
-**unpublished** local commit exists, reconcile that unpublished work onto the
-new remote head without rewriting published history, rerun affected checks, and
-then push normally. Do not leave completed work only locally between milestones.
-Use a non-force fast-forward to the *current* `origin/main`; never push to a
-separate head ref. If concurrent changes or local edits prevent immediate
-sync, preserve unpublished work on the existing local `main` and reconcile it
-without creating a branch, PR or extra worktree. Verify that local and remote
-main identify the same commit after every successful publication.
-
-This exact synchronization is required so another project manager can inspect
-the same current state remotely at any time.
+For numbered rounds, the immutable ROUND_OPEN and frozen contract bind source,
+worker scope and publication rights. If Agent 1 retains integration authority,
+workers edit/test/commit on local main and publish immutable candidate objects
+and evidence without moving remote refs. The sole designated integrator alone
+rechecks the remote head and performs non-force expected-head integration.
+The local-only algorithm qualification above is not a Git synchronization step.
 
 ## Documentation working-set contract
 
@@ -536,53 +479,54 @@ the next boot without starting them in the arming boot. The owner alone
 initiates reboot. Installer/test-runner integration is implemented;
 qualification, arming and owner reboot remain open.
 
+## Current zswap collaboration
+
+**AUTH=0; Phase A BLOCKED; observation UNKNOWN; persistence UNPROVEN; route
+ORDINARY; experiments OFF; native/physical NO_GO.** Phase A is observational
+only: authenticated original provenance, actual matching booted kernel and
+loaded module, authorized owned RAM target, genuine zswap events and exact
+4096-byte original readback/cleanup evidence; no representation or routing
+change. Phase B needs separate owner authorization and evidence, not merely a
+Phase A source or fixture PASS. Current ordinary traffic is unchanged; neither
+forced plain RAW bypass nor compressed handoff is enabled.
+
+MM/zswap alone selects eligible cold anon/shmem/tmpfs and owns actual RAM release;
+exclude pinned/locked/noswap/unevictable and unavailable swap, honor native order,
+refault and memcg. swapz owns packing/GC, not an independent shrinker. Future
+separately typed RAW passthrough must keep opaque original compressed zswap bytes,
+original codec and pool-independent decoder lifetime, with byte-exact 4096-byte
+readback. Never reinterpret them as ordinary RAW or swapz-codec data. Preserve
+SWAPSPACE2, payload-only extents, bounded volatile metadata and definitive ordered
+lower success -> atomic map -> one upper ACK -> proven allocator release. Protect
+ordinary/read reserves; bound staging/workspace/pins/GC debt; net benefit is actual
+release minus disjoint incremental peak costs, not reservation. No GC/I/O under
+MM serialization. Historical proposals are not current implementation authority.
+
+Binding: [Round134 frozen contract](https://github.com/k1moradi/swapz/blob/6f8c259d65e1b79469279df0c877aa955a02b788/docs/handoff/zswapz/round134/frozen-contract.md);
+[Round133 evidence](https://github.com/k1moradi/swapz/blob/6f8c259d65e1b79469279df0c877aa955a02b788/docs/handoff/zswapz/round133/agent1-evidence.md)
+and [CI supplement](https://github.com/k1moradi/swapz/blob/6f8c259d65e1b79469279df0c877aa955a02b788/docs/handoff/zswapz/round133/agent1-ci-supplement.md).
+Reopen only with exact source-bound evidence and the applicable owner gate.
+
 ## Current decision order
 
 Unless evidence changes the order, work on:
 
-1. **Target/configuration abstraction — implemented.** The manager, package
-   and systemd generator use a protected PARTUUID selector; target path,
-   major:minor and capacity are discovered at runtime. Alternate synthetic
-   identities and geometries are covered in direct-C tests. The prepared
-   start/stop/recovery coordinator, bounded status emission, portable
-   little-endian delta64 semantics, deliberately unaligned codec coverage,
-   authority geometry/generation checks, drain-wakeup closure, GC
-   failure-recovery/high-occupancy coverage and hardened standalone physical
-   formatter identity are implemented. Do not pin a moving `main` SHA or CI
-   result in this always-loaded decision list: determine current source and CI
-   from Git/GitHub and determine owner qualification from the canonical
-   `test_results.json`. An older PASS never qualifies a newer source.
-   [docs/handoff/production-readiness.json](handoff/production-readiness.json)
-   is historical unless it explicitly carries a current source-bound release
-   evidence set. The production lifecycle remains runtime-disabled until the exact
-   current source and card-specific acceptance gates pass and the owner arms
-   the cold-boot harness. The same qualified artifact is unlocked only by a
-   volatile source/boot/PARTUUID/size-bound preflight token. The historical
-   fixed-device live-swap supervisor is not the active selector or deployment
-   path.
-2. **Active:** directly qualify interruption and recovery behavior for the
-   primary lifecycle coordinator. Prepared start, normal stop and standalone
-   recovery are wired behind boot-scoped runtime execution authorization. They
-   bind each operation to the run manifest, exact target header and recorded
-   module ownership. Rootless deterministic interruption coverage now enumerates
-   every durable STARTING/STOPPING/RECOVERING cleanup boundary plus
-   RECOVERY_REQUIRED and RESTORED, requires exact-owned convergence, and proves
-   wrong mapper identity cannot trigger swapoff/remove. Remaining lifecycle
-   evidence is owned-`null_blk` execution and native-process interruption
-   behavior. A noninstalled test-only build seam now exists for that work: ordinary production is compiled capable but remains runtime-locked without a
-   current-boot authorization, while the owned-null_blk macro retains isolated
-   private selector/recovery/qualification authority. The public Makefile never selects that seam. The latest source
-   also permits unrelated swap entries such as
-   `/swapfile` while rejecting an active or ambiguous alias of the selected
-   target. Admission now scans every visible PID's mountinfo for the selected
-   partition and its physical parent, recognizes swapfiles by filesystem
-   `st_dev`, and rejects unknown or type-inconsistent `/proc/swaps` rows. Start
-   repeats the mount, physical-parent and active-swap checks after opening its
-   exclusive backing descriptor and immediately before mapper creation. Block
-   zero remains read-only throughout the lifecycle.
-   Focused production-C mount/swap inventory regressions pass; exact-source
-   owner qualification remains pending. Do not arm production runtime
-   authorization before exact-source and card-specific acceptance gates pass.
+1. **Target/configuration abstraction — implemented.** Protected PARTUUID,
+   runtime geometry, prepared start/stop/recovery, bounded status and authority
+   regressions exist. Keep runtime authorization locked to the exact qualified
+   source/boot/PARTUUID/size token; determine live CI and owner qualification
+   from Git/GitHub and test_results.json, never an older PASS. The historical
+   fixed-device supervisor is not the active deployment path.
+2. **Active:** qualify primary lifecycle interruption/recovery with actual
+   owned-null_blk and native-process interruption evidence. Rootless controls
+   cover every durable cleanup boundary, RECOVERY_REQUIRED/RESTORED and wrong
+   mapper identity; the noninstalled owned-null_blk seam is not selected by
+   public Make. Retain run/header/module identity, unrelated-swap allowance,
+   ambiguous alias refusal, visible mount-namespace/parent/swap checks after
+   exclusive open and immediately before mutation, and read-only block zero.
+   See [first-error triage](README.md#diagnose-the-first-record) and
+   [prior decision evidence](https://github.com/k1moradi/swapz/blob/6f8c259d65e1b79469279df0c877aa955a02b788/docs/AGENT_CONTEXT.md#current-decision-order).
+   No arming until exact-source and card-specific acceptance pass.
 3. actual Linux swap correctness on the authorized card;
 4. maximum safe full-card capacity and bounded metadata RAM. The authority
    policy for the current `/dev/sda1` geometry admits 27,080,192 logical pages,

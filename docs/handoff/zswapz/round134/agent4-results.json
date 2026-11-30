@@ -1,0 +1,176 @@
+{
+  "round": 134,
+  "agent": 4,
+  "status": "BLOCKED",
+  "scope": "documentation consolidation; scoped documentation contracts PASS; full Make-interface qualification incomplete",
+  "authority": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native_physical": "NO_GO",
+    "integration": "Agent 1 only",
+    "worker_remote_ref_movement": false
+  },
+  "source": {
+    "run": 46449118348,
+    "job": 141954466032,
+    "manifest_artifact": 15393936088,
+    "chunks": [
+      15393446826,
+      15394350577,
+      15393701593,
+      15393142187,
+      15393241953,
+      15393406812,
+      15393771345,
+      15393561792,
+      15393586647,
+      15392449335,
+      15393950986,
+      15392589033,
+      15394115687,
+      15394095807,
+      15394275411,
+      15392449366
+    ],
+    "manifest_zip_sha256": "c9e07a40cfc7f5287f422d8742e3c66c4e48ff86b3fd53438b2c8068e2bac5e4",
+    "pack_bytes": 255516744,
+    "pack_sha256": "f8f9381eeaa0445ecb936025be713dbec41cd61f416b5445b233254e56c529cd",
+    "reachable_objects": 58295,
+    "uid": 1000,
+    "archive_validation": "PASS; ZIP CRC, ordered chunk size and SHA256, manifest/export/restore equality, strict index-pack and full strict fsck",
+    "transport_commit": "0f3ac38b7abee875c7c968ec709a5beba7607f4e",
+    "transport_tree": "2810ddfe520cee516a5eb356f562a61bf9c6e772",
+    "deltas": [
+      {
+        "remote": "76394bc458cabd5b99349ec6564b239c32165dc3",
+        "local": "5557b6aeba98587e5108eea62b994fb57961860e",
+        "tree": "79605633726cc139c37d7266fed5a7b8d3f54fcd"
+      },
+      {
+        "remote": "80a141cc591f66392bdb674a2cec48991259f581",
+        "local": "61e2347caa7279103eb580741e4f6fe56b9f679c",
+        "tree": "17cfb4b987e0c8850ff808c8d6f08cc74b70b253"
+      },
+      {
+        "remote": "6f8c259d65e1b79469279df0c877aa955a02b788",
+        "local": "c87f7ed8d1c3ec7b88c8cfb9e8bac4fbc989c392",
+        "tree": "0af57a9f110918ffb711170b53084e3af165e723"
+      }
+    ],
+    "limitation": "Exact delta trees verified; original commit serialization not reproduced. Local reconstructed history is distinct."
+  },
+  "candidate": {
+    "remote": "b0e3f27a4a24061a0c5b29d10d09f5dcabff9d14",
+    "local": "da15c64e4be030baeea99af9414bc9cac0e4f656",
+    "tree": "4329480277dd405c36d300d3903c38e7dd95377e",
+    "parent": "6f8c259d65e1b79469279df0c877aa955a02b788",
+    "local_branch": "main",
+    "clean_tested_checkout": true,
+    "publication": "immutable commit object, no ref update",
+    "files": [
+      {
+        "path": "docs/README.md",
+        "blob": "4ee40a3b9ab7382909dad84d1e51d26d3e01f5bb",
+        "chars_before": 26832,
+        "chars_after": 26138,
+        "lines_before": 322,
+        "lines_after": 312,
+        "bytes_before": 26836,
+        "bytes_after": 26142
+      },
+      {
+        "path": "docs/AGENT_CONTEXT.md",
+        "blob": "568afe7fac1ca97d89603539560951bd66f2df1c",
+        "chars_before": 36814,
+        "chars_after": 33652,
+        "lines_before": 619,
+        "lines_after": 563,
+        "bytes_before": 36826,
+        "bytes_after": 33664
+      },
+      {
+        "path": "docs/ROADMAP.md",
+        "blob": "c8910b9d61cc46d9e5c0fd11a97351738452334f",
+        "chars_before": 182930,
+        "chars_after": 179140,
+        "lines_before": 1054,
+        "lines_after": 959,
+        "bytes_before": 183022,
+        "bytes_after": 179232
+      }
+    ],
+    "totals": {
+      "chars_before": 246576,
+      "chars_after": 238930,
+      "lines_before": 1995,
+      "lines_after": 1834,
+      "bytes_before": 246684,
+      "bytes_after": 239038
+    }
+  },
+  "links": {
+    "archive": "fe7396fe64bf51724e7b70e7a67d58539fdb815e",
+    "missing_historical_paths_repaired": 16,
+    "stale_anchor_repaired": 1,
+    "original_headings_retained": 65,
+    "added_headings": 1,
+    "broken_after": 0,
+    "external_unverified": 6,
+    "scope": "three edited files, repository-local and same-repo pinned links and anchors"
+  },
+  "tests": [
+    {
+      "command": "python3 -B tests/runtime/native/make-interface-test.py -v",
+      "exit": 1,
+      "tests": 35,
+      "pass": 34,
+      "errors": 1,
+      "seconds": 55.554,
+      "first_error": "PublicMakeContract.test_parallel_build_is_incremental_and_test_stages_stay_ordered; initial synthetic make test_full KDIR=<fake-headers>; subprocess.TimeoutExpired at 30s, line 1967"
+    },
+    {
+      "command": "isolated same incremental fixture, observational subprocess.run wrapper capturing timeout tail; original 30s unchanged",
+      "exit": 1,
+      "tests": 1,
+      "seconds": 30.691,
+      "first_error": "Same TimeoutExpired; child reached Main synchronization PASS reason=already_current, automatic CPU-aware groups, unified qualification table header; no child stderr; deeper cause not established"
+    },
+    {
+      "command": "python3 -B tests/runtime/native/repository-policy-test.py -v",
+      "exit": 0,
+      "tests": 18,
+      "pass": 18,
+      "seconds": 15.331
+    },
+    {
+      "command": "python3 -B tests/runtime/native/source-contract-test.py -v SwapzProductionSourceQualification.test_separate_target_and_release_metadata SwapzProductionSourceQualification.test_delta64_rescue_defaults_on_and_disabled_avoids_scratch CapacityMemoryAccountingContracts.test_checked_geometry_oracle_tracks_production_headers",
+      "exit": 0,
+      "tests": 3,
+      "pass": 3,
+      "seconds": 0.027
+    },
+    {
+      "command": "GITHUB_EVENT_NAME=push GITHUB_SHA=$(git rev-parse HEAD) SWAPZ_PUSH_BEFORE_SHA=$(git rev-parse HEAD^) python3 -B tests/runtime/native/repository-policy-test.py --enforce",
+      "exit": 0
+    },
+    {
+      "command": "git diff --check HEAD^ HEAD",
+      "exit": 0
+    }
+  ],
+  "deferred": [
+    "Detailed ROADMAP historical evidence/reopen conditions (Agent17 DISCARD, asynchronous TRIM, anti-retest evidence table) retained to avoid loss of operational evidence.",
+    "General report-sync wording in docs/compile.md outside assigned ownership; README corrected to current local-only make test source lease.",
+    "Full Make-interface timeout unresolved; no timeout/test weakening."
+  ],
+  "limitations": [
+    "No physical, loaded, native or hosted qualification; synthetic fixture only.",
+    "No production/test/workflow/standards changes in A4 lane; no production removal claimed.",
+    "Six external URLs not checked; link audit scoped to edited docs.",
+    "Candidate tree identical local/remote; commit identifiers differ."
+  ]
+}

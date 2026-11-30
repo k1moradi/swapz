@@ -104,6 +104,40 @@ struct swapz_reclaim_advice {
 	swapz_u64 net_gain_bytes;
 };
 
+static inline int swapz_reclaim_same_budget(struct swapz_reclaim_budget a,
+					   struct swapz_reclaim_budget b)
+{
+	return a.used_bytes == b.used_bytes && a.limit_bytes == b.limit_bytes;
+}
+
+/* Compare shared facts fieldwise, not struct padding. Capture compares
+ * external facts BEFORE debt, admission compares effective facts AFTER debt.
+ * Refault, eligibility, requests, costs and group-specific facts are not
+ * shared; a changed capacity or shared feedback needs fresh advice.
+ */
+static inline int swapz_reclaim_same_shared(
+		const struct swapz_reclaim_snapshot *a,
+		const struct swapz_reclaim_snapshot *b)
+{
+	return a->global_used == b->global_used && a->global_limit == b->global_limit &&
+	       a->ordinary_reserve == b->ordinary_reserve && a->read_reserve == b->read_reserve &&
+	       a->foreground_read_pending == b->foreground_read_pending &&
+	       swapz_reclaim_same_budget(a->staging, b->staging) &&
+	       swapz_reclaim_same_budget(a->workspace, b->workspace) &&
+	       swapz_reclaim_same_budget(a->pins, b->pins) &&
+	       swapz_reclaim_same_budget(a->gc_debt, b->gc_debt) &&
+	       a->free_storage_blocks == b->free_storage_blocks &&
+	       a->storage_reserve_blocks == b->storage_reserve_blocks &&
+	       a->feedback.pressure == b->feedback.pressure &&
+	       a->feedback.pressure_enter == b->feedback.pressure_enter &&
+	       a->feedback.pressure_exit == b->feedback.pressure_exit &&
+	       a->feedback.pressure_active == b->feedback.pressure_active &&
+	       a->feedback.congestion == b->feedback.congestion &&
+	       a->feedback.congestion_enter == b->feedback.congestion_enter &&
+	       a->feedback.congestion_exit == b->feedback.congestion_exit &&
+	       a->feedback.congestion_blocked == b->feedback.congestion_blocked;
+}
+
 static inline int swapz_reclaim_fits(struct swapz_reclaim_budget budget,
 				     swapz_u64 requested_bytes)
 {
@@ -116,6 +150,26 @@ static inline int swapz_reclaim_add(swapz_u64 *total, swapz_u64 bytes)
 	if (bytes > ~(swapz_u64)0 - *total)
 		return 0;
 	*total += bytes;
+	return 1;
+}
+
+/* Checked sum of disjoint retained costs, including candidates whose earlier
+ * scalar refusal would mask overflow. The caller owns the scratch result. */
+static inline int swapz_reclaim_retained_cost(const struct swapz_reclaim_cost *cost,
+					      swapz_u64 *retained)
+{
+	swapz_u64 retained_bytes = 0;
+
+	if (!swapz_reclaim_add(&retained_bytes, cost->descriptor_bytes) ||
+	    !swapz_reclaim_add(&retained_bytes, cost->mapping_bytes) ||
+	    !swapz_reclaim_add(&retained_bytes, cost->queue_bytes) ||
+	    !swapz_reclaim_add(&retained_bytes, cost->decoder_bytes) ||
+	    !swapz_reclaim_add(&retained_bytes, cost->staging_bytes) ||
+	    !swapz_reclaim_add(&retained_bytes, cost->workspace_bytes) ||
+	    !swapz_reclaim_add(&retained_bytes, cost->extra_pin_bytes) ||
+	    !swapz_reclaim_add(&retained_bytes, cost->gc_bytes))
+		return 0;
+	*retained = retained_bytes;
 	return 1;
 }
 
@@ -135,7 +189,7 @@ swapz_reclaim_decide(const struct swapz_reclaim_snapshot *snapshot)
 	struct swapz_reclaim_advice advice = { .reason = SWAPZ_RECLAIM_UNKNOWN };
 	const struct swapz_reclaim_feedback *feedback;
 	const struct swapz_reclaim_cost *cost;
-	swapz_u64 retained_bytes = 0;
+	swapz_u64 retained_bytes;
 	swapz_u32 optional_limit;
 
 	if (!snapshot || snapshot->facts_valid != 1U ||
@@ -243,14 +297,7 @@ swapz_reclaim_decide(const struct swapz_reclaim_snapshot *snapshot)
 		advice.reason = SWAPZ_RECLAIM_STORAGE;
 		return advice;
 	}
-	if (!swapz_reclaim_add(&retained_bytes, cost->descriptor_bytes) ||
-	    !swapz_reclaim_add(&retained_bytes, cost->mapping_bytes) ||
-	    !swapz_reclaim_add(&retained_bytes, cost->queue_bytes) ||
-	    !swapz_reclaim_add(&retained_bytes, cost->decoder_bytes) ||
-	    !swapz_reclaim_add(&retained_bytes, cost->staging_bytes) ||
-	    !swapz_reclaim_add(&retained_bytes, cost->workspace_bytes) ||
-	    !swapz_reclaim_add(&retained_bytes, cost->extra_pin_bytes) ||
-	    !swapz_reclaim_add(&retained_bytes, cost->gc_bytes)) {
+	if (!swapz_reclaim_retained_cost(cost, &retained_bytes)) {
 		advice.reason = SWAPZ_RECLAIM_OVERFLOW;
 		return advice;
 	}
@@ -286,8 +333,9 @@ struct swapz_reclaim_batch_advice {
  * explicit opt-in certifies that MM permits ranking within this exact batch
  * (not across protected ordering boundaries). No lock, copy, allocation,
  * sorting or credit mutation; never changes native order on refusal.
- * Shared global credits, foreground read and storage facts must agree;
- * candidate/memcg-specific feedback and costs remain per-candidate.
+ * Shared credits, budgets, foreground read, storage, pressure and congestion
+ * must agree even on skipped entries; candidate/memcg-specific refault and
+ * costs remain per-candidate. Retained-cost overflow invalidates the batch.
  * Return at most one advisory index. Before reserving credits, the caller
  * must revalidate the selected candidate and all shared facts, then reserve
  * credits or abandon this advice. Obtain fresh coherent facts before another
@@ -322,18 +370,21 @@ swapz_reclaim_choose_batch(const struct swapz_reclaim_snapshot *snapshots,
 			result.status = SWAPZ_RECLAIM_BATCH_STALE;
 			goto refuse;
 		}
-		if (snapshot->global_used != snapshots->global_used ||
-		    snapshot->global_limit != snapshots->global_limit ||
-		    snapshot->ordinary_reserve != snapshots->ordinary_reserve ||
-		    snapshot->read_reserve != snapshots->read_reserve ||
-		    snapshot->foreground_read_pending != snapshots->foreground_read_pending ||
-		    snapshot->free_storage_blocks != snapshots->free_storage_blocks ||
-		    snapshot->storage_reserve_blocks != snapshots->storage_reserve_blocks)
+		if (!swapz_reclaim_same_shared(snapshot, snapshots))
 			goto refuse;
 		advice = swapz_reclaim_decide(snapshot);
 		if (advice.reason == SWAPZ_RECLAIM_UNKNOWN ||
 		    advice.reason == SWAPZ_RECLAIM_OVERFLOW)
 			goto refuse;
+		/* The scalar gate sums costs only after earlier refusals. Do not
+		 * repeat the sum for candidates that already reached gain evaluation. */
+		if (advice.reason != SWAPZ_RECLAIM_OPTIONAL_ADVICE &&
+		    advice.reason != SWAPZ_RECLAIM_NO_GAIN) {
+			swapz_u64 retained_bytes;
+
+			if (!swapz_reclaim_retained_cost(&snapshot->cost, &retained_bytes))
+				goto refuse;
+		}
 		/* Strictly greater preserves the earliest native index on ties. */
 		if (advice.reason == SWAPZ_RECLAIM_OPTIONAL_ADVICE &&
 		    advice.net_gain_bytes > result.net_gain_bytes) {

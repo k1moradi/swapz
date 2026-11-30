@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tests/tools/zswap_import_boundary.py'
       - 'tests/tools/stage-pinned-linux-zswap-origin.py'
       - 'tests/runtime/native/pinned-linux-zswap-compressed-handoff-test.py'
       - 'tests/runtime/native/zswap-compressed-cross-abi-test.py'

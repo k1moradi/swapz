@@ -1,0 +1,24 @@
+{
+  "round": 134, "agent": 3, "status": "BLOCKED", "auth": 0, "phase_a": "BLOCKED", "mode": "ORDINARY", "experiments": "OFF", "native_physical": "NO_GO", "uid": 1000,
+  "task": "6f8c259d65e1b79469279df0c877aa955a02b788", "local_source": "e839b4daf8d733b509c531f72cd1631828713c70", "remote_source": "3eede96de2ee329aa45beacfe7c6f34ef90c06db", "source_tree": "030114035b42f053bec2cfcce8773cdafb4a2eaa", "remote_refs_moved": false,
+  "transport": {"run": 46449118348, "job": 141954466032, "manifest": 15393936088, "chunks": 16, "bytes": 255516744, "sha256": "f8f9381eeaa0445ecb936025be713dbec41cd61f416b5445b233254e56c529cd", "objects": 58295, "strict_restore": "PASS", "exact_task_commit": true},
+  "production_removed": {"lines_net": 7, "bytes": 269, "definitions_censused": 512},
+  "postimages": {"docs/coding_standards.md": "ad5969db52f875d0fb2886511b715ef24e34715f", "docs/testing_standards.md": "9b39f0957377a6956a4b8cfc839bbb49f2a7a246", "src/kernel/dm-target.c": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d", "tests/runtime/native/zswap-compressed-admission-test.py": "14654fdc7dbbeedacadc93b5558246d8c8b0fa56", "tests/tools/round057-transaction-product.py": "71752bcb79c1bd4e52729c2321c59ec83b215cee", "tests/tools/zswap_import_boundary.py": "766cc653cabfbb21472459c7126e817e0a5e77c4"},
+  "tests": [
+    ["python3 -B tests/runtime/native/zswap-compressed-admission-test.py -v", 0, "6 tests, 10 new negatives"],
+    ["python3 -B tests/runtime/native/zswap-compressed-consumer-test.py -v", 0, "6 tests"],
+    ["python3 -B tests/tools/round057-transaction-product.py", 0, "GCC/Clang actual C, 5 semantic mutants each; historical witness"],
+    ["python3 -B tests/tools/round059-transaction-first-error-verify.py", 0, "2 hostile compilers"],
+    ["python3 -B tests/tools/round061-product-mutant-workspace-verify.py", 0, "2 workspaces, 10 mutants, 12 runs, 3 escape negatives; stubbed subprocess"],
+    ["python3 -B tests/runtime/native/zswap-origin-consumer-source-test.py -v", 0, "61 negatives; 2 compilers"],
+    ["python3 -B tests/runtime/native/zswap-origin-producer-consumer-abi-test.py -v", 0, "4 tests, 56 negatives"],
+    ["python3 -B tests/runtime/native/repository-policy-test.py -v", 0, "18 tests"],
+    ["GITHUB_SHA=$(git rev-parse HEAD) GITHUB_EVENT_NAME=push SWAPZ_PUSH_BEFORE_SHA=$(git rev-parse HEAD^) python3 -B tests/runtime/native/repository-policy-test.py --enforce", 0, "PASS"],
+    ["git diff --check HEAD^ HEAD", 0, "PASS"],
+    ["python3 -B tests/runtime/native/source-contract-test.py -v", 1, "182/183; 113.972s; replay timeout"],
+    ["python3 -B tests/runtime/native/source-contract-test.py -v SwapzProductionSourceQualification.test_identical_off_swapz_replay_contract", 1, "90.013s; same timeout"]
+  ],
+  "guard_comparison": {"exit": 0, "scope": "actual contiguous R023/R024 region extracted before/after; host only", "flags": "-std=gnu11 -O2 -Wall -Wextra -Wconversion -Wshadow -Werror -I src/kernel -DSWAPZ_ZSWAP_IMPORT_HOST_TEST=1 -DSWAPZ_ZSWAP_ADMISSION_HOST_TEST=1 -D__used=__attribute__((used)) -Dnoinline=__attribute__((noinline)); guard on adds -DSWAPZ_ROUND024_DM_IMPORT_KBUILD_PROBE=1; -E -P and -c; nm", "all_preprocessed_and_objects_identical": true, "object_sha256": {"gcc_off": "c0cf0e832c9a72a20ee33197a8a68bca69256e02b9f8c1a706256248a44ffb92", "gcc_on": "dc698f18235ca618882dbaffb4c0611356cd7f56287f7f5e90ed78a4cbf95b34", "clang_off": "d90503cb6d0a39e427161906094a5f13111c34ef5953f639be2479f07269b91e", "clang_on": "f064a76a6103096ab77a266834b8dfcab86dc78ec5d1017355569cb2fd960f84"}},
+  "first_failure": "source-contract-test.py:2188: test_identical_off_swapz_replay_contract; io-replay-test.py subprocess exceeded 90s twice; cause unknown; no baseline attribution or timeout change",
+  "native_kernel_physical_run": false, "hosted_dispatch": false, "historical_pins_rebound": false
+}

@@ -130,40 +130,6 @@ static inline int swapz_credit_same_source(struct swapz_credit_source a,
 	       a.memcg == b.memcg && a.pin_lease == b.pin_lease;
 }
 
-static inline int swapz_credit_same_budget(struct swapz_reclaim_budget a,
-					   struct swapz_reclaim_budget b)
-{
-	return a.used_bytes == b.used_bytes && a.limit_bytes == b.limit_bytes;
-}
-
-/* Compare shared facts fieldwise, not struct padding. Capture compares
- * external facts BEFORE debt, admission compares effective facts AFTER debt.
- * Feedback and net gain are independently recomputed below; changed capacity,
- * feedback or candidate geometry needs fresh advice.
- */
-static inline int swapz_credit_same_shared(
-		const struct swapz_reclaim_snapshot *a,
-		const struct swapz_reclaim_snapshot *b)
-{
-	return a->global_used == b->global_used && a->global_limit == b->global_limit &&
-	       a->ordinary_reserve == b->ordinary_reserve && a->read_reserve == b->read_reserve &&
-	       a->foreground_read_pending == b->foreground_read_pending &&
-	       swapz_credit_same_budget(a->staging, b->staging) &&
-	       swapz_credit_same_budget(a->workspace, b->workspace) &&
-	       swapz_credit_same_budget(a->pins, b->pins) &&
-	       swapz_credit_same_budget(a->gc_debt, b->gc_debt) &&
-	       a->free_storage_blocks == b->free_storage_blocks &&
-	       a->storage_reserve_blocks == b->storage_reserve_blocks &&
-	       a->feedback.pressure == b->feedback.pressure &&
-	       a->feedback.pressure_enter == b->feedback.pressure_enter &&
-	       a->feedback.pressure_exit == b->feedback.pressure_exit &&
-	       a->feedback.pressure_active == b->feedback.pressure_active &&
-	       a->feedback.congestion == b->feedback.congestion &&
-	       a->feedback.congestion_enter == b->feedback.congestion_enter &&
-	       a->feedback.congestion_exit == b->feedback.congestion_exit &&
-	       a->feedback.congestion_blocked == b->feedback.congestion_blocked;
-}
-
 static inline int swapz_credit_same_group(const struct swapz_reclaim_snapshot *a,
 		const struct swapz_reclaim_snapshot *b)
 {
@@ -176,7 +142,7 @@ static inline int swapz_credit_same_admission(
 		const struct swapz_reclaim_snapshot *expected,
 		const struct swapz_reclaim_snapshot *live)
 {
-	return swapz_credit_same_shared(expected, live) && swapz_credit_same_group(expected, live) &&
+	return swapz_reclaim_same_shared(expected, live) && swapz_credit_same_group(expected, live) &&
 	       expected->eligibility == live->eligibility && expected->recency == live->recency &&
 	       expected->feedback.refault == live->feedback.refault &&
 	       expected->feedback.refault_enter == live->feedback.refault_enter &&
@@ -343,22 +309,6 @@ static inline int swapz_credit_capture_order(const struct swapz_credit_source *s
 	return 1;
 }
 
-/* Check even candidates whose earlier scalar refusal would mask cost overflow.
- * This is only an overflow preflight; the policy remains the gain authority. */
-static inline int swapz_credit_capture_cost_valid(const struct swapz_reclaim_cost *cost)
-{
-	swapz_u64 retained = 0;
-
-	return swapz_reclaim_add(&retained, cost->descriptor_bytes) &&
-	       swapz_reclaim_add(&retained, cost->mapping_bytes) &&
-	       swapz_reclaim_add(&retained, cost->queue_bytes) &&
-	       swapz_reclaim_add(&retained, cost->decoder_bytes) &&
-	       swapz_reclaim_add(&retained, cost->staging_bytes) &&
-	       swapz_reclaim_add(&retained, cost->workspace_bytes) &&
-	       swapz_reclaim_add(&retained, cost->extra_pin_bytes) &&
-	       swapz_reclaim_add(&retained, cost->gc_bytes);
-}
-
 /* Trusted opt-in capture under the same serialized owner as reserve. Sources
  * are immutable, already MM-selected, with exact held leases; snapshots are
  * caller-owned scratch of count entries in the same order. No array may alias
@@ -394,6 +344,7 @@ static inline swapz_u32 swapz_credit_capture_batch(struct swapz_credit_owner *ow
 	for (swapz_u32 index = 0; index < entries; ++index) {
 		struct swapz_credit_source live = { 0 };
 		struct swapz_reclaim_snapshot *snapshot = &snapshots[index];
+		swapz_u64 retained_bytes;
 		swapz_u32 group = swapz_credit_capture_find(sources, memcg_order, entries,
 			SWAPZ_CREDIT_CAPTURE_MEMCG, sources[index].memcg);
 
@@ -404,9 +355,9 @@ static inline swapz_u32 swapz_credit_capture_batch(struct swapz_credit_owner *ow
 		    snapshot->candidate_epoch != expected_epoch || snapshot->recency_epoch != expected_epoch ||
 		    snapshot->memcg_epoch != expected_epoch || snapshot->peer_memcg_waiting > 1U ||
 		    snapshot->memcg_used > snapshot->global_used ||
-		    !swapz_credit_same_shared(snapshot, snapshots) ||
+		    !swapz_reclaim_same_shared(snapshot, snapshots) ||
 		    !swapz_credit_same_group(snapshot, &snapshots[group]) ||
-		    !swapz_credit_capture_cost_valid(&snapshot->cost))
+		    !swapz_reclaim_retained_cost(&snapshot->cost, &retained_bytes))
 			goto refuse;
 	}
 	/* One ledger walk, global debt once, group debt once per occupied slot.
@@ -490,8 +441,8 @@ struct swapz_credit_batch_reservation {
  * be substituted: select once here, inspect only that exact source, and run
  * the existing bounded reservation once. Reject aliases of the selected
  * identity or pin in the supplied array, including excluded entries.
- * All nonwinners must also agree with the selected shared facts and have
- * nonoverflowing costs, even if an earlier scalar gate skipped them.
+ * Batch advice already requires all nonwinners to agree on shared facts
+ * and have nonoverflowing costs, even if an earlier scalar gate skipped them.
  * If fresh capacity or gain differs,
  * abandon the batch rather than retrying another index. Return the selected
  * index and token only on success; the caller still owes a fresh snapshot
@@ -517,9 +468,7 @@ static inline int swapz_credit_reserve_batch(struct swapz_credit_owner *owner,
 	selected = sources[advice.index];
 	for (swapz_u32 index = 0; index < count; ++index)
 		if (index != advice.index && (sources[index].identity == selected.identity ||
-		    sources[index].pin_lease == selected.pin_lease ||
-		    !swapz_credit_same_shared(&snapshots[index], &snapshots[advice.index]) ||
-		    !swapz_credit_capture_cost_valid(&snapshots[index].cost)))
+		    sources[index].pin_lease == selected.pin_lease))
 			return 0;
 	if (!swapz_credit_reserve_checked(owner, selected, expected_epoch,
 					  &snapshots[advice.index], advice.net_gain_bytes, &token))

@@ -41,8 +41,8 @@ CURRENT_EXTENT_PINS = {
     "src/kernel/zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
     "tests/runtime/native/fixtures/round084-original-extent.c": PINS["tests/runtime/native/fixtures/round084-original-extent.c"],
     "tests/runtime/native/fixtures/round127-original-pack.c": "111cc76bf5592b9ba0f72cf11f7d2328ab285e4f",
-    "src/kernel/zswap-reclaim-policy.h": "3174947161a448c175d98496b047b14d2be4f5c2",
-    "tests/tools/zswap-reclaim-policy-test.c": "c75419f9141f5dc3f080f7d1e10205f159df61af",
+    "src/kernel/zswap-reclaim-policy.h": "e93e8839b52658dc2372908ecd5507645bc0a2b0",
+    "tests/tools/zswap-reclaim-policy-test.c": "298a86e02cb368a3e2473f0ba8148684ffd6748e",
 }
 MUTANTS = [
     [
@@ -366,11 +366,11 @@ def main():
             reclaimed = run([str(binary)])
             require(reclaimed.returncode == 0 and not reclaimed.stderr and
                     re.fullmatch(r"PASS directed_assertions=249 credit_combinations=17280 assertions=52089 snapshot=320 advice=16 cost=72 feedback=40 budget=16\n"
-                                 r"PASS batch_assertions=256 max_examined=32 batch_advice=24 caller_batch=10240\n", reclaimed.stdout),
+                                 r"PASS batch_assertions=446 max_examined=32 batch_advice=24 caller_batch=10240\n", reclaimed.stdout),
                     f"{compiler}/current-reclaim: exit={reclaimed.returncode}")
             report["current_reclaim_assertions"] = 52089
-            report["current_batch_assertions"] = 256
-            print(f"PASS {compiler} actual codec pack=217 reclaim=52089 batch=256", flush=True)
+            report["current_batch_assertions"] = 446
+            print(f"PASS {compiler} actual codec pack=217 reclaim=52089 batch=446", flush=True)
     require(verify_current(ROOT, CURRENT_EXTENT_PINS) == REPORT["tested_commit"],
             "test modified checkout")
 

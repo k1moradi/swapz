@@ -5,6 +5,11 @@ on:
     paths:
       - 'src/kernel/zswap-original-decoder-shared.c'
       - 'src/kernel/zswap-original-decoder-shared.h'
+      - 'src/kernel/zswap-original-decode.c'
+      - 'src/kernel/zswap-original-decode.h'
+      - 'src/kernel/zswap-import-codec.h'
+      - 'tests/tools/round085-original-decode-verify.py'
+      - 'tests/tools/current_source_qualification.py'
       - 'tests/runtime/native/fixtures/round095-decoder-shared-lifetime.c'
       - 'tests/tools/round095-decoder-shared-lifetime-verify.py'
       - '.github/workflows/phase-a-round095-decoder-shared-lifetime-host-noauth.yml'
@@ -21,7 +26,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: swapz
-          fetch-depth: 2
+          # Exact historical witness and R085 dependency objects are required.
+          fetch-depth: 0
           persist-credentials: false
       - name: Fresh actual main parent and guarded new value-only ABI
         shell: bash
@@ -47,7 +53,8 @@ jobs:
           test "$(grep -Fc '#define SWAPZ_ZSWAP_IMPORT_ACTIVE 0U' src/kernel/zswap-import-codec.h)" -eq 1
           test "$(git hash-object src/kernel/zswap-original-decoder-bridge.c)" = 9324a581e27bad62d4e2d9c90192f6ad8b96faca
           test "$(git hash-object src/kernel/zswap-original-decoder-bridge.h)" = 507b25debe0ca7b30b57ed6a350dab4868dced51
-          test "$(git hash-object src/kernel/zswap-original-decode.c)" = eb1cd7f90d5edade9640e1ffe9dac3c8fe774644
+          # Historical R095 C pin is verified at the immutable witness commit by the runner.
+          test "$(git hash-object src/kernel/zswap-original-decode.c)" = df73cfe682d01a52cec98e9ef7ac5c429c700926
           test "$(git hash-object src/kernel/zswap-original-decode.h)" = a247d1aaf9865de71f97cd980be806b8d8c7c20e
           test "$(git hash-object src/kernel/zswap-import-decoder-owner.c)" = 8e0c8f4d2085af7f2e17df412f3a1af654063571
           test "$(git hash-object src/kernel/zswap-import-decoder-owner.h)" = e1b4b903567070e2307f7d05f8e48c14e0bb3768

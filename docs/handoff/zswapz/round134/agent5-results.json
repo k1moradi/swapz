@@ -1,0 +1,32 @@
+{
+  "round": 134,
+  "agent": 5,
+  "status": "REPORT_READY",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native_physical": "NO_GO",
+  "task": "6f8c259d65e1b79469279df0c877aa955a02b788",
+  "task_tree": "0af57a9f110918ffb711170b53084e3af165e723",
+  "source_candidate": "1c3bf20876d8a4f55192af83ab77c5c115620664",
+  "local_tested_commit": "0dbf159396f5749c660c633c7b4a0510aa4b5e95",
+  "source_tree": "6ed3d97f997d5c23e7cd516e117158bae2ed0cbe",
+  "uid": 1000,
+  "transport": {"run": 46449118348, "manifest": 15393936088, "chunks": 16, "bytes": 255516744, "sha256": "f8f9381eeaa0445ecb936025be713dbec41cd61f416b5445b233254e56c529cd", "objects": 58295, "strict_restore": "PASS", "exact_task_commit": true},
+  "postimages": {
+    "src/kernel/codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
+    "src/kernel/zswap-reclaim-policy.h": "e93e8839b52658dc2372908ecd5507645bc0a2b0",
+    "src/kernel/zswap-reclaim-credits.h": "e43a08b0f89264c88d86500b7b75a9c1da55a7bb",
+    "tests/tools/zswap-reclaim-policy-test.c": "298a86e02cb368a3e2473f0ba8148684ffd6748e",
+    "tests/tools/zswap-reclaim-credits-test.c": "6d29b39c66c9969fa4248e64027d6c2429e2fcb8",
+    "docs/coding_standards.md": "3a9a61363d5c467c43087dd943f24b00ff6f8e55",
+    "docs/testing_standards.md": "ee43ca02029dc9e2dd5e25ba5171435b2b23c514"
+  },
+  "reproduction": {"compiler": "GCC 14.2.0", "exit": 1, "first_failure": "FAIL line=77: advice.status == status", "scalar_checks_before_failure": 52089},
+  "qualification": {"compilers": ["GCC 14.2.0", "Clang 17.0.0"], "standard": "c2x", "strict_warnings": true, "asan": true, "ubsan": true, "compile_exits": [0, 0, 0, 0], "run_exits": [0, 0, 0, 0], "per_compiler": {"scalar": 52089, "batch": 446, "credit_original": 860, "credit_batch": 662, "credit_capture": 1628, "credit_shared": 186, "credit_total": 3336}, "policy_enforce_exit": 0, "policy_tests": 18, "policy_suite_exit": 0, "diff_check_exit": 0, "clean_main": true},
+  "bounds": {"max_candidates": 32, "ledger_slots": 32, "peers": 8, "snapshot_bytes": 320, "caller_batch_bytes": 10240, "owner_bytes": 3192, "slot_bytes": 96, "token_bytes": 24, "batch_advice_bytes": 24, "reservation_bytes": 32, "gcc_undefined": [], "clang_undefined": ["memset"], "stack_individual_frames_before_after": {"gcc": {"scalar": [56, 96], "choose": [80, 96], "capture": [384, 400], "reserve": [480, 496]}, "clang": {"scalar": [48, 72], "choose": [72, 72], "capture": [360, 376], "reserve": [504, 472]}}},
+  "integration_pending": {"round084_batch_marker": [256, 446], "round131_shared_marker": [170, 186], "round131_total_marker": [3320, 3336], "current_policy_pins": "A1", "shared_ci": "A1"},
+  "native_run": false,
+  "remote_ref_moved": false
+}

@@ -130,6 +130,22 @@ static void batch_tests(void)
 	BATCH_INVALID(foreground_read_pending, 1);
 	BATCH_INVALID(free_storage_blocks, 9);
 	BATCH_INVALID(storage_reserve_blocks, 3);
+	BATCH_INVALID(staging.used_bytes, 1);
+	BATCH_INVALID(staging.limit_bytes, 16383);
+	BATCH_INVALID(workspace.used_bytes, 1);
+	BATCH_INVALID(workspace.limit_bytes, 131071);
+	BATCH_INVALID(pins.used_bytes, 1);
+	BATCH_INVALID(pins.limit_bytes, 16383);
+	BATCH_INVALID(gc_debt.used_bytes, 1);
+	BATCH_INVALID(gc_debt.limit_bytes, 8191);
+	BATCH_INVALID(feedback.pressure, 601);
+	BATCH_INVALID(feedback.pressure_enter, 599);
+	BATCH_INVALID(feedback.pressure_exit, 399);
+	BATCH_INVALID(feedback.pressure_active, 1);
+	BATCH_INVALID(feedback.congestion, 101);
+	BATCH_INVALID(feedback.congestion_enter, 501);
+	BATCH_INVALID(feedback.congestion_exit, 201);
+	BATCH_INVALID(feedback.congestion_blocked, 1);
 #undef BATCH_INVALID
 	/* The higher-gain entry cannot bypass any per-candidate refusal.
 	 * Native noswap/locked/pinned exclusions arrive as EXCLUDED, not a
@@ -144,33 +160,34 @@ static void batch_tests(void)
 	BATCH_SKIP(eligibility, SWAPZ_RECLAIM_EXCLUDED);
 	BATCH_SKIP(mm_selected, 0);
 	BATCH_SKIP(recency, SWAPZ_RECLAIM_REFERENCED);
-	BATCH_SKIP(feedback.pressure, 599);
+	BATCH_SKIP(source_live, 0);
 	BATCH_SKIP(feedback.refault, 300);
-	BATCH_SKIP(feedback.congestion, 500);
+	BATCH_SKIP(extent_blocks, 3);
 	BATCH_SKIP(cost.released_bytes, 420);
 	BATCH_SKIP(cost.released_bytes, 419);
-	BATCH_SKIP(staging.used_bytes, 16384);
-	BATCH_SKIP(workspace.limit_bytes, 0);
-	BATCH_SKIP(pins.limit_bytes, 0);
-	BATCH_SKIP(gc_debt.limit_bytes, 0);
+	BATCH_SKIP(staging_request_bytes, 0);
+	BATCH_SKIP(workspace_request_bytes, 131073);
+	BATCH_SKIP(pin_bytes, 16385);
+	BATCH_SKIP(additional_gc_debt_bytes, 8193);
 #undef BATCH_SKIP
 	/* Exercise hysteresis through the batch path, not merely the scalar path. */
 	candidates[1] = baseline(); candidates[1].cost.released_bytes = 5000;
-	candidates[1].feedback.pressure_active = 1;
-	candidates[1].feedback.pressure = 401;
+	candidates[0].feedback.pressure_active = candidates[1].feedback.pressure_active = 1;
+	candidates[0].feedback.pressure = candidates[1].feedback.pressure = 401;
 	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 1, 4580, 2);
-	candidates[1].feedback.pressure = 400;
-	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 2);
+	candidates[0].feedback.pressure = candidates[1].feedback.pressure = 400;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_NO_GAIN, none, 0, 2);
+	candidates[0] = baseline();
 	candidates[1] = baseline(); candidates[1].cost.released_bytes = 5000;
 	candidates[1].feedback.refault_blocked = 1;
 	candidates[1].feedback.refault = 101;
 	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 2);
 	candidates[1].feedback.refault = 100;
 	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 1, 4580, 2);
-	candidates[1].feedback.congestion_blocked = 1;
-	candidates[1].feedback.congestion = 201;
-	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 2);
-	candidates[1].feedback.congestion = 200;
+	candidates[0].feedback.congestion_blocked = candidates[1].feedback.congestion_blocked = 1;
+	candidates[0].feedback.congestion = candidates[1].feedback.congestion = 201;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_NO_GAIN, none, 0, 2);
+	candidates[0].feedback.congestion = candidates[1].feedback.congestion = 200;
 	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 1, 4580, 2);
 	/* A hot shmem page and a native-excluded (e.g. noswap) entry cannot win. */
 	candidates[1].eligibility = SWAPZ_RECLAIM_ELIGIBLE_SHMEM;
@@ -180,6 +197,36 @@ static void batch_tests(void)
 	candidates[1].recency = SWAPZ_RECLAIM_COLD;
 	candidates[0].eligibility = SWAPZ_RECLAIM_EXCLUDED;
 	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_NO_GAIN, none, 0, 2);
+	/* Exclusion and other early scalar refusals cannot hide a contradictory
+	 * shared snapshot or overflowing retained cost. */
+	candidates[0] = baseline();
+	for (swapz_u32 index = 0; index < 2; ++index) {
+		candidates[1] = baseline();
+		candidates[1].eligibility = index ? SWAPZ_RECLAIM_ELIGIBLE_SHMEM : SWAPZ_RECLAIM_EXCLUDED;
+		candidates[1].recency = SWAPZ_RECLAIM_REFERENCED;
+#define SKIPPED_INVALID(field, value) do { \
+	struct swapz_reclaim_snapshot saved = candidates[1]; \
+	candidates[1].field = (value); \
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 2); \
+	candidates[1] = saved; \
+} while (0)
+		SKIPPED_INVALID(staging.used_bytes, 1);
+		SKIPPED_INVALID(workspace.limit_bytes, 0);
+		SKIPPED_INVALID(pins.used_bytes, 1);
+		SKIPPED_INVALID(gc_debt.limit_bytes, 0);
+		SKIPPED_INVALID(feedback.pressure, 599);
+		SKIPPED_INVALID(feedback.congestion, 500);
+		SKIPPED_INVALID(cost.mapping_bytes, UINT64_MAX);
+#undef SKIPPED_INVALID
+	}
+	candidates[1] = baseline();
+	candidates[1].memcg_limit = 0;
+	candidates[1].cost.mapping_bytes = UINT64_MAX;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 2);
+	candidates[1] = baseline();
+	candidates[1].staging_request_bytes = 0;
+	candidates[1].cost.mapping_bytes = UINT64_MAX;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 2);
 	/* Peer fairness: identical global credits, distinct group usage. */
 	candidates[0] = baseline(); candidates[0].global_used = 2;
 	candidates[0].peer_memcg_waiting = 1;
@@ -193,6 +240,20 @@ static void batch_tests(void)
 	candidates[0].foreground_read_pending = candidates[1].foreground_read_pending = 0;
 	candidates[0].global_used = candidates[1].global_used = 5;
 	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_NO_GAIN, none, 0, 2);
+	/* Shared budget exhaustion is a coherent refusal, not a mismatch. */
+#define SHARED_EXHAUSTED(field, value) do { \
+	candidates[0] = candidates[1] = baseline(); \
+	candidates[0].field = candidates[1].field = (value); \
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_NO_GAIN, none, 0, 2); \
+} while (0)
+	SHARED_EXHAUSTED(staging.used_bytes, 16384);
+	SHARED_EXHAUSTED(workspace.limit_bytes, 0);
+	SHARED_EXHAUSTED(pins.limit_bytes, 0);
+	SHARED_EXHAUSTED(gc_debt.limit_bytes, 0);
+	SHARED_EXHAUSTED(foreground_read_pending, 1);
+#undef SHARED_EXHAUSTED
+	candidates[1].cost.mapping_bytes = UINT64_MAX;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 2);
 	/* Maximum bounded traversal and late stale refusal; all equal ties
 	 * preserve index zero, and one later gain wins exactly once.
 	 */

@@ -1,0 +1,305 @@
+{
+  "agent": 2,
+  "auth": 0,
+  "branch": "main",
+  "changes": {
+    ".github/workflows/phase-a-round095-decoder-shared-lifetime-host-noauth.yml": {
+      "added": 9,
+      "blob": "c1028d0633384c12df1ab988abdc962c807561d0",
+      "deleted": 2
+    },
+    "docs/testing_standards.md": {
+      "added": 4,
+      "blob": "d00a56f060840ed44443c47bafddd01f49f3cbb9",
+      "deleted": 0
+    },
+    "tests/tools/round095-decoder-shared-lifetime-verify.py": {
+      "added": 58,
+      "blob": "9d284b99681e9cf10016071cc23882603bc58a52",
+      "deleted": 6
+    }
+  },
+  "commands": [
+    {
+      "command": "python3 -B tests/runtime/native/repository-policy-test.py --enforce",
+      "exit": 0
+    },
+    {
+      "command": "python3 -B tests/runtime/native/repository-policy-test.py",
+      "exit": 0,
+      "tests": 18
+    },
+    {
+      "command": "python3 -B tests/tools/current_source_qualification.py",
+      "exit": 0,
+      "tests": 1
+    },
+    {
+      "command": "actual workflow source-preflight bash extracted from YAML",
+      "exit": 0
+    },
+    {
+      "command": "python3 -B tests/tools/round095-decoder-shared-lifetime-verify.py --linux-root ../linux --evidence-dir ../published-r095",
+      "exit": 0,
+      "status": "COMPLETE_PASS_RECEIPT"
+    },
+    {
+      "command": "git diff --check HEAD^ HEAD",
+      "exit": 0
+    },
+    {
+      "command": "git fsck --connectivity-only --no-dangling",
+      "exit": 0
+    }
+  ],
+  "current_hosted_ci": "NOT_DISPATCHED",
+  "experiments": "OFF",
+  "historical_receipt": {
+    "artifact": 15093757410,
+    "commit": "21e8533bfdbdc8e09ee86e2a8e8c63f0a36a7cdd",
+    "job": 139742145865,
+    "run": 45770634552,
+    "status": "HISTORICAL_PASS_ONLY"
+  },
+  "initial_local_candidate": "ca35d5cf9bf475dba8d7934e192d301a73a1c2a7",
+  "limitations": [
+    "Initial repository-policy invocation lacked GITHUB_SHA; corrected exact environment.",
+    "Combined final housekeeping command timed out after qualification completed; final full strict fsck not established, prior product/task/Linux strict restore and subsequent connectivity PASS.",
+    "Host broker epoch/storage pin and pthread model; no native gate integration/reload or physical proof.",
+    "No hosted current CI dispatch or remote ref movement."
+  ],
+  "linux_transport": {
+    "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "manifest_artifact": 15272669102,
+    "manifest_files_verified": 12,
+    "objects": 102990,
+    "pack_bytes": 300837789,
+    "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "run": 46170807374,
+    "strict_restore": "PASS",
+    "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "zip_count": 19
+  },
+  "message": "REPORT_READY",
+  "native": "NOT_RUN",
+  "observation": "UNKNOWN",
+  "parent": "6f8c259d65e1b79469279df0c877aa955a02b788",
+  "persistence": "UNPROVEN",
+  "phase_a": "BLOCKED",
+  "physical": "NO_GO",
+  "product_transport": {
+    "exact_delta_commits": [
+      "76394bc458cabd5b99349ec6564b239c32165dc3",
+      "80a141cc591f66392bdb674a2cec48991259f581",
+      "6f8c259d65e1b79469279df0c877aa955a02b788"
+    ],
+    "job": 141954466032,
+    "manifest_artifact": 15393936088,
+    "objects": 58295,
+    "pack_bytes": 255516744,
+    "pack_sha256": "f8f9381eeaa0445ecb936025be713dbec41cd61f416b5445b233254e56c529cd",
+    "restored_commit": "0f3ac38b7abee875c7c968ec709a5beba7607f4e",
+    "restored_tree": "2810ddfe520cee516a5eb356f562a61bf9c6e772",
+    "run": 46449118348,
+    "strict_restore": "PASS",
+    "task_tree": "0af57a9f110918ffb711170b53084e3af165e723",
+    "zip_count": 17
+  },
+  "qualification": {
+    "agent": 7,
+    "compilers": {
+      "clang": {
+        "checks": 81,
+        "codecs": 2,
+        "first_error": null,
+        "gate_bytes": 88,
+        "handle_bytes": 24,
+        "mutant_receipts": {
+          "burned_session": {
+            "exit": 77,
+            "first_error": "FIRST_ERROR round095-agent7 failed_epoch_burned line=229"
+          },
+          "close_preflight": {
+            "exit": 77,
+            "first_error": "FIRST_ERROR round095-agent7 first_owner_intact line=292"
+          },
+          "copy_count": {
+            "exit": 77,
+            "first_error": "FIRST_ERROR round095-agent7 copy_counted line=200"
+          },
+          "entrant_fence": {
+            "exit": 77,
+            "first_error": "FIRST_ERROR round095-agent7 prelock_busy line=266"
+          },
+          "epoch_match": {
+            "exit": 77,
+            "first_error": "FIRST_ERROR round095-agent7 epoch_callback_mismatch line=227"
+          }
+        },
+        "mutants_compiled": 5,
+        "mutants_executed": 5,
+        "mutants_killed": [
+          "copy_count",
+          "epoch_match",
+          "burned_session",
+          "entrant_fence",
+          "close_preflight"
+        ],
+        "owner_bytes": 312,
+        "stage": "complete",
+        "standard": "-std=c23",
+        "status": "PASS"
+      },
+      "gcc": {
+        "checks": 81,
+        "codecs": 2,
+        "first_error": null,
+        "gate_bytes": 88,
+        "handle_bytes": 24,
+        "mutant_receipts": {
+          "burned_session": {
+            "exit": 77,
+            "first_error": "FIRST_ERROR round095-agent7 failed_epoch_burned line=229"
+          },
+          "close_preflight": {
+            "exit": 77,
+            "first_error": "FIRST_ERROR round095-agent7 first_owner_intact line=291"
+          },
+          "copy_count": {
+            "exit": 77,
+            "first_error": "FIRST_ERROR round095-agent7 copy_counted line=200"
+          },
+          "entrant_fence": {
+            "exit": 77,
+            "first_error": "FIRST_ERROR round095-agent7 prelock_busy line=266"
+          },
+          "epoch_match": {
+            "exit": 77,
+            "first_error": "FIRST_ERROR round095-agent7 epoch_callback_mismatch line=227"
+          }
+        },
+        "mutants_compiled": 5,
+        "mutants_executed": 5,
+        "mutants_killed": [
+          "copy_count",
+          "epoch_match",
+          "burned_session",
+          "entrant_fence",
+          "close_preflight"
+        ],
+        "owner_bytes": 312,
+        "stage": "complete",
+        "standard": "-std=c23",
+        "status": "PASS"
+      }
+    },
+    "direct_compressed_handoff": false,
+    "first_error": null,
+    "forced_raw_bypass": false,
+    "historical_commit": "21e8533bfdbdc8e09ee86e2a8e8c63f0a36a7cdd",
+    "historical_product_blobs": {
+      "src/kernel/codec.c": "d920dcaac6f2b7de1334d4133770bd649719c66d",
+      "src/kernel/codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "src/kernel/zswap-import-codec.h": "0d888fe4c74115ab2388f1df1dc0b86ae4b9b6c6",
+      "src/kernel/zswap-import-decoder-owner.c": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
+      "src/kernel/zswap-import-decoder-owner.h": "e1b4b903567070e2307f7d05f8e48c14e0bb3768",
+      "src/kernel/zswap-original-decode.c": "eb1cd7f90d5edade9640e1ffe9dac3c8fe774644",
+      "src/kernel/zswap-original-decode.h": "a247d1aaf9865de71f97cd980be806b8d8c7c20e",
+      "src/kernel/zswap-original-decoder-bridge.c": "9324a581e27bad62d4e2d9c90192f6ad8b96faca",
+      "src/kernel/zswap-original-decoder-bridge.h": "507b25debe0ca7b30b57ed6a350dab4868dced51",
+      "src/kernel/zswap-original-decoder-handles.h": "0f103783aee10d18df5c502fdf553f7ac6a0035d",
+      "src/kernel/zswap-original-decoder-shared.c": "3b48a4f6f31ef9c45034db7e0509efe92583e404",
+      "src/kernel/zswap-original-decoder-shared.h": "19bce03addcee7a2eeb0983ea360d4e2a5df0912",
+      "tests/runtime/native/fixtures/round095-decoder-shared-lifetime.c": "e6a3d3adcf758560463d1d61ef394159bd7a8f25",
+      "tests/tools/round085-original-decode-verify.py": "6beb60c0c42662e11c3fc827dcbdacb1c6167370"
+    },
+    "import_active": false,
+    "linux_pin": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "native": "NOT_RUN",
+    "original_linux_blobs": {
+      "crypto/lz4.c": "57b713516aefac823f2af9481c828027b42490dd",
+      "crypto/lzo.c": "d43242b24b4e831e7e0d26f38d2f263877d5748e",
+      "include/linux/lz4.h": "ad6042a718b5428792b795db7a8d4ad44c24a985",
+      "include/linux/lzo.h": "4d30e3624acd237290dbfeaefdb9c710e4f85f56",
+      "lib/lz4/lz4_compress.c": "2a397bb2c661d9c2e4a7a67d5f50f06bfd42f1f2",
+      "lib/lz4/lz4_decompress.c": "3a2cd9acada4a09ef70a344090d48167c46088a1",
+      "lib/lz4/lz4defs.h": "17277ec16919f3a554afc7d91ad515c493d745ca",
+      "lib/lzo/lzo1x_compress.c": "01586af2347f5e2f8c8528b94e02622fc8b262c8",
+      "lib/lzo/lzo1x_compress_safe.c": "371c9f849492814afed88a443acb2262dcf35dfe",
+      "lib/lzo/lzo1x_decompress_safe.c": "318abb82c63d2c27c0d5497b7cf4e21d87d13154",
+      "lib/lzo/lzodefs.h": "b60851fcf6ce54b57e87d04e917deaa2b6cf62cc",
+      "mm/zswap.c": "ae19e301fced7e357a4c7587dfdd6abb890b9163"
+    },
+    "phase_a": "BLOCKED",
+    "reviewed_current_blobs": {
+      "src/kernel/codec.c": "d920dcaac6f2b7de1334d4133770bd649719c66d",
+      "src/kernel/codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "src/kernel/zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
+      "src/kernel/zswap-import-decoder-owner.c": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
+      "src/kernel/zswap-import-decoder-owner.h": "e1b4b903567070e2307f7d05f8e48c14e0bb3768",
+      "src/kernel/zswap-original-decode.c": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
+      "src/kernel/zswap-original-decode.h": "a247d1aaf9865de71f97cd980be806b8d8c7c20e",
+      "src/kernel/zswap-original-decoder-bridge.c": "9324a581e27bad62d4e2d9c90192f6ad8b96faca",
+      "src/kernel/zswap-original-decoder-bridge.h": "507b25debe0ca7b30b57ed6a350dab4868dced51",
+      "src/kernel/zswap-original-decoder-handles.h": "0f103783aee10d18df5c502fdf553f7ac6a0035d",
+      "src/kernel/zswap-original-decoder-shared.c": "3b48a4f6f31ef9c45034db7e0509efe92583e404",
+      "src/kernel/zswap-original-decoder-shared.h": "19bce03addcee7a2eeb0983ea360d4e2a5df0912",
+      "tests/runtime/native/fixtures/round095-decoder-shared-lifetime.c": "e6a3d3adcf758560463d1d61ef394159bd7a8f25",
+      "tests/tools/current_source_qualification.py": "5f7c7fb19be35605d65b528401c80c591d194385",
+      "tests/tools/round085-original-decode-verify.py": "84d25ec9caa3c036b33393c0a2e17ecc614f6303"
+    },
+    "round": "095",
+    "source_authenticated": 0,
+    "source_blobs": {
+      "src/kernel/zswap-original-decoder-shared.c": "3b48a4f6f31ef9c45034db7e0509efe92583e404",
+      "src/kernel/zswap-original-decoder-shared.h": "19bce03addcee7a2eeb0983ea360d4e2a5df0912",
+      "tests/runtime/native/fixtures/round095-decoder-shared-lifetime.c": "e6a3d3adcf758560463d1d61ef394159bd7a8f25",
+      "tests/tools/round095-decoder-shared-lifetime-verify.py": "9d284b99681e9cf10016071cc23882603bc58a52"
+    },
+    "staged_linux_blobs": {
+      "lib/lz4/lz4_compress.c": "63eb4be2e23caf770649af18f6a7b2b82d79a5e7",
+      "lib/lz4/lz4_decompress.c": "8ca9e57ea0d03918e85e4aabcf472fe906b6bc7f"
+    },
+    "standards": {
+      "current_blob": "d00a56f060840ed44443c47bafddd01f49f3cbb9",
+      "current_bytes": 2048410,
+      "parent_blob": "25e97bf6cbc72d42b70c5e67a77841fa18ef3ee8",
+      "parent_bytes": 2047630
+    },
+    "status": "PASS_ACTUAL_SHARED_PROVIDER_LIFETIME_HOST_ONLY",
+    "tested_commit": "1e548426e5a484136ef45bc17682c7d092f0d430"
+  },
+  "remote_ref_moved": false,
+  "reproduced_first_errors": [
+    {
+      "actual": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
+      "exit": 1,
+      "expected": "eb1cd7f90d5edade9640e1ffe9dac3c8fe774644",
+      "stage": "old_workflow_decoder_c_pin"
+    },
+    {
+      "actual": "84d25ec9caa3c036b33393c0a2e17ecc614f6303",
+      "exit": 1,
+      "expected": "6beb60c0c42662e11c3fc827dcbdacb1c6167370",
+      "reason": "frozen stage helper drift",
+      "stage": "old_verifier"
+    }
+  ],
+  "round": 134,
+  "route": "ORDINARY",
+  "status": "PASS_ACTUAL_SHARED_PROVIDER_LIFETIME_HOST_ONLY",
+  "tested_source": "1e548426e5a484136ef45bc17682c7d092f0d430",
+  "toolchains": {
+    "clang": "17.0.0",
+    "gcc": "14.2.0",
+    "original_standard": "gnu11",
+    "product_standard": "c23",
+    "sanitizers": [
+      "ASan",
+      "UBSan",
+      "LSan"
+    ]
+  },
+  "tree": "64babb0d08daef3cccb2168e3ba08b38683742f9",
+  "uid": 1000
+}

@@ -3844,3 +3844,11 @@ Under the development-only ordinary-origin guards, a native READ need not carry 
 ## Staged watch source isolation (Round133 owner cleanup)
 
 The unlinked swapzctl watch sampler has no production CLI consumer. Its original implementation and header now reside beside its maintained rootless fixture in `tests/runtime/native/userspace/`; older `src/userspace/` paths in historical sections describe the original placement. Do not copy staged implementations into production source or link this feature without the independently validated collector and explicit integration qualification already required above.
+
+## Round134 — remove permanently excluded compressed import scaffold (AUTH0)
+
+A permanently `#if 0` function with no consumers is not a production safety gate. Preserve the no-authenticated-carrier invariant, the separate positively guarded compiler-only import probes and their actual test consumers; never introduce a live compressed ingress or reinterpret ordinary RAW_4096. Check build/configuration, callbacks, exports and source extraction before deleting additional definitions. Preserve historical witnesses by immutable commit/blob rather than retaining excluded implementations in production.
+
+## Round134 — coherent dormant reclaim batch advice (AUTH0)
+
+Use one fieldwise shared-snapshot comparison for advice, capture and live reservation: global/read/ordinary credits, staging/workspace/pin/GC-debt usage and limits, storage, and pressure/congestion hysteresis must agree even on skipped candidates. Keep refault, costs, requests, eligibility and group-specific facts distinct; only capture with real source identities may compare same-memcg facts. Use one checked sum of disjoint retained costs; preserve scalar refusal precedence, but reject masked overflow anywhere in a batch. Keep native ties, explicit MM ranking opt-in, the 32-entry bound, existing alias checks and one ledger scan per capture or reservation. No batch copy, allocation, new persistent state or native caller; advice is not reservation or actual RAM release.

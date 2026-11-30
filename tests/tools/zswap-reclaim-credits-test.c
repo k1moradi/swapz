@@ -1055,6 +1055,8 @@ static void batch_shared_coherence(void)
 	/* A still-positive nonwinner cannot contradict shared facts, even
 	 * though the selected source's live facts match the original advice. */
 #define SHARED_CHANGE(field, value) do { snapshots[last].field = (value); \
+	CHECK(swapz_reclaim_choose_batch(snapshots, SWAPZ_RECLAIM_BATCH_MAX, 7, 1).status == \
+	      SWAPZ_RECLAIM_BATCH_INVALID); \
 	refuse_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0); \
 	snapshots[last] = baseline; } while (0)
 	SHARED_CHANGE(workspace.used_bytes, 1);

@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tests/tools/zswap_import_boundary.py'
       - 'src/kernel/zswap-import-codec.h'
       - 'tests/runtime/native/fixtures/round058-original-codec-read.c'
       - 'tests/tools/round058-original-codec-read-verify.py'

@@ -18,6 +18,33 @@ PIN = "c339f4010dea8b0d754f84ace70cd1b089878ef8"
 SOURCE = ROOT / "src/kernel/zswap-original-decoder-shared.c"
 HEADER = SOURCE.with_suffix(".h")
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round095-decoder-shared-lifetime.c"
+# The accepted R095 witness is immutable; only the reviewed current inputs run.
+HISTORICAL_COMMIT = "21e8533bfdbdc8e09ee86e2a8e8c63f0a36a7cdd"
+PRIOR_PATH = "tests/tools/round085-original-decode-verify.py"
+BINDING_PATH = "tests/tools/current_source_qualification.py"
+HISTORICAL = {
+    "src/kernel/zswap-original-decode.c": "eb1cd7f90d5edade9640e1ffe9dac3c8fe774644",
+    "src/kernel/zswap-original-decode.h": "a247d1aaf9865de71f97cd980be806b8d8c7c20e",
+    "src/kernel/zswap-original-decoder-handles.h": "0f103783aee10d18df5c502fdf553f7ac6a0035d",
+    "src/kernel/zswap-original-decoder-bridge.c": "9324a581e27bad62d4e2d9c90192f6ad8b96faca",
+    "src/kernel/zswap-original-decoder-bridge.h": "507b25debe0ca7b30b57ed6a350dab4868dced51",
+    "src/kernel/zswap-import-decoder-owner.c": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
+    "src/kernel/zswap-import-decoder-owner.h": "e1b4b903567070e2307f7d05f8e48c14e0bb3768",
+    "src/kernel/zswap-import-codec.h": "0d888fe4c74115ab2388f1df1dc0b86ae4b9b6c6",
+    "src/kernel/codec.c": "d920dcaac6f2b7de1334d4133770bd649719c66d",
+    "src/kernel/codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
+    "src/kernel/zswap-original-decoder-shared.c": "3b48a4f6f31ef9c45034db7e0509efe92583e404",
+    "src/kernel/zswap-original-decoder-shared.h": "19bce03addcee7a2eeb0983ea360d4e2a5df0912",
+    "tests/runtime/native/fixtures/round095-decoder-shared-lifetime.c": "e6a3d3adcf758560463d1d61ef394159bd7a8f25",
+    PRIOR_PATH: "6beb60c0c42662e11c3fc827dcbdacb1c6167370",
+}
+CURRENT = HISTORICAL | {
+    "src/kernel/zswap-original-decode.c": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
+    "src/kernel/zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
+    PRIOR_PATH: "84d25ec9caa3c036b33393c0a2e17ecc614f6303",
+    BINDING_PATH: "5f7c7fb19be35605d65b528401c80c591d194385",
+}
+MARKER = b"## Round134 A2 - standalone shared decoder current-source qualification"
 MUTANTS = (
     ("copy_count", "\tif (!result)\n\t\tmemcpy(output, verified, SWAPZ_BLOCK_BYTES);\n\tcount_leave(&owner->active_reads);",
      "\tcount_leave(&owner->active_reads);\n\tif (!result)\n\t\tmemcpy(output, verified, SWAPZ_BLOCK_BYTES);",
@@ -111,6 +138,8 @@ def compiler_run(compiler, linux, directory, previous, helpers, evidence, state)
                 (evidence / (Path(compiler).name + "-" + name + ".stderr")).write_text(observed.stderr[:3600])
                 raise RuntimeError("semantic mutant not killed: " + name)
             state["mutants_killed"].append(name)
+            state["mutant_receipts"][name] = {"exit": observed.returncode,
+                                              "first_error": observed.stderr.strip()}
         else:
             matched = re.fullmatch(r"PASS ROUND095_AGENT7 checks=(\d+) owner=(\d+) gate=(\d+) handle=(\d+) codecs=2 AUTH0\n", observed.stdout)
             if failure or not matched:
@@ -118,7 +147,7 @@ def compiler_run(compiler, linux, directory, previous, helpers, evidence, state)
                 (evidence / (Path(compiler).name + "-baseline.stderr")).write_text(observed.stderr[:3600])
                 raise RuntimeError("baseline rejected")
             checks, owner, gate, handle = map(int, matched.groups())
-            require(checks >= 60 and handle == 24, "incomplete lifetime coverage")
+            require(checks >= 81 and handle == 24, "incomplete lifetime coverage")
             state.update(checks=checks, owner_bytes=owner, gate_bytes=gate,
                          handle_bytes=handle, codecs=2)
     state.update(status="PASS", stage="complete")
@@ -139,27 +168,48 @@ def main():
               "forced_raw_bypass": False, "import_active": False, "native": "NOT_RUN"}
     state = None
     try:
-        previous = runpy.run_path(str(ROOT / "tests/tools/round085-original-decode-verify.py"))
+        # Do not execute a changed staging/binding helper before its identity check.
+        require(blob((ROOT / BINDING_PATH).read_bytes()) == CURRENT[BINDING_PATH],
+                "reviewed binding helper drift")
+        import current_source_qualification as binding
+        report["tested_commit"] = binding.verify_current(ROOT, CURRENT)
+        binding.verify_historical(ROOT, HISTORICAL, HISTORICAL_COMMIT)
+        report["historical_commit"] = HISTORICAL_COMMIT
+        report["historical_product_blobs"] = HISTORICAL
+        report["reviewed_current_blobs"] = CURRENT
+        require(MARKER in (ROOT / binding.STANDARD).read_bytes().splitlines(),
+                "standalone qualification standards missing")
+        previous = runpy.run_path(str(ROOT / PRIOR_PATH))
         require(previous["PIN"] == PIN, "Linux pin drift")
         helpers = previous["verify_inputs"](linux)
         checked = helpers["checked"]
         require(checked(["git", "-C", str(linux), "rev-parse", "HEAD"], "Linux pin") == PIN,
                 "Linux source drift")
         require(not checked(["git", "-C", str(linux), "status", "--porcelain", "--untracked-files=all"], "pristine Linux"), "dirty Linux")
-        require(blob((ROOT / "tests/tools/round085-original-decode-verify.py").read_bytes()) ==
-                "6beb60c0c42662e11c3fc827dcbdacb1c6167370", "frozen stage helper drift")
         parent = subprocess.check_output(["git", "-C", str(ROOT), "show", "HEAD^:docs/testing_standards.md"])
         current = (ROOT / "docs/testing_standards.md").read_bytes()
         require(current.startswith(parent), "complete parent standards prefix")
         report["standards"] = {"parent_blob": blob(parent), "parent_bytes": len(parent),
                                "current_blob": blob(current), "current_bytes": len(current)}
-        require("#define SWAPZ_ORIGINAL_DECODER_SHARED_ACTIVE 0U" in HEADER.read_text(), "activation drift")
+        for path, guard in (
+                (HEADER, "SWAPZ_ORIGINAL_DECODER_SHARED_ACTIVE"),
+                (ROOT / "src/kernel/zswap-original-decoder-handles.h", "SWAPZ_ORIGINAL_DECODER_HANDLES_ACTIVE"),
+                (ROOT / "src/kernel/zswap-original-decoder-bridge.h", "SWAPZ_ORIGINAL_DECODER_BRIDGE_ACTIVE"),
+                (ROOT / "src/kernel/zswap-import-codec.h", "SWAPZ_ZSWAP_IMPORT_ACTIVE")):
+            require(path.read_text().splitlines().count("#define " + guard + " 0U") == 1,
+                    "activation drift: " + guard)
+        report["original_linux_blobs"] = previous["ORIGINAL"]
+        report["staged_linux_blobs"] = {
+            previous["LZ4_SOURCE"]: previous["LZ4_POSTIMAGE"],
+            previous["LZ4_DECODER_SOURCE"]: previous["LZ4_DECODER_POSTIMAGE"],
+        }
         report["source_blobs"] = {str(path.relative_to(ROOT)): blob(path.read_bytes())
                                   for path in (SOURCE, HEADER, FIXTURE, Path(__file__))}
         with tempfile.TemporaryDirectory(prefix="round095-shared-provider-") as temporary:
             for name in ("gcc", "clang"):
                 state = {"status": "FAIL", "stage": "init", "first_error": None,
-                         "mutants_compiled": 0, "mutants_executed": 0, "mutants_killed": []}
+                         "mutants_compiled": 0, "mutants_executed": 0, "mutants_killed": [],
+                         "mutant_receipts": {}}
                 report["compilers"][name] = state
                 compiler = shutil.which(name)
                 require(compiler is not None, "missing compiler " + name)
@@ -167,6 +217,8 @@ def main():
                 directory.mkdir()
                 compiler_run(compiler, linux, directory, previous, helpers, evidence, state)
         require(not checked(["git", "-C", str(linux), "status", "--porcelain", "--untracked-files=all"], "final pristine Linux"), "Linux changed")
+        require(binding.verify_current(ROOT, CURRENT) == report["tested_commit"],
+                "product changed during qualification")
         report["status"] = "PASS_ACTUAL_SHARED_PROVIDER_LIFETIME_HOST_ONLY"
         return 0
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
