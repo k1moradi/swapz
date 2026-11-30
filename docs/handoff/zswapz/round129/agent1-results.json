@@ -1,0 +1,79 @@
+{
+  "round": 129,
+  "agent": 1,
+  "initial_main": "c902ce5eb1a597325702395192a375eda4f60300",
+  "integration": "1aca4c3f187f572ad67e6096032aeead9f20cee5",
+  "tree": "96b47d13a526a2fd5272a5888319e98a0f03cdb0",
+  "issue": 247,
+  "workers": {
+    "3": {
+      "candidate": "eb6e86835cdbd1e0d486b6764732079bd23cf97a",
+      "status": "REPORT_READY_HOST_ONLY",
+      "disposition": "HELD_SOURCE",
+      "reason": "Four authority/storage production C/H postimages plus fixture and runner; worker reported 17098 assertions on unchanged C, newer verifier self-tests PASS but full changed runner NOT_RUN. Current R088/R089/R092/R090 and dependent historical R095/R096 pins require reconciliation before publication; no native authority."
+    },
+    "10": {
+      "candidate": "a85d7e47db3136fe05045d52d1bc9b83b68dbe75",
+      "status": "REPORT_READY_COMPILE_ONLY",
+      "disposition": "IMPLEMENTATION_ALREADY_MAIN_EVIDENCE_ARCHIVED",
+      "reason": "Hosted run 46289828817 job 141430681725 success attempt 1; artifact 15321494051 available (69432889 bytes). Worker reports 28/28 config, 62/62 logs, 218/218 ZIP entries, 0 unresolved imports; A1 independently verified run, job steps and artifact metadata, not archive bytes. Historical clean=0 stage excludes six newer sources; no duplicate build."
+    },
+    "11": {
+      "candidate": "a501398790ba636df6d0075e109831940721db6f",
+      "source": "5a0519013496f7f6c06630767634dd87c7d11727",
+      "status": "REPORT_READY_HOST_ONLY",
+      "disposition": "SOURCE_INTEGRATED_CI_PENDING",
+      "reason": "A1 inspected actual workflow and runner diff and old/new pins, verified unchanged task preimages on main, appended exact A11 standards while preserving complete A10 main prefix; integrated 1aca4c3f. Latest worker reports 237860 NEW GCC/Clang checks with restored original Linux; whole candidate entrypoint/policy not locally run. Hosted bridge run 46348677209 in progress."
+    },
+    "14": {
+      "candidate": "4fd1d855877f99921518b671f5aa1842ced1de9d",
+      "source": "4aaee7df06793285ea5ca62e8249da6bcb1d530b",
+      "status": "BLOCKED_FULL_LIFECYCLE",
+      "disposition": "HELD_SOURCE",
+      "reason": "32/32 worker fixture tests including locally signed receipts; official Debian archives/trust, archive-member staged-file proof, compiler/Python/udev and module dependency closure absent. Next scope actual member verification against existing fixture only."
+    },
+    "15": {
+      "candidate": "246d8236c8296c2af392586c7fe1e178cd86d350",
+      "status": "BLOCKED_RETIREMENT",
+      "disposition": "HELD_OPTIONAL_HELPER",
+      "reason": "5/5 worker fixture tests for read-only audit helper, no archive retirement, +38085 bytes. Do not add maintenance growth without full actual dependency census; transport first."
+    },
+    "16": {
+      "candidate": "32657034dcd396f06ae64c506038f25afe057f3c",
+      "status": "BLOCKED_BROAD_CONSOLIDATION",
+      "disposition": "HELD_HISTORICAL_EDITS",
+      "reason": "22 narrative edits, 10967 gross bytes removed, 2941 net including reports; 16 synthetic policy tests worker-reported pass, two repo-dependent cases NOT_RUN. Preserve original historical files until exact consumer census and full policy; no risky deletion."
+    }
+  },
+  "archive_files": 12,
+  "integrated_changed_paths": 15,
+  "sole_branch": "main",
+  "open_prs": 0,
+  "local_git": {
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "first_error": "Could not resolve host: github.com"
+  },
+  "standards": {
+    "previous": "c58f0bc1a18831cab9033305a1feb9ce14da5d",
+    "integrated": "11d33c31480e9f642c252d125bfeadc09e920254",
+    "prefix_readback": "PASS"
+  },
+  "ci": {
+    "integrated_runs": 10,
+    "success": 2,
+    "in_progress": 8,
+    "bridge_run": 46348677209,
+    "terminal": false
+  },
+  "safety": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native_runtime": "NO_GO",
+    "physical": "NO_GO"
+  },
+  "local_full_tests": "NOT_RUN",
+  "round130": "independent scoped work only; no runtime admission"
+}
