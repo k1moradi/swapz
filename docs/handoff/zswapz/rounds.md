@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R129 owned-RAM historical stage 28/28 static readiness (worker report; A1 confirmed hosted success); A11 R090 source repair integrated at 1aca4c3f187f572ad67e6096032aeead9f20cee5, exact integrated CI pending. [R129 A1 evidence](round129/agent1-evidence.md). R130 [#248](https://github.com/k1moradi/swapz/issues/248) covers product transport, packed pin coherence, offline package member verification and bounded MM scheduling. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO. Execution state is the issue.
+R129 exact integrated CI 10/10 terminal success; issue247 closed. R130 A2/A5 source integrated; actual full product transport independently restored; A1 R084 current-source repair published, CI pending; A3/A4 held. [R130 A1 evidence](round130/agent1-evidence.md). R131 [#249](https://github.com/k1moradi/swapz/issues/249) owns exact retirement, packed qualification, offline package qualification and MM credit admission. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO. Execution state is the issue.
 
 ## Navigation
 
@@ -141,4 +141,5 @@ Each row points to the actual round index (where present) and the retained evide
 | [127](round127/README.md) | [agent1-evidence.md](round127/agent1-evidence.md) · [agent1-results.json](round127/agent1-results.json) |
 | [128](round128/README.md) | [agent1-evidence.md](round128/agent1-evidence.md) · [agent1-results.json](round128/agent1-results.json) |
 | [129](round129/README.md) | [agent1-evidence.md](round129/agent1-evidence.md) · [agent1-results.json](round129/agent1-results.json) |
-| [130](round130/README.md) | [frozen-contract.md](round130/frozen-contract.md) |
+| [130](round130/README.md) | [agent1-evidence.md](round130/agent1-evidence.md) · [agent1-results.json](round130/agent1-results.json) |
+| [131](round131/README.md) | [frozen-contract.md](round131/frozen-contract.md) |

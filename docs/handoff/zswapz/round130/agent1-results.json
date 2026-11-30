@@ -1,0 +1,153 @@
+{
+  "round": 130,
+  "agent": 1,
+  "initial_main": "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+  "integration": "171d3e43323eed716ad79707681ef1edf1ab21f4",
+  "integration_tree": "72861f2cc60d3e76bad3d9673de1da68f6add4e5",
+  "repair": "5ef43669e80d6fbd5b388519f351e3bbced8720e",
+  "repair_tree": "3cdd6054500fb312df3c03a4bee106035a100994",
+  "workers": {
+    "2": {
+      "candidate": "4b3c6b688047468e4f27720dbacfa70bf2a5d57f",
+      "disposition": "INTEGRATED_AND_ACTUAL_TRANSPORT_VERIFIED",
+      "reason": "Worker 18/18 rootless fixture tests; A1 reviewed source/workflow, integrated exact postimages. Actual hosted run46355532884 job141638621855 terminal success; A1 downloaded manifest and all 16 chunks, verified independent CRC/SHA/size, restored exact main history with index-pack --strict and fsck --full --strict. A1 repeated 18 tests as UID65534 on actual restored source."
+    },
+    "3": {
+      "candidate": "e009c949e84805b179a207202f5627234afe1c2d",
+      "disposition": "HELD_SOURCE",
+      "reason": "Worker 24/24 verifier self-test, 41/41 static mutation anchors, pin audit; C not compiled in R130. Prior actual C checks historical only. Full transport now available, A3 must apply exact source delta and execute full suite before integration."
+    },
+    "4": {
+      "candidate": "8ca674fff954cb42a8060fd5c4dfe0ca87f470f4",
+      "disposition": "HELD_SOURCE",
+      "reason": "Worker 15/15 focused subset, full 47-case tracked suite and deterministic digest NOT_RUN. Official distro trust and dependency closure unqualified. Exact base plus candidate delta now accessible."
+    },
+    "5": {
+      "candidate": "26799faea75e89298b788e2071488d90b8622a74",
+      "disposition": "INTEGRATED_DORMANT_HOST_VERIFIED",
+      "reason": "A1 reviewed batch helper and integrated exact postimages. A1 ran actual restored C fixture GCC/Clang strict ASan/UBSan as UID65534: 52089 scalar +256 batch assertions per compiler, 104690 total. No native caller, allocation or activation claim. A1 fixed R084 current pin/oracle regression; prior red preserved."
+    }
+  },
+  "archive_files": 8,
+  "integrated_changed_paths": 14,
+  "standards": {
+    "merged": "dcb8dcc5dc912a1adbb3de9981fd377ae0b5e8f0",
+    "repair": "0e8b1f5cdbafe7bd00ce49bf0880baf4a591c60a",
+    "prefix_preserved": true
+  },
+  "transport": {
+    "run": 46355532884,
+    "job": 141638621855,
+    "conclusion": "success",
+    "manifest": 15348117381,
+    "manifest_zip_sha256": "d38baaf25c48b4e5e4576b1bacdbd132f46df8ef53b71d078b3b0f2946bea1b9",
+    "chunks": [
+      15348745053,
+      15348371815,
+      15348317021,
+      15348327046,
+      15348745082,
+      15347888067,
+      15347529643,
+      15348735152,
+      15348755011,
+      15348581351,
+      15347992862,
+      15348322034,
+      15348536562,
+      15348631222,
+      15348147452,
+      15348227146
+    ],
+    "verified_chunks": 16,
+    "pack_bytes": 255058327,
+    "pack_sha256": "b27f224d74b24551b89e113f812c821a7dc5b117de220ff65d3eabca7415e37f",
+    "reachable_objects": 58044,
+    "restored_commit": "171d3e43323eed716ad79707681ef1edf1ab21f4",
+    "restored_tree": "72861f2cc60d3e76bad3d9673de1da68f6add4e5",
+    "local_index_pack": "PASS",
+    "local_fsck": "PASS",
+    "exact_freeze_commit_reconstructed": "PASS",
+    "local_transport_fixtures": 18
+  },
+  "local": {
+    "git_dns_exit": 128,
+    "policy_exact_integrated": "PASS",
+    "reclaim_assertions_per_compiler": 52345,
+    "rootless_uid": 65534,
+    "repair_local_commit": "f30e33992e8d6953f66b8f3a3073d049c567bb9d",
+    "repair_local_tree_matches_remote": true,
+    "repair_current_verifier_blob": "219ceefee49c448d2ee8b4fa46d89abbd433d886",
+    "r084_gcc": {
+      "checks": 23106,
+      "mutants": 24,
+      "pack": 217,
+      "scalar": 52089,
+      "batch": 256,
+      "status": "PASS"
+    },
+    "r084_clang": "BLOCKED_LOCAL_TOOL_TIMEOUT",
+    "r084_first_host_failure": {
+      "run": 46355532662,
+      "job": 141638621039,
+      "error": "reviewed current pin mismatch: src/kernel/zswap-reclaim-policy.h"
+    },
+    "new_hosted_repair_run": 46356132120
+  },
+  "ci": {
+    "initial": {
+      "source": "171d3e43323eed716ad79707681ef1edf1ab21f4",
+      "success": [
+        46355532747,
+        46355532884,
+        46355532754,
+        46355532842,
+        46355532787,
+        46355532669
+      ],
+      "failure": [
+        46355532662
+      ],
+      "pending": [
+        46355532745,
+        46355532846,
+        46355532681,
+        46355532756
+      ]
+    },
+    "repair": {
+      "source": "5ef43669e80d6fbd5b388519f351e3bbced8720e",
+      "success": [
+        46356132169,
+        46356132110
+      ],
+      "pending": [
+        46356132197,
+        46356132192,
+        46356132392,
+        46356132202,
+        46356132120,
+        46356132156,
+        46356132115,
+        46356132111
+      ]
+    }
+  },
+  "r129_terminal": {
+    "source": "1aca4c3f187f572ad67e6096032aeead9f20cee5",
+    "success": 10,
+    "total": 10,
+    "issue": 247,
+    "closed": true
+  },
+  "safety": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native_runtime": "NO_GO",
+    "physical": "NO_GO"
+  }
+}
