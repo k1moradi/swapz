@@ -3840,3 +3840,7 @@ The pinned native swap READ does not require REQ_SWAP; only a successful actual 
 ## Round 122: ordinary native swap READ provenance
 
 Under the development-only ordinary-origin guards, a native READ need not carry REQ_SWAP; WRITE must retain that genuine flag. Neither direction may be inferred from flags alone. Require the actual MM swap SIO owner, direct swap area, exact single-page bvec, folio/slot and immutable original direction before minting. Verify DM original-to-clone identity, one authoritative generation note, and final original completion; clone completion is not original completion. At terminal READ, validate saved original geometry and the live SIO page rather than a consumed BIO iterator. Reject unsupported or ambiguous ownership without changing native I/O or flags. No additional I/O, references, allocation, positive admission, export or production ABI change.
+
+## Staged watch source isolation (Round133 owner cleanup)
+
+The unlinked swapzctl watch sampler has no production CLI consumer. Its original implementation and header now reside beside its maintained rootless fixture in `tests/runtime/native/userspace/`; older `src/userspace/` paths in historical sections describe the original placement. Do not copy staged implementations into production source or link this feature without the independently validated collector and explicit integration qualification already required above.

@@ -21544,3 +21544,7 @@ Integrate the reviewed final A2/A3 source and evidence on the single main parent
 ## Round133 A1 — fresh source transport after integration (AUTH0)
 
 The initial refresh commit 1a7d0888 omitted its same-commit testing standards update and failed canonical policy in run46448762086. Preserve that failure. On a new valid source commit require the independent restored checkout to match the exact exported commit, tree, sole checked-out main and clean working tree in addition to manifest equality and existing full strict history checks; do not use partial restored trees as complete qualification. No native build, device or activation authority.
+
+## Round133 A1 — remove unconsumed watch implementation from production source (AUTH0)
+
+Keep the staged swapzctl watch sampler and its existing regression in the test-only userspace directory, with the original strict C11 and sanitizer checks and unchanged native `test-userspace` registration. Preserve all earlier fixture and failure attribution rules. Verify that neither supported product link nor packaging consumes the sampler, and compare the production CLI build before and after the relocation. This is source isolation, not a new CLI feature or runtime authorization.

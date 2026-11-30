@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 #define _POSIX_C_SOURCE 200809L
-#include "../../../../src/userspace/swapzctl-watch.h"
+#include "swapzctl-watch.h"
 
 #include <errno.h>
 #include <signal.h>

@@ -77,8 +77,9 @@ superblock_SRC := $(NATIVE)/codec/superblock.c
 superblock_HDR := $(KERNEL)/superblock.h
 swapzctl-status_SRC := $(NATIVE)/userspace/swapzctl-status.c $(USERSPACE)/swapz-primary.c
 swapzctl-status_HDR := $(USERSPACE)/swapzctl.c $(USERSPACE)/swapz-primary.h $(KERNEL)/superblock.h
-swapzctl-watch_SRC := $(NATIVE)/userspace/swapzctl-watch-test.c $(USERSPACE)/swapzctl-watch.c
-swapzctl-watch_HDR := $(USERSPACE)/swapzctl-watch.h
+# Staged watch sampler is test-only; the production CLI has no consumer.
+swapzctl-watch_SRC := $(NATIVE)/userspace/swapzctl-watch-test.c $(NATIVE)/userspace/swapzctl-watch.c
+swapzctl-watch_HDR := $(NATIVE)/userspace/swapzctl-watch.h
 swapz-primary-policy_SRC := $(NATIVE)/userspace/swapz-primary-policy.c
 swapz-primary-policy_HDR := $(USERSPACE)/swapz-primary.c $(USERSPACE)/swapz-primary.h
 swapz-primary-mount-namespace_SRC := $(NATIVE)/userspace/swapz-primary-mount-namespace.c
