@@ -16,7 +16,8 @@ MODEL = ROOT / "tests/tools/round092-shared-storage-value-verify.py"
 STAGING = ROOT / "tests/tools/round085-original-decode-verify.py"
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round094-shared-storage-real-decoder.c"
 PINS = {
-    str(MODEL.relative_to(ROOT)): "4dff860176f889507ed7ebb69358186c76fb7e9f",
+    # Current model runs its own exact-source preflight; all other inputs stay frozen.
+    str(MODEL.relative_to(ROOT)): "a489093678c870f8055c7e8ca05652c50ba443a2",
     str(STAGING.relative_to(ROOT)): "6beb60c0c42662e11c3fc827dcbdacb1c6167370",
     str(FIXTURE.relative_to(ROOT)): "fd7f1f7155d6b5d2015d45f734ee6020b108abf1",
     "tests/tools/round080-original-lzo1x-independent-decoder-verify.py": "c2bd6a4d35bc8261e94743f92166b7c436d3c1f2",

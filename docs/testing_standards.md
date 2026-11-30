@@ -21467,3 +21467,7 @@ Keep historical native composition/source receipts frozen; bind R069, R072 and R
 ## Round131 A1 — restrictive-umask package fixture modes (AUTH0)
 
 The private signed Debian fixtures must work under umask 077. Explicitly set both temporary control directories to 0755 and the signed data member to the same 0644 mode as its staged receipt. Keep the private enclosing temporary directory, all existing assertions, signed-package verification and lifecycle refusal; never change staged production permissions or weaken verification to pass. Qualify actual dpkg-deb/gpgv rootlessly, report first error and retain deterministic archive readback. No official provenance or native/physical admission.
+
+## Round131 A1 — R094 current MODEL preflight (AUTH0)
+
+The R094 real decoder host join imports and executes the current R092 model preflight; bind that one helper to the reviewed packed-source postimage, not the old R092 blob. Retain all six other pinned inputs, original Linux identity, exact source policy, real decoder compilation and existing layout/ownership assertions. Retain original failure and qualify on new exact source. No native, persistence or physical claim.
