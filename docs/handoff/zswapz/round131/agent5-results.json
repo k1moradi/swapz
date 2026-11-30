@@ -1,0 +1,206 @@
+{
+  "round": "131",
+  "agent": 5,
+  "kind": "actual-dormant-credit-source-rootless-full-restored-product",
+  "message": "REPORT_READY",
+  "conclusion": "ROOTLESS_PASS_CANDIDATE_ONLY",
+  "integration": "PENDING_A1",
+  "frozen_engineering": "5ef43669e80d6fbd5b388519f351e3bbced8720e",
+  "frozen_tree": "3cdd6054500fb312df3c03a4bee106035a100994",
+  "task_commit": "94a33836c98be7a539bf159a662d2d4c0009f359",
+  "task_tree": "75cf5ff3398490c373d0b5f73817d79e220d0a1d",
+  "local_tested_commit": "924c02f46e8af9b93983bd6394d065a64e1dc604",
+  "local_tested_tree": "c10236fb70960046539201bdcf4f60c3af3dc79c",
+  "local_parent": "5ef43669e80d6fbd5b388519f351e3bbced8720e",
+  "source_candidate": "c60716cf6f3f6f21ed402e01007f7c5cb1909734",
+  "source_parent": "94a33836c98be7a539bf159a662d2d4c0009f359",
+  "source_tree": "cb40d0636c7f764091f2e908af3aa6cda018addd",
+  "source_candidate_test_scope": "Owned source/test/standards and unchanged policy/codec blobs match the tested local commit. Task adds/modifies ten docs-only paths; GitHub source candidate retains them. No claim of executing hosted candidate checkout.",
+  "source_transport": {
+    "run_id": 46355532884,
+    "job_id": 141638621855,
+    "manifest_artifact": 15348117381,
+    "manifest_zip_sha256": "d38baaf25c48b4e5e4576b1bacdbd132f46df8ef53b71d078b3b0f2946bea1b9",
+    "chunk_artifacts_in_order": [
+      15348745053,
+      15348371815,
+      15348317021,
+      15348327046,
+      15348745082,
+      15347888067,
+      15347529643,
+      15348735152,
+      15348755011,
+      15348581351,
+      15347992862,
+      15348322034,
+      15348536562,
+      15348631222,
+      15348147452,
+      15348227146
+    ],
+    "downloaded": 16,
+    "chunk_hashes_verified": 16,
+    "pack_bytes": 255058327,
+    "pack_sha256": "b27f224d74b24551b89e113f812c821a7dc5b117de220ff65d3eabca7415e37f",
+    "pack_head": "171d3e43323eed716ad79707681ef1edf1ab21f4",
+    "pack_tree": "72861f2cc60d3e76bad3d9673de1da68f6add4e5",
+    "reachable_objects": 58044,
+    "index_pack_strict_exit": 0,
+    "fsck_full_strict_exit": 0,
+    "pins_verified": [
+      "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+      "1aca4c3f187f572ad67e6096032aeead9f20cee5",
+      "3f09c7fc3a43e34461ea178b513168d1487dfdf6"
+    ],
+    "repair_postimages": {
+      "tests/tools/round084-original-extent-verify.py": "219ceefee49c448d2ee8b4fa46d89abbd433d886",
+      "docs/testing_standards.md": "0e8b1f5cdbafe7bd00ce49bf0880baf4a591c60a"
+    },
+    "frozen_commit_object_hash_verified": true,
+    "local_clean": true,
+    "full_product_history": true,
+    "git_version": "2.47.3"
+  },
+  "source_blobs": {
+    "src/kernel/zswap-reclaim-credits.h": {
+      "before": "91ab3243c0877ff492d84887d673aaa239f14326",
+      "after": "3aab7152f746d5b64f3af51086ff9225348116b5",
+      "sha256": "e669761e391a5d65ddb3d889ff37bf4fdae5e3d3c54182c67c2a6d7eec78d6bb"
+    },
+    "tests/tools/zswap-reclaim-credits-test.c": {
+      "before": "d3823390e4d8a6bdf9841922acb786e50a7e823e",
+      "after": "fa1b28ed8f8b2051f0237ed71f865b2d65d16172",
+      "sha256": "30273e7fd341f2a97811d2505553f037471c28621c6972831e23ad03615a64c8"
+    },
+    "docs/testing_standards.md": {
+      "before": "0e8b1f5cdbafe7bd00ce49bf0880baf4a591c60a",
+      "after": "99ee0f3d792340392c62cd1c4c78c93bd585b7b6",
+      "sha256": "19609e9bbd65fbea09c5a73e10b19ed61f9f654866468c263b49b4bf482e364d",
+      "prefix_verified": true
+    },
+    "src/kernel/zswap-reclaim-policy.h": {
+      "before": "3174947161a448c175d98496b047b14d2be4f5c2",
+      "after": "3174947161a448c175d98496b047b14d2be4f5c2",
+      "sha256": "71ad8159182cfc33fdbab735d6357c32684484c4ba9cfb44a8a9a736cc0310f0"
+    },
+    "src/kernel/codec.h": {
+      "before": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "after": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "sha256": "123f8d5dfb496659c4e5dbac297e835ea2c9b06af5587877e4ba3c813be6710d"
+    }
+  },
+  "changed_paths": 3,
+  "additions": 415,
+  "deletions": 2,
+  "rootless_uid": 1000,
+  "commands": [
+    "$compiler -std=c2x -O2 -g -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie tests/tools/zswap-reclaim-credits-test.c -o ../final-$compiler",
+    "ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 ../final-$compiler",
+    "$compiler -std=c2x -O2 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fstack-usage -I src/kernel -c ../probe.c -o ../probe-$compiler.o",
+    "cat ../probe-$compiler.su; nm -u ../probe-$compiler.o; nm --defined-only ../probe-$compiler.o",
+    "GITHUB_SHA=$(git rev-parse HEAD) python3 -B tests/runtime/native/repository-policy-test.py --enforce",
+    "git diff HEAD^ HEAD --check; test -z \"$(git status --porcelain)\""
+  ],
+  "compilers": [
+    {
+      "compiler": "gcc",
+      "version": "gcc (Debian 14.2.0-19) 14.2.0",
+      "baseline_compile_exit": 0,
+      "baseline_test_exit": 0,
+      "compile_exit": 0,
+      "test_exit": 0,
+      "probe_exit": 0,
+      "original_assertions": 860,
+      "new_assertions": 662,
+      "total_assertions": 1522,
+      "sanitizer_findings": 0,
+      "wrapper_frame_bytes": 480,
+      "scalar_frame_bytes": 56,
+      "undefined_symbols": []
+    },
+    {
+      "compiler": "clang",
+      "version": "clang version 17.0.0 (10999b6d034fe318f3d56c83bddb6572593a8bb0)",
+      "baseline_compile_exit": 0,
+      "baseline_test_exit": 0,
+      "compile_exit": 0,
+      "test_exit": 0,
+      "probe_exit": 0,
+      "original_assertions": 860,
+      "new_assertions": 662,
+      "total_assertions": 1522,
+      "sanitizer_findings": 0,
+      "wrapper_frame_bytes": 472,
+      "scalar_frame_bytes": 48,
+      "same_admission_frame_bytes": 0,
+      "undefined_symbols": [
+        "memset"
+      ]
+    }
+  ],
+  "max_batch_entries": 32,
+  "max_ledger_slots": 32,
+  "max_peer_slots": 8,
+  "max_inspect_calls": 1,
+  "max_reservations": 1,
+  "host_sizes": {
+    "owner": 3192,
+    "slot": 96,
+    "peer": 8,
+    "token": 24,
+    "snapshot": 320,
+    "batch_reservation": 32
+  },
+  "repository_policy_exit": 0,
+  "diff_check_exit": 0,
+  "first_error": {
+    "phase": "tool invocation",
+    "message": "Initial container exec rejected unsupported yield_time_ms; retry using session_name failed StreamingExecNotEnabledContainerError. No restoration command ran on either attempt.",
+    "exit": null
+  },
+  "first_shell_error": {
+    "phase": "documentation read",
+    "command": "sed -n '1,170p' docs/handoff/zswapz/round130/agent1-evidence.md",
+    "exit": 2,
+    "message": "No such file or directory in frozen engineering tree; closeout added by docs-only task, fetched from immutable task via connector."
+  },
+  "other_errors": [
+    {
+      "phase": "post-edit git diff as UID0 after repository ownership transfer",
+      "exit": 129,
+      "message": "Not a git repository; reran Git as repository owner UID1000, diff check passed."
+    },
+    {
+      "phase": "local policy first invocation",
+      "exit": 1,
+      "message": "SOURCE_CONTRACT_MISMATCH: path='<checkout>' required_policy=exact GITHUB_SHA first_error=checkout SHA mismatch",
+      "resolution": "GITHUB_SHA set to exact local HEAD; policy enforce exit0, repeated from clean committed source."
+    }
+  ],
+  "first_compiler_or_fixture_error": null,
+  "hosted_ci": "NOT_RUN",
+  "jobs": [],
+  "workflow_url": null,
+  "kbuild": "NOT_RUN",
+  "native_kunit": "NOT_RUN",
+  "native_scheduler": "NOT_RUN",
+  "owner_make_tests": "NOT_RUN",
+  "actual_physical_io": false,
+  "source_mapped_authenticated": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "remote_ref_moved": false,
+  "limitations": [
+    "MM owner must prove index-to-source incarnation binding, array extent/lifetime/nonaliasing, exact snapshot capture and serialized authority. Source IDs are not stored in policy snapshots; no independently authenticated native binding or locking demonstrated.",
+    "Conservative opt-in rejects any changed effective capacity/request geometry or changed positive net gain, even if a new ranking might permit admission. No automatic retry of another candidate. Feedback and eligibility are freshly evaluated; no proof that all unselected facts remain current.",
+    "Fixture models authority inspect/prove/settle and pin/accounting transitions; no native allocator release, starvation freedom or performance proof. Wrapper frame estimates exclude authority callback frames and are not native kernel stack measurements; no dynamic allocation tracing.",
+    "A1 owns integration and review of historical/current pins. Historical R129 build verifier references original credits header; left unchanged per scope and no historical rerun. Full restored product history used; local task docs delta not recreated; remote candidate includes it. No hosted CI/native build/physical qualification."
+  ]
+}

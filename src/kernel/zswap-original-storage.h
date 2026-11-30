@@ -110,6 +110,8 @@ struct swapz_shared_storage {
 	 * sealed image and independent decoder lease, not a second map. */
 	struct swapz_authority_import_spec pending_spec;
 	void *pending_decoder;
+	/* Packed callbacks may not reenter even before staging or after finish. */
+	swapz_u8 packed_busy;
 	swapz_u8 image[SWAPZ_BLOCK_BYTES];
 	swapz_u8 read_image[SWAPZ_BLOCK_BYTES];
 	swapz_u8 gc_copy[SWAPZ_BLOCK_BYTES];
@@ -118,6 +120,12 @@ int swapz_shared_storage_init(struct swapz_shared_storage *,
 	struct swapz_authority *, const struct swapz_original_storage_ops *);
 int swapz_shared_storage_write(struct swapz_shared_storage *,
 	const struct swapz_authority_import_spec *, const struct swapz_original_extent_input *);
+/* One synchronous packed lower write and flush; source ownership remains
+ * external. Only the bounded append-only dormant profile is admitted.
+ * Callback reentry through this shared adapter is rejected; callbacks still
+ * must not mutate authority, storage or input spans directly. */
+int swapz_shared_storage_write_packed(struct swapz_shared_storage *,
+	const struct swapz_authority_import_spec *, const struct swapz_original_extent_input *, swapz_u8);
 /* One preallocated credit under the sleepable ordered owner. Reserve only
  * within the already OPEN segment (no recycle/GC/lower I/O); exhaustion
  * declines before claim. The token is the nonwrapping allocator sequence,

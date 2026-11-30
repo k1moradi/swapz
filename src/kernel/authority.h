@@ -306,6 +306,8 @@ struct swapz_authority {
 	 * Never rewind next_sequence, even when a never-issued tail is returned. */
 	swapz_u32 shared_unissued_sequence;
 	swapz_u32 shared_cancelled_sequence;
+	/* Packed reservations cannot enter ordinary finish/abort/bind. */
+	swapz_u32 shared_packed_sequence;
 #endif
 };
 
@@ -837,6 +839,15 @@ struct swapz_shared_original_record {
 	swapz_u32 sequence;
 	swapz_u8 is_current;
 	swapz_u8 pins;
+	/* Immutable prefix padding for packed 4KiB reader snapshots. */
+	swapz_u16 packed_prefix;
+};
+
+struct swapz_shared_original_packed_item {
+	struct swapz_authority_import_spec spec;
+	void *decoder;
+	swapz_u32 generation;
+	swapz_u16 offset;
 };
 
 struct swapz_shared_original_pin {
@@ -847,6 +858,9 @@ struct swapz_shared_original_pin {
 struct swapz_shared_original_owner {
 	struct swapz_shared_original_record records[SWAPZ_SHARED_ORIGINAL_CAPACITY];
 	struct swapz_shared_original_pin pins[SWAPZ_SHARED_ORIGINAL_CAPACITY];
+	/* Immutable staged inputs, not a second current-map authority. */
+	struct swapz_shared_original_packed_item packed[SWAPZ_SHARED_ORIGINAL_CAPACITY];
+	swapz_u8 packed_count;
 	swapz_u64 next_pin;
 	void *context;
 	void (*decoder_put)(void *, void *);
@@ -870,6 +884,22 @@ int swapz_shared_original_cancel_unissued(struct swapz_authority *, const struct
 int swapz_shared_original_finish(struct swapz_authority *, const struct swapz_tx *,
 	const struct swapz_authority_import_spec *, const swapz_u8 *, swapz_u32,
 	swapz_u8 completed_blocks, int lower_error, int flush_completed, void *decoder);
+/* Dormant append-only packed profile (2..8). No rotating allocator,
+ * optional sequence/segment sidecars, external TRIM, native claim or ACK.
+ * Inputs are stable/disjoint under the ordered owner; source debts remain
+ * with their native owner. A successful stage transfers one independently
+ * acquired decoder reference PER item (equal pointers may be refcounted).
+ * Only this packed API may consume the resulting transaction. */
+int swapz_shared_original_packed_preflight(struct swapz_authority *,
+	const struct swapz_shared_original_packed_item *, swapz_u8,
+	const swapz_u8 *, swapz_u32);
+int swapz_shared_original_stage_packed(struct swapz_authority *,
+	const struct swapz_shared_original_packed_item *, swapz_u8,
+	const swapz_u8 *, swapz_u32, struct swapz_tx *);
+int swapz_shared_original_issue_packed(struct swapz_authority *, const struct swapz_tx *);
+int swapz_shared_original_cancel_packed(struct swapz_authority *, const struct swapz_tx *);
+int swapz_shared_original_finish_packed(struct swapz_authority *, const struct swapz_tx *,
+	const swapz_u8 *, swapz_u32, swapz_u8, int, int);
 int swapz_shared_original_pin(struct swapz_authority *, swapz_u32 logical, swapz_u64 *);
 const struct swapz_shared_original_record *swapz_shared_original_view(
 	const struct swapz_authority *, swapz_u64 pin);

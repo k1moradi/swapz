@@ -36,7 +36,7 @@ PINS = {
 CURRENT_EXTENT_PINS = {
     "src/kernel/codec.h": PINS["src/kernel/codec.h"],
     "src/kernel/codec.c": PINS["src/kernel/codec.c"],
-    "src/kernel/authority.h": "c63741157141b2aa9a15de1e9182e27435fc0a3e",
+    "src/kernel/authority.h": "a9d3250b40a41cfe1df895570d0dba146a9450b6",
     "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
     "src/kernel/zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
     "tests/runtime/native/fixtures/round084-original-extent.c": PINS["tests/runtime/native/fixtures/round084-original-extent.c"],

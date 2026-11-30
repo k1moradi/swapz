@@ -130,14 +130,56 @@ static inline int swapz_credit_same_source(struct swapz_credit_source a,
 	       a.memcg == b.memcg && a.pin_lease == b.pin_lease;
 }
 
+static inline int swapz_credit_same_budget(struct swapz_reclaim_budget a,
+					   struct swapz_reclaim_budget b)
+{
+	return a.used_bytes == b.used_bytes && a.limit_bytes == b.limit_bytes;
+}
+
+/* Compare the selected advice's effective capacity to fresh authoritative
+ * capacity AFTER the existing ledger scan adds every outstanding charge.
+ * Compare fields, not struct padding. Feedback and net gain are independently
+ * recomputed below; changed capacity or candidate geometry needs fresh advice.
+ */
+static inline int swapz_credit_same_admission(
+		const struct swapz_reclaim_snapshot *expected,
+		const struct swapz_reclaim_snapshot *live)
+{
+	return expected->global_used == live->global_used &&
+	       expected->global_limit == live->global_limit &&
+	       expected->ordinary_reserve == live->ordinary_reserve &&
+	       expected->read_reserve == live->read_reserve &&
+	       expected->foreground_read_pending == live->foreground_read_pending &&
+	       expected->memcg_used == live->memcg_used &&
+	       expected->memcg_limit == live->memcg_limit &&
+	       expected->memcg_fair_limit == live->memcg_fair_limit &&
+	       expected->peer_memcg_waiting == live->peer_memcg_waiting &&
+	       swapz_credit_same_budget(expected->staging, live->staging) &&
+	       swapz_credit_same_budget(expected->workspace, live->workspace) &&
+	       swapz_credit_same_budget(expected->pins, live->pins) &&
+	       swapz_credit_same_budget(expected->gc_debt, live->gc_debt) &&
+	       expected->free_storage_blocks == live->free_storage_blocks &&
+	       expected->storage_reserve_blocks == live->storage_reserve_blocks &&
+	       expected->eligibility == live->eligibility &&
+	       expected->payload_bytes == live->payload_bytes &&
+	       expected->logical_bytes == live->logical_bytes &&
+	       expected->extent_blocks == live->extent_blocks &&
+	       expected->staging_request_bytes == live->staging_request_bytes &&
+	       expected->workspace_request_bytes == live->workspace_request_bytes &&
+	       expected->pin_bytes == live->pin_bytes &&
+	       expected->additional_gc_debt_bytes == live->additional_gc_debt_bytes;
+}
+
 /* No resource mutation before the single slot publication. Reconstruct
  * totals from bounded contiguous slots; no parallel mutable counters.
  * Refusal leaves both the ledger and output token untouched. On success
  * ownership of the existing pin lease moves from MM submitter to the slot.
  * expected_epoch is the epoch of the candidate selection, not authority.
+ * expected is optional and represents effective (ledger-inclusive) capacity.
  */
-static inline int swapz_credit_reserve(struct swapz_credit_owner *owner,
+static inline int swapz_credit_reserve_checked(struct swapz_credit_owner *owner,
 		struct swapz_credit_source source, swapz_u64 expected_epoch,
+		const struct swapz_reclaim_snapshot *expected, swapz_u64 expected_gain,
 		struct swapz_credit_token *token)
 {
 	struct swapz_reclaim_snapshot snapshot = { 0 };
@@ -187,6 +229,9 @@ static inline int swapz_credit_reserve(struct swapz_credit_owner *owner,
 	advice = swapz_reclaim_decide(&snapshot);
 	if (free_slot == SWAPZ_RECLAIM_SLOTS || advice.reason != SWAPZ_RECLAIM_OPTIONAL_ADVICE)
 		return 0;
+	if (expected && (!swapz_credit_same_admission(expected, &snapshot) ||
+			 advice.net_gain_bytes != expected_gain))
+		return 0;
 	++owner->last_generation;
 	owner->slots[free_slot] = (struct swapz_credit_slot) {
 		.source = live, .generation = owner->last_generation,
@@ -196,6 +241,55 @@ static inline int swapz_credit_reserve(struct swapz_credit_owner *owner,
 		.estimated_gain = advice.net_gain_bytes, .state = SWAPZ_CREDIT_RESERVED,
 	};
 	*token = (struct swapz_credit_token) { owner->identity, owner->last_generation, free_slot };
+	return 1;
+}
+
+static inline int swapz_credit_reserve(struct swapz_credit_owner *owner,
+		struct swapz_credit_source source, swapz_u64 expected_epoch,
+		struct swapz_credit_token *token)
+{
+	return swapz_credit_reserve_checked(owner, source, expected_epoch, 0, 0, token);
+}
+
+struct swapz_credit_batch_reservation {
+	struct swapz_credit_token token;
+	swapz_u32 index;
+};
+
+/* Opt-in MM-only selection and admission under the existing serialization.
+ * The caller supplies two immutable contiguous arrays of count entries in
+ * the same native order: snapshots and their exact source incarnations/held
+ * transferable leases. The MM owner must establish that index-to-source
+ * binding when capturing the snapshots; the snapshots alone have no source
+ * identity. They include all ledger debt and effective peer demand, whereas
+ * inspect returns external usage only. Neither the arrays nor output may
+ * alias mutable owner storage or one another. No saved advisory index can
+ * be substituted: select once here, inspect only that exact source, and run
+ * the existing bounded reservation once. If fresh capacity or gain differs,
+ * abandon the batch rather than retrying another index. Return the selected
+ * index and token only on success; the caller still owes a fresh snapshot
+ * before another selection. All other leases remain owned by MM. This is
+ * admission, not release, publication or a native reclaim caller.
+ */
+static inline int swapz_credit_reserve_batch(struct swapz_credit_owner *owner,
+		const struct swapz_reclaim_snapshot *snapshots,
+		const struct swapz_credit_source *sources, swapz_u64 count,
+		swapz_u64 expected_epoch, swapz_u8 same_epoch_ranking_allowed,
+		struct swapz_credit_batch_reservation *reservation)
+{
+	struct swapz_reclaim_batch_advice advice;
+	struct swapz_credit_token token;
+
+	if (!owner || !owner->identity || owner->closing || !sources || !reservation)
+		return 0;
+	advice = swapz_reclaim_choose_batch(snapshots, count, expected_epoch,
+					   same_epoch_ranking_allowed);
+	if (advice.status != SWAPZ_RECLAIM_BATCH_SELECTED)
+		return 0;
+	if (!swapz_credit_reserve_checked(owner, sources[advice.index], expected_epoch,
+					  &snapshots[advice.index], advice.net_gain_bytes, &token))
+		return 0;
+	*reservation = (struct swapz_credit_batch_reservation) { token, advice.index };
 	return 1;
 }
 

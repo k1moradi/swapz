@@ -1,0 +1,77 @@
+name: Round131 current packed credit and offline fixtures AUTH0
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/kernel/authority.c'
+      - 'src/kernel/authority.h'
+      - 'src/kernel/zswap-original-storage.c'
+      - 'src/kernel/zswap-original-storage.h'
+      - 'src/kernel/zswap-reclaim-policy.h'
+      - 'src/kernel/zswap-reclaim-credits.h'
+      - 'src/kernel/codec.c'
+      - 'src/kernel/codec.h'
+      - 'tests/tools/round129-packed-authority-verify.py'
+      - 'tests/runtime/native/fixtures/round128-packed-authority.c'
+      - 'tests/tools/zswap-reclaim-credits-test.c'
+      - 'tests/tools/round129-initramfs-package.py'
+      - 'tests/runtime/native/round129-initramfs-package-test.py'
+      - '.github/workflows/phase-a-round131-integrated-fixtures-noauth.yml'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [packed, credit, package]
+    env:
+      SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
+      FIXTURE_LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact source and canonical policy first
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          test "$(id -u)" -ne 0
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git branch --show-current)" = main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SWAPZ_PUSH_BEFORE_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git diff --check HEAD^ HEAD
+          python3 -B tests/runtime/native/repository-policy-test.py --enforce
+      - name: Actual rootless current source fixture
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          case "$FIXTURE_LANE" in
+            packed)
+              python3 -B tests/tools/round129-packed-authority-verify.py --self-test
+              python3 -B tests/tools/round129-packed-authority-verify.py
+              ;;
+            credit)
+              for compiler in gcc clang; do
+                "$compiler" -std=c2x -O2 -g -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie tests/tools/zswap-reclaim-credits-test.c -o "$RUNNER_TEMP/credit-$compiler"
+                ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 "$RUNNER_TEMP/credit-$compiler" > "$RUNNER_TEMP/credit-$compiler.txt"
+                cat "$RUNNER_TEMP/credit-$compiler.txt"
+                grep -Fx 'PASS checks=860 owner=3192 slot=96 peer=8 token=24 snapshot=320' "$RUNNER_TEMP/credit-$compiler.txt"
+                grep -Fx 'PASS batch_credit_checks=662 total_checks=1522 batch_limit=32 ledger_slots=32 peers=8 reservation=32' "$RUNNER_TEMP/credit-$compiler.txt"
+              done
+              ;;
+            package)
+              for tool in dpkg-deb gpg gpgv cpio; do command -v "$tool"; done
+              python3 -B tests/runtime/native/round129-initramfs-package-test.py
+              ;;
+            *) exit 1 ;;
+          esac
+          test -z "$(git status --porcelain --untracked-files=all)"
+          printf 'PASS exact current host fixture %s source=%s AUTH=0 Phase_A=BLOCKED native=NOT_RUN\n' "$FIXTURE_LANE" "$GITHUB_SHA"

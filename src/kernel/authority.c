@@ -41,13 +41,70 @@ static int shared_validate(const struct swapz_authority *a, swapz_u32 logical)
 	if (!(map->state & SWAPZ_MAP_ORIGINAL))
 		return record ? -EUCLEAN : 0;
 	if (!record || !record->decoder || !map->valid || map->raw ||
-	    map->shared_extent || map->extent_blocks != 1U ||
-	    map->record_index || map->payload_offset || (map->state & 0x80U) ||
+	    map->extent_blocks != 1U || (map->state & 0x80U) ||
 	    memcmp(&record->map, map, sizeof(*map)) ||
 	    map->start_block >= a->physical_blocks ||
-	    a->live_records[map->start_block] != 1U ||
 	    a->extent_classes[map->start_block] != 1U)
 		return -EUCLEAN;
+	if (!map->shared_extent)
+		return map->record_index || map->payload_offset ||
+		       a->live_records[map->start_block] != 1U ? -EUCLEAN : 0;
+	/* A packed current record remains one exact primary map. Retired
+	 * pinned siblings do not contribute to primary liveness. */
+	{
+		unsigned int index, references = 0;
+		swapz_u32 mask = 0;
+
+		if (!map->payload_length || map->payload_length > SWAPZ_MAX_COMPRESSED ||
+		    map->payload_length != record->spec.compressed_length ||
+		    map->payload_crc32c != record->spec.compressed_crc32c ||
+		    map->payload_offset < record->packed_prefix ||
+		    map->payload_offset >= SWAPZ_BLOCK_BYTES ||
+		    map->payload_length > SWAPZ_BLOCK_BYTES - map->payload_offset)
+			return -EUCLEAN;
+		for (index = 0; index < SWAPZ_SHARED_ORIGINAL_CAPACITY; ++index) {
+			const struct swapz_shared_original_record *sibling =
+				&a->original->records[index];
+			const struct swapz_map *member = &sibling->map;
+
+			if (member->start_block != map->start_block ||
+			    (!sibling->is_current && !sibling->decoder))
+				continue;
+			if (!sibling->decoder || !member->valid || member->raw ||
+			    !member->shared_extent || member->extent_blocks != 1U ||
+			    !(member->state & SWAPZ_MAP_ORIGINAL) ||
+			    member->payload_length != sibling->spec.compressed_length ||
+			    member->payload_crc32c != sibling->spec.compressed_crc32c ||
+			    member->payload_offset < sibling->packed_prefix ||
+			    member->payload_offset >= SWAPZ_BLOCK_BYTES ||
+			    !member->payload_length ||
+			    member->payload_length > SWAPZ_BLOCK_BYTES - member->payload_offset ||
+			    sibling->sequence != record->sequence ||
+			    sibling->packed_prefix != record->packed_prefix ||
+			    member->record_index >= SWAPZ_SHARED_ORIGINAL_CAPACITY ||
+			    sibling->spec.logical_page >= a->logical_pages ||
+			    (sibling->is_current ?
+			     memcmp(member, &a->maps[sibling->spec.logical_page], sizeof(*member)) :
+			     !sibling->pins) ||
+			    (mask & (1U << member->record_index)))
+				return -EUCLEAN;
+			/* Retired pinned siblings keep immutable ranges. Index order
+			 * must agree with descending nonoverlapping offsets. Gaps
+			 * are possible after an unpinned sibling retires. */
+			if ((!member->record_index &&
+			     member->payload_offset + member->payload_length != SWAPZ_BLOCK_BYTES) ||
+			    (member->record_index < map->record_index &&
+			     map->payload_offset + map->payload_length > member->payload_offset) ||
+			    (member->record_index > map->record_index &&
+			     member->payload_offset + member->payload_length > map->payload_offset))
+				return -EUCLEAN;
+			mask |= 1U << member->record_index;
+			if (sibling->is_current)
+				++references;
+		}
+		if (!references || references != a->live_records[map->start_block])
+			return -EUCLEAN;
+	}
 	return 0;
 }
 
@@ -2084,6 +2141,10 @@ int swapz_bind_compressed_record(struct swapz_authority *a,
 		return -ESTALE;
 	if (tx->compressed_data_only)
 		return -ESTALE;
+#ifdef SWAPZ_SHARED_ORIGINAL_TEST
+	if (a->shared_packed_sequence)
+		return -EBUSY;
+#endif
 	if (!payload_length || payload_length > SWAPZ_MAX_COMPRESSED ||
 	    (encoding != SWAPZ_ENCODING_LZ4 &&
 	     encoding != SWAPZ_ENCODING_DELTA64 &&
@@ -2357,6 +2418,7 @@ static void swapz_forget_active(struct swapz_authority *a, int published)
 #ifdef SWAPZ_SHARED_ORIGINAL_TEST
 	/* A negative disposition is reserved for proven never-issued cancellation. */
 	a->shared_unissued_sequence = 0;
+	a->shared_packed_sequence = 0;
 #endif
 	memset(&a->active_tx, 0, swapz_tx_active_bytes(a->active_count));
 	a->in_flight = 0;
@@ -2369,6 +2431,10 @@ int swapz_abort(struct swapz_authority *a, const struct swapz_tx *tx)
 {
 	if (!swapz_is_active(a, tx))
 		return -ESTALE;
+#ifdef SWAPZ_SHARED_ORIGINAL_TEST
+	if (a->shared_packed_sequence)
+		return -EBUSY;
+#endif
 	swapz_forget_active(a, 0);
 	return 0;
 }
@@ -2498,7 +2564,7 @@ static int swapz_finish_single(struct swapz_authority *a, const struct swapz_tx 
 	if (!swapz_is_active(a, tx))
 		return -ESTALE;
 #ifdef SWAPZ_SHARED_ORIGINAL_TEST
-	if (a->shared_unissued_sequence)
+	if (a->shared_unissued_sequence || a->shared_packed_sequence)
 		return -EBUSY;
 #endif
 	if (tx->compressed_data_only ||
@@ -2702,7 +2768,7 @@ int swapz_shared_original_finish(struct swapz_authority *a, const struct swapz_t
 
 	if (!swapz_is_active(a, tx))
 		return -ESTALE;
-	if (a->shared_unissued_sequence)
+	if (a->shared_unissued_sequence || a->shared_packed_sequence)
 		return -EBUSY;
 	if (!error && (lower_error || completed_blocks != 1U || !flush_completed))
 		error = -EIO;
@@ -2724,6 +2790,394 @@ int swapz_shared_original_finish(struct swapz_authority *a, const struct swapz_t
 		return error;
 	}
 	return swapz_finish_single(a, tx, image, completed_blocks, 0, spec, decoder);
+}
+
+/* The first packed profile deliberately refuses every optional accounting
+ * or reuse sidecar. Do not turn this into a rotating allocator by omission:
+ * uncertain issued blocks remain abandoned for the authority lifetime. */
+static int shared_packed_mode(const struct swapz_authority *a)
+{
+	return a && a->original && a->maps && a->live_records && a->extent_classes &&
+	       a->reserve_blocks < a->physical_blocks &&
+	       !a->reuse_dead_segments && !a->gc_allocation && !a->dead_segment_recycle &&
+	       !a->segment_foreground && !a->segment_mapped_pages &&
+	       !a->segment_program_counts && !a->segment_first_page &&
+	       !a->segment_last_page && !a->page_prev_in_segment &&
+	       !a->page_next_in_segment && !a->segment_gc_live_bytes &&
+	       !a->segment_gc_io_cost && !a->segment_gc_min_live_blocks &&
+	       !a->extent_sequence_delta && !a->segment_sequence_base &&
+	       !a->batch_pending && !a->batch_replaying && !a->batch_stage_allowed;
+}
+
+/* The ranges exactly tile the suffix. There is no inter-record gap or
+ * serialized metadata; all untouched prefix bytes must be zero. */
+static int shared_packed_image(const struct swapz_shared_original_packed_item *items,
+	swapz_u8 count, const swapz_u8 *image, swapz_u32 bytes, swapz_u16 *prefix)
+{
+	swapz_u32 remaining = SWAPZ_BLOCK_BYTES;
+	swapz_u8 index;
+
+	if (!items || !image || !prefix || bytes != SWAPZ_BLOCK_BYTES ||
+	    count < 2U || count > SWAPZ_SHARED_ORIGINAL_CAPACITY)
+		return -EINVAL;
+	for (index = 0; index < count; ++index) {
+		swapz_u32 length = items[index].spec.compressed_length;
+
+		if (!length || length > SWAPZ_MAX_COMPRESSED || length > remaining ||
+		    items[index].offset != remaining - length)
+			return -EINVAL;
+		remaining -= length;
+		if (swapz_crc32c_bytes(image + remaining, length) !=
+		    items[index].spec.compressed_crc32c)
+			return -EBADMSG;
+	}
+	for (swapz_u32 offset = 0; offset < remaining; ++offset)
+		if (image[offset])
+			return -EBADMSG;
+	*prefix = (swapz_u16)remaining;
+	return 0;
+}
+
+/* Prove all affected blocks in one primary-map pass, not one pass per
+ * predecessor. No overlapping ordinary extent may hide a live reference.
+ * This remains dormant-only O(logical_pages) work; never reclaim here. */
+struct shared_packed_reference {
+	swapz_u32 start, expected, found;
+};
+
+static int shared_packed_reference_set(const struct swapz_authority *a,
+	struct shared_packed_reference *references, swapz_u8 count)
+{
+	swapz_u32 page;
+	swapz_u8 index;
+
+	for (page = 0; page < a->logical_pages; ++page) {
+		const struct swapz_map *map = &a->maps[page];
+
+		swapz_map_proof_resched(page);
+		if ((map->state & SWAPZ_MAP_ORIGINAL) && shared_validate(a, page))
+			return -EUCLEAN;
+		if (!map->valid)
+			continue;
+		if (map->start_block >= a->physical_blocks ||
+		    !swapz_legal_class(map->extent_blocks) ||
+		    map->extent_blocks > a->physical_blocks - map->start_block ||
+		    map->start_block % SWAPZ_SEGMENT_BLOCKS + map->extent_blocks >
+			    SWAPZ_SEGMENT_BLOCKS)
+			return -EUCLEAN;
+		for (index = 0; index < count; ++index) {
+			struct shared_packed_reference *reference = &references[index];
+			swapz_u32 start = reference->start;
+
+			if (start < map->start_block || start - map->start_block >= map->extent_blocks)
+				continue;
+			if (map->start_block != start || map->extent_blocks != 1U ||
+			    !(map->state & SWAPZ_MAP_ORIGINAL) ||
+			    ++reference->found > reference->expected)
+				return -EUCLEAN;
+		}
+	}
+	for (index = 0; index < count; ++index)
+		if (references[index].found != references[index].expected)
+			return -EUCLEAN;
+	return 0;
+}
+
+static int shared_packed_references(const struct swapz_authority *a,
+	swapz_u32 start, swapz_u32 expected)
+{
+	struct shared_packed_reference reference = { .start = start, .expected = expected };
+
+	return shared_packed_reference_set(a, &reference, 1U);
+}
+
+static int shared_packed_records(struct swapz_authority *a,
+	const struct swapz_shared_original_packed_item *items, swapz_u8 count,
+	swapz_u32 start)
+{
+	unsigned int free_count = 0, slot;
+	swapz_u8 index, checked_count = 1U;
+	struct shared_packed_reference references[SWAPZ_SHARED_ORIGINAL_CAPACITY + 1U] = {
+		{ .start = start },
+	};
+
+	if (start >= a->physical_blocks - a->reserve_blocks ||
+	    (swapz_u64)a->committed_blocks + a->abandoned_blocks > start ||
+	    a->live_records[start] || a->extent_classes[start])
+		return -EUCLEAN;
+	for (slot = 0; slot < SWAPZ_SHARED_ORIGINAL_CAPACITY; ++slot) {
+		const struct swapz_shared_original_record *record = &a->original->records[slot];
+		unsigned int pin_count = 0, pin_index;
+
+		/* Existing sidecar ownership must be coherent before reserving any
+		 * independent decoder debt. Retired readers may occupy slots. */
+		for (pin_index = 0; pin_index < SWAPZ_SHARED_ORIGINAL_CAPACITY; ++pin_index) {
+			const struct swapz_shared_original_pin *pin = &a->original->pins[pin_index];
+
+			if (!pin->id)
+				continue;
+			if (pin->index >= SWAPZ_SHARED_ORIGINAL_CAPACITY ||
+			    pin->id > a->original->next_pin)
+				return -EUCLEAN;
+			if (pin->index == slot)
+				++pin_count;
+		}
+		if (pin_count != record->pins)
+			return -EUCLEAN;
+		if (!record->decoder) {
+			if (record->is_current || record->pins)
+				return -EUCLEAN;
+			++free_count;
+		} else if (record->is_current) {
+			if (record->spec.logical_page >= a->logical_pages ||
+			    shared_current(a, record->spec.logical_page) != record ||
+			    shared_validate(a, record->spec.logical_page))
+				return -EUCLEAN;
+		} else if (!record->pins || record->spec.logical_page >= a->logical_pages ||
+			   !record->map.valid || record->map.raw ||
+			   !(record->map.state & SWAPZ_MAP_ORIGINAL) ||
+			   record->map.start_block >= start ||
+			   a->extent_classes[record->map.start_block] != 1U) {
+			return -EUCLEAN;
+		}
+	}
+	if (free_count < count)
+		return -ENOSPC;
+	for (index = 0; index < count; ++index) {
+		const struct swapz_authority_import_spec *spec = &items[index].spec;
+		const struct swapz_map *old;
+		const struct swapz_shared_original_record *previous;
+		int error = swapz_shared_original_preflight(a, spec, items[index].generation);
+
+		if (error)
+			return error;
+		old = &a->maps[spec->logical_page];
+		previous = shared_current(a, spec->logical_page);
+		/* No ordinary predecessor or native GC handoff in this profile. */
+		if (old->valid && (!previous || old->start_block >= start))
+			return -EOPNOTSUPP;
+		if (previous &&
+		    (previous->spec.source_swap_slot != spec->source_swap_slot ||
+		     spec->source_store_generation <= previous->spec.source_store_generation ||
+		     spec->gc_epoch < previous->spec.gc_epoch))
+			return -ESTALE;
+		if (old->valid) {
+			swapz_u8 checked;
+
+			for (checked = 0; checked < checked_count; ++checked)
+				if (references[checked].start == old->start_block)
+					break;
+			if (checked == checked_count) {
+				references[checked_count++] = (struct shared_packed_reference) {
+					.start = old->start_block,
+					.expected = a->live_records[old->start_block],
+				};
+			}
+		}
+		for (swapz_u8 earlier = 0; earlier < index; ++earlier) {
+			const struct swapz_authority_import_spec *other = &items[earlier].spec;
+
+			if (other->logical_page == spec->logical_page ||
+			    other->source_swap_slot == spec->source_swap_slot ||
+			    other->source_entry_identity == spec->source_entry_identity)
+				return -EEXIST;
+		}
+		for (slot = 0; slot < SWAPZ_SHARED_ORIGINAL_CAPACITY; ++slot) {
+			const struct swapz_shared_original_record *other = &a->original->records[slot];
+
+			/* A retired reader remains an outstanding identity/decoder
+			 * debt. Do not permit a different logical page to alias it. */
+			if (!other->decoder)
+				continue;
+			if (other->spec.logical_page == spec->logical_page) {
+				if (other->spec.source_swap_slot != spec->source_swap_slot ||
+				    other->spec.source_store_generation >= spec->source_store_generation ||
+				    other->spec.gc_epoch > spec->gc_epoch)
+					return -ESTALE;
+			} else if (other->spec.source_swap_slot == spec->source_swap_slot ||
+				   other->spec.source_entry_identity == spec->source_entry_identity) {
+				return -EEXIST;
+			}
+		}
+	}
+	return shared_packed_reference_set(a, references, checked_count);
+}
+
+int swapz_shared_original_packed_preflight(struct swapz_authority *a,
+	const struct swapz_shared_original_packed_item *items, swapz_u8 count,
+	const swapz_u8 *image, swapz_u32 bytes)
+{
+	swapz_u16 prefix;
+	int error;
+
+	if (!shared_packed_mode(a))
+		return -EOPNOTSUPP;
+	if (a->original->packed_count || a->shared_packed_sequence)
+		return -EBUSY;
+	error = swapz_shared_original_reservation_preflight(a);
+	if (error)
+		return error;
+	error = shared_packed_image(items, count, image, bytes, &prefix);
+	return error ? error : shared_packed_records(a, items, count, a->next_block);
+}
+
+int swapz_shared_original_stage_packed(struct swapz_authority *a,
+	const struct swapz_shared_original_packed_item *items, swapz_u8 count,
+	const swapz_u8 *image, swapz_u32 bytes, struct swapz_tx *tx)
+{
+	swapz_u32 pages[SWAPZ_SHARED_ORIGINAL_CAPACITY];
+	swapz_u8 index;
+	int error = swapz_shared_original_packed_preflight(a, items, count, image, bytes);
+
+	if (error)
+		return error;
+	if (!tx)
+		return -EINVAL;
+	for (index = 0; index < count; ++index) {
+		if (!items[index].decoder)
+			return -EINVAL;
+		pages[index] = items[index].spec.logical_page;
+	}
+	error = swapz_stage(a, pages, count, 1U, tx);
+	if (error)
+		return error;
+	memcpy(a->original->packed, items, count * sizeof(*items));
+	a->original->packed_count = count;
+	a->shared_packed_sequence = tx->sequence;
+	a->shared_unissued_sequence = tx->sequence;
+	return 0;
+}
+
+static int shared_packed_tail(const struct swapz_authority *a, const struct swapz_tx *tx)
+{
+	return shared_packed_mode(a) && swapz_is_active(a, tx) &&
+	       !memcmp(tx, &a->active_tx, swapz_tx_active_bytes(tx->count)) &&
+	       a->shared_packed_sequence == tx->sequence &&
+	       tx->count >= 2U && tx->count <= SWAPZ_SHARED_ORIGINAL_CAPACITY &&
+	       a->original->packed_count == tx->count &&
+	       tx->extent_blocks == 1U && !tx->compressed_data_only &&
+	       tx->start_block < a->physical_blocks - a->reserve_blocks &&
+	       a->next_block == tx->start_block + 1U &&
+	       a->next_sequence == tx->sequence + 1U;
+}
+
+static void shared_packed_drop(struct swapz_authority *a, int disposition)
+{
+	struct swapz_shared_original_owner *owner = a->original;
+	swapz_u8 count = owner->packed_count, index;
+
+	owner->packed_count = 0;
+	swapz_forget_active(a, disposition);
+	for (index = 0; index < count; ++index) {
+		void *decoder = owner->packed[index].decoder;
+
+		memset(&owner->packed[index], 0, sizeof(owner->packed[index]));
+		if (decoder)
+			owner->decoder_put(owner->context, decoder);
+	}
+}
+
+int swapz_shared_original_issue_packed(struct swapz_authority *a, const struct swapz_tx *tx)
+{
+	if (!shared_packed_tail(a, tx) || a->shared_unissued_sequence != tx->sequence)
+		return -ESTALE;
+	a->shared_unissued_sequence = 0U;
+	return 0;
+}
+
+int swapz_shared_original_cancel_packed(struct swapz_authority *a, const struct swapz_tx *tx)
+{
+	if (!shared_packed_tail(a, tx) || a->shared_unissued_sequence != tx->sequence ||
+	    a->live_records[tx->start_block] || a->extent_classes[tx->start_block] ||
+	    shared_packed_references(a, tx->start_block, 0))
+		return -ESTALE;
+	/* shared_packed_tail proved the exact one-block tail. */
+	--a->next_block;
+	a->shared_cancelled_sequence = tx->sequence;
+	shared_packed_drop(a, -1);
+	return 0;
+}
+
+int swapz_shared_original_finish_packed(struct swapz_authority *a, const struct swapz_tx *tx,
+	const swapz_u8 *image, swapz_u32 bytes, swapz_u8 completed_blocks,
+	int lower_error, int flush_completed)
+{
+	struct swapz_shared_original_owner *owner;
+	struct swapz_shared_original_record *slots[SWAPZ_SHARED_ORIGINAL_CAPACITY];
+	struct swapz_shared_original_record *old_slots[SWAPZ_SHARED_ORIGINAL_CAPACITY];
+	swapz_u8 index, free_count = 0;
+	swapz_u16 prefix;
+	int error;
+
+	if (!shared_packed_tail(a, tx))
+		return -ESTALE;
+	if (a->shared_unissued_sequence)
+		return -EBUSY;
+	owner = a->original;
+	if (lower_error || completed_blocks != 1U || flush_completed != 1) {
+		error = lower_error < 0 ? lower_error : -EIO;
+		goto fail;
+	}
+	error = shared_packed_image(owner->packed, tx->count, image, bytes, &prefix);
+	if (!error)
+		error = shared_packed_records(a, owner->packed, tx->count, tx->start_block);
+	if (error)
+		goto fail;
+	for (index = 0; index < tx->count; ++index) {
+		const struct swapz_shared_original_packed_item *item = &owner->packed[index];
+
+		if (!item->decoder || item->spec.logical_page != tx->records[index].logical_page ||
+		    item->generation != tx->records[index].generation) {
+			error = -ESTALE;
+			goto fail;
+		}
+		old_slots[index] = shared_current(a, item->spec.logical_page);
+	}
+	for (index = 0; index < SWAPZ_SHARED_ORIGINAL_CAPACITY && free_count < tx->count; ++index)
+		if (!owner->records[index].decoder)
+			slots[free_count++] = &owner->records[index];
+	if (free_count != tx->count) {
+		error = -ENOSPC;
+		goto fail;
+	}
+	/* Irreversible transition: all checks above, one full ordered receipt.
+	 * No callback, allocation, lower I/O, or fallible work until every
+	 * primary map, physical count and decoder sidecar has been committed. */
+	a->live_records[tx->start_block] = tx->count;
+	a->extent_classes[tx->start_block] = 1U;
+	for (index = 0; index < tx->count; ++index) {
+		struct swapz_shared_original_packed_item *item = &owner->packed[index];
+		struct swapz_map *map = &a->maps[item->spec.logical_page];
+		struct swapz_map new_map = {
+			.start_block = tx->start_block, .generation = item->generation,
+			.payload_offset = item->offset, .payload_length = item->spec.compressed_length,
+			.payload_crc32c = item->spec.compressed_crc32c,
+			.extent_blocks = 1U, .record_index = index, .shared_extent = 1U, .valid = 1U,
+		};
+
+		new_map.state = new_map.state | SWAPZ_MAP_ORIGINAL;
+		if (map->valid)
+			--a->live_records[map->start_block];
+		if (old_slots[index])
+			old_slots[index]->is_current = 0;
+		*slots[index] = (struct swapz_shared_original_record) {
+			.spec = item->spec, .map = new_map, .decoder = item->decoder,
+			.sequence = tx->sequence, .is_current = 1U, .packed_prefix = prefix,
+		};
+		*map = new_map;
+		item->decoder = NULL; /* sidecar now owns the reference */
+	}
+	shared_packed_drop(a, 1);
+	/* All maps are visible before even infallible decoder-put callbacks.
+	 * Native source debt is never released here. Old pinned readers keep
+	 * their independent reference and segment protection until final put. */
+	for (index = 0; index < free_count; ++index)
+		if (old_slots[index])
+			shared_release(owner, old_slots[index]);
+	return 0;
+fail:
+	shared_packed_drop(a, 0);
+	return error;
 }
 #endif
 
@@ -2783,6 +3237,26 @@ int swapz_prevalidate_discard_range(struct swapz_authority *a,
 	if (a->in_flight || a->batch_pending)
 		return -EBUSY;
 
+#ifdef SWAPZ_SHARED_ORIGINAL_TEST
+	/* Append-only packed authority has no segment-count sidecar.
+	 * Ordinary compound preflight temporarily decrements liveness and
+	 * assumes a segment index on final shared release. Use a read-only
+	 * proof for one packed logical retirement; refuse compounds. */
+	for (swapz_u32 index = 0; index < page_count; ++index) {
+		const struct swapz_map *map = &a->maps[first_logical + index];
+
+		if (!(map->state & SWAPZ_MAP_ORIGINAL) || !map->shared_extent)
+			continue;
+		if (page_count != 1U || !shared_packed_mode(a))
+			return -EOPNOTSUPP;
+		if (shared_validate(a, first_logical))
+			return -EUCLEAN;
+		if (map->generation == ~(swapz_u32)0)
+			return -EOVERFLOW;
+		return shared_packed_references(a, map->start_block,
+					       a->live_records[map->start_block]);
+	}
+#endif
 	gc_enabled = swapz_gc_accounting_enabled(a);
 	while (processed < page_count) {
 		swapz_u32 logical = first_logical + processed;
@@ -3184,6 +3658,11 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 	 * so no dynamic 8-bit value outside the 3-bit map domain is published. */
 	if (!swapz_is_active(a, tx))
 		return -ESTALE;
+
+#ifdef SWAPZ_SHARED_ORIGINAL_TEST
+	if (a->shared_packed_sequence)
+		return -EBUSY;
+#endif
 	if (io_error || completed_blocks != tx->extent_blocks ||
 	    bytes_total != (swapz_u32)tx->extent_blocks * SWAPZ_BLOCK_BYTES ||
 	    !image) {

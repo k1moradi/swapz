@@ -41,8 +41,8 @@ HISTORICAL_BLOBS = {
 # Current C differs by reviewed Round089 publication/guard changes. Retain
 # historical pins and run all original semantic negatives on CURRENT C.
 PINNED_BLOBS = HISTORICAL_BLOBS | {
-    "authority.c": "14fe52cf4cf28f18568d3bf2b6ced449c9c182a3",
-    "authority.h": "c63741157141b2aa9a15de1e9182e27435fc0a3e",
+    "authority.c": "9d69fd7b7982d487a95426a5efb4b9c91ad18213",
+    "authority.h": "a9d3250b40a41cfe1df895570d0dba146a9450b6",
     "zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
     "codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
     "gc-cost.h": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",

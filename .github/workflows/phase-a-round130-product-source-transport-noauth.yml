@@ -48,7 +48,7 @@ jobs:
           umask 077
           mkdir evidence
           tree=$(git -C swapz rev-parse HEAD^{tree})
-          pins=(97e3c55ef7b9d1754f4be9b8c5537281c64b21d4 1aca4c3f187f572ad67e6096032aeead9f20cee5 3f09c7fc3a43e34461ea178b513168d1487dfdf6)
+          pins=(94a33836c98be7a539bf159a662d2d4c0009f359 5ef43669e80d6fbd5b388519f351e3bbced8720e 97e3c55ef7b9d1754f4be9b8c5537281c64b21d4 1aca4c3f187f572ad67e6096032aeead9f20cee5 3f09c7fc3a43e34461ea178b513168d1487dfdf6)
           python3 -B swapz/tests/tools/round130-product-source-transport.py export swapz transport "$GITHUB_SHA" "$tree" "${pins[@]}" > evidence/export.json
           python3 -B swapz/tests/tools/round130-product-source-transport.py restore transport restored "$GITHUB_SHA" "$tree" "${pins[@]}" > evidence/restore.json
           cmp evidence/export.json evidence/restore.json

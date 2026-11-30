@@ -388,7 +388,7 @@ int swapz_original_storage_close(struct swapz_original_storage *storage)
 #ifdef SWAPZ_SHARED_ORIGINAL_TEST
 static int shared_ready(const struct swapz_shared_storage *storage)
 {
-	return storage && storage->authority &&
+	return storage && !storage->packed_busy && storage->authority &&
 	       storage->authority->original == &storage->owner;
 }
 
@@ -617,6 +617,95 @@ int swapz_shared_storage_write(struct swapz_shared_storage *storage,
 	return shared_write(storage, spec, input);
 }
 
+int swapz_shared_storage_write_packed(struct swapz_shared_storage *storage,
+	const struct swapz_authority_import_spec *specs,
+	const struct swapz_original_extent_input *inputs, swapz_u8 count)
+{
+	struct swapz_shared_original_packed_item items[SWAPZ_ORIGINAL_PACK_CAPACITY] = {0};
+	struct swapz_original_extent_record records[SWAPZ_ORIGINAL_PACK_CAPACITY];
+	struct swapz_original_extent extent;
+	struct swapz_authority *a;
+	swapz_u32 completed = 0;
+	swapz_u8 index, acquired = 0;
+	int error, flushed = 0;
+
+	if (!shared_ready(storage) || count < 2U || count > SWAPZ_ORIGINAL_PACK_CAPACITY ||
+	    !shared_outside(storage, specs, (swapz_u64)count * sizeof(*specs)) ||
+	    !shared_outside(storage, inputs, (swapz_u64)count * sizeof(*inputs)))
+		return -EINVAL;
+	a = storage->authority;
+	if (a->in_flight || a->batch_pending || storage->pending_decoder)
+		return -EBUSY;
+	for (index = 0; index < count; ++index) {
+		const struct swapz_authority_import_spec *spec = &specs[index];
+		const struct swapz_original_extent_input *input = &inputs[index];
+
+		if (!shared_outside(storage, input->bytes, input->bytes_available))
+			return -EINVAL;
+		if (input->logical_page != spec->logical_page ||
+		    input->length != spec->compressed_length ||
+		    input->crc32c != spec->compressed_crc32c ||
+		    input->codec != spec->codec || input->version != spec->codec_version)
+			return -ESTALE;
+	}
+	error = swapz_original_extent_begin(&extent, storage->image, SWAPZ_BLOCK_BYTES,
+		records, sizeof(records), SWAPZ_ORIGINAL_PACK_CAPACITY,
+		SWAPZ_ORIGINAL_EXTENT_CONSERVATIVE, SWAPZ_ORIGINAL_EXTENT_PACKED);
+	if (!error)
+		error = swapz_original_extent_pack_4k(&extent, inputs, count);
+	if (error)
+		return error;
+	for (index = 0; index < count; ++index) {
+		items[index].spec = specs[index];
+		items[index].generation = inputs[index].generation;
+		items[index].offset = records[index].offset;
+	}
+	error = swapz_shared_original_packed_preflight(a, items, count,
+		storage->image, SWAPZ_BLOCK_BYTES);
+	if (error)
+		return error;
+	storage->packed_busy = 1U;
+	for (index = 0; index < count; ++index) {
+		items[index].decoder = storage->ops.decoder_get(storage->ops.context,
+			items[index].spec.codec, items[index].spec.codec_version);
+		if (!items[index].decoder) {
+			error = -EAGAIN;
+			goto release;
+		}
+		++acquired;
+	}
+	error = swapz_shared_original_stage_packed(a, items, count, storage->image,
+		SWAPZ_BLOCK_BYTES, &storage->transaction);
+	if (error)
+		goto release;
+	/* Authority now owns every independently acquired reference. */
+	error = swapz_shared_original_issue_packed(a, &storage->transaction);
+	if (error) {
+		int cancel_error = swapz_shared_original_cancel_packed(a, &storage->transaction);
+
+		error = cancel_error ? cancel_error : error;
+		goto out;
+	}
+	error = storage->ops.write(storage->ops.context, storage->transaction.start_block,
+		storage->image, SWAPZ_BLOCK_BYTES, &completed);
+	if (!error && completed != SWAPZ_BLOCK_BYTES)
+		error = -EIO;
+	if (!error) {
+		error = storage->ops.flush(storage->ops.context);
+		flushed = error == 0;
+	}
+	error = swapz_shared_original_finish_packed(a, &storage->transaction,
+		storage->image, SWAPZ_BLOCK_BYTES, completed == SWAPZ_BLOCK_BYTES ? 1U : 0U,
+		error, flushed);
+	goto out;
+release:
+	while (acquired)
+		storage->ops.decoder_put(storage->ops.context, items[--acquired].decoder);
+out:
+	storage->packed_busy = 0U;
+	return error;
+}
+
 static int shared_read(struct swapz_shared_storage *storage, swapz_u64 pin,
 	swapz_u8 *output, swapz_u32 capacity)
 {
@@ -636,6 +725,23 @@ static int shared_read(struct swapz_shared_storage *storage, swapz_u64 pin,
 		return error < 0 ? error : -EIO;
 	if (completed != SWAPZ_BLOCK_BYTES)
 		return -EIO;
+	if (record->map.shared_extent) {
+		swapz_u32 offset = record->map.payload_offset;
+
+		if (length != record->map.payload_length ||
+		    record->spec.compressed_crc32c != record->map.payload_crc32c ||
+		    offset < record->packed_prefix || offset >= SWAPZ_BLOCK_BYTES ||
+		    length > SWAPZ_BLOCK_BYTES - offset)
+			return -EUCLEAN;
+		if (swapz_crc32c_bytes(storage->read_image + offset, length) !=
+		    record->spec.compressed_crc32c)
+			return -EBADMSG;
+		for (index = 0; index < record->packed_prefix; ++index)
+			if (storage->read_image[index])
+				return -EBADMSG;
+		memcpy(output, storage->read_image + offset, length);
+		return 0;
+	}
 	if (swapz_crc32c_bytes(storage->read_image, length) != record->spec.compressed_crc32c)
 		return -EBADMSG;
 	for (index = length; index < SWAPZ_BLOCK_BYTES; ++index)
@@ -687,6 +793,8 @@ int swapz_shared_storage_relocate(struct swapz_shared_storage *storage,
 	if (!shared_ready(storage) || !storage->authority->gc_allocation)
 		return -EINVAL;
 	old = swapz_shared_original_view(storage->authority, pin);
+	if (old && old->map.shared_extent)
+		return -EOPNOTSUPP;
 	if (!old || !old->is_current || epoch <= old->spec.gc_epoch ||
 	    old->map.generation == ~(swapz_u32)0)
 		return -ESTALE;

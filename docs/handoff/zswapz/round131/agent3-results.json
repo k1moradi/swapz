@@ -1,0 +1,310 @@
+{
+  "round": 131,
+  "agent": 3,
+  "status": "REPORT_READY",
+  "qualification_scope": "dormant actual rootless host; integration held",
+  "freeze": "5ef43669e80d6fbd5b388519f351e3bbced8720e",
+  "freeze_tree": "3cdd6054500fb312df3c03a4bee106035a100994",
+  "task": "94a33836c98be7a539bf159a662d2d4c0009f359",
+  "task_tree": "75cf5ff3398490c373d0b5f73817d79e220d0a1d",
+  "local_tested_commit": "a8a1ba5b73bf2ad6803835025ae694ae72dd208f",
+  "local_tested_tree": "620617e3cbe84f1b67d3155cf24141a1b5cde782",
+  "local_parent": "5ef43669e80d6fbd5b388519f351e3bbced8720e",
+  "remote_implementation_commit": "a4a117c2580b41cf1595e48bae647f8858ad3612",
+  "remote_implementation_tree": "9a6f4e4c4f38839fadf4b31621d1b934991d3d78",
+  "remote_parent": "94a33836c98be7a539bf159a662d2d4c0009f359",
+  "task_delta": "10 docs-only paths",
+  "changed_blobs": {
+    "src/kernel/authority.c": "9d69fd7b7982d487a95426a5efb4b9c91ad18213",
+    "src/kernel/authority.h": "a9d3250b40a41cfe1df895570d0dba146a9450b6",
+    "src/kernel/zswap-original-storage.c": "cea91dda9c7810858292bd82e11f87354c79872a",
+    "src/kernel/zswap-original-storage.h": "b84f033abf2518399d025c8941302917018892d8",
+    "tests/runtime/native/fixtures/round128-packed-authority.c": "6c0a10faeb21d18047ef734a8e36cdae32bdba2e",
+    "tests/tools/round129-packed-authority-verify.py": "64ca5a1914562ad33e8025f7b27820089b1f936d",
+    "tests/tools/round088-original-storage-verify.py": "1e710968c34f38f657567dc3d5e5e6d063dfc73c",
+    "tests/tools/round089-shared-original-storage-verify.py": "ff216b0b7421f32415639614ead4aa66374f2743",
+    "tests/tools/round092-shared-storage-value-verify.py": "a489093678c870f8055c7e8ca05652c50ba443a2",
+    "tests/tools/round090-original-decoder-bridge-verify.py": "34c7daeab92a6556f5a829d842ed287e878cdec6",
+    "tests/tools/round095-shared-storage-shared-decoder-verify.py": "2e469994f5b63b6d7d62df813cc86a8c72533e08",
+    "tests/tools/round096-shared-storage-gated-decoder-verify.py": "0c6824b15a78e30701bf797ca74fb6bb4596a136",
+    ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml": "f4be155b8f8b31b5917b981b4c8d4a70450be513",
+    "tests/tools/round084-original-extent-verify.py": "78b409cdc6bcd01e8aa836fcea95d30ca710b1dd",
+    "docs/testing_standards.md": "62d895e64a40b24f6b3de638b3a3fd0bc5b80150"
+  },
+  "product_restore": {
+    "run": 46355532884,
+    "manifest": 15348117381,
+    "chunk_ids": [
+      15348745053,
+      15348371815,
+      15348317021,
+      15348327046,
+      15348745082,
+      15347888067,
+      15347529643,
+      15348735152,
+      15348755011,
+      15348581351,
+      15347992862,
+      15348322034,
+      15348536562,
+      15348631222,
+      15348147452,
+      15348227146
+    ],
+    "verified_chunks": 16,
+    "bytes": 255058327,
+    "sha256": "b27f224d74b24551b89e113f812c821a7dc5b117de220ff65d3eabca7415e37f",
+    "commit": "171d3e43323eed716ad79707681ef1edf1ab21f4",
+    "tree": "72861f2cc60d3e76bad3d9673de1da68f6add4e5",
+    "reachable_objects": 58044,
+    "index_pack_exit": 0,
+    "fsck_exit": 0,
+    "freeze_commit_reproduced": true,
+    "clean": true
+  },
+  "linux_restore": {
+    "run": 46170807374,
+    "manifest": 15272669102,
+    "chunk_ids": [
+      15272699164,
+      15272754136,
+      15273502320,
+      15272694186,
+      15272514888,
+      15272654258,
+      15272908735,
+      15272998431,
+      15272833825,
+      15273302847,
+      15272868653,
+      15272903733,
+      15273267941,
+      15272714069,
+      15272689254,
+      15272854087,
+      15272793957,
+      15272813967
+    ],
+    "verified_chunks": 18,
+    "bytes": 300837789,
+    "sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "tracked": 97310,
+    "objects": 102990,
+    "exit": 0,
+    "status": "PASS_SOURCE_RESTORE_ONLY"
+  },
+  "environment": {
+    "uid": 1000,
+    "python": "3.13.5",
+    "git": "2.47.3",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "metadata": "actual local commit/parent; not hosted"
+  },
+  "first_errors": [
+    {
+      "stage": "environment",
+      "error": "streaming exec unsupported",
+      "resolution": "ordinary container command succeeded"
+    },
+    {
+      "stage": "optional direct patch retrieval",
+      "command": "curl -fLsS --max-time 10 <candidate.patch>",
+      "exit": 6,
+      "error": "Could not resolve host: github.com",
+      "resolution": "immutable connector diff and verified postimages"
+    },
+    {
+      "stage": "canonical policy initial invocation",
+      "exit": 1,
+      "error": "checkout SHA mismatch; GITHUB_SHA unset",
+      "resolution": "actual local HEAD and parent supplied, exit0"
+    },
+    {
+      "stage": "initial combined host lane invocation",
+      "error": "tool timeout 240 seconds",
+      "completed": [
+        "R090",
+        "R096"
+      ],
+      "interrupted": [
+        "R084",
+        "R088",
+        "R089",
+        "R092"
+      ],
+      "resolution": "three interrupted assigned current lanes retried to terminal exit0; R084 Clang current-only exit0"
+    }
+  ],
+  "tests": {
+    "packed_self_test": {
+      "exit": 0,
+      "checks": 24
+    },
+    "packed": {
+      "exit": 0,
+      "gcc": 8549,
+      "clang": 8549,
+      "guard_off_raw": "PASS both",
+      "sizes": "PASS both",
+      "sanitizers": "ASan/UBSan; no diagnostics"
+    },
+    "policy": {
+      "exit": 0
+    },
+    "round088": {
+      "exit": 0,
+      "checks_per_compiler": 12990,
+      "semantic_kills_per_compiler": 9
+    },
+    "round089": {
+      "exit": 0,
+      "checks_per_compiler": 3703,
+      "semantic_kills_per_compiler": 19
+    },
+    "round092": {
+      "exit": 0,
+      "checks_per_compiler": 8972,
+      "mode_checks": {
+        "normal": 8891,
+        "stale_generation": 28,
+        "foreign_epoch": 28,
+        "put_failure": 25
+      },
+      "semantic_kills_per_compiler": 13
+    },
+    "round090_binding": {
+      "exit": 0,
+      "unittest_methods": 2
+    },
+    "round090_preflight": {
+      "exit": 0
+    },
+    "round090": {
+      "exit": 0,
+      "checks_per_compiler": 118930,
+      "staging_negatives": 9,
+      "status": "PASS_STAGED_HOST_ONLY"
+    },
+    "round096": {
+      "exit": 0,
+      "checks_per_compiler_by_codec": [
+        12550,
+        16646
+      ],
+      "semantic_kills_per_compiler": 3,
+      "scope": "frozen archive and current shared decoder"
+    },
+    "round084": {
+      "full_combined": "INTERRUPTED",
+      "gcc_markers": {
+        "extent_checks": 23106,
+        "semantic_kills": 24,
+        "pack": 217,
+        "scalar": 52089,
+        "batch": 256
+      },
+      "clang_current_only": {
+        "exit": 0,
+        "pack": 217,
+        "scalar": 52089,
+        "batch": 256
+      },
+      "clang_full_legacy": "NOT_COMPLETED"
+    }
+  },
+  "current_pins": {
+    "R084": [
+      9,
+      9
+    ],
+    "R088": [
+      13,
+      13
+    ],
+    "R089": [
+      14,
+      14
+    ],
+    "R090": [
+      18,
+      18
+    ],
+    "R092": [
+      17,
+      17
+    ],
+    "R095": [
+      4,
+      6
+    ],
+    "R096": [
+      6,
+      6
+    ]
+  },
+  "historical_pins": {
+    "R084": [
+      13,
+      13
+    ],
+    "R088": [
+      11,
+      11
+    ],
+    "R090": [
+      17,
+      17
+    ],
+    "R095_FROZEN": [
+      17,
+      17
+    ],
+    "R096_FROZEN": [
+      19,
+      19
+    ]
+  },
+  "current_storage_semantic_kills": 82,
+  "static_anchors": 41,
+  "r096_additional_kills": 6,
+  "r095_preexisting_mismatch_held": true,
+  "r090_bootstrap_pins": 3,
+  "standards_full_prefix": true,
+  "host_sizes": {
+    "map": 20,
+    "authority_guarded": 3496,
+    "authority_guard_off": 3472,
+    "owner": 1888,
+    "storage": 15696
+  },
+  "gcc_sanitized_frame_bytes": {
+    "reference_set": 160,
+    "records": 432,
+    "finish": 560,
+    "write": 1520
+  },
+  "stack_scope": "not cumulative kernel stack",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "main_ref_moved": false,
+  "ci_run_ids": [],
+  "ci_job_ids": [],
+  "not_run": [
+    "R095 standalone historical",
+    "R080/R091 standalone historical",
+    "R084 complete Clang legacy mutation suite",
+    "integrated hosted CI",
+    "kernel build",
+    "native runtime",
+    "physical"
+  ]
+}

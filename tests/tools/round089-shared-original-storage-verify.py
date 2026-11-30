@@ -13,18 +13,18 @@ KERNEL = ROOT / "src/kernel"
 SOURCE = KERNEL / "zswap-original-storage.c"
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round089-shared-original-storage.c"
 PINS = {
-    "src/kernel/authority.c": "14fe52cf4cf28f18568d3bf2b6ced449c9c182a3",
-    "src/kernel/authority.h": "c63741157141b2aa9a15de1e9182e27435fc0a3e",
+    "src/kernel/authority.c": "9d69fd7b7982d487a95426a5efb4b9c91ad18213",
+    "src/kernel/authority.h": "a9d3250b40a41cfe1df895570d0dba146a9450b6",
     "src/kernel/engine.c": "e7c50c3e78449157439fba9c69e5d23b1c317f4e",
-    "src/kernel/zswap-original-storage.h": "38924c3931419a93a7783de9ba622024a5e2e65c",
-    "src/kernel/zswap-original-storage.c": "1f9030030f5d0fb3b06d0b0a159dd8aa6818f8dd",
+    "src/kernel/zswap-original-storage.h": "b84f033abf2518399d025c8941302917018892d8",
+    "src/kernel/zswap-original-storage.c": "cea91dda9c7810858292bd82e11f87354c79872a",
     "tests/runtime/native/fixtures/round089-shared-original-storage.c": "95cee696fe99b3438f387ff1bf45cb4634f70fab",
     "src/kernel/codec.c": "d920dcaac6f2b7de1334d4133770bd649719c66d",
     "src/kernel/codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
     "src/kernel/engine.h": "0e505915fb2e1578b4c1cee36e32be8a30f3745f",
     "src/kernel/gc-cost.h": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",
-    "src/kernel/zswap-original-extent.c": "c6c5af281a636447126e1a8b67484d954158a300",
-    "src/kernel/zswap-original-extent.h": "34572d01fffe1b276c2d023822266eda29a2137e",
+    "src/kernel/zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
+    "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
     "src/kernel/Makefile": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
     "tests/runtime/native/repository-policy-test.py": "b200e0ca3e20d4c1f37e350ac9ef1c6426179817"
 }

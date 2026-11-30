@@ -19,8 +19,8 @@ MODEL = ROOT / "tests/tools/round092-shared-storage-value-verify.py"
 STAGING = ROOT / "tests/tools/round085-original-decode-verify.py"
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round096-shared-storage-gated-decoder.c"
 PINS = {
-    str(MODEL.relative_to(ROOT)): "4dff860176f889507ed7ebb69358186c76fb7e9f",
-    str(STAGING.relative_to(ROOT)): "6beb60c0c42662e11c3fc827dcbdacb1c6167370",
+    str(MODEL.relative_to(ROOT)): "a489093678c870f8055c7e8ca05652c50ba443a2",
+    str(STAGING.relative_to(ROOT)): "84d25ec9caa3c036b33393c0a2e17ecc614f6303",
     str(FIXTURE.relative_to(ROOT)): "8b4d32092e335f444ee44b354f71ac39a210746c",
     "tests/tools/round080-original-lzo1x-independent-decoder-verify.py": "c2bd6a4d35bc8261e94743f92166b7c436d3c1f2",
     str(SOURCE.relative_to(ROOT)): "c59cdf4d4e203a9a40d09e9048d3eba786d2e0cc",
