@@ -1,0 +1,318 @@
+{
+  "round": "129",
+  "agent": 14,
+  "conclusion": "BLOCKED",
+  "kind": "offline-initramfs-fixture-only",
+  "partial_candidate_ready": true,
+  "frozen_source": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+  "frozen_tree": "f6c1b4cd5e26af6c175909c683745a6a687e9922",
+  "task_base": "92ceed78a1b42f99992461cd865e25f4a768ca48",
+  "task_tree": "6f5c01910ce7d692b4e76cf3b2b4f90adc06bd68",
+  "tested_commit": "4aaee7df06793285ea5ca62e8249da6bcb1d530b",
+  "tested_tree": "b0cdccc0ee368f52164b45914c5410d650bc12ee",
+  "source_parent": "cee50f7573f5068ba7bc62c97f44904fa93a8238",
+  "changed_files": [
+    {
+      "path": "tests/tools/round129-initramfs-package.py",
+      "blob": "8a93ba417c2d98843295d92af406a09464ceb846",
+      "sha256": "2acac74bbab3336d9841d19a041a45c02ebd138d1f30271c5d59d1d804c1bfb6",
+      "bytes": 25047,
+      "preimage": "e4cfe67de7dee746ec1b1339971f784df9683d7b"
+    },
+    {
+      "path": "tests/runtime/native/round129-initramfs-package-test.py",
+      "blob": "1e92b25a2094f4115aef314b1f4976c5132efd68",
+      "sha256": "efaea1920bc3ed1d0b91641ac1bc7789b3a27eb100ebdd7892f337e7d035fabc",
+      "bytes": 15988,
+      "preimage": "b1183d3a3c641d72d41da8122e7e04af9f3f7154"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "blob": "88ff09001fc0f9f12e2cde635d663b7dd1442d17",
+      "preimage": "3a6d3dd7de4c209965486c06215513ad9c51a488"
+    }
+  ],
+  "compare": {
+    "relative_to": "cee50f7573f5068ba7bc62c97f44904fa93a8238",
+    "files": 3,
+    "python_additions": 358,
+    "python_deletions": 0
+  },
+  "main_ref_moved_by_agent": false,
+  "observed_main_after_candidate": "c902ce5eb1a597325702395192a375eda4f60300",
+  "local_git_checkout": false,
+  "source_transport": "GitHub connector exact blobs matched independently computed local Git and SHA256 hashes",
+  "first_environment_error": "git ls-remote: Could not resolve host: github.com",
+  "fixture": {
+    "status": "PASS",
+    "uid": 1000,
+    "command": "runuser -u oai -- python3 tests/runtime/native/round129-initramfs-package-test.py Packaging",
+    "exit": 0,
+    "tests_passed": 16,
+    "tests_failed": 0,
+    "seconds": 12.44,
+    "archive_entries": 20,
+    "archive_sha256": "f0d6a2c4b26e3e1aa1caf581e7ef924f730e2629ffba5462b61587e79a0e4e52",
+    "independent_cpio_readback": true
+  },
+  "full_lifecycle": {
+    "status": "BLOCKED",
+    "profile": "lifecycle",
+    "actual_exit": 2,
+    "output_exists": false,
+    "first_error": "INITRAMFS_BLOCKED=missing-commands:cc,dmsetup,modprobe,mountpoint,mount,blockdev,sfdisk,udevadm,blkid,mkswap,sha256sum,python3,timeout,stat,findmnt,awk,sed,grep,install,od,tr,cut,basename,readlink,rm,rmdir,ls,sleep,cat,chmod,dd,bash,dirname,as,ld",
+    "host_command_census": 36,
+    "host_command_present": 34,
+    "host_missing": [
+      "dmsetup",
+      "sfdisk"
+    ],
+    "fixture_missing": [
+      "cc",
+      "dmsetup",
+      "modprobe",
+      "mountpoint",
+      "mount",
+      "blockdev",
+      "sfdisk",
+      "udevadm",
+      "blkid",
+      "mkswap",
+      "sha256sum",
+      "python3",
+      "timeout",
+      "stat",
+      "findmnt",
+      "awk",
+      "sed",
+      "grep",
+      "install",
+      "od",
+      "tr",
+      "cut",
+      "basename",
+      "readlink",
+      "rm",
+      "rmdir",
+      "ls",
+      "sleep",
+      "cat",
+      "chmod",
+      "dd",
+      "bash",
+      "dirname",
+      "as",
+      "ld"
+    ],
+    "full_package_emitted": false,
+    "full_inventory_validator_complete": false,
+    "unconditional_full_profile_guard": "full-inventory-not-qualified",
+    "missing_inputs": [
+      "signed snapshot and exact package archive receipts",
+      "complete verified compiler and Python closure",
+      "udev daemon/rules/data/helper closure",
+      "exact-source helper and compiled artifact inventory",
+      "same-release module metadata and module bytes"
+    ],
+    "r128_artifact_id": 15318458103,
+    "r128_run_id": 46281806391,
+    "r128_job_id": 141405457371,
+    "r128_artifact_downloaded_by_a14": false,
+    "r128_historical_clean": 0,
+    "r128_missing_config": [
+      "BLK_DEV_NULL_BLK",
+      "CONFIGFS_FS",
+      "DMIID",
+      "NET"
+    ],
+    "r129_a10_consumed": false,
+    "receipt_preflight_implemented": true,
+    "actual_signed_distro_inputs_present": false
+  },
+  "de_bloat": {
+    "task_tree_entries": 2704,
+    "truncated": false,
+    "retired_paths": [],
+    "scope": "new dedicated A14 files only; five unique active pinned helpers preserved; no obsolete owned path established",
+    "duplicate_manifest_added": false,
+    "retained_binary_added": false
+  },
+  "jobs": [],
+  "workflow_dispatch": false,
+  "native_kunit_executed": false,
+  "source_mapped_authenticated": false,
+  "loaded_identity_authenticated": false,
+  "owner_authorized": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "actual_route": "ORDINARY",
+  "experimental_routes": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "actual_physical_io": false,
+  "actual_device_io": false,
+  "boot": false,
+  "module_load": false,
+  "host_mount": false,
+  "initial_candidate": {
+    "tested_commit": "11cb7079f61b6d9a46f28a9816aacbce88c50659",
+    "tested_tree": "56fb33db502856b8f336cc100850d51e1a88a4f1",
+    "source_parent": "92ceed78a1b42f99992461cd865e25f4a768ca48",
+    "evidence_commit": "cee50f7573f5068ba7bc62c97f44904fa93a8238",
+    "changed_files": [
+      {
+        "path": "tests/tools/round129-initramfs-package.py",
+        "blob": "e4cfe67de7dee746ec1b1339971f784df9683d7b",
+        "sha256": "cbb3a341611622b2e187fcb636fad5d6160ccbd2dded964bf9d7658f85b146da",
+        "bytes": 16226
+      },
+      {
+        "path": "tests/runtime/native/round129-initramfs-package-test.py",
+        "blob": "b1183d3a3c641d72d41da8122e7e04af9f3f7154",
+        "sha256": "bdcc2a13fd301c6a358ca1c712b610fe0d5022ef5c251fb0bd99daeedcf9759d",
+        "bytes": 7772
+      },
+      {
+        "path": "docs/testing_standards.md",
+        "preimage": "b69d23cb563409b1509b06168c01d57487ba567e",
+        "blob": "3a6d3dd7de4c209965486c06215513ad9c51a488"
+      }
+    ],
+    "fixture": {
+      "status": "PASS",
+      "uid": 1000,
+      "python": "3.13.5",
+      "zlib": "1.3.1",
+      "cpio": "GNU cpio 2.15",
+      "command": "python3 tests/runtime/native/round129-initramfs-package-test.py (isolated staged files; path normalized)",
+      "exit": 0,
+      "tests_passed": 16,
+      "tests_failed": 0,
+      "seconds": 11.796,
+      "test_cases": [
+        "actual_deterministic_archive",
+        "device_type",
+        "duplicate",
+        "fifo",
+        "missing_commands",
+        "missing_dependency",
+        "missing_license",
+        "missing_loader",
+        "oversize",
+        "parent_symlink",
+        "refuse_entrypoint",
+        "symlink_cycle",
+        "symlink_escape",
+        "traversal",
+        "wrong_input_hash",
+        "wrong_manifest_hash"
+      ],
+      "syntax_check_exit": 0,
+      "independent_cpio_readback": true,
+      "deterministic_reordered_manifest": true,
+      "manifest_sha256": "f92161c7e425004fae2369f2a359a8b55c04153cb0b30e9d3e795ad5df23b6ba",
+      "manifest_bytes": 2316,
+      "explicit_entries": 9,
+      "archive_sha256": "f0d6a2c4b26e3e1aa1caf581e7ef924f730e2629ffba5462b61587e79a0e4e52",
+      "archive_entries": 20,
+      "archive_bytes": 1097611,
+      "uncompressed_bytes": 2457544,
+      "packages": {
+        "coreutils": "9.7-3",
+        "dash": "0.5.12-12",
+        "libc6": "2.41-12+deb13u3"
+      },
+      "fixture_input_hashes": [
+        {
+          "path": "bin/true",
+          "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+        },
+        {
+          "path": "bin/dash",
+          "sha256": "a6f559e00b69a4aa4d8cb607be18d9386c5aee55c509e2c075549dcf00e00fc7"
+        },
+        {
+          "path": "lib/x86_64-linux-gnu/libc.so.6",
+          "sha256": "fa430b8f298f817a266046af84a77533185ad6fc4406c7d3787b5a0a0c207826"
+        },
+        {
+          "path": "lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+          "sha256": "438c546d8e8cc48496bf3a95f753051afd9db66a629a74e31a9ded71586b56e0"
+        },
+        {
+          "path": "usr/share/doc/coreutils/copyright",
+          "sha256": "3a63d4b11a7ba4c1c17175072ea28e07b0f80c7bc1ca042b27431fe65a14755b"
+        },
+        {
+          "path": "usr/share/doc/dash/copyright",
+          "sha256": "d98c53f281321baad38164aa9ae6e368a9253be6ec51bd26a759b5e72b326f4a"
+        },
+        {
+          "path": "usr/share/doc/libc6/copyright",
+          "sha256": "f5788886720a2605a946e81d571e6c8162b09f58d2e2ceb8d36e5768fccd850d"
+        },
+        {
+          "path": "bin/sh",
+          "sha256": "af9d2c92ddc38ca77b3cd29e944c9b61928032808d3a3cb6c3a3c8965067291e"
+        },
+        {
+          "path": "lib64/ld-linux-x86-64.so.2",
+          "sha256": "bb9802014f1e2bee7c7edb539ab3cbe7f3ebcfaa7921cc321b81169602cc5768"
+        }
+      ],
+      "independently_authenticated_distro_receipts": false,
+      "actual_payload_execution": false,
+      "archive_retained_in_repo": false
+    }
+  },
+  "signed_receipts": {
+    "status": "PASS_SYNTHETIC_TRUST_ONLY",
+    "command": "runuser -u oai -- python3 tests/runtime/native/round129-initramfs-package-test.py SignedReceipts",
+    "exit": 0,
+    "tests_passed": 16,
+    "tests_failed": 0,
+    "seconds": 10.822,
+    "test_cases": [
+      "bad_signature_with_recomputed_pin",
+      "duplicate_control_field",
+      "duplicate_package",
+      "keyring_pin",
+      "manifest_pin",
+      "path_traversal",
+      "release_pin",
+      "signed_chain",
+      "signed_raw_index",
+      "signed_trailing_xz_stream",
+      "symlink_package",
+      "tampered_index",
+      "tampered_package",
+      "version_absent",
+      "wrong_codename",
+      "wrong_filename"
+    ],
+    "uid": 1000,
+    "python": "3.13.5",
+    "gpgv": "2.4.7",
+    "dpkg_deb": "1.22.22 amd64",
+    "fixture_deb_sha256": "02bb6f94c4bd0d21cc5582b1b47cfe0970ca89dc3ebe58f28f16aec114e3a791",
+    "actual_openpgp_verification": true,
+    "actual_official_debian_receipts": false,
+    "actual_package_install": false,
+    "actual_package_extraction": false,
+    "complete_payload_membership_verified": false,
+    "dependency_resolution_verified": false,
+    "success_marker": "INITRAMFS_RECEIPTS_VERIFIED=1 PAYLOAD_UNQUALIFIED=1 AUTH=0 RUNTIME=NO_GO",
+    "failure_exit": 2,
+    "receipt_log_sha256": "eeafa435b126029839903de2ec6c808998db3900ca6bd5abb1df30c84410861e",
+    "packaging_log_sha256": "c1846cbd39583af5835a70b2186318a4d15969524fd99187e2cbc04c2d178933",
+    "cached_deb_count": 0,
+    "apt_list_file_count": 0,
+    "syntax_check_exit": 0
+  },
+  "total_changed_source_tests": {
+    "passed": 32,
+    "failed": 0
+  }
+}

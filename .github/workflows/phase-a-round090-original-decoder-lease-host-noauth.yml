@@ -9,6 +9,17 @@ on:
       - 'src/kernel/zswap-original-decode.h'
       - 'src/kernel/zswap-import-decoder-owner.c'
       - 'src/kernel/zswap-import-decoder-owner.h'
+      - 'src/kernel/zswap-import-codec.h'
+      - 'src/kernel/codec.c'
+      - 'src/kernel/codec.h'
+      - 'src/kernel/authority.h'
+      - 'src/kernel/zswap-original-extent.h'
+      - 'src/kernel/zswap-original-storage.h'
+      - 'tests/runtime/native/fixtures/round085-original-decode.c'
+      - 'tests/tools/round085-original-decode-verify.py'
+      - 'tests/tools/round080-original-lzo1x-independent-decoder-verify.py'
+      - 'tests/tools/current_source_qualification.py'
+      - 'tests/runtime/native/repository-policy-test.py'
       - 'tests/runtime/native/fixtures/round090-original-decoder-bridge.c'
       - 'tests/tools/round090-original-decoder-bridge-verify.py'
       - '.github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml'
@@ -22,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: swapz
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - name: Actual main source parent policy and precise bridge scope
         working-directory: swapz
@@ -31,22 +42,43 @@ jobs:
           SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -Eeuo pipefail
-          trap 'echo "::error::ROUND090_AGENT7_FIRST_ERROR source preflight line=$LINENO" >&2' ERR
+          umask 077
+          evidence="$RUNNER_TEMP/round090-agent7"
+          mkdir -p "$evidence"
+          trap 'printf "ROUND090_AGENT7_FIRST_ERROR source preflight line=%s\n" "$LINENO" | tee "$evidence/source-preflight.txt" >&2' ERR
           test "$GITHUB_REF" = refs/heads/main
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git branch --show-current)" = main
           test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
           test "$(git rev-parse HEAD^1)" = "$SWAPZ_PUSH_BEFORE_SHA"
-          test -z "$(git status --porcelain --untracked-files=all)"
+          status=$(git --no-replace-objects status --porcelain --untracked-files=all)
+          test -z "$status"
           git diff --check HEAD^ HEAD
           test "$(head -n 1 docs/testing_standards.md)" = "# Testing Standards"
+          # Bootstrap only the executable entrypoints. The runner owns the
+          # single reviewed translation-input map and historical receipt pins.
+          require_pin() {
+            local relative=$1 expected=$2 committed actual
+            if ! committed=$(git --no-replace-objects rev-parse "$GITHUB_SHA:$relative" 2>/dev/null) ||
+               ! actual=$(git --no-replace-objects hash-object "$relative" 2>/dev/null) ||
+               [[ "$committed" != "$expected" || "$actual" != "$expected" ]]; then
+              printf 'ROUND090_AGENT7_FIRST_ERROR reviewed input mismatch %s\n' "$relative" | tee "$evidence/source-input.txt" >&2
+              return 1
+            fi
+          }
+          require_pin tests/runtime/native/repository-policy-test.py b200e0ca3e20d4c1f37e350ac9ef1c6426179817
+          require_pin tests/tools/current_source_qualification.py 5f7c7fb19be35605d65b528401c80c591d194385
+          require_pin tests/tools/round090-original-decoder-bridge-verify.py 7a705e9b4f72314f7cb91892e5e9373604b280ca
           python3 -B tests/runtime/native/repository-policy-test.py --enforce
           test "$(grep -Fc '#define SWAPZ_ORIGINAL_DECODER_BRIDGE_ACTIVE 0U' src/kernel/zswap-original-decoder-bridge.h)" -eq 1
           test "$(grep -Fc '#define SWAPZ_ZSWAP_IMPORT_ACTIVE 0U' src/kernel/zswap-import-codec.h)" -eq 1
-          test "$(git hash-object src/kernel/zswap-original-decode.c)" = eb1cd7f90d5edade9640e1ffe9dac3c8fe774644
-          test "$(git hash-object src/kernel/zswap-original-decode.h)" = a247d1aaf9865de71f97cd980be806b8d8c7c20e
-          test "$(git hash-object src/kernel/zswap-import-decoder-owner.c)" = 8e0c8f4d2085af7f2e17df412f3a1af654063571
-          test "$(git hash-object src/kernel/zswap-import-decoder-owner.h)" = e1b4b903567070e2307f7d05f8e48c14e0bb3768
+          if python3 -B tests/tools/round090-original-decoder-bridge-verify.py --binding-regression >"$evidence/binding-regression.log" 2>&1; then
+            echo "PASS ROUND090_AGENT7 source-binding and first-error controls"
+          else
+            code=$?
+            echo "::error::ROUND090_AGENT7_FIRST_ERROR binding regression exit=$code; private log retained" >&2
+            exit "$code"
+          fi
       - uses: actions/checkout@v4
         with:
           repository: torvalds/linux
@@ -82,13 +114,6 @@ jobs:
             }
           done
           test -f /usr/include/openssl/sha.h
-          python3 -B swapz/tests/tools/round090-original-decoder-bridge-verify.py \
-            --linux-root original-linux --evidence-dir "$evidence" \
-            --preflight-only >"$evidence/preflight.json" 2>"$evidence/preflight.log" || {
-              echo "::error::ROUND090_AGENT7_FIRST_ERROR exact original preflight failed" >&2
-              grep -E '^(FIRST_ERROR|PASS)' "$evidence/preflight.log" >&2 || true
-              exit 1
-            }
           if python3 -B swapz/tests/tools/round090-original-decoder-bridge-verify.py \
               --linux-root original-linux --evidence-dir "$evidence" \
               >"$evidence/console.json" 2>"$evidence/console.log"; then
@@ -101,8 +126,10 @@ jobs:
             test ! -s "$evidence/results.json" || cat "$evidence/results.json"
             exit "$exit_code"
           fi
-          test -z "$(git -C swapz status --porcelain --untracked-files=all)"
-          test -z "$(git -C original-linux status --porcelain --untracked-files=all)"
+          status=$(git -C swapz --no-replace-objects status --porcelain --untracked-files=all)
+          test -z "$status"
+          status=$(git -C original-linux --no-replace-objects status --porcelain --untracked-files=all)
+          test -z "$status"
       - name: Retain bounded source-linked results
         if: always()
         uses: actions/upload-artifact@v4

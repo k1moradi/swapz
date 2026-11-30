@@ -1,0 +1,335 @@
+{
+  "round": 129,
+  "agent": 3,
+  "status": "REPORT_READY",
+  "qualification_scope": "rootless full-source dormant host only; runtime and physical remain NO_GO",
+  "task_base": "92ceed78a1b42f99992461cd865e25f4a768ca48",
+  "task_base_tree": "6f5c01910ce7d692b4e76cf3b2b4f90adc06bd68",
+  "freeze": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+  "freeze_tree": "f6c1b4cd5e26af6c175909c683745a6a687e9922",
+  "implementation_tree_without_reports": "628b426a99725631e7fdbc6aa32d5166d3cace62",
+  "prior_initial_candidate": "ddc62074bd4a0d58b0912e8b55eb6b1d54a8a83b",
+  "prior_own_superseding_candidate": "185fd9dbb24b8008c7463c321f1a38a730812bda",
+  "first_failure": {
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "diagnostic": "Could not resolve host: github.com",
+    "resolution": "exact full-source reversible connector transfer, not a Git checkout; verify SHA1 Git blob and SHA256 before builds"
+  },
+  "transport": {
+    "encoded_git_blob": "d70986700245dc5b3bfaea53af0b857fcbfbbd4a",
+    "seed_bytes": 124073,
+    "seed_sha256": "616119e92399ef9fd6c81c85749ca379ee6f4e45369c9632c425414fb138b6e9",
+    "encoded_bytes": 57240,
+    "compressed_bytes": 42929,
+    "reconstructed_bytes": 282538,
+    "chunks": 12,
+    "tracked_transport_artifacts": 0,
+    "source_verification": "all six reconstructed complete blobs verified; frozen codec and extent files also independently verified"
+  },
+  "compiled_inputs": {
+    "src/kernel/authority.c": {
+      "git_blob": "9d69fd7b7982d487a95426a5efb4b9c91ad18213",
+      "sha256": "60414a6570ad9b73dff802a174f965e76eea224a3a6b756d7aa11145693947d5"
+    },
+    "src/kernel/authority.h": {
+      "git_blob": "a9d3250b40a41cfe1df895570d0dba146a9450b6",
+      "sha256": "7c2a436faf5451820e56421a0d54b39521906fd89f7edf9cad8e59f3a531641a"
+    },
+    "src/kernel/zswap-original-storage.c": {
+      "git_blob": "cea91dda9c7810858292bd82e11f87354c79872a",
+      "sha256": "1202be469f89ecc6f84715b1af8d691b37c50e7ce45d618ea237562c20374a7d"
+    },
+    "src/kernel/zswap-original-storage.h": {
+      "git_blob": "b84f033abf2518399d025c8941302917018892d8",
+      "sha256": "5dc54fb7ad0b1ced827bf5c8627fd6f10dbd590c488e6407cf5b25cbd8404607"
+    },
+    "src/kernel/zswap-original-extent.c": {
+      "git_blob": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
+      "sha256": "5cfd25f5cec0e9ebed5d6d1fe70fd0f4212e1d31d6a3d821dfc880203e64924e"
+    },
+    "src/kernel/zswap-original-extent.h": {
+      "git_blob": "5664e6078f7186a7791ea16764f770b8f67d6626",
+      "sha256": "4c6a5e4253bc141866a5a2d98fce27a6cc21876b6df8bbfa68b3e13b07d83dae"
+    },
+    "src/kernel/codec.c": {
+      "git_blob": "d920dcaac6f2b7de1334d4133770bd649719c66d",
+      "sha256": "9e13a5053459856c304191f702a6ce418b2e96a507ac6942ef26ab880b691b3a"
+    },
+    "src/kernel/codec.h": {
+      "git_blob": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "sha256": "123f8d5dfb496659c4e5dbac297e835ea2c9b06af5587877e4ba3c813be6710d"
+    },
+    "src/kernel/gc-cost.h": {
+      "git_blob": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",
+      "sha256": "6dff471f91a4d27ee5b5f81c88758fbdcdf5c0e15241dd7b4c5ae57c237fdb7c"
+    },
+    "tests/runtime/native/fixtures/round128-packed-authority.c": {
+      "git_blob": "6c0a10faeb21d18047ef734a8e36cdae32bdba2e",
+      "sha256": "e1f3997f32bcee32c47ae6f41a8d9d01c69818d7084253f6fdaa019a1ed7d936"
+    }
+  },
+  "runner": {
+    "path": "tests/tools/round129-packed-authority-verify.py",
+    "git_blob": "19b9be7d3fc789c8680efc1bfd64c8c9422d971b",
+    "sha256": "0119f9269b0ad8816aef68df93e50ecc3c6e6eada7caeb10f96395cbc47e8641",
+    "command": "python round129-packed-authority-verify.py --source-dir . --fixture round128-packed-authority.c",
+    "repository_reproduction": "python3 tests/tools/round129-packed-authority-verify.py",
+    "exit": 0,
+    "flags": [
+      "-std=c2x",
+      "-O1",
+      "-g",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fsanitize=address,undefined",
+      "-fno-omit-frame-pointer",
+      "-fno-pie",
+      "-no-pie",
+      "-Dcurrent=get_current()",
+      "-fstack-usage"
+    ],
+    "guards": [
+      "SWAPZ_ORIGINAL_STORAGE_TEST",
+      "SWAPZ_ORIGINAL_EXTENT_TEST",
+      "SWAPZ_ROUND066_IMPORT_DISK_TEST",
+      "SWAPZ_ROUND067_IMPORT_DISK_PAYLOAD_TEST",
+      "SWAPZ_SHARED_ORIGINAL_TEST"
+    ],
+    "env": {
+      "ASAN_OPTIONS": "detect_leaks=1",
+      "UBSAN_OPTIONS": "halt_on_error=1"
+    }
+  },
+  "tests": [
+    {
+      "compiler": "GCC 14.2.0 Debian 14.2.0-19",
+      "initial_full_baseline_assertions": 4192,
+      "final_compile_exit": 0,
+      "final_run_exit": 0,
+      "final_assertions": 8549,
+      "guard_off_compile_exit": 0,
+      "guard_off_RAW_run_exit": 0,
+      "sizes_run_exit": 0
+    },
+    {
+      "compiler": "Clang 17.0.0",
+      "initial_full_baseline_assertions": 4192,
+      "final_compile_exit": 0,
+      "final_run_exit": 0,
+      "final_assertions": 8549,
+      "guard_off_compile_exit": 0,
+      "guard_off_RAW_run_exit": 0,
+      "sizes_run_exit": 0
+    }
+  ],
+  "final_assertions_total": 17098,
+  "assertion_count_note": "includes byte-by-byte checks; not unique scenario count",
+  "metadata_bytes_host_x86_64": {
+    "map": 20,
+    "authority_guard_on": 3496,
+    "authority_guard_off": 3472,
+    "shared_owner": 1888,
+    "shared_storage_including_owner_and_buffers": 15696
+  },
+  "gcc_sanitized_stack_bytes_per_frame": {
+    "shared_packed_reference_set": 160,
+    "shared_packed_records": 432,
+    "swapz_shared_original_finish_packed": 560,
+    "swapz_shared_storage_write_packed": 1520
+  },
+  "clang_stack_report": "not emitted by this link invocation",
+  "scan": {
+    "before": "up to 1 + number of distinct predecessor extents full passes per validation phase",
+    "after": "one full primary-map pass per validation phase, at most nine bounded counters; synchronous write uses preflight, stage and finish = three passes",
+    "complexity": "O(logical_pages) with bounded target work, dormant-only, no production hot path",
+    "timing": "not measured"
+  },
+  "standards": {
+    "preimage": "b69d23cb563409b1509b06168c01d57487ba567e",
+    "postimage": "ca5c0d24755e6875964225d9e29dfca667c11e7f",
+    "method": "append only; A16 owns consolidation"
+  },
+  "cleanup": {
+    "removed_repeated_reference_traversals": true,
+    "tracked_paths_deleted": [],
+    "prior_extract_fixtures_and_reports_not_imported": true,
+    "reason": "active and historical dependency retention; no dependency-audited abandoned tracked path established in A3's assigned files; A15/A16 own general cleanup"
+  },
+  "limitations": [
+    "host lower callbacks, no real I/O; completion and flush truthfulness remains adapter contract",
+    "no native decoder/source-debt transfer or ACK",
+    "append-only profile; rotating GC, accounting/sequence sidecars, ordinary predecessors, compound discard and external TRIM unsupported",
+    "direct authority/state mutation and cross-thread calls from callbacks are outside serialized ownership contract; packed shared-adapter reentry rejected",
+    "no kernel stack budget, performance benchmark, or net RAM-release claim",
+    "full repository CI/build not executed; A1 integrates and coordinates current-source pins"
+  ],
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "experimental_routes": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "main_ref_moved": false,
+  "ci_runs": [],
+  "ci_jobs": [],
+  "peer_dependencies": [],
+  "followup": {
+    "kind": "same-C-blob runner-only hardening plus bounded static integration audit",
+    "supersedes": "c996e1ad03d45eec69f66fb6a4ab14dfa83d9b55",
+    "implementation_tree_without_reports": "58d981fc7f123e9d148622d24d459577e9477c82",
+    "runner": {
+      "path": "tests/tools/round129-packed-authority-verify.py",
+      "git_blob": "64ca5a1914562ad33e8025f7b27820089b1f936d",
+      "sha256": "c5462986c5f8d784a38f75679e8773d2fdd2f6a69bbfa54b821e63819a6e25a0",
+      "python": "3.13.5",
+      "old_runner_git_blob": "19b9be7d3fc789c8680efc1bfd64c8c9422d971b",
+      "source_pins_flags_RAW_SIZES_unchanged": true,
+      "full_C_execution": "NOT_RUN with changed runner; previous complete C qualification remains attached to exact original runner and unchanged compiled input blobs",
+      "self_test": {
+        "command": "python -B round129-packed-authority-verify.py --self-test",
+        "exit": 0,
+        "checks": 24,
+        "stdout": "PASS verifier_self_test checks=24 (not C qualification)"
+      },
+      "cli_negative_controls": [
+        {
+          "name": "missing authority.c",
+          "exit": 1,
+          "stage": "input/authority.c",
+          "reason": "unreadable_source"
+        },
+        {
+          "name": "wrong authority.c",
+          "exit": 1,
+          "stage": "input/authority.c",
+          "reason": "blob_mismatch"
+        }
+      ],
+      "compiler_negative_controls": [
+        {
+          "compiler": "gcc",
+          "command": "gcc -Wall -Wextra -Werror -fsyntax-only raw.c (one line #error)",
+          "exit": 1,
+          "reason": "child_failed",
+          "safe_location": "raw.c:1:*"
+        },
+        {
+          "compiler": "clang",
+          "command": "clang -Wall -Wextra -Werror -fsyntax-only raw.c (one line #error)",
+          "exit": 1,
+          "reason": "child_failed",
+          "safe_location": "raw.c:1:*"
+        }
+      ],
+      "private_logs": {
+        "directory_mode": "0700",
+        "file_mode": "0600",
+        "raw_child_diagnostics_not_printed": true
+      },
+      "timeout_seconds": 120,
+      "descendant_timeout_test": "PASS; child spawning sleep(5), timeout 0.2, elapsed <3 seconds"
+    },
+    "static_audit": {
+      "base": "92ceed78a1b42f99992461cd865e25f4a768ca48",
+      "scope": "selected eight verifiers and four workflow paths; not a whole-tree dependency census",
+      "current": [
+        {
+          "file": "tests/tools/round088-original-storage-verify.py",
+          "blob": "9666514cd7d5e020ab4b61f8847cb1b17af17095",
+          "lines": [
+            33,
+            34,
+            36,
+            37
+          ],
+          "workflow": ".github/workflows/phase-a-round088-original-storage-host-noauth.yml",
+          "workflow_blob": "ec82328fbb8a2da215e4854b8c7b87b55ecf2e33",
+          "note": "PINS = HISTORICAL_PINS | current inputs; update only four current pins"
+        },
+        {
+          "file": "tests/tools/round089-shared-original-storage-verify.py",
+          "blob": "ada6ac0402fd71ea17e26e248b12f6fe5002efa2",
+          "lines": [
+            16,
+            17,
+            19,
+            20
+          ],
+          "workflow": ".github/workflows/phase-a-round089-shared-original-storage-host-noauth.yml",
+          "workflow_blob": "60e4e154d961a4f7588daec76b17fe7e92dd4a06",
+          "note": "current PINS; all 19 anchors unique"
+        },
+        {
+          "file": "tests/tools/round092-shared-storage-value-verify.py",
+          "blob": "4dff860176f889507ed7ebb69358186c76fb7e9f",
+          "lines": [
+            19,
+            20,
+            30,
+            31
+          ],
+          "workflow": ".github/workflows/phase-a-round092-shared-storage-value-host-noauth.yml",
+          "workflow_blob": "5e6fda02dbfea2e0c41b90d7aba503b9119fba45",
+          "note": "current PINS; all 13 anchors unique; model verifier hash changes propagate"
+        }
+      ],
+      "historical": [
+        {
+          "file": "tests/tools/round095-shared-storage-shared-decoder-verify.py",
+          "blob": "f29f2f363c338e31ccd9f74194d870cf7392dc60",
+          "freeze": "ff972661a75ca7f8c3c0458c3feb8b603c185eb8",
+          "lines": [
+            30,
+            31,
+            35,
+            36
+          ],
+          "dependency": "PINS[MODEL] at line 22 pins round092 verifier; model.preflight(work) checks current inputs; preserve FROZEN archive hashes"
+        },
+        {
+          "file": "tests/tools/round096-shared-storage-gated-decoder-verify.py",
+          "blob": "00acb79d9abff8172332576f28855dcdd38a9019",
+          "freeze": "cb38c5de310edc4842e77099b92fc709e1934322",
+          "lines": [
+            30,
+            31,
+            35,
+            36
+          ],
+          "dependency": "PINS[MODEL] at line 22; model.preflight(work); FROZEN archive hashes and 1856114-byte exact historical standards prefix at lines 193–196 must survive cleanup or be deliberately reconciled with immutable history",
+          "workflow": ".github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml",
+          "workflow_blob": "e9885d5328ccb83d2f4b6fb4e9dcfce2b76d3544"
+        }
+      ],
+      "negative_anchors": {
+        "round089": {
+          "unique": 19,
+          "total": 19
+        },
+        "round092": {
+          "unique": 13,
+          "total": 13
+        },
+        "executed": false
+      },
+      "other_reviewed_without_matching_four_preimages": [
+        "round094-shared-storage-real-decoder-verify.py",
+        "round066-authority-import-owned-map-verify.py",
+        "round059-authority-import-lifetime.py"
+      ]
+    },
+    "standards_postimage": "d6ab251215cf45b1b74c29edcc47774eed0d11ff",
+    "first_transport_failure": {
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+      "exit": 128,
+      "error": "Could not resolve host: github.com",
+      "note": "prior full source working copy is not present in this turn's container; do not repeat unchanged full C builds; runner tested independently"
+    },
+    "tracked_deletions": 0,
+    "main_ref_moved": false,
+    "ci_run_ids": [],
+    "native": "NOT_RUN",
+    "physical": "NOT_RUN"
+  }
+}

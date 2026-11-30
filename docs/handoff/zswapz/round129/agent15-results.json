@@ -1,0 +1,268 @@
+{
+  "round": "129",
+  "agent": 15,
+  "kind": "retirement-census-plus-rootless-audit-helper",
+  "conclusion": "BLOCKED",
+  "freeze": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+  "freeze_tree": "f6c1b4cd5e26af6c175909c683745a6a687e9922",
+  "candidate_parent": "92ceed78a1b42f99992461cd865e25f4a768ca48",
+  "parent_tree": "6f5c01910ce7d692b4e76cf3b2b4f90adc06bd68",
+  "first_error": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com",
+  "frozen_tree_census": {
+    "entries": 2692,
+    "tracked_blobs": 2525,
+    "blob_path_bytes": 37946588,
+    "truncated": false
+  },
+  "task_tree_census": {
+    "tracked_blobs": 2536,
+    "blob_path_bytes": 37716778,
+    "truncated": false
+  },
+  "archive_files": 11,
+  "archive_bytes": 104071,
+  "archive_exact_duplicates": 0,
+  "archive_manifest": [
+    {
+      "path": "tests/archive/round120-agent3/tests/runtime/native/fixtures/round120-target-ordinary-facts.c",
+      "blob": "5b16a7acc1bdc0a12b79130f6e3c38de11dea8e5",
+      "bytes": 11845,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round120-agent3/tests/runtime/native/fixtures/round120-target-ordinary-facts.c",
+      "decision": "RETAIN",
+      "reason": "Historical R120 verifier explicitly refers to this fixture; retain pair, live dependency census incomplete.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    },
+    {
+      "path": "tests/archive/round120-agent3/tests/tools/round120-target-ordinary-facts-verify.py",
+      "blob": "d96b701fda53da8c3477b320e9b70235a2cbf9f6",
+      "bytes": 7000,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round120-agent3/tests/tools/round120-target-ordinary-facts-verify.py",
+      "decision": "RETAIN",
+      "reason": "Historical R120 actual-target verifier; fixture dependency confirmed, current consumers not exhaustively scanned.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    },
+    {
+      "path": "tests/archive/round123-agent12/agent12-model.js",
+      "blob": "a5c2fb1781011675102f0b9e71c21f3905225794",
+      "bytes": 4142,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round123-agent12/agent12-model.js",
+      "decision": "RETAIN",
+      "reason": "R124 A12 reproduced exact R123 model from pinned a1106263bbbc1ed03ed06fe1e1f8162916c68d9c; canonical future/current replay contract not fully inspected.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    },
+    {
+      "path": "tests/archive/round124-agent1/codec-probe.c",
+      "blob": "88e25e035a559856d37452486811a9d50d52da96",
+      "bytes": 2577,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round124-agent1/codec-probe.c",
+      "decision": "RETAIN",
+      "reason": "R125 A12 explicitly reused this R124 codec probe as predecessor; unique host evidence, current planned use not excluded.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    },
+    {
+      "path": "tests/archive/round124-agent10/phase-a-round124-directed-composition-noauth.yml",
+      "blob": "2e86c310159e4b6beadbb7f7d4d614203470b44b",
+      "bytes": 6247,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round124-agent10/phase-a-round124-directed-composition-noauth.yml",
+      "decision": "RETAIN",
+      "reason": "R124 A1 says archived outside active workflows and do not activate old parent; archived YAML invokes verifier; R125 successor differs, no exact supersession proof.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    },
+    {
+      "path": "tests/archive/round124-agent10/round124-directed-composition-verify.py",
+      "blob": "3b9d633e82bad78b32a066c1dbe23289144007e2",
+      "bytes": 32259,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round124-agent10/round124-directed-composition-verify.py",
+      "decision": "RETAIN",
+      "reason": "Archived R124 workflow invokes verifier; R125 successor differs; incomplete restore/dynamic consumer census.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    },
+    {
+      "path": "tests/archive/round124-agent12/reclaim-model.js",
+      "blob": "c70ff15ec46f4d4ae41c5e31211857a0ec6c73d1",
+      "bytes": 12333,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round124-agent12/reclaim-model.js",
+      "decision": "RETAIN",
+      "reason": "R124 matched-workload model, unique evidence; future/current model comparison dependencies not excluded.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    },
+    {
+      "path": "tests/archive/round125-agent11/a11-candidate-owner-probe.c",
+      "blob": "d95b14b47879a5ace53f84e713aa6e8d2622fde7",
+      "bytes": 7268,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round125-agent11/a11-candidate-owner-probe.c",
+      "decision": "RETAIN",
+      "reason": "R125 A11 reproducible candidate-owner probe, unique fixture; current planned use not excluded.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    },
+    {
+      "path": "tests/archive/round125-agent11/a11-debt-probe.c",
+      "blob": "c38e4706f1b8477b96fb0a267cd367f07cc0ae0c",
+      "bytes": 3452,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round125-agent11/a11-debt-probe.c",
+      "decision": "RETAIN",
+      "reason": "R125 A11 reproducible debt probe, unique fixture; current planned use not excluded.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    },
+    {
+      "path": "tests/archive/round125-agent12/codec-cost.c",
+      "blob": "c597ba0022e3a9da9ac33d872921a9d4fbddca13",
+      "bytes": 7963,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round125-agent12/codec-cost.c",
+      "decision": "RETAIN",
+      "reason": "R126 A12 explicitly used exact R125 benchmark source and prior CSV for comparison; live/future dependency not excluded.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    },
+    {
+      "path": "tests/archive/round126-agent12/digest-cost.c",
+      "blob": "469905620a41250af553f2036f854a272fc22ddc",
+      "bytes": 8985,
+      "immutable_commit": "3f09c7fc3a43e34461ea178b513168d1487dfdf6",
+      "immutable_url": "https://github.com/k1moradi/swapz/blob/3f09c7fc3a43e34461ea178b513168d1487dfdf6/tests/archive/round126-agent12/digest-cost.c",
+      "decision": "RETAIN",
+      "reason": "R126 digest-inclusive benchmark, unique exact-source evidence; later planned comparison not excluded.",
+      "exact_duplicate_paths": [],
+      "connector_metadata_and_utf8_size_match": true
+    }
+  ],
+  "retirement_manifest": [],
+  "gross_removed_paths": 0,
+  "gross_removed_bytes": 0,
+  "implementation_changed_paths": [
+    "tests/tools/retirement-dependency-audit.py",
+    "docs/testing_standards.md"
+  ],
+  "standards_changed": true,
+  "standards_reason": "append exact-commit lexical census scope, fail-closed transport, manual closure and regression boundary",
+  "dependency_census_complete": false,
+  "commands": [
+    {
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+      "exit": 128,
+      "first_error": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com"
+    },
+    {
+      "command": "GitHub GET recursive frozen and task trees; compare freeze...task",
+      "result": "SUCCESS",
+      "scope": "metadata; freeze task diff docs only"
+    },
+    {
+      "command": "GitHub fetch_file exact freeze for eleven archived paths; compare returned blob metadata and UTF-8 byte lengths",
+      "result": "11/11 match",
+      "scope": "not independent Git SHA1 recomputation"
+    },
+    {
+      "command": "GitHub fetch_file exact frozen Make/Kbuild/packaging and selected policy, CI, runner and R125-R128 stage helpers",
+      "result": "partial scan",
+      "paths": [
+        "Makefile",
+        "dkms.conf",
+        "tests/runtime/native/repository-policy-test.py",
+        "tests/suites/Makefile",
+        "src/kernel/Makefile",
+        "packaging/package-dkms.sh",
+        ".github/workflows/project-goals.yml",
+        "tests/tools/run-tests.py",
+        "tests/tools/fast-test.py",
+        "tests/tools/round125-directed-composition-verify.py",
+        "tests/tools/round126-directed-lifetime-verify.py",
+        "tests/tools/round127-same-kernel-link-verify.py",
+        "tests/tools/round128-runtime-capable-build-verify.py"
+      ]
+    },
+    {
+      "command": "GitHub code search eleven literal path/name queries",
+      "result": "all empty; indexing/completeness unverified; not proof"
+    },
+    {
+      "command": "Code Mode exact retrieval of all 191 workflow files",
+      "result": "ABORTED",
+      "first_error": "Code Mode exceeded the maximum number of tool calls.",
+      "verified_complete_scan": false
+    },
+    {
+      "command": "GitHub fetch_file docs/testing_standards.md full and lines 1-120",
+      "result": "BLOCKED",
+      "first_error": "empty content returned for known nonempty blob b69d23cb563409b1509b06168c01d57487ba567e"
+    },
+    {
+      "command": "rootless focused current regression / repository-policy --enforce",
+      "result": "NOT_RUN",
+      "reason": "no exact full checkout; no retirement implementation; no fabricated pass"
+    },
+    {
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main (follow-up)",
+      "exit": 128,
+      "first_error": "Could not resolve host: github.com"
+    },
+    {
+      "command": "GitHub fetch_blob testing standards; recompute Git SHA1 and UTF-8 bytes",
+      "result": "PASS",
+      "blob": "b69d23cb563409b1509b06168c01d57487ba567e",
+      "bytes": 2015366
+    }
+  ],
+  "workflow_run_id": null,
+  "job_id": null,
+  "focused_regression": "NOT_RUN",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experimental_routes": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "actual_physical_io": false,
+  "main_ref_updated": false,
+  "branch_created": false,
+  "pr_created": false,
+  "notes": "Evidence-only immutable commit; candidate/tree/blob identity reported externally after creation to avoid self-reference. No historical rerun or duplicate build.",
+  "supersedes": "b764f85607cd5692f33a1a892cd17005bcd6782c",
+  "followup": {
+    "source_path": "tests/tools/retirement-dependency-audit.py",
+    "source_blob": "d650e0271c1ae74719a00f6e6bb5761882d554c7",
+    "source_sha256": "2e6dbfa6ec6e35bb96a181b46b99614179508821da5e07dfdc2aad835a0ccf18",
+    "source_bytes": 10516,
+    "standards_preimage": "b69d23cb563409b1509b06168c01d57487ba567e",
+    "standards_postimage": "e05dae693ebdf93abe478d88cddd1d9ec6fbd62a",
+    "standards_prefix_exact": true,
+    "standards_read_recovered": true,
+    "helper_self_tests": {
+      "command": "python3 -B -W error tests/tools/retirement-dependency-audit.py --self-test",
+      "exit": 0,
+      "tests": 5,
+      "environment": "Python 3.13.5, Git 2.47.3, isolated synthetic repositories only"
+    },
+    "first_helper_test_failure": "test_missing_blob_fails_closed: git ls-tree reported BAD size; initially ValueError, corrected to explicit fail-closed AuditError; final 5/5 pass",
+    "real_census": {
+      "command": "python3 -B tests/tools/retirement-dependency-audit.py --repo /mnt/data/a15 --commit 92ceed78a1b42f99992461cd865e25f4a768ca48",
+      "exit": 2,
+      "error": "BLOCKED: git rev-parse failed (exit 128)",
+      "completed": false
+    },
+    "retirement_authorized": false,
+    "source_scope": "new independent rootless maintenance aid; no integration with active workflows or production",
+    "full_repository_policy": "NOT_RUN"
+  }
+}
