@@ -1,0 +1,640 @@
+name: Round130 A2 product source transport AUTH0
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase-a-round130-product-source-transport-noauth.yml'
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: swapz
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Source and policy preflight
+        working-directory: swapz
+        env:
+          SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git branch --show-current)" = main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SWAPZ_PUSH_BEFORE_SHA"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse --is-shallow-repository)" = false
+          test "$(git rev-parse 1aca4c3f187f572ad67e6096032aeead9f20cee5^{tree})" = 96b47d13a526a2fd5272a5888319e98a0f03cdb0
+          test "$(git rev-parse 97e3c55ef7b9d1754f4be9b8c5537281c64b21d4^{tree})" = b0e83cd980819b5ea4999e6770ee6b7c5d0f29f3
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git diff --check HEAD^ HEAD
+          test "$(git hash-object tests/tools/round130-product-source-transport.py)" = b1aaa6666ee21b73f3783003c7d1b7d15f223868
+          test "$(git hash-object tests/tools/round130-product-source-transport-test.py)" = 3872c91fb0a24db1925d273758c99d9e3dab16e0
+          python3 -B tests/runtime/native/repository-policy-test.py --enforce
+          python3 -B - <<'PYTHON'
+          import ast
+          from pathlib import Path
+          for path in Path('tests/tools').glob('round130-product-source-transport*.py'):
+              ast.parse(path.read_bytes(), filename=str(path))
+          PYTHON
+          python3 -B tests/tools/round130-product-source-transport-test.py
+      - name: Export and independently restore exact product history
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          mkdir evidence
+          tree=$(git -C swapz rev-parse HEAD^{tree})
+          pins=(97e3c55ef7b9d1754f4be9b8c5537281c64b21d4 1aca4c3f187f572ad67e6096032aeead9f20cee5 3f09c7fc3a43e34461ea178b513168d1487dfdf6)
+          python3 -B swapz/tests/tools/round130-product-source-transport.py export swapz transport "$GITHUB_SHA" "$tree" "${pins[@]}" > evidence/export.json
+          python3 -B swapz/tests/tools/round130-product-source-transport.py restore transport restored "$GITHUB_SHA" "$tree" "${pins[@]}" > evidence/restore.json
+          cmp evidence/export.json evidence/restore.json
+          cp transport/manifest.json evidence/manifest.json
+          git --version > evidence/toolchain.txt
+          python3 --version >> evidence/toolchain.txt
+      - name: Upload verified product manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-manifest
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload source chunk 00
+        if: success() && hashFiles('transport/chunk-00.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-00
+          path: transport/chunk-00.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 01
+        if: success() && hashFiles('transport/chunk-01.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-01
+          path: transport/chunk-01.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 02
+        if: success() && hashFiles('transport/chunk-02.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-02
+          path: transport/chunk-02.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 03
+        if: success() && hashFiles('transport/chunk-03.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-03
+          path: transport/chunk-03.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 04
+        if: success() && hashFiles('transport/chunk-04.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-04
+          path: transport/chunk-04.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 05
+        if: success() && hashFiles('transport/chunk-05.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-05
+          path: transport/chunk-05.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 06
+        if: success() && hashFiles('transport/chunk-06.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-06
+          path: transport/chunk-06.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 07
+        if: success() && hashFiles('transport/chunk-07.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-07
+          path: transport/chunk-07.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 08
+        if: success() && hashFiles('transport/chunk-08.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-08
+          path: transport/chunk-08.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 09
+        if: success() && hashFiles('transport/chunk-09.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-09
+          path: transport/chunk-09.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 10
+        if: success() && hashFiles('transport/chunk-10.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-10
+          path: transport/chunk-10.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 11
+        if: success() && hashFiles('transport/chunk-11.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-11
+          path: transport/chunk-11.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 12
+        if: success() && hashFiles('transport/chunk-12.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-12
+          path: transport/chunk-12.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 13
+        if: success() && hashFiles('transport/chunk-13.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-13
+          path: transport/chunk-13.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 14
+        if: success() && hashFiles('transport/chunk-14.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-14
+          path: transport/chunk-14.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 15
+        if: success() && hashFiles('transport/chunk-15.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-15
+          path: transport/chunk-15.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 16
+        if: success() && hashFiles('transport/chunk-16.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-16
+          path: transport/chunk-16.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 17
+        if: success() && hashFiles('transport/chunk-17.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-17
+          path: transport/chunk-17.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 18
+        if: success() && hashFiles('transport/chunk-18.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-18
+          path: transport/chunk-18.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 19
+        if: success() && hashFiles('transport/chunk-19.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-19
+          path: transport/chunk-19.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 20
+        if: success() && hashFiles('transport/chunk-20.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-20
+          path: transport/chunk-20.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 21
+        if: success() && hashFiles('transport/chunk-21.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-21
+          path: transport/chunk-21.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 22
+        if: success() && hashFiles('transport/chunk-22.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-22
+          path: transport/chunk-22.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 23
+        if: success() && hashFiles('transport/chunk-23.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-23
+          path: transport/chunk-23.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 24
+        if: success() && hashFiles('transport/chunk-24.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-24
+          path: transport/chunk-24.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 25
+        if: success() && hashFiles('transport/chunk-25.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-25
+          path: transport/chunk-25.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 26
+        if: success() && hashFiles('transport/chunk-26.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-26
+          path: transport/chunk-26.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 27
+        if: success() && hashFiles('transport/chunk-27.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-27
+          path: transport/chunk-27.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 28
+        if: success() && hashFiles('transport/chunk-28.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-28
+          path: transport/chunk-28.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 29
+        if: success() && hashFiles('transport/chunk-29.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-29
+          path: transport/chunk-29.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 30
+        if: success() && hashFiles('transport/chunk-30.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-30
+          path: transport/chunk-30.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 31
+        if: success() && hashFiles('transport/chunk-31.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-31
+          path: transport/chunk-31.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 32
+        if: success() && hashFiles('transport/chunk-32.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-32
+          path: transport/chunk-32.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 33
+        if: success() && hashFiles('transport/chunk-33.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-33
+          path: transport/chunk-33.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 34
+        if: success() && hashFiles('transport/chunk-34.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-34
+          path: transport/chunk-34.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 35
+        if: success() && hashFiles('transport/chunk-35.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-35
+          path: transport/chunk-35.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 36
+        if: success() && hashFiles('transport/chunk-36.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-36
+          path: transport/chunk-36.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 37
+        if: success() && hashFiles('transport/chunk-37.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-37
+          path: transport/chunk-37.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 38
+        if: success() && hashFiles('transport/chunk-38.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-38
+          path: transport/chunk-38.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 39
+        if: success() && hashFiles('transport/chunk-39.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-39
+          path: transport/chunk-39.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 40
+        if: success() && hashFiles('transport/chunk-40.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-40
+          path: transport/chunk-40.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 41
+        if: success() && hashFiles('transport/chunk-41.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-41
+          path: transport/chunk-41.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 42
+        if: success() && hashFiles('transport/chunk-42.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-42
+          path: transport/chunk-42.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 43
+        if: success() && hashFiles('transport/chunk-43.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-43
+          path: transport/chunk-43.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 44
+        if: success() && hashFiles('transport/chunk-44.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-44
+          path: transport/chunk-44.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 45
+        if: success() && hashFiles('transport/chunk-45.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-45
+          path: transport/chunk-45.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 46
+        if: success() && hashFiles('transport/chunk-46.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-46
+          path: transport/chunk-46.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 47
+        if: success() && hashFiles('transport/chunk-47.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-47
+          path: transport/chunk-47.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 48
+        if: success() && hashFiles('transport/chunk-48.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-48
+          path: transport/chunk-48.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 49
+        if: success() && hashFiles('transport/chunk-49.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-49
+          path: transport/chunk-49.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 50
+        if: success() && hashFiles('transport/chunk-50.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-50
+          path: transport/chunk-50.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 51
+        if: success() && hashFiles('transport/chunk-51.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-51
+          path: transport/chunk-51.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 52
+        if: success() && hashFiles('transport/chunk-52.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-52
+          path: transport/chunk-52.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 53
+        if: success() && hashFiles('transport/chunk-53.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-53
+          path: transport/chunk-53.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 54
+        if: success() && hashFiles('transport/chunk-54.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-54
+          path: transport/chunk-54.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 55
+        if: success() && hashFiles('transport/chunk-55.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-55
+          path: transport/chunk-55.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 56
+        if: success() && hashFiles('transport/chunk-56.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-56
+          path: transport/chunk-56.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 57
+        if: success() && hashFiles('transport/chunk-57.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-57
+          path: transport/chunk-57.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 58
+        if: success() && hashFiles('transport/chunk-58.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-58
+          path: transport/chunk-58.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 59
+        if: success() && hashFiles('transport/chunk-59.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-59
+          path: transport/chunk-59.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 60
+        if: success() && hashFiles('transport/chunk-60.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-60
+          path: transport/chunk-60.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 61
+        if: success() && hashFiles('transport/chunk-61.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-61
+          path: transport/chunk-61.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 62
+        if: success() && hashFiles('transport/chunk-62.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-62
+          path: transport/chunk-62.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload source chunk 63
+        if: success() && hashFiles('transport/chunk-63.packpart') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: round130-product-source-chunk-63
+          path: transport/chunk-63.packpart
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

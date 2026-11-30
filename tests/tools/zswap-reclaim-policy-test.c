@@ -60,6 +60,162 @@ static void expect(const struct swapz_reclaim_snapshot *snapshot,
 	expect(&snapshot, SWAPZ_RECLAIM_##reason, 0); \
 } while (0)
 
+static void expect_batch(const struct swapz_reclaim_snapshot *snapshots,
+			 swapz_u64 count, swapz_u64 epoch, swapz_u8 allowed,
+			 enum swapz_reclaim_batch_status status,
+			 swapz_u32 index, swapz_u64 gain, swapz_u32 examined)
+{
+	unsigned char before[SWAPZ_RECLAIM_BATCH_MAX * sizeof(*snapshots)];
+	size_t bytes = 0;
+	struct swapz_reclaim_batch_advice advice;
+
+	if (snapshots && count <= SWAPZ_RECLAIM_BATCH_MAX) {
+		bytes = (size_t)count * sizeof(*snapshots);
+		memcpy(before, snapshots, bytes);
+	}
+	advice = swapz_reclaim_choose_batch(snapshots, count, epoch, allowed);
+	CHECK(advice.status == status);
+	CHECK(advice.index == index);
+	CHECK(advice.net_gain_bytes == gain);
+	CHECK(advice.examined == examined);
+	if (bytes)
+		CHECK(memcmp(before, snapshots, bytes) == 0);
+}
+
+static void batch_tests(void)
+{
+	/* Caller-owned test storage; never a native kernel stack allocation. */
+	static struct swapz_reclaim_snapshot candidates[SWAPZ_RECLAIM_BATCH_MAX];
+	const swapz_u32 none = SWAPZ_RECLAIM_BATCH_NO_INDEX;
+	unsigned before = checks;
+
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_BATCH_MAX; ++index)
+		candidates[index] = baseline();
+	expect_batch(NULL, 1, 9, 1, SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 0);
+	expect_batch(candidates, 0, 9, 1, SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 0);
+	expect_batch(candidates, SWAPZ_RECLAIM_BATCH_MAX + 1U, 9, 1,
+		     SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 0);
+	expect_batch(candidates, UINT64_MAX, 9, 1, SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 0);
+	expect_batch(candidates, 1, 0, 1, SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 0);
+	expect_batch(candidates, 1, 9, 2, SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 0);
+	expect_batch(candidates, 2, 9, 0, SWAPZ_RECLAIM_BATCH_ORDER_RESTRICTED, none, 0, 0);
+	expect_batch(candidates, 1, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 1);
+	candidates[1].eligibility = SWAPZ_RECLAIM_ELIGIBLE_SHMEM;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 2);
+	candidates[1].cost.released_bytes++;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 1, 1855, 2);
+	candidates[0].cost.released_bytes++;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1855, 2);
+	/* A later incoherent entry must invalidate an already found winner. */
+#define BATCH_STALE(field) do { \
+	candidates[1].field = 8; \
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_STALE, none, 0, 2); \
+	candidates[1].field = 9; \
+} while (0)
+	BATCH_STALE(epoch);
+	BATCH_STALE(candidate_epoch);
+	BATCH_STALE(recency_epoch);
+	BATCH_STALE(memcg_epoch);
+#undef BATCH_STALE
+#define BATCH_INVALID(field, value) do { \
+	candidates[1] = baseline(); candidates[1].field = (value); \
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_INVALID, none, 0, 2); \
+} while (0)
+	BATCH_INVALID(facts_valid, 0);
+	BATCH_INVALID(cost.descriptor_bytes, UINT64_MAX);
+	BATCH_INVALID(global_used, 1);
+	BATCH_INVALID(global_limit, 9);
+	BATCH_INVALID(ordinary_reserve, 1);
+	BATCH_INVALID(read_reserve, 2);
+	BATCH_INVALID(foreground_read_pending, 1);
+	BATCH_INVALID(free_storage_blocks, 9);
+	BATCH_INVALID(storage_reserve_blocks, 3);
+#undef BATCH_INVALID
+	/* The higher-gain entry cannot bypass any per-candidate refusal.
+	 * Native noswap/locked/pinned exclusions arrive as EXCLUDED, not a
+	 * filesystem-derived heuristic. Neither fixture proves native facts.
+	 */
+	candidates[0] = baseline();
+#define BATCH_SKIP(field, value) do { \
+	candidates[1] = baseline(); candidates[1].cost.released_bytes = 5000; \
+	candidates[1].field = (value); \
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 2); \
+} while (0)
+	BATCH_SKIP(eligibility, SWAPZ_RECLAIM_EXCLUDED);
+	BATCH_SKIP(mm_selected, 0);
+	BATCH_SKIP(recency, SWAPZ_RECLAIM_REFERENCED);
+	BATCH_SKIP(feedback.pressure, 599);
+	BATCH_SKIP(feedback.refault, 300);
+	BATCH_SKIP(feedback.congestion, 500);
+	BATCH_SKIP(cost.released_bytes, 420);
+	BATCH_SKIP(cost.released_bytes, 419);
+	BATCH_SKIP(staging.used_bytes, 16384);
+	BATCH_SKIP(workspace.limit_bytes, 0);
+	BATCH_SKIP(pins.limit_bytes, 0);
+	BATCH_SKIP(gc_debt.limit_bytes, 0);
+#undef BATCH_SKIP
+	/* Exercise hysteresis through the batch path, not merely the scalar path. */
+	candidates[1] = baseline(); candidates[1].cost.released_bytes = 5000;
+	candidates[1].feedback.pressure_active = 1;
+	candidates[1].feedback.pressure = 401;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 1, 4580, 2);
+	candidates[1].feedback.pressure = 400;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 2);
+	candidates[1] = baseline(); candidates[1].cost.released_bytes = 5000;
+	candidates[1].feedback.refault_blocked = 1;
+	candidates[1].feedback.refault = 101;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 2);
+	candidates[1].feedback.refault = 100;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 1, 4580, 2);
+	candidates[1].feedback.congestion_blocked = 1;
+	candidates[1].feedback.congestion = 201;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 2);
+	candidates[1].feedback.congestion = 200;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 1, 4580, 2);
+	/* A hot shmem page and a native-excluded (e.g. noswap) entry cannot win. */
+	candidates[1].eligibility = SWAPZ_RECLAIM_ELIGIBLE_SHMEM;
+	candidates[1].recency = SWAPZ_RECLAIM_REFERENCED;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 2);
+	candidates[1].eligibility = SWAPZ_RECLAIM_EXCLUDED;
+	candidates[1].recency = SWAPZ_RECLAIM_COLD;
+	candidates[0].eligibility = SWAPZ_RECLAIM_EXCLUDED;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_NO_GAIN, none, 0, 2);
+	/* Peer fairness: identical global credits, distinct group usage. */
+	candidates[0] = baseline(); candidates[0].global_used = 2;
+	candidates[0].peer_memcg_waiting = 1;
+	candidates[1] = candidates[0]; candidates[1].memcg_used = 2;
+	candidates[1].cost.released_bytes = 5000;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, 2);
+	candidates[1].memcg_used = 1;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED, 1, 4580, 2);
+	candidates[0].foreground_read_pending = candidates[1].foreground_read_pending = 1;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_NO_GAIN, none, 0, 2);
+	candidates[0].foreground_read_pending = candidates[1].foreground_read_pending = 0;
+	candidates[0].global_used = candidates[1].global_used = 5;
+	expect_batch(candidates, 2, 9, 1, SWAPZ_RECLAIM_BATCH_NO_GAIN, none, 0, 2);
+	/* Maximum bounded traversal and late stale refusal; all equal ties
+	 * preserve index zero, and one later gain wins exactly once.
+	 */
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_BATCH_MAX; ++index)
+		candidates[index] = baseline();
+	expect_batch(candidates, SWAPZ_RECLAIM_BATCH_MAX, 9, 1,
+		     SWAPZ_RECLAIM_BATCH_SELECTED, 0, 1854, SWAPZ_RECLAIM_BATCH_MAX);
+	candidates[SWAPZ_RECLAIM_BATCH_MAX - 1U].cost.released_bytes = UINT64_MAX;
+	expect_batch(candidates, SWAPZ_RECLAIM_BATCH_MAX, 9, 1, SWAPZ_RECLAIM_BATCH_SELECTED,
+		     SWAPZ_RECLAIM_BATCH_MAX - 1U, UINT64_MAX - 420U, SWAPZ_RECLAIM_BATCH_MAX);
+	candidates[SWAPZ_RECLAIM_BATCH_MAX - 1U].epoch = 8;
+	expect_batch(candidates, SWAPZ_RECLAIM_BATCH_MAX, 9, 1,
+		     SWAPZ_RECLAIM_BATCH_STALE, none, 0, SWAPZ_RECLAIM_BATCH_MAX);
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_BATCH_MAX; ++index) {
+		candidates[index] = baseline(); candidates[index].cost.released_bytes = 420;
+	}
+	expect_batch(candidates, SWAPZ_RECLAIM_BATCH_MAX, 9, 1,
+		     SWAPZ_RECLAIM_BATCH_NO_GAIN, none, 0, SWAPZ_RECLAIM_BATCH_MAX);
+	printf("PASS batch_assertions=%u max_examined=%u batch_advice=%zu caller_batch=%zu\n",
+	       checks - before, SWAPZ_RECLAIM_BATCH_MAX, sizeof(struct swapz_reclaim_batch_advice),
+	       sizeof(candidates));
+}
+
 int main(void)
 {
 	struct swapz_reclaim_snapshot snapshot = {0};
@@ -210,5 +366,6 @@ int main(void)
 	printf("PASS directed_assertions=%u credit_combinations=%u assertions=%u snapshot=%zu advice=%zu cost=%zu feedback=%zu budget=%zu\n",
 	       directed, combinations, checks, sizeof(snapshot), sizeof(struct swapz_reclaim_advice),
 	       sizeof(struct swapz_reclaim_cost), sizeof(struct swapz_reclaim_feedback), sizeof(struct swapz_reclaim_budget));
+	batch_tests();
 	return 0;
 }

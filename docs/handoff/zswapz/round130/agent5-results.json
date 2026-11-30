@@ -1,0 +1,143 @@
+{
+  "round": "130",
+  "agent": 5,
+  "kind": "actual-dormant-source-rootless-fixture",
+  "message": "REPORT_READY",
+  "conclusion": "ROOTLESS_PASS_CANDIDATE_ONLY",
+  "integration": "PENDING_A1",
+  "frozen_source": "1aca4c3f187f572ad67e6096032aeead9f20cee5",
+  "frozen_tree": "96b47d13a526a2fd5272a5888319e98a0f03cdb0",
+  "task_commit": "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+  "task_tree": "b0e83cd980819b5ea4999e6770ee6b7c5d0f29f3",
+  "tested_commit": "54065699eaac40283c17ba325f74747dfccf2c27",
+  "source_parent": "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+  "source_tree": "5b5975b7a5a836ca8a8ab36bb3199b5c89bc7523",
+  "source_blobs": {
+    "src/kernel/zswap-reclaim-policy.h": {
+      "before": "e43e589508ec04e6c278ba17bc75df2690b22a7c",
+      "after": "3174947161a448c175d98496b047b14d2be4f5c2",
+      "sha256": "71ad8159182cfc33fdbab735d6357c32684484c4ba9cfb44a8a9a736cc0310f0"
+    },
+    "tests/tools/zswap-reclaim-policy-test.c": {
+      "before": "87e35704f8b9f6a7c13e7cd281aa1470e4ab1ced",
+      "after": "c75419f9141f5dc3f080f7d1e10205f159df61af",
+      "sha256": "4f64a69910255076a6d097aae1a478ec7b4ea372749712a9a388fe07b13b45a7"
+    },
+    "src/kernel/codec.h": {
+      "before": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "after": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "sha256": "123f8d5dfb496659c4e5dbac297e835ea2c9b06af5587877e4ba3c813be6710d"
+    },
+    "docs/testing_standards.md": {
+      "before": "11d33c31480e9f642c252d125bfeadc09e920254",
+      "after": "8b1af6915814eeaac3f77d76effa39470fdfff74",
+      "prefix_verified": true
+    }
+  },
+  "changed_paths": 3,
+  "additions": 250,
+  "deletions": 0,
+  "source_access": {
+    "full_checkout": false,
+    "local_git_rev_parse_exit": 128,
+    "local_git_ls_remote_exit": 128,
+    "method": "Connector immutable reads; reconstructed three exact Git blobs, verified locally with git hash-object; exact tested postimages matched remote blob SHAs."
+  },
+  "first_error": {
+    "phase": "local repository discovery",
+    "command": "git rev-parse --show-toplevel",
+    "exit": 128,
+    "message": "fatal: not a git repository (or any of the parent directories): .git"
+  },
+  "additional_errors": [
+    {
+      "phase": "Git transport",
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+      "exit": 128,
+      "message": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com"
+    },
+    {
+      "phase": "source transfer",
+      "path": "src/kernel/codec.h",
+      "first_observed_blob": "008ca9cc8b1a83bbec9b1fa79388f9370f717185",
+      "expected_blob": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "resolution": "Corrected literal escaping and three copied declaration lines; exact blob verified before compilation."
+    },
+    {
+      "phase": "standards fetch",
+      "message": "fetch_file returned empty content with correct SHA due to large file; exact fetch_blob succeeded and readback verified full prior prefix."
+    }
+  ],
+  "first_test_error": null,
+  "rootless_uid": 1000,
+  "commands": [
+    "runuser -u oai -- bash -c 'for compiler in gcc clang; do \"$compiler\" -std=c17 -O2 -g -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie tests/tools/zswap-reclaim-policy-test.c -o <private-output>/$compiler-test; ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 <private-output>/$compiler-test; done'",
+    "$compiler -std=c17 -O2 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fstack-usage -c probe.c -o $compiler-probe.o; cat $compiler-probe.su; nm -u $compiler-probe.o; nm --defined-only $compiler-probe.o"
+  ],
+  "compilers": [
+    {
+      "compiler": "gcc",
+      "version": "gcc (Debian 14.2.0-19) 14.2.0",
+      "compile_exit": 0,
+      "test_exit": 0,
+      "probe_exit": 0,
+      "existing_assertions": 52089,
+      "directed_assertions": 249,
+      "credit_combinations": 17280,
+      "new_batch_assertions": 256,
+      "total_assertions": 52345,
+      "stack_bytes": 56,
+      "undefined_symbols": 0,
+      "sanitizer_findings": 0
+    },
+    {
+      "compiler": "clang",
+      "version": "clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)",
+      "compile_exit": 0,
+      "test_exit": 0,
+      "probe_exit": 0,
+      "existing_assertions": 52089,
+      "directed_assertions": 249,
+      "credit_combinations": 17280,
+      "new_batch_assertions": 256,
+      "total_assertions": 52345,
+      "stack_bytes": 48,
+      "undefined_symbols": 0,
+      "sanitizer_findings": 0
+    }
+  ],
+  "max_examined": 32,
+  "host_sizes_bytes": {
+    "snapshot": 320,
+    "scalar_advice": 16,
+    "cost": 72,
+    "feedback": 40,
+    "budget": 16,
+    "batch_advice": 24,
+    "caller_fixture_batch": 10240
+  },
+  "allocation_evidence": "No allocation in helper; optimized standalone wrapper has zero undefined symbols and only one defined text symbol; static object evidence, not dynamic allocation tracing or kernel stack measurement.",
+  "workflow_url": null,
+  "jobs": [],
+  "hosted_ci": "NOT_RUN",
+  "native_kunit": "NOT_RUN",
+  "kernel_compile": "NOT_RUN",
+  "full_repository_policy": "NOT_RUN",
+  "owner_make_tests": "NOT_RUN",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "actual_physical_io": false,
+  "source_mapped_authenticated": false,
+  "remote_ref_moved": false,
+  "limitations": [
+    "Caller must prove native ordering window and actual array extent/lifetime, synchronization, coherent scope-specific feedback and budget facts, eligibility, real credit and release; epochs and shared fields are checked, not independently authenticated.",
+    "32-entry cap is a chosen engineering work bound, not an optimized/native policy threshold. Fixture gains and thresholds are illustrative. No native integration, allocator release, starvation freedom, performance or runtime qualification.",
+    "No complete Git checkout due to local DNS; exact tested source/header/codec blob subset only; A1 owns integrated CI, reviewed pin reconciliation, and remote integration."
+  ]
+}

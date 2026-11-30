@@ -1,0 +1,85 @@
+{
+  "round": 130,
+  "agent": 4,
+  "status": "BLOCKED",
+  "partial_source_candidate": true,
+  "source_base": "1aca4c3f187f572ad67e6096032aeead9f20cee5",
+  "source_base_tree": "96b47d13a526a2fd5272a5888319e98a0f03cdb0",
+  "task_parent": "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+  "task_tree": "b0e83cd980819b5ea4999e6770ee6b7c5d0f29f3",
+  "candidate": "f3ee5911c5ffa6012caef1dad841defa20ac70ee",
+  "candidate_tree": "ba0d4226178410fc0961d06f2d20b6ec12dea63e",
+  "prior_candidate": "4aaee7df06793285ea5ca62e8249da6bcb1d530b",
+  "prior_evidence": "4fd1d855877f99921518b671f5aa1842ced1de9d",
+  "blobs": {
+    "tests/tools/round129-initramfs-package.py": "0d52afccef87dd0b3da753ead915cc9682c932ee",
+    "tests/runtime/native/round129-initramfs-package-test.py": "aafcaab6c4e5925c597b050c35ab578896473e00",
+    "docs/testing_standards.md": "fbfeb8e5a52d12dd6068d34e6de80ad80058a7dc"
+  },
+  "local_block": {
+    "bytes": 9902,
+    "git_blob": "a214731d5b4317e5240440fd46cc0835d00470ea",
+    "sha256": "7aaf18d3c6fb294c76490d784b8d74a68eaa9293102f579d7670721a29d8b7de",
+    "remote_slice_match": true,
+    "whole_candidate_exact_local": false
+  },
+  "first_error": {
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "reason": "Could not resolve host: github.com"
+  },
+  "environment": {
+    "uid": 1000,
+    "python": "3.13.5",
+    "dpkg_deb": "1.22.22 amd64",
+    "gpgv": "2.4.7",
+    "compiler": "NOT_APPLICABLE"
+  },
+  "tests": [
+    {
+      "command": "python3 -m py_compile member_increment.py",
+      "exit": 0,
+      "scope": "initial increment"
+    },
+    {
+      "command": "runuser -u oai -- python3 check.py",
+      "exit": 0,
+      "passed": 8,
+      "seconds": 0.231,
+      "scope": "reconstructed focused subset"
+    },
+    {
+      "command": "runuser -u oai -- python3 signed_check.py",
+      "exit": 0,
+      "passed": 7,
+      "seconds": 0.278,
+      "scope": "reconstructed signed subset, real dpkg-deb and gpgv"
+    }
+  ],
+  "fixture_package_sha256": "38e949e02fe4172bd9208a61f2e0450f4db5938597ba5e7876fde3691636d953",
+  "tracked_suite": {
+    "status": "NOT_RUN",
+    "previous_cases_retained": 32,
+    "new_cases": 15,
+    "total": 47,
+    "deterministic_archive": "NOT_RUN",
+    "historical_archive_sha256": "f0d6a2c4b26e3e1aa1caf581e7ef924f730e2629ffba5462b61587e79a0e4e52"
+  },
+  "ci": {
+    "run_id": null,
+    "job_id": null,
+    "status": "NOT_RUN"
+  },
+  "official_provenance": "UNPROVEN",
+  "full_dependency_closure": "UNQUALIFIED",
+  "full_lifecycle": "BLOCKED",
+  "remote_ref_moved": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO"
+}

@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "round": 130,
+  "agent": 2,
+  "status": "REPORT_READY",
+  "scope": "rootless synthetic Git fixtures and static source binding only",
+  "authority": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native_runtime": "NO_GO",
+    "physical_execution": "NO_GO"
+  },
+  "frozen_source": "1aca4c3f187f572ad67e6096032aeead9f20cee5",
+  "frozen_tree": "96b47d13a526a2fd5272a5888319e98a0f03cdb0",
+  "task": "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+  "parent": "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+  "task_tree": "b0e83cd980819b5ea4999e6770ee6b7c5d0f29f3",
+  "source_candidate": "c121e7590f5199fdd3f61f2d1627afce8d3ebe8e",
+  "source_candidate_tree": "3dadabbd44d908a66d52eb6f1ffc042b914a4c0e",
+  "source_blobs": {
+    "tests/tools/round130-product-source-transport.py": "b1aaa6666ee21b73f3783003c7d1b7d15f223868",
+    "tests/tools/round130-product-source-transport-test.py": "3872c91fb0a24db1925d273758c99d9e3dab16e0",
+    ".github/workflows/phase-a-round130-product-source-transport-noauth.yml": "ce9bb0789575c17dc56d11fd12927d74e4a26ebc",
+    "docs/testing_standards.md": "924a4c04e972c851188ae2b220d1c812940ead39"
+  },
+  "standards_preimage": "11d33c31480e9f642c252d125bfeadc09e920254",
+  "standards_prefix_preserved": true,
+  "r119_helper_blob": "aa36a89b28c02f92eddc0b6e369e59886cbe1082",
+  "source_blob_local_remote_match": true,
+  "report_candidate_identity": "See #248; same sole task parent and source blobs, plus reports.",
+  "main_last_verified": "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+  "ref_moved": false,
+  "environment": {
+    "git": "2.47.3",
+    "python": "3.13.5",
+    "fixture_euid": 65534,
+    "compiler": "NOT_APPLICABLE",
+    "full_checkout": "NOT_RUN"
+  },
+  "first_error": {
+    "command": "GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "cause": "Could not resolve host: github.com"
+  },
+  "development_failures": [
+    {
+      "tests": 10,
+      "failed": 1,
+      "exit": 1,
+      "error": "git index-pack exit 128",
+      "fix": "unbuffered pack descriptor"
+    },
+    {
+      "tests": 18,
+      "failed": 1,
+      "exit": 1,
+      "error": "fixture missing .git/info directory",
+      "fix": "create fixture directory"
+    }
+  ],
+  "tests": [
+    {
+      "command": "runuser -u nobody -- python3 -B tests/tools/round130-product-source-transport-test.py",
+      "exit": 0,
+      "status": "PASS",
+      "passed": 18,
+      "total": 18,
+      "elapsed_seconds": 3.586
+    },
+    {
+      "command": "runuser -u nobody -- python3 -B - (import fixture; invoke CLI export/restore/wrong-pin)",
+      "status": "PASS",
+      "exits": [
+        0,
+        0,
+        1
+      ],
+      "expected_negative_error": "PRODUCT_SOURCE_TRANSPORT_FIRST_ERROR manifest identity"
+    },
+    {
+      "command": "python3 -B - (AST, YAML BaseLoader, bash -n, git hash-object source binding and artifact names)",
+      "status": "PASS",
+      "exit": 0,
+      "artifact_names": 65
+    }
+  ],
+  "hosted": {
+    "status": "NOT_RUN",
+    "run_id": null,
+    "job_id": null,
+    "artifact_ids": [],
+    "owner": "Agent 1",
+    "expected_first_parent_pins": [
+      "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+      "1aca4c3f187f572ad67e6096032aeead9f20cee5",
+      "3f09c7fc3a43e34461ea178b513168d1487dfdf6"
+    ],
+    "manifest_artifact": "round130-product-source-manifest",
+    "chunk_artifacts": "round130-product-source-chunk-00..63",
+    "retention_days": 14
+  },
+  "limits": {
+    "chunk_bytes": 16777216,
+    "max_chunks": 64,
+    "max_pack_bytes": 1073741824,
+    "max_objects": 2000000,
+    "max_checkout_bytes": 2147483648,
+    "max_manifest_bytes": 65536,
+    "max_git_output_bytes": 134217728,
+    "max_child_address_space_bytes": 2147483648,
+    "git_command_timeout_seconds": 600
+  },
+  "not_run": [
+    "full product export/restore",
+    "actual full product pin closure and pack size",
+    "repository policy execution",
+    "hosted CI",
+    "official package trust",
+    "native build/runtime",
+    "physical execution",
+    "owner make test/fast_test"
+  ],
+  "limitations": [
+    "No local complete product checkout; exact new blobs tested on real synthetic Git repositories only",
+    "No full product pack acceptance from fixtures",
+    "Requires trusted quiescent source/private destination parent; not hostile concurrent filesystem sandbox",
+    "Committed history not scrubbed; size/strict fsck/time bounds must be measured in hosted run"
+  ],
+  "peer_dependencies": [],
+  "remote_integration_owner": "Agent 1"
+}

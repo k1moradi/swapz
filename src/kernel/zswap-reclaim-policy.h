@@ -263,4 +263,93 @@ swapz_reclaim_decide(const struct swapz_reclaim_snapshot *snapshot)
 	return advice;
 }
 
+/* A work bound, not a native policy default or an on-stack batch size. */
+#define SWAPZ_RECLAIM_BATCH_MAX 32U
+#define SWAPZ_RECLAIM_BATCH_NO_INDEX (~(swapz_u32)0)
+
+enum swapz_reclaim_batch_status {
+	SWAPZ_RECLAIM_BATCH_INVALID = 0,
+	SWAPZ_RECLAIM_BATCH_ORDER_RESTRICTED,
+	SWAPZ_RECLAIM_BATCH_STALE,
+	SWAPZ_RECLAIM_BATCH_NO_GAIN,
+	SWAPZ_RECLAIM_BATCH_SELECTED,
+};
+
+struct swapz_reclaim_batch_advice {
+	swapz_u64 net_gain_bytes;
+	swapz_u32 index, examined;
+	enum swapz_reclaim_batch_status status;
+};
+
+/* Caller owns a contiguous immutable array of count snapshots, in native
+ * order, and guarantees that all facts belong to the supplied epoch. The
+ * explicit opt-in certifies that MM permits ranking within this exact batch
+ * (not across protected ordering boundaries). No lock, copy, allocation,
+ * sorting or credit mutation; never changes native order on refusal.
+ * Shared global credits, foreground read and storage facts must agree;
+ * candidate/memcg-specific feedback and costs remain per-candidate.
+ * Return at most one advisory index. Before reserving credits, the caller
+ * must revalidate the selected candidate and all shared facts, then reserve
+ * credits or abandon this advice. Obtain fresh coherent facts before another
+ * selection; the same unreserved capacity must never be offered twice.
+ * examined counts visited entries, including the first rejected entry.
+ */
+static inline struct swapz_reclaim_batch_advice
+swapz_reclaim_choose_batch(const struct swapz_reclaim_snapshot *snapshots,
+			   swapz_u64 count, swapz_u64 epoch,
+			   swapz_u8 same_epoch_ranking_allowed)
+{
+	struct swapz_reclaim_batch_advice result = {
+		.index = SWAPZ_RECLAIM_BATCH_NO_INDEX,
+		.status = SWAPZ_RECLAIM_BATCH_INVALID,
+	};
+	swapz_u32 index;
+
+	if (!snapshots || !count || count > SWAPZ_RECLAIM_BATCH_MAX ||
+	    !epoch || same_epoch_ranking_allowed > 1U)
+		return result;
+	if (!same_epoch_ranking_allowed) {
+		result.status = SWAPZ_RECLAIM_BATCH_ORDER_RESTRICTED;
+		return result;
+	}
+	for (index = 0; index < count; ++index) {
+		const struct swapz_reclaim_snapshot *snapshot = &snapshots[index];
+		struct swapz_reclaim_advice advice;
+
+		++result.examined;
+		if (snapshot->epoch != epoch || snapshot->candidate_epoch != epoch ||
+		    snapshot->recency_epoch != epoch || snapshot->memcg_epoch != epoch) {
+			result.status = SWAPZ_RECLAIM_BATCH_STALE;
+			goto refuse;
+		}
+		if (snapshot->global_used != snapshots->global_used ||
+		    snapshot->global_limit != snapshots->global_limit ||
+		    snapshot->ordinary_reserve != snapshots->ordinary_reserve ||
+		    snapshot->read_reserve != snapshots->read_reserve ||
+		    snapshot->foreground_read_pending != snapshots->foreground_read_pending ||
+		    snapshot->free_storage_blocks != snapshots->free_storage_blocks ||
+		    snapshot->storage_reserve_blocks != snapshots->storage_reserve_blocks)
+			goto refuse;
+		advice = swapz_reclaim_decide(snapshot);
+		if (advice.reason == SWAPZ_RECLAIM_UNKNOWN ||
+		    advice.reason == SWAPZ_RECLAIM_OVERFLOW)
+			goto refuse;
+		/* Strictly greater preserves the earliest native index on ties. */
+		if (advice.reason == SWAPZ_RECLAIM_OPTIONAL_ADVICE &&
+		    advice.net_gain_bytes > result.net_gain_bytes) {
+			result.index = index;
+			result.net_gain_bytes = advice.net_gain_bytes;
+		}
+	}
+	result.status = result.index == SWAPZ_RECLAIM_BATCH_NO_INDEX ?
+		SWAPZ_RECLAIM_BATCH_NO_GAIN : SWAPZ_RECLAIM_BATCH_SELECTED;
+	return result;
+
+refuse:
+	/* Discard any earlier winner if a later entry invalidates the batch. */
+	result.index = SWAPZ_RECLAIM_BATCH_NO_INDEX;
+	result.net_gain_bytes = 0;
+	return result;
+}
+
 #endif
