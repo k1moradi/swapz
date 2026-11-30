@@ -1,0 +1,83 @@
+{
+  "round": 134,
+  "agent": 1,
+  "integrated_commit": "aab4d623f9c0be47e834ed8166183e369cf46468",
+  "integrated_tree": "e3183aef9563e8b603c9f8ae11b4a3f7cd56d8eb",
+  "corrective_commit": "f479f63691be70d4e6a8c47040214d1af5fd14b2",
+  "corrective_tree": "6a72b1b1c755885fd225a99c4b2d57200ae3f9e2",
+  "worker_postimages_verified": 21,
+  "worker_reports": 8,
+  "standards_prefix_preserved": true,
+  "ci": {
+    "integrated": {
+      "success": 37,
+      "failure": 1,
+      "failed_run": 46472724954
+    },
+    "corrected": {
+      "success": 10,
+      "failure": 0,
+      "pending": 0,
+      "routing_run": 46473266179,
+      "project_goals_run": 46473265986
+    },
+    "round133_integrated": {
+      "success": 32,
+      "failure": 0
+    }
+  },
+  "source_transport": {
+    "run": 46472725232,
+    "manifest": 15402504532,
+    "objects": 58375,
+    "bytes": 255667585,
+    "pack_sha256": "be895883dd25ebe581d392500d7719849fb8158eedd8b154fd6eb7ac88e1a228",
+    "manifest_zip_sha256": "eb1ec7717de95572c53d5b7c34fe11e48d00696afdd7cdb1a9a738a7d827d94b",
+    "uid": 1000,
+    "strict_fsck": "PASS",
+    "exact_restored_commit": "aab4d623f9c0be47e834ed8166183e369cf46468"
+  },
+  "local": {
+    "gcc": {
+      "scalar": 52089,
+      "batch": 446,
+      "credits": 3336
+    },
+    "clang": {
+      "scalar": 52089,
+      "batch": 446,
+      "credits": 3336
+    },
+    "assertions": 111742,
+    "repository_policy": 18,
+    "corrective_delta_restored": false,
+    "diff": "PASS",
+    "native": "NOT_RUN",
+    "physical": "NOT_RUN"
+  },
+  "new_direct_probe": {
+    "compilers": [
+      "gcc",
+      "clang"
+    ],
+    "same_memcg_conflicting_limit": {
+      "reserve": 1,
+      "inspections": 1,
+      "index": 1
+    },
+    "nonwinner_zero_generation": {
+      "reserve": 1,
+      "inspections": 1,
+      "index": 1
+    },
+    "scope": "dormant rootless only"
+  },
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}

@@ -502,9 +502,8 @@ ordinary/read reserves; bound staging/workspace/pins/GC debt; net benefit is act
 release minus disjoint incremental peak costs, not reservation. No GC/I/O under
 MM serialization. Historical proposals are not current implementation authority.
 
-Binding: [Round134 frozen contract](https://github.com/k1moradi/swapz/blob/6f8c259d65e1b79469279df0c877aa955a02b788/docs/handoff/zswapz/round134/frozen-contract.md);
-[Round133 evidence](https://github.com/k1moradi/swapz/blob/6f8c259d65e1b79469279df0c877aa955a02b788/docs/handoff/zswapz/round133/agent1-evidence.md)
-and [CI supplement](https://github.com/k1moradi/swapz/blob/6f8c259d65e1b79469279df0c877aa955a02b788/docs/handoff/zswapz/round133/agent1-ci-supplement.md).
+Current binding: [Round135 contract](handoff/zswapz/round135/frozen-contract.md) and
+[Round134 integrated qualification](handoff/zswapz/round134/agent1-ci-supplement.md).
 Reopen only with exact source-bound evidence and the applicable owner gate.
 
 ## Current decision order
