@@ -1,0 +1,124 @@
+{
+  "round": 133,
+  "agent": 3,
+  "status": "BLOCKED",
+  "delivery": "REPORT_READY",
+  "scope": "dormant_packed_nonfinal_replacement",
+  "authorization": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO"
+  },
+  "source": {
+    "task": "99024084094d95672cc2bd9e9ca2fb1f6c7324ae",
+    "task_tree": "939f663c5b1e76250f5c9e53c6c12ca7aeb94603",
+    "freeze": "fe06253528de511c0a25a8dbd81f481e78138314",
+    "freeze_tree": "2e7446db0d0ecb8c17463b93cc8590e5bc6264e6",
+    "source_only_candidate": "c6ccc4926db31dc8dc9fe16d2e96d56c9b8196a0",
+    "source_only_tree": "9e4f3b6613ccecf7b7764407f3776a8f1ae72c95",
+    "source_paths": 17,
+    "postimages_verified": 16,
+    "standards_source_prefix_preserved": true,
+    "local_latest": "c30f78d745689c8d52a42fd3958c45fb8f4dc07a",
+    "local_main_only": true,
+    "local_task_first_parent_not_reconstructed": true,
+    "product_pack_bytes": 255421908,
+    "product_pack_sha256": "92e9cec0a924bf5834b9865856029720e1d1978f13411221684e794b468d9b78",
+    "product_reachable_objects": 58147,
+    "linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_pack_bytes": 300837789,
+    "linux_pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "linux_reachable_objects": 102990
+  },
+  "tests": {
+    "packed_selftest": {
+      "exit": 0,
+      "checks": 27
+    },
+    "packed_baseline": {
+      "gcc": 0,
+      "clang": 0,
+      "assertions_per_compiler": {
+        "baseline": 8549,
+        "bounds": 66,
+        "transitions": 132
+      },
+      "raw_guard_off": "PASS"
+    },
+    "semantic_mutants": {
+      "gcc_kills": 7,
+      "clang_kills": 7,
+      "mutation_errors": 0,
+      "run_mode": "original pinned runner split into exact subsets; monolithic interrupted"
+    },
+    "direct_R088": {
+      "gcc_exit": 0,
+      "clang_exit": 0,
+      "checks_each": 12990
+    },
+    "direct_R089": {
+      "gcc_exit": 0,
+      "clang_exit": 0,
+      "checks_each": 3703
+    },
+    "direct_R092": {
+      "gcc_exit": 0,
+      "clang_exit": 0,
+      "checks_each": 8972
+    },
+    "R090": {
+      "binding_tests": 2,
+      "binding_exit": 0,
+      "preflight_exit": 0,
+      "full_exit": 0,
+      "checks_each": 118930
+    },
+    "R088_full": {
+      "exit": 1,
+      "first_error": "canonical local source policy: intermediate unpublished workflow-pin correction eceaad02 lacked same-commit standards"
+    },
+    "R094": {
+      "exit": 1,
+      "first_error": "ROUND094_AGENT5_REAL_FIRST_ERROR canonical policy: exit=1"
+    },
+    "R096": {
+      "exit": 1,
+      "first_error": "ROUND096_AGENT5_FIRST_ERROR canonical policy: exit=1"
+    },
+    "R084_full": "NOT_COMPLETED",
+    "R089_full_mutants": "NOT_COMPLETED",
+    "R092_full_mutants": "NOT_COMPLETED",
+    "R095": "NOT_RUN preexisting standalone frozen mismatch",
+    "R069_R072_R074": "NOT_RUN genuine liblzo2-dev absent",
+    "native_build": "NOT_RUN",
+    "hosted_ci": "NOT_DISPATCHED",
+    "physical": "NO_GO"
+  },
+  "geometry": {
+    "max_logical_pages": 256,
+    "max_target_entries": 9,
+    "max_map_target_comparisons_per_pass": 2304,
+    "new_per_page_bytes": 0,
+    "guard_off_production": "unchanged"
+  },
+  "abi_bytes": {
+    "map": 20,
+    "guarded_authority": 3496,
+    "unguarded_authority": 3472,
+    "owner": 1888,
+    "storage": 15696
+  },
+  "remaining_issues": [
+    "untyped compound generic segment_index prevalidation cannot be qualified without segment-count sidecar; direct retire and packed preflight controls pass",
+    "local intermediate commit violates repository history policy; remote source-only commit groups standards correctly; A1 must verify exact integrated main",
+    "R095 independent historical decoder pins 4/6 mismatch held",
+    "LZO development headers absent for linked original lanes"
+  ],
+  "remote_ref_moved": false,
+  "branch_created": false,
+  "force_push": false
+}

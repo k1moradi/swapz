@@ -13,8 +13,8 @@ KERNEL = ROOT / "src/kernel"
 SOURCE = KERNEL / "zswap-original-storage.c"
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round089-shared-original-storage.c"
 PINS = {
-    "src/kernel/authority.c": "9d69fd7b7982d487a95426a5efb4b9c91ad18213",
-    "src/kernel/authority.h": "a9d3250b40a41cfe1df895570d0dba146a9450b6",
+    "src/kernel/authority.c": "08aa63c932e235224856d4c716fcce31b426c683",
+    "src/kernel/authority.h": "4be659fb0a8f7ec4c5f7fada229b6acc9179e754",
     "src/kernel/engine.c": "e7c50c3e78449157439fba9c69e5d23b1c317f4e",
     "src/kernel/zswap-original-storage.h": "b84f033abf2518399d025c8941302917018892d8",
     "src/kernel/zswap-original-storage.c": "cea91dda9c7810858292bd82e11f87354c79872a",

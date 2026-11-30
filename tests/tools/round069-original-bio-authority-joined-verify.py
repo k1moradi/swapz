@@ -31,8 +31,8 @@ HISTORICAL_PRODUCT = {
 # The native composition remains a frozen historical witness. Current host
 # tests below execute the actual reviewed Round089 shared-publication source.
 PRODUCT = HISTORICAL_PRODUCT | {
-    "authority.c": "9d69fd7b7982d487a95426a5efb4b9c91ad18213",
-    "authority.h": "a9d3250b40a41cfe1df895570d0dba146a9450b6",
+    "authority.c": "08aa63c932e235224856d4c716fcce31b426c683",
+    "authority.h": "4be659fb0a8f7ec4c5f7fada229b6acc9179e754",
 }
 
 

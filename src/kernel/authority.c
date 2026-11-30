@@ -17,6 +17,12 @@
 
 
 #ifdef SWAPZ_SHARED_ORIGINAL_TEST
+static int shared_packed_geometry_bounded(const struct swapz_authority *authority)
+{
+	return authority->logical_pages &&
+	       authority->logical_pages <= SWAPZ_SHARED_PACKED_MAX_LOGICAL_PAGES;
+}
+
 static struct swapz_shared_original_record *shared_current(
 	const struct swapz_authority *a, swapz_u32 logical)
 {
@@ -1019,6 +1025,13 @@ static int swapz_verify_shared_extent_release(
 		return swapz_map_proof_refuse(
 			transition, "invalid_extent_release_request", -EINVAL);
 
+#ifdef SWAPZ_SHARED_ORIGINAL_TEST
+	/* Unlike a normal shared release, the dormant packed path also proves
+	 * nonfinal replacements. Keep its full-map walk strictly bounded. */
+	if ((target->state & SWAPZ_MAP_ORIGINAL) &&
+	    !shared_packed_geometry_bounded(a))
+		return -E2BIG;
+#endif
 	target_end = target_start + target->extent_blocks;
 	target_segment = target_start / SWAPZ_SEGMENT_BLOCKS;
 
@@ -2690,9 +2703,18 @@ static int swapz_finish_single(struct swapz_authority *a, const struct swapz_tx 
 	 * unmentioned surviving logical map disappear from physical storage.
 	 */
 	if (old->valid && old->shared_extent &&
-	    a->live_records[old->start_block] == 1U) {
+	    (a->live_records[old->start_block] == 1U ||
+#ifdef SWAPZ_SHARED_ORIGINAL_TEST
+	     (old->state & SWAPZ_MAP_ORIGINAL)
+#else
+	     0
+#endif
+	    )) {
+		/* A packed predecessor must be proved on every replacement.
+		 * Verifying only the final release allows a conflicting ordinary
+		 * alias to survive and decrements physical liveness incorrectly. */
 		error = swapz_verify_shared_extent_release(
-			a, old, 1U,
+			a, old, a->live_records[old->start_block],
 			a->gc_allocation ? "gc_raw_extent_release" :
 			"raw_extent_release");
 		if (error)
@@ -2840,7 +2862,8 @@ static int shared_packed_image(const struct swapz_shared_original_packed_item *i
 
 /* Prove all affected blocks in one primary-map pass, not one pass per
  * predecessor. No overlapping ordinary extent may hide a live reference.
- * This remains dormant-only O(logical_pages) work; never reclaim here. */
+ * This remains dormant-only O(logical_pages) work; never reclaim here.
+ * Above 256 maps, refuse rather than trust incomplete reverse metadata. */
 struct shared_packed_reference {
 	swapz_u32 start, expected, found;
 };
@@ -2851,6 +2874,10 @@ static int shared_packed_reference_set(const struct swapz_authority *a,
 	swapz_u32 page;
 	swapz_u8 index;
 
+	if (!shared_packed_geometry_bounded(a))
+		return -E2BIG;
+	if (!count || count > SWAPZ_SHARED_ORIGINAL_CAPACITY + 1U)
+		return -EINVAL;
 	for (page = 0; page < a->logical_pages; ++page) {
 		const struct swapz_map *map = &a->maps[page];
 
@@ -2901,6 +2928,8 @@ static int shared_packed_records(struct swapz_authority *a,
 		{ .start = start },
 	};
 
+	if (!shared_packed_geometry_bounded(a))
+		return -E2BIG;
 	if (start >= a->physical_blocks - a->reserve_blocks ||
 	    (swapz_u64)a->committed_blocks + a->abandoned_blocks > start ||
 	    a->live_records[start] || a->extent_classes[start])
@@ -3012,6 +3041,8 @@ int swapz_shared_original_packed_preflight(struct swapz_authority *a,
 
 	if (!shared_packed_mode(a))
 		return -EOPNOTSUPP;
+	if (!shared_packed_geometry_bounded(a))
+		return -E2BIG;
 	if (a->original->packed_count || a->shared_packed_sequence)
 		return -EBUSY;
 	error = swapz_shared_original_reservation_preflight(a);
@@ -3081,6 +3112,8 @@ int swapz_shared_original_issue_packed(struct swapz_authority *a, const struct s
 {
 	if (!shared_packed_tail(a, tx) || a->shared_unissued_sequence != tx->sequence)
 		return -ESTALE;
+	if (!shared_packed_geometry_bounded(a))
+		return -E2BIG;
 	a->shared_unissued_sequence = 0U;
 	return 0;
 }
@@ -3518,6 +3551,16 @@ int swapz_discard_page(struct swapz_authority *a, swapz_u32 logical_page)
 #ifdef SWAPZ_SHARED_ORIGINAL_TEST
 	if (shared_validate(a, logical_page))
 		return -EUCLEAN;
+	if ((old->state & SWAPZ_MAP_ORIGINAL) && old->shared_extent) {
+		int reference_error;
+
+		if (!shared_packed_mode(a))
+			return -EOPNOTSUPP;
+		reference_error = shared_packed_references(a, old->start_block,
+							 a->live_records[old->start_block]);
+		if (reference_error)
+			return reference_error;
+	}
 #endif
 	if (old->generation == ~(swapz_u32)0)
 		return -EOVERFLOW;
@@ -3986,8 +4029,12 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 		const struct swapz_map *release_map = NULL;
 		swapz_u8 record_index;
 
+		/* Preserve production's final-release-only scan; the guarded
+		 * dormant packed profile additionally proves nonfinal replacements. */
+#ifndef SWAPZ_SHARED_ORIGINAL_TEST
 		if (a->live_records[delta->start_block] != delta->references)
 			continue;
+#endif
 		for (record_index = 0; record_index < tx->count; ++record_index) {
 			const struct swapz_map *candidate =
 				&a->maps[tx->records[record_index].logical_page];
@@ -4000,8 +4047,13 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 		}
 		if (!release_map)
 			continue;
+#ifdef SWAPZ_SHARED_ORIGINAL_TEST
+		if (a->live_records[delta->start_block] != delta->references &&
+		    !(release_map->state & SWAPZ_MAP_ORIGINAL))
+			continue;
+#endif
 		error = swapz_verify_shared_extent_release(
-			a, release_map, delta->references,
+			a, release_map, a->live_records[delta->start_block],
 			a->gc_allocation ? "gc_batch_extent_release" :
 			"batch_extent_release");
 		if (error)

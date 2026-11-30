@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
     paths:
+      - 'src/kernel/native-observation-adapter.c'
+      - 'src/kernel/native-observation-adapter.h'
+      - 'src/kernel/native-observation-owner.c'
+      - 'src/kernel/native-observation-owner.h'
+      - 'tests/tools/native-observation-export.py'
+      - 'tests/runtime/native/fixtures/native-observation-adapter-host-model.h'
+      - 'tests/runtime/native/fixtures/native-observation-owner-host-model.h'
       - 'tests/tools/native-observation-current-export.py'
       - 'tests/runtime/native/round098-observation-extract.py'
       - 'tests/runtime/native/round098-observation-conformance-test.py'
@@ -41,20 +48,31 @@ jobs:
           current = Path("docs/testing_standards.md").read_bytes()
           assert len(frozen) == 1874135 and previous.startswith(frozen)
           assert current.startswith(previous) and len(current) > len(previous)
-          pins = {
+          # Historical source witnesses stay at their original freeze; the
+          # current adapter/owner and parser are the inputs used by this lane.
+          historical_pins = {
               "src/kernel/native-observation-adapter.c": "f94371ff06ba8296e292ccec9e28dd230ded5bbd",
               "src/kernel/native-observation-adapter.h": "27f1140f4dcc510662fbb1f4519f7be4236e1b10",
               "src/kernel/native-observation-owner.c": "69bd5c018bf4cc502c14c1c3f1cc02c1959c1673",
               "src/kernel/native-observation-owner.h": "e266f0e0c2dec0d399cc863da329e44f38b0c536",
+          }
+          current_pins = {
+              "src/kernel/native-observation-adapter.c": "00700206f1c6df7e0494cdbfe9da86ec209b5ce3",
+              "src/kernel/native-observation-adapter.h": "ffa547fbecad79b3fabf0ded4bb182c201e4a33d",
+              "src/kernel/native-observation-owner.c": "088b9ba8ad59cff94510dbd0452df734c96590bb",
+              "src/kernel/native-observation-owner.h": "dad3cbe3ff93ef2a2bf56bb2b7eef4a6a64e60cb",
               "tests/tools/native-observation-export.py": "0c97be31dce2d7a049335189e114b2c73cd0074c",
               "tests/tools/native-observation-current-export.py": "63edb81364438b6bf515fdb64a99bda3788ff561",
               "tests/runtime/native/fixtures/native-observation-adapter-host-model.h": "3dac25d2edb2d7475af3231c98af753f09e4063f",
               "tests/runtime/native/fixtures/native-observation-owner-host-model.h": "47042c1c9f388f29e2989492c15ef479573b1019",
           }
-          for path, blob in pins.items():
+          for path, blob in historical_pins.items():
+              assert subprocess.check_output(["git", "rev-parse", freeze + ":" + path], text=True).strip() == blob, path
+          for path, blob in current_pins.items():
+              assert subprocess.check_output(["git", "rev-parse", "HEAD:" + path], text=True).strip() == blob, path
               assert subprocess.check_output(["git", "hash-object", path], text=True).strip() == blob, path
           print("complete standards prefix", len(previous), len(current), hashlib.sha256(previous).hexdigest())
-          print("selected frozen adapter/owner/parser/shim pins", len(pins))
+          print("historical and current adapter/owner/parser/shim pins", len(historical_pins), len(current_pins))
           PY
       - name: Exact frozen constructors through real owner and adapter
         run: |

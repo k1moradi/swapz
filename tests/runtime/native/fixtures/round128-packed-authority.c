@@ -11,6 +11,7 @@ enum { PAGES = 64, BLOCKS = 2048, MEDIA_BLOCKS = 32 };
 static struct swapz_authority authority;
 static struct swapz_shared_storage storage;
 static struct swapz_map maps[PAGES], before[PAGES];
+static struct swapz_map bounded_maps[SWAPZ_SHARED_PACKED_MAX_LOGICAL_PAGES + 1U];
 static swapz_u16 live[BLOCKS];
 static swapz_u8 classes[BLOCKS], media[MEDIA_BLOCKS][SWAPZ_BLOCK_BYTES];
 static swapz_u8 payload[8][SWAPZ_BLOCK_BYTES], output[SWAPZ_BLOCK_BYTES];
@@ -436,6 +437,214 @@ static void distinct_predecessors(void)
 	CHECK(!live[0] && !live[1] && live[2] == 2U && leases == 2U);
 	discard_all(2U);
 }
+static void bounded_geometry(void)
+{
+	const swapz_u32 maximum = SWAPZ_SHARED_PACKED_MAX_LOGICAL_PAGES;
+	swapz_u32 logical = maximum;
+	unsigned int baseline_checks = checks;
+	swapz_u64 pin;
+
+	/* Oversize is a valid ordinary geometry, not an allocation failure. */
+	reset();
+	CHECK(!swapz_shared_storage_close(&storage));
+	CHECK(!swapz_authority_init(&authority, bounded_maps, live, classes,
+		maximum + 1U, BLOCKS));
+	CHECK(!swapz_shared_storage_init(&storage, &authority, &ops));
+	prepare(2U, 1U);
+	CHECK(write_packed(2U) == -E2BIG);
+	CHECK(!writes && !flushes && !leases && !authority.in_flight &&
+	      !authority.next_block && authority.next_sequence == 1U);
+	CHECK(!swapz_stage(&authority, &logical, 1U, 1U, &tx));
+	CHECK(!swapz_finish_raw(&authority, &tx, payload[0], 1U, 0));
+	CHECK(!swapz_verify_raw(&authority, logical, payload[0]));
+	CHECK(!swapz_discard_page(&authority, logical));
+	CHECK(!swapz_shared_storage_close(&storage));
+
+	/* Exact bound: the final map is inspected, not skipped as a sentinel. */
+	CHECK(!swapz_authority_init(&authority, bounded_maps, live, classes, maximum, BLOCKS));
+	CHECK(!swapz_shared_storage_init(&storage, &authority, &ops));
+	prepare(3U, 1U);
+	stage_image();
+	bounded_maps[maximum - 1U] = (struct swapz_map) {
+		.valid = 1U, .raw = 1U, .extent_blocks = 1U, .start_block = 0U,
+	};
+	CHECK(swapz_shared_original_packed_preflight(&authority, items, 3U,
+		storage.image, SWAPZ_BLOCK_BYTES) == -EUCLEAN);
+	CHECK(!leases && !authority.next_block);
+	memset(&bounded_maps[maximum - 1U], 0, sizeof(bounded_maps[0]));
+	acquire_items();
+	CHECK(!swapz_shared_original_stage_packed(&authority, items, 3U,
+		storage.image, SWAPZ_BLOCK_BYTES, &tx));
+	/* Deliberate geometry fault, backed by an allocated extra entry. No
+	 * issue, cancellation or release may trust the oversized view. */
+	++authority.logical_pages;
+	CHECK(swapz_shared_original_issue_packed(&authority, &tx) == -E2BIG);
+	CHECK(swapz_shared_original_cancel_packed(&authority, &tx) == -ESTALE);
+	CHECK(authority.in_flight && authority.shared_unissued_sequence == tx.sequence && leases == 3U);
+	--authority.logical_pages;
+	CHECK(!swapz_shared_original_issue_packed(&authority, &tx));
+	++authority.logical_pages;
+	CHECK(swapz_shared_original_finish_packed(&authority, &tx, storage.image,
+		SWAPZ_BLOCK_BYTES, 1U, 0, 1) == -E2BIG);
+	CHECK(!authority.in_flight && !leases && authority.abandoned_blocks == 1U && !live[0]);
+	--authority.logical_pages;
+	acquire_items();
+	CHECK(!swapz_shared_original_stage_packed(&authority, items, 3U,
+		storage.image, SWAPZ_BLOCK_BYTES, &tx));
+	CHECK(!swapz_shared_original_issue_packed(&authority, &tx));
+	CHECK(!swapz_shared_original_finish_packed(&authority, &tx, storage.image,
+		SWAPZ_BLOCK_BYTES, 1U, 0, 1));
+	CHECK(live[1] == 3U && leases == 3U);
+	CHECK(!swapz_shared_original_pin(&authority, 0U, &pin));
+	bounded_maps[maximum - 1U] = (struct swapz_map) {
+		.valid = 1U, .raw = 1U, .extent_blocks = 1U, .start_block = 1U,
+	};
+	CHECK(swapz_prevalidate_discard_range(&authority, 0U, 1U) == -EUCLEAN);
+	CHECK(swapz_discard_page(&authority, 0U) == -EUCLEAN);
+	CHECK(live[1] == 3U && leases == 3U && bounded_maps[0].valid);
+	memset(&bounded_maps[maximum - 1U], 0, sizeof(bounded_maps[0]));
+	++authority.logical_pages;
+	CHECK(swapz_prevalidate_discard_range(&authority, 0U, 1U) == -E2BIG);
+	CHECK(swapz_discard_page(&authority, 0U) == -E2BIG);
+	CHECK(live[1] == 3U && leases == 3U);
+	--authority.logical_pages;
+	CHECK(!swapz_discard_page(&authority, 0U));
+	CHECK(leases == 3U && live[1] == 2U);
+	CHECK(swapz_shared_storage_close(&storage) == -EBUSY);
+	CHECK(!swapz_shared_original_put(&authority, pin));
+	CHECK(leases == 2U);
+	CHECK(!swapz_discard_page(&authority, 1U));
+	/* An ordinary final replacement cannot escape the packed proof budget. */
+	logical = 2U;
+	++authority.logical_pages;
+	CHECK(!swapz_stage(&authority, &logical, 1U, 1U, &tx));
+	CHECK(swapz_finish_raw(&authority, &tx, payload[2], 1U, 0) == -E2BIG);
+	CHECK(!authority.in_flight && bounded_maps[2].valid && live[1] == 1U && leases == 1U);
+	--authority.logical_pages;
+	CHECK(!swapz_discard_page(&authority, 2U));
+	CHECK(!leases && !live[1] && !swapz_shared_storage_close(&storage));
+	printf("PASS packed_bounds checks=%u maximum=%u\n", checks - baseline_checks, maximum);
+}
+/* Only host-owned memory and fixture callbacks: no device or native MM path. */
+static void bind_compound_original_successors(swapz_u8 count, swapz_u8 *image)
+{
+	swapz_u32 pages[2] = {0U, 1U};
+	swapz_u8 index;
+
+	CHECK(count == 2U);
+	CHECK(!swapz_stage(&authority, pages, count, 1U, &tx));
+	memset(image, 0, SWAPZ_BLOCK_BYTES);
+	for (index = 0U; index < count; ++index) {
+		swapz_u16 length = 128U;
+		swapz_u16 offset = (swapz_u16)(SWAPZ_BLOCK_BYTES - (index + 1U) * length);
+
+		memset(image + offset, (int)(0xa0U + index), length);
+		CHECK(!swapz_bind_compressed_record(&authority, &tx, index, offset, length,
+			swapz_crc32c_bytes(image + offset, length), SWAPZ_ENCODING_LZ4));
+	}
+	CHECK(!swapz_mark_compressed_data_only(&authority, &tx));
+}
+
+static void packed_transition_cases(void)
+{
+	unsigned int baseline_checks = checks;
+	struct swapz_map original_maps[3];
+	swapz_u8 compound_image[SWAPZ_BLOCK_BYTES];
+	swapz_u32 logical;
+	swapz_u64 pin;
+
+	/* Reproduce a nonfinal RAW replacement: one hidden ordinary mapping
+	 * cannot decrease 3 live packed records to 2 on an issued block. */
+	reset();
+	prepare(3U, 1U);
+	CHECK(!write_packed(3U));
+	memcpy(original_maps, maps, sizeof(original_maps));
+	CHECK(live[0] == 3U && leases == 3U);
+	CHECK(!swapz_shared_original_pin(&authority, 0U, &pin));
+	logical = 0U;
+	CHECK(!swapz_stage(&authority, &logical, 1U, 1U, &tx));
+	maps[63] = (struct swapz_map) {
+		.valid = 1U, .raw = 1U, .extent_blocks = 1U, .start_block = 0U,
+	};
+	CHECK(swapz_finish_raw(&authority, &tx, payload[0], 1U, 0) == -EUCLEAN);
+	CHECK(swapz_finish_raw(&authority, &tx, payload[0], 1U, 0) == -ESTALE);
+	CHECK(!authority.shared_packed_sequence && !authority.shared_unissued_sequence);
+	CHECK(!memcmp(original_maps, maps, sizeof(original_maps)));
+	CHECK(live[0] == 3U && leases == 3U && authority.abandoned_blocks == 1U);
+	CHECK(!authority.in_flight && authority.next_block == 2U);
+	CHECK(swapz_shared_storage_close(&storage) == -EBUSY);
+	CHECK(!swapz_shared_storage_read(&storage, pin, output, sizeof(output)));
+	CHECK(!memcmp(output, payload[0], specs[0].compressed_length));
+	memset(&maps[63], 0, sizeof(maps[63]));
+	CHECK(!swapz_stage(&authority, &logical, 1U, 1U, &tx));
+	CHECK(!swapz_finish_raw(&authority, &tx, payload[0], 1U, 0));
+	CHECK(maps[0].raw && maps[0].start_block == 2U && live[0] == 2U);
+	CHECK(leases == 3U); /* Retired reader owns the old decoder. */
+	CHECK(swapz_shared_original_segment_pinned(&authority, 0U));
+	CHECK(!swapz_verify_raw(&authority, logical, payload[0]));
+	CHECK(!swapz_shared_storage_read(&storage, pin, output, sizeof(output)));
+	CHECK(!swapz_shared_original_put(&authority, pin));
+	CHECK(!swapz_shared_original_segment_pinned(&authority, 0U));
+	CHECK(leases == 2U);
+	discard_all(3U);
+
+	/* Batch successor, one of three old packed members stays behind.
+	 * The authoritative old source must be proved before ANY map commit. */
+	reset();
+	prepare(3U, 1U);
+	CHECK(!write_packed(3U));
+	memcpy(original_maps, maps, sizeof(original_maps));
+	bind_compound_original_successors(2U, compound_image);
+	maps[63] = (struct swapz_map) {
+		.valid = 1U, .raw = 1U, .extent_blocks = 1U, .start_block = 0U,
+	};
+	CHECK(swapz_finish(&authority, &tx, compound_image, SWAPZ_BLOCK_BYTES, 1U, 0) == -EUCLEAN);
+	CHECK(swapz_finish(&authority, &tx, compound_image, SWAPZ_BLOCK_BYTES, 1U, 0) == -ESTALE);
+	CHECK(!memcmp(original_maps, maps, sizeof(original_maps)));
+	CHECK(live[0] == 3U && leases == 3U && authority.abandoned_blocks == 1U);
+	CHECK(!authority.in_flight && authority.next_block == 2U);
+	memset(&maps[63], 0, sizeof(maps[63]));
+	bind_compound_original_successors(2U, compound_image);
+	CHECK(!swapz_finish(&authority, &tx, compound_image, SWAPZ_BLOCK_BYTES, 1U, 0));
+	CHECK(swapz_finish(&authority, &tx, compound_image, SWAPZ_BLOCK_BYTES, 1U, 0) == -ESTALE);
+	CHECK(live[0] == 1U && live[2] == 2U && leases == 1U);
+	CHECK(maps[0].start_block == maps[1].start_block && maps[0].start_block == 2U);
+	CHECK(maps[2].start_block == 0U && (maps[2].state & SWAPZ_MAP_ORIGINAL));
+	/* This standalone authority has no configured generic segment-count
+	 * metadata; generic compound prevalidation refuses segment_index. Direct
+	 * single-page retirement is supported, and the original packed member
+	 * still runs its authenticated independent preflight. */
+	CHECK(!swapz_discard_page(&authority, 0U));
+	CHECK(!swapz_discard_page(&authority, 1U));
+	CHECK(!swapz_prevalidate_discard_range(&authority, 2U, 1U));
+	CHECK(!swapz_discard_page(&authority, 2U));
+	CHECK(!leases && !live[0] && !live[2] && !swapz_shared_storage_close(&storage));
+
+	/* Packed-to-packed replacement fails before lower callbacks when the
+	 * predecessor has a hidden ordinary alias, then succeeds once removed. */
+	reset();
+	prepare(3U, 1U);
+	CHECK(!write_packed(3U));
+	memcpy(original_maps, maps, sizeof(original_maps));
+	prepare(2U, 2U);
+	maps[63] = (struct swapz_map) {
+		.valid = 1U, .raw = 1U, .extent_blocks = 1U, .start_block = 0U,
+	};
+	CHECK(write_packed(2U) == -EUCLEAN);
+	CHECK(writes == 1U && flushes == 1U && !authority.in_flight);
+	CHECK(!authority.shared_packed_sequence);
+	CHECK(!memcmp(original_maps, maps, sizeof(original_maps)) && live[0] == 3U);
+	CHECK(leases == 3U && authority.next_block == 1U && !authority.abandoned_blocks);
+	memset(&maps[63], 0, sizeof(maps[63]));
+	CHECK(!write_packed(2U));
+	CHECK(writes == 2U && flushes == 2U && live[0] == 1U && live[1] == 2U);
+	CHECK(authority.committed_blocks == 2U);
+	CHECK(leases == 3U);
+	discard_all(3U);
+
+	printf("PASS packed_transitions checks=%u\n", checks - baseline_checks);
+}
+
 int main(void)
 {
 	packed_boundaries();
@@ -445,5 +654,7 @@ int main(void)
 	receipt_and_single_regression();
 	distinct_predecessors();
 	printf("PASS packed_authority checks=%u\n", checks);
+	bounded_geometry();
+	packed_transition_cases();
 	return 0;
 }

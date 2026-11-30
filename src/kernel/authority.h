@@ -825,6 +825,8 @@ int swapz_import_lower_close(struct swapz_import_lower_bio_owner *owner);
 #error "shared original profile requires the frozen import spec"
 #endif
 #define SWAPZ_SHARED_ORIGINAL_CAPACITY 8U
+/* Dormant primary-map proof budget, not a native reclaim threshold. */
+#define SWAPZ_SHARED_PACKED_MAX_LOGICAL_PAGES SWAPZ_SEGMENT_BLOCKS
 #define SWAPZ_SHARED_ORIGINAL_ACTIVE 0U
 
 /* Primary map is the sole current location/generation authority. This
@@ -889,6 +891,8 @@ int swapz_shared_original_finish(struct swapz_authority *, const struct swapz_tx
  * Inputs are stable/disjoint under the ordered owner; source debts remain
  * with their native owner. A successful stage transfers one independently
  * acquired decoder reference PER item (equal pointers may be refcounted).
+ * Complete primary-map alias proofs are bounded to one segment worth
+ * of logical pages; larger authorities refuse this dormant profile.
  * Only this packed API may consume the resulting transaction. */
 int swapz_shared_original_packed_preflight(struct swapz_authority *,
 	const struct swapz_shared_original_packed_item *, swapz_u8,

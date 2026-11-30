@@ -1,0 +1,231 @@
+{
+  "schema": 1,
+  "round": 133,
+  "agent": 2,
+  "status": "BLOCKED",
+  "scoped_remediation": "PASS_REVIEW_CANDIDATE",
+  "blocker": "Complete exact local R133 freeze/task deltas not reconstructed; scoped actual current inputs and complete standards verified, not exact full-tree qualification.",
+  "freeze": "fe06253528de511c0a25a8dbd81f481e78138314",
+  "freeze_tree": "2e7446db0d0ecb8c17463b93cc8590e5bc6264e6",
+  "task": "99024084094d95672cc2bd9e9ca2fb1f6c7324ae",
+  "task_tree": "939f663c5b1e76250f5c9e53c6c12ca7aeb94603",
+  "source_candidate": "f8adfbdead71cb0d18643ef237b4253a57f8fa53",
+  "source_tree": "a30d42ae8dc896ec9b4762a152fa8d1d3dfad709",
+  "local_tested": "2fd982dfef9df09f0e1c46a31092343e8735d473",
+  "local_tree": "3b6c062e1a22bbabb0ed2ba6dd21e9b45d516f3f",
+  "local_scoped_preimage": "264a622823993bd605b0e377fc0dd6018c6b5ea6",
+  "local_scoped_preimage_tree": "17185a10d90f97123d94afd6be1c10afceb741fe",
+  "exact_local_r133_tree": false,
+  "unchanged_inputs": {
+    "src/kernel/native-observation-adapter.c": "00700206f1c6df7e0494cdbfe9da86ec209b5ce3",
+    "src/kernel/native-observation-adapter.h": "ffa547fbecad79b3fabf0ded4bb182c201e4a33d",
+    "src/kernel/native-observation-owner.c": "088b9ba8ad59cff94510dbd0452df734c96590bb",
+    "src/kernel/native-observation-owner.h": "dad3cbe3ff93ef2a2bf56bb2b7eef4a6a64e60cb",
+    "tests/runtime/native/fixtures/native-observation-adapter-host-model.h": "3dac25d2edb2d7475af3231c98af753f09e4063f",
+    "tests/runtime/native/fixtures/native-observation-owner-host-model.h": "47042c1c9f388f29e2989492c15ef479573b1019",
+    "tests/runtime/native/fixtures/round098-observation-conformance.c": "484bd63a233596a5a0009a5a7d7d0b629d643ce9",
+    "tests/runtime/native/round098-observation-conformance-test.py": "9bd09be625f0bb48dd2bb5692caee43889d9dfa9",
+    "tests/runtime/native/round098-observation-extract.py": "4d77cefeceadb0165e7533995f9fbf05bc0f2dab",
+    "tests/runtime/native/independent-byte-oracle-test.py": "6df63e5c5236a0570c916c95c2e68414349cea4d",
+    "tests/tools/native-observation-byte-oracle.py": "f57adf23bb76305f88a20bf54f2702e6c00c7ddd",
+    "tests/tools/native-observation-current-export.py": "63edb81364438b6bf515fdb64a99bda3788ff561",
+    "tests/tools/native-observation-export.py": "0c97be31dce2d7a049335189e114b2c73cd0074c",
+    "tests/tools/native-observation-recorder.c": "2d8eacfd7396ab8450c0216cdbe754279ddf0298",
+    "tests/tools/native-observation-recorder.h": "db0c09cbc5ab23ca15cc0a38ddeb99e333a62732",
+    "tests/runtime/native/fixtures/native-observation-recorder.c": "820a5e4f7460dc1d30117a26a33582fbf00c86e5",
+    "tests/runtime/native/native-observation-export-test.py": "4ae7efc7498db851db3ef01da511058f42ddcd9e",
+    "tests/runtime/native/repository-policy-test.py": "b200e0ca3e20d4c1f37e350ac9ef1c6426179817"
+  },
+  "source_blobs": {
+    ".github/workflows/phase-a-round098-observation-conformance-noauth.yml": "30d174c854e46cc3dfe995f00bdd7336cda02769",
+    ".github/workflows/phase-a-independent-byte-oracle-noauth.yml": "cea0d94f0338741b86214c0a7743a2797232edd0",
+    "docs/testing_standards.md": "4790f62de36e2e6f1a0d4611db3e6813cf0baebd"
+  },
+  "preimages": {
+    ".github/workflows/phase-a-round098-observation-conformance-noauth.yml": "87c33740b11b650d5dc7144508e27a843a851e88",
+    ".github/workflows/phase-a-independent-byte-oracle-noauth.yml": "431aea79df9d826dea34188a53b77175c1ffb9c8",
+    "docs/testing_standards.md": "03bbc0f139a254905dc4d35732ec348d735504af"
+  },
+  "transport": {
+    "run": 46363456681,
+    "manifest": 15350823545,
+    "chunks": [
+      15351127989,
+      15350943232,
+      15350354587,
+      15351028132,
+      15350613858,
+      15350918276,
+      15350369606,
+      15350643735,
+      15350613875,
+      15350648906,
+      15350918298,
+      15351073011,
+      15350848527,
+      15351078135,
+      15350484106,
+      15351192818
+    ],
+    "verified": 16,
+    "pack_bytes": 255421908,
+    "pack_sha256": "92e9cec0a924bf5834b9865856029720e1d1978f13411221684e794b468d9b78",
+    "restored_commit": "4cb74ec692b3a1738a02ae1fea437469e10a6bdd",
+    "restored_tree": "809d066b372d98452bb88124b83a655e032670c2",
+    "objects": 58147,
+    "strict_index_exit": 0,
+    "fsck_exit": 0,
+    "first_parent_pins": 5,
+    "exact_repair_commits": [
+      "c6c1a14f63d929b707b3e25bb0808fc3bf6519e0",
+      "2da50e51cb692c442591105c00d25ec77e909e5f"
+    ],
+    "missing_full_local_deltas": [
+      "16affe6813a363fbda90202017433fe31eaa452a",
+      "c078b63e99d7af43ad2ad6f381210a459862a5e7",
+      "fe06253528de511c0a25a8dbd81f481e78138314",
+      "99024084094d95672cc2bd9e9ca2fb1f6c7324ae"
+    ]
+  },
+  "standards": {
+    "prefix_bytes": 2042894,
+    "append_bytes": 944,
+    "prefix_sha256": "3c9249a344c6429a90158f97605c82f388a8936b9396a8f664fbd1898c08f28a",
+    "exact": true
+  },
+  "historical": {
+    "freezes": [
+      "5a36cabf0989dfffc75de52a6ab8cc021092ebf6",
+      "eea7c4308bbd7a34af4c5a3f933d6ec695e011a1"
+    ],
+    "old_adapter_owner": [
+      "f94371ff06ba8296e292ccec9e28dd230ded5bbd",
+      "27f1140f4dcc510662fbb1f4519f7be4236e1b10",
+      "69bd5c018bf4cc502c14c1c3f1cc02c1959c1673",
+      "e266f0e0c2dec0d399cc863da329e44f38b0c536"
+    ],
+    "extraction": [
+      "c35b35c18cc11f9b86c0b65856dbc0cd2a0bd2c8",
+      "f1922cc26caf7bfa097c1f561f8719744c3a4e75",
+      "0ad7332910fed9e385171c20f3250014c411a4b8"
+    ]
+  },
+  "first_errors": {
+    "environment": {
+      "command": "curl -I --max-time 8 https://api.github.com/repos/k1moradi/swapz",
+      "exit": 6,
+      "reason": "Could not resolve host: api.github.com"
+    },
+    "ci": [
+      {
+        "run": 46430530133,
+        "job": 141888768821,
+        "exit": 1,
+        "reason": "AssertionError: src/kernel/native-observation-adapter.c"
+      },
+      {
+        "run": 46430529955,
+        "job": 141888771167,
+        "exit": 1,
+        "reason": "AssertionError: src/kernel/native-observation-adapter.c"
+      }
+    ],
+    "local_reproductions": [
+      {
+        "workflow": "R098 original preflight",
+        "exit": 1,
+        "reason": "AssertionError: src/kernel/native-observation-adapter.c"
+      },
+      {
+        "workflow": "byte oracle original preflight",
+        "exit": 1,
+        "reason": "AssertionError: src/kernel/native-observation-adapter.c"
+      }
+    ]
+  },
+  "environment": {
+    "uid": 65534,
+    "git": "2.47.3",
+    "python": "3.13.5",
+    "gcc": "14.2.0",
+    "clang": "17.0.0"
+  },
+  "tests": {
+    "actual_final_workflow_shell_runs": {
+      "r098": {
+        "exit": 0,
+        "historical_pins": 4,
+        "current_pins": 8,
+        "mode_exits_each": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "mode_checks_each": [
+          8,
+          10,
+          12,
+          10,
+          12,
+          8,
+          53,
+          17
+        ],
+        "checks_per_compiler": 130,
+        "parser_checks": 46,
+        "parser_exit": 0,
+        "semantic_refusals_each": 7
+      },
+      "byte_oracle": {
+        "exit": 0,
+        "historical_pins": 8,
+        "current_pins": 6,
+        "checks": 4143,
+        "byte_mutations": 4096
+      }
+    },
+    "recorder_export": {
+      "gcc": {
+        "compile_exit": 0,
+        "exit": 0,
+        "methods": 13,
+        "seconds": 8.422
+      },
+      "clang": {
+        "compile_exit": 0,
+        "exit": 0,
+        "methods": 13,
+        "seconds": 8.201
+      },
+      "legacy": 5,
+      "envelope": 8,
+      "records": 53,
+      "concurrent_negatives": 41,
+      "transport_negatives": 19
+    },
+    "scoped_policy_enforce_exit": 0,
+    "diff_check_exit": 0,
+    "clean": true,
+    "semantic_failures": 0,
+    "full_exact_integrated_policy": "NOT_RUN",
+    "hosted_candidate": "NOT_RUN",
+    "linked_lzo": "NOT_RUN"
+  },
+  "authority": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native_runtime": "NO_GO",
+    "physical_execution": "NO_GO"
+  },
+  "ref_moved": false,
+  "peer_dependency": false
+}

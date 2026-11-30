@@ -68,7 +68,7 @@ jobs:
           }
           require_pin tests/runtime/native/repository-policy-test.py b200e0ca3e20d4c1f37e350ac9ef1c6426179817
           require_pin tests/tools/current_source_qualification.py 5f7c7fb19be35605d65b528401c80c591d194385
-          require_pin tests/tools/round090-original-decoder-bridge-verify.py 34c7daeab92a6556f5a829d842ed287e878cdec6
+          require_pin tests/tools/round090-original-decoder-bridge-verify.py 4e8aeebd20efcaafeb61b78f769f119ddbbd3dd6
           python3 -B tests/runtime/native/repository-policy-test.py --enforce
           test "$(grep -Fc '#define SWAPZ_ORIGINAL_DECODER_BRIDGE_ACTIVE 0U' src/kernel/zswap-original-decoder-bridge.h)" -eq 1
           test "$(grep -Fc '#define SWAPZ_ZSWAP_IMPORT_ACTIVE 0U' src/kernel/zswap-import-codec.h)" -eq 1

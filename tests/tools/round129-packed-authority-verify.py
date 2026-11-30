@@ -13,8 +13,8 @@ import tempfile
 import time
 
 PINS = {
-    'authority.c': '9d69fd7b7982d487a95426a5efb4b9c91ad18213',
-    'authority.h': 'a9d3250b40a41cfe1df895570d0dba146a9450b6',
+    'authority.c': '08aa63c932e235224856d4c716fcce31b426c683',
+    'authority.h': '4be659fb0a8f7ec4c5f7fada229b6acc9179e754',
     'zswap-original-storage.c': 'cea91dda9c7810858292bd82e11f87354c79872a',
     'zswap-original-storage.h': 'b84f033abf2518399d025c8941302917018892d8',
     'zswap-original-extent.c': '533c7d29cafd34b8a1019a2ac2cc7805a081cf9d',
@@ -22,7 +22,7 @@ PINS = {
     'codec.c': 'd920dcaac6f2b7de1334d4133770bd649719c66d',
     'codec.h': 'e89d316b9cf49f82df0b77648c1be1731607987d',
     'gc-cost.h': '2d317f1274ef36bdde157ff72acc26a9f7ae1e0e',
-    'round128-packed-authority.c': '6c0a10faeb21d18047ef734a8e36cdae32bdba2e',
+    'round128-packed-authority.c': '7b59cea9f7ee5c06bbad3e8f40ff267ee72f5356',
 }
 FLAGS = ['-std=c2x', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
          '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
@@ -67,7 +67,40 @@ int main(void)
 
 
 # Fixed semantic output, not merely an exit code: the source/fixture are pinned.
-PACKED_PASS = rb'PASS packed_authority checks=8549\n'
+PACKED_BASELINE_PASS = rb'PASS packed_authority checks=8549\n'
+PACKED_BOUNDS_PASS = PACKED_BASELINE_PASS + rb'PASS packed_bounds checks=66 maximum=256\n'
+PACKED_PASS = PACKED_BOUNDS_PASS + rb'PASS packed_transitions checks=132\n'
+# Each whole-unit semantic mutant must fail after its preceding fixed marker.
+# Neither an unsafe success nor sanitizer/compiler error qualifies as a kill.
+BOUND_MUTANTS = (
+    ('geometry_cap',
+     'return authority->logical_pages &&\n\t       authority->logical_pages <= SWAPZ_SHARED_PACKED_MAX_LOGICAL_PAGES;',
+     'return authority->logical_pages != 0U;', PACKED_BASELINE_PASS),
+    ('issue_cap',
+     'if (!shared_packed_geometry_bounded(a))\n\t\treturn -E2BIG;\n\ta->shared_unissued_sequence = 0U;',
+     'if (!a->logical_pages)\n\t\treturn -E2BIG;\n\ta->shared_unissued_sequence = 0U;',
+     PACKED_BASELINE_PASS),
+    ('scan_cap',
+     'if (!shared_packed_geometry_bounded(a))\n\t\treturn -E2BIG;\n\tif (!count || count >',
+     'if (!a->logical_pages)\n\t\treturn -E2BIG;\n\tif (!count || count >',
+     PACKED_BASELINE_PASS),
+    ('direct_discard_proof',
+     'a->live_records[old->start_block]);\n\t\tif (reference_error)\n\t\t\treturn reference_error;',
+     'a->live_records[old->start_block]);\n\t\tif (reference_error && reference_error != -EUCLEAN)\n\t\t\treturn reference_error;',
+     PACKED_BASELINE_PASS),
+    ('ordinary_final_release_cap',
+     'if ((target->state & SWAPZ_MAP_ORIGINAL) &&\n\t    !shared_packed_geometry_bounded(a))',
+     'if ((target->state & SWAPZ_MAP_ORIGINAL) &&\n\t    !a->logical_pages)',
+     PACKED_BASELINE_PASS),
+    ('raw_nonfinal_alias',
+     'a->live_records[old->start_block] == 1U ||\n#ifdef SWAPZ_SHARED_ORIGINAL_TEST\n\t     (old->state & SWAPZ_MAP_ORIGINAL)',
+     'a->live_records[old->start_block] == 1U ||\n#ifdef SWAPZ_SHARED_ORIGINAL_TEST\n\t     0',
+     PACKED_BOUNDS_PASS),
+    ('compound_nonfinal_alias',
+     'if (a->live_records[delta->start_block] != delta->references &&\n\t\t    !(release_map->state & SWAPZ_MAP_ORIGINAL))',
+     'if (a->live_records[delta->start_block] != delta->references)', PACKED_BOUNDS_PASS),
+)
+
 SIZES_PASS = rb'map=20 authority=[1-9][0-9]* owner=[1-9][0-9]* storage=[1-9][0-9]*\n'
 RAW_PASS = rb'PASS guard_off_RAW map=20 authority=[1-9][0-9]*\n'
 FIXTURE_NAME = 'round128-packed-authority.c'
@@ -173,6 +206,27 @@ def report_failure(failure, parent):
     return 128 - failure.status if failure.status < 0 else failure.status
 
 
+def qualify_bound_mutants(compiler, work, environment):
+    source = (work / 'authority.c').read_text()
+    for name, old, new, expected_prefix in BOUND_MUTANTS:
+        stage = compiler + '/transition/' + name
+        if source.count(old) != 1 or old == new:
+            raise QualificationFailure(stage, 'mutation_anchor', 1)
+        (work / 'mutant.c').write_text(source.replace(old, new, 1))
+        run([compiler, *FLAGS, *GUARDS, '-I.', 'mutant.c', *UNITS[1:], FIXTURE_NAME,
+             '-o', 'mutant'], work, environment, stage + '/compile')
+        try:
+            run(['./mutant'], work, environment, stage + '/execute', PACKED_PASS)
+        except QualificationFailure as failure:
+            if (failure.status != 77 or not re.fullmatch(expected_prefix, failure.stdout) or
+                    not re.fullmatch(rb'SEMANTIC_FAIL line=[1-9][0-9]* [^\n]+\n', failure.stderr)):
+                raise
+            print('PASS', stage, 'semantic_exit=77', safe_location(failure.stderr), flush=True)
+        else:
+            raise QualificationFailure(stage, 'surviving_mutant', 1)
+    print(f'PASS {compiler} packed_semantic_mutants={len(BOUND_MUTANTS)}', flush=True)
+
+
 def qualify(args):
     env = dict(os.environ, ASAN_OPTIONS='detect_leaks=1:halt_on_error=1',
                UBSAN_OPTIONS='halt_on_error=1')
@@ -206,6 +260,9 @@ def qualify(args):
             print(run(['./sizes'], work, env, cc + '/sizes_run', SIZES_PASS).decode(), end='', flush=True)
             run([cc, *FLAGS, '-I.', *UNITS, 'raw.c', '-o', 'raw'], work, env, cc + '/raw_compile')
             print(run(['./raw'], work, env, cc + '/raw_run', RAW_PASS).decode(), end='', flush=True)
+            qualify_bound_mutants(cc, work, env)
+            for report in work.glob('*.su'):
+                report.unlink()
     print('PASS round129 full-source host qualification (not native or physical)')
 
 
@@ -235,18 +292,25 @@ def self_test():
             return [sys.executable, '-c', code]
 
         require(run(child('print("PASS packed_authority checks=8549")'), work, env,
-                    'self-test', PACKED_PASS) == b'PASS packed_authority checks=8549\n')
+                    'self-test', PACKED_BASELINE_PASS) == b'PASS packed_authority checks=8549\n')
+        require(run(child('print("PASS packed_authority checks=8549\\nPASS packed_bounds checks=66 maximum=256\\nPASS packed_transitions checks=132")'),
+                    work, env, 'self-test', PACKED_PASS) ==
+                b'PASS packed_authority checks=8549\nPASS packed_bounds checks=66 maximum=256\nPASS packed_transitions checks=132\n')
+        reject(child('print("PASS packed_authority checks=8549\\nPASS packed_bounds checks=66 maximum=256")'),
+               PACKED_PASS, 'semantic_output_mismatch', 1)
+        reject(child('print("PASS packed_authority checks=8549\\nPASS packed_bounds checks=66 maximum=256\\nPASS packed_transitions checks=133")'),
+               PACKED_PASS, 'semantic_output_mismatch', 1)
         require(run(child('pass'), work, env, 'self-test') == b'')
-        reject(child('pass'), PACKED_PASS, 'semantic_output_mismatch', 1)
-        reject(child('print("PASS packed_authority checks=1")'), PACKED_PASS, 'semantic_output_mismatch', 1)
-        reject(child('print("PASS packed_authority checks=8549\\nextra")'), PACKED_PASS,
+        reject(child('pass'), PACKED_BASELINE_PASS, 'semantic_output_mismatch', 1)
+        reject(child('print("PASS packed_authority checks=1")'), PACKED_BASELINE_PASS, 'semantic_output_mismatch', 1)
+        reject(child('print("PASS packed_authority checks=8549\\nextra")'), PACKED_BASELINE_PASS,
                'semantic_output_mismatch', 1)
         reject(child('print("PASS guard_off_RAW map=21 authority=3472")'), RAW_PASS,
                'semantic_output_mismatch', 1)
         reject(child('print("map=20 authority=0 owner=1888 storage=15696")'), SIZES_PASS,
                'semantic_output_mismatch', 1)
         failure = reject(child('import sys; sys.stderr.write("SEMANTIC_FAIL line=123 secret\\n"); sys.exit(77)'),
-                         PACKED_PASS, 'child_failed', 77)
+                         PACKED_BASELINE_PASS, 'child_failed', 77)
         require(safe_location(failure.stderr) == FIXTURE_NAME + ':123')
         name = preserve_failure(failure, work)
         require((work / name).stat().st_mode & 0o777 == 0o700)
@@ -254,7 +318,7 @@ def self_test():
         require((work / name / 'stdout.log').stat().st_mode & 0o777 == 0o600)
         require((work / name / 'stderr.log').read_bytes() == failure.stderr)
         reject(child('import sys; print("PASS packed_authority checks=8549"); sys.stderr.write("warning\\n")'),
-               PACKED_PASS, 'unexpected_stderr', 1)
+               PACKED_BASELINE_PASS, 'unexpected_stderr', 1)
         reject(child('import time; time.sleep(2)'), rb'', 'timeout', 124, timeout=0.1)
         started = time.monotonic()
         reject(child('import subprocess, sys; subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"]).wait()'),

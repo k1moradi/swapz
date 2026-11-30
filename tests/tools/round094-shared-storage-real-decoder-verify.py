@@ -17,12 +17,12 @@ STAGING = ROOT / "tests/tools/round085-original-decode-verify.py"
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round094-shared-storage-real-decoder.c"
 PINS = {
     # Current model runs its own exact-source preflight; all other inputs stay frozen.
-    str(MODEL.relative_to(ROOT)): "a489093678c870f8055c7e8ca05652c50ba443a2",
-    str(STAGING.relative_to(ROOT)): "6beb60c0c42662e11c3fc827dcbdacb1c6167370",
+    str(MODEL.relative_to(ROOT)): "cf01a71d5a4798c694268fbf9625dcc8f54960fe",
+    str(STAGING.relative_to(ROOT)): "84d25ec9caa3c036b33393c0a2e17ecc614f6303",
     str(FIXTURE.relative_to(ROOT)): "fd7f1f7155d6b5d2015d45f734ee6020b108abf1",
     "tests/tools/round080-original-lzo1x-independent-decoder-verify.py": "c2bd6a4d35bc8261e94743f92166b7c436d3c1f2",
     "src/kernel/zswap-original-decoder-handles.c": "c01c056fdd7f9f8aa68c7083a9e4e3ca2cdc8d6d",
-    "src/kernel/zswap-original-decode.c": "eb1cd7f90d5edade9640e1ffe9dac3c8fe774644",
+    "src/kernel/zswap-original-decode.c": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
     "src/kernel/zswap-import-decoder-owner.c": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
 }
 PASS = re.compile(r"PASS ROUND094_AGENT5_REAL codec=(\d+) checks=(\d+) gets=(\d+) puts=(\d+) reads=(\d+) transient_gets=(\d+) transient_puts=(\d+) map=(\d+) storage=(\d+) legacy=(\d+) owner=(\d+) handle=(\d+)")

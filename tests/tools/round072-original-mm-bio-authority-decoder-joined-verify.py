@@ -75,7 +75,7 @@ def main() -> None:
             b"blob " + str(len(content)).encode("ascii") +
             b"\0" + content).hexdigest()
         require(historical_blob == expected, "historical-product-C-blob:" + name)
-    pinned = historical_pins | {"authority.c": "9d69fd7b7982d487a95426a5efb4b9c91ad18213"}
+    pinned = historical_pins | {"authority.c": "08aa63c932e235224856d4c716fcce31b426c683"}
     for name, expected in pinned.items():
         content = (actual / name).read_bytes()
         blob = hashlib.sha1(

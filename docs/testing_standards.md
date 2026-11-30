@@ -21501,3 +21501,42 @@ Integrate only A2 final, A4 superseding and A5 superseding postimages; hold A3 a
 ## Round132 A1 — exact revision after report whitespace failure (AUTH0)
 
 Retain the failed initial integrated CI and all diff, policy, source, historical prefix, semantic and runtime gates. Correct A1 report trailing whitespace by a normal single-parent commit and trigger applicable rootless-only workflows on the new exact revision; never claim that a previously failing run passed or that a doc-only correction establishes integrated qualification. Preserve native/physical NO_GO.
+
+## Round133 A2 — separate historical observation witnesses from current inputs (AUTH0)
+
+Retain the original R098 and independent byte-oracle frozen adapter/owner identities and frozen mapping anchors at their exact commits. Bind the actual current adapter/owner, parser and applicable host shims separately to both committed and working-tree bytes, and trigger the existing rootless lanes when those current inputs change. Review interface and ownership changes rather than blindly rebinding hashes. Preserve the frozen constructor extraction, malformed append/drop/release/cleanup negatives, all independent full-byte and current envelope tests, source scope, first failures and historical standards prefix. Distinguish stale-pin preflight failures from actual compiler or semantic failures. No native observation, byte provenance, activation or physical qualification; AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+
+## Round133 Agent 3 — dormant packed nonfinal replacement proof (AUTH0)
+
+Before any ordinary RAW or compound successor can replace an original packed
+mapping, independently prove every current physical reference against the
+bounded authoritative primary map, including nonfinal decrements. A hidden
+ordinary alias, overlapping extent, duplicate packed record or corrupt count
+must refuse before map/decoder/liveness publication; after an issued failed
+receipt, quarantine exactly the staged physical block and retain prior pin and
+lease ownership. A proven valid replacement retires only its owned references,
+keeps independently pinned old readers valid through final put, and refuses
+repeated callbacks. Preserve the dormant 256-page cap, at most nine candidate
+physical targets per proof, and the 20-byte primary map; do not activate any
+native caller. Keep the unguarded ordinary final-release-only fast path and
+its guard-off ABI unchanged. Test exact pinned full-source GCC/Clang strict
+ASan/UBSan 8549 baseline, 66 bounds and 132 directed transition assertions
+per compiler; execute all seven whole-unit bound/transition semantic mutants
+per compiler, with expected exit 77 and failure after the preceding markers.
+Preserve frozen historical maps, existing comments and tests, and byte-exact
+prior standards. Current consumer hashes require individually reviewed pin
+updates, not blanket rebinding. A standalone product authority fixture does
+not imply native MM/lower I/O serialization, physical media, persistence,
+release of allocator RAM or Phase A advancement. AUTH=0 Phase A BLOCKED,
+ORDINARY route, experiments OFF, native and physical NO_GO.
+
+## Round133 Agent 3 — transitive bridge workflow pin review (AUTH0)
+
+The active R090 bridge workflow must pin its own exact reviewed R090 verifier
+blob, not the unrelated packed-authority runner. Preserve current R094 model,
+staging and decoder binding review comments, and do not rewrite historical
+receipts. Keep source append and exact main-parent policy verified together.
+
+## Round133 A1 — integrated qualification and cleanup policy (AUTH0)
+
+Integrate the reviewed final A2/A3 source and evidence on the single main parent; retain original scoped and policy-blocked failures. Do not equate rootless qualification with native execution. Remove unused production code only after proving no supported build, runtime, ABI, indirect callback or retained test consumer; preserve historical witness pins and complete standards prefix. Consolidate current reading guides without erasing immutable evidence. AUTH0, Phase A BLOCKED, ORDINARY, experiments OFF, native/physical NO_GO.
