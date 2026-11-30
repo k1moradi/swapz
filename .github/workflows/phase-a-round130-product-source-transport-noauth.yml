@@ -53,6 +53,10 @@ jobs:
           python3 -B swapz/tests/tools/round130-product-source-transport.py export swapz transport "$GITHUB_SHA" "$tree" "${pins[@]}" > evidence/export.json
           python3 -B swapz/tests/tools/round130-product-source-transport.py restore transport restored "$GITHUB_SHA" "$tree" "${pins[@]}" > evidence/restore.json
           cmp evidence/export.json evidence/restore.json
+          test "$(git -C restored rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C restored rev-parse HEAD^{tree})" = "$tree"
+          test "$(git -C restored branch --show-current)" = main
+          test -z "$(git -C restored status --porcelain --untracked-files=all)"
           cp transport/manifest.json evidence/manifest.json
           git --version > evidence/toolchain.txt
           python3 --version >> evidence/toolchain.txt

@@ -21540,3 +21540,7 @@ receipts. Keep source append and exact main-parent policy verified together.
 ## Round133 A1 — integrated qualification and cleanup policy (AUTH0)
 
 Integrate the reviewed final A2/A3 source and evidence on the single main parent; retain original scoped and policy-blocked failures. Do not equate rootless qualification with native execution. Remove unused production code only after proving no supported build, runtime, ABI, indirect callback or retained test consumer; preserve historical witness pins and complete standards prefix. Consolidate current reading guides without erasing immutable evidence. AUTH0, Phase A BLOCKED, ORDINARY, experiments OFF, native/physical NO_GO.
+
+## Round133 A1 — fresh source transport after integration (AUTH0)
+
+The initial refresh commit 1a7d0888 omitted its same-commit testing standards update and failed canonical policy in run46448762086. Preserve that failure. On a new valid source commit require the independent restored checkout to match the exact exported commit, tree, sole checked-out main and clean working tree in addition to manifest equality and existing full strict history checks; do not use partial restored trees as complete qualification. No native build, device or activation authority.
