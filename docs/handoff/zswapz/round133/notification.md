@@ -1,0 +1,3 @@
+# Notification
+
+ROUND 133 — Agents 2 and 3 ONLY. Read authoritative #251 ROUND_OPEN, then your numbered assignment and frozen-contract.md in docs/handoff/zswapz/round133. Start immediately in parallel on the exact frozen source and task SHA, no peer or pending CI waits. Actual source changes, rootless tests, local main only; publish immutable candidates/reports without remote ref movement. A1 integrates. Report agentN-evidence.md and agentN-results.json in round133 and comment REPORT_READY/BLOCKED on #251. AUTH0, Phase A BLOCKED, ORDINARY, experiments OFF, native/physical NO_GO. All other agents stand down.
