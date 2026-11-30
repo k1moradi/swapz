@@ -1,0 +1,41 @@
+{
+  "round": 135,
+  "agent": 1,
+  "source": "3c1a193031e5c8575d578a702d434b91e7f5d205",
+  "tree": "8fdfeabb470d8d4f8d5ee3b68f9f75b558c68dde",
+  "main_integrated": true,
+  "strict_fsck": "PASS",
+  "reachable_objects": 58432,
+  "exact_worker_reports": 6,
+  "credit_per_compiler": 3545,
+  "scalar_per_compiler": 52089,
+  "batch_per_compiler": 446,
+  "total_assertions": 112160,
+  "source_contract": 183,
+  "make_interface": 35,
+  "repository_policy": 18,
+  "r084": "PASS",
+  "r129": "PASS",
+  "module_w1": "PASS",
+  "module_w2": "PASS_INSTALLED_HEADER_WARNINGS_172",
+  "hosted": {
+    "success": 26,
+    "failed": 8,
+    "pending": 4,
+    "failed_runs": [
+      46502822316,
+      46502822632,
+      46502822765,
+      46502822499,
+      46502823228,
+      46502822764,
+      46502822574,
+      46502822740
+    ]
+  },
+  "qualification": "OPEN",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "native": "NOT_RUN",
+  "physical": "NO_GO"
+}

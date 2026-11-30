@@ -1,0 +1,3 @@
+# Notification
+
+ROUND 136 — Agents 2, 3, 4, 5 and 6 ONLY. Read #254 ROUND_OPEN and final frozen contract plus your numbered task. Start independently and simultaneously on exact local main. No pending CI or peer wait; recovery work, not Phase A acceptance. A1 sole remote writer. No branches, PRs, forks, force pushes, hosted dispatch, native/physical. Publish immutable candidate and report under docs/handoff/zswapz/round136/agentN-evidence.md and agentN-results.json, notify #254 REPORT_READY/BLOCKED with links. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO. Stop after reporting.
