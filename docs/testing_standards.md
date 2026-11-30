@@ -21564,3 +21564,7 @@ Execute the actual reclaim policy and credit fixtures under strict GCC/Clang ASa
 ## Round134 A1 — exact current cleanup and coherent reclaim qualification (AUTH0)
 
 Keep historical decoder/DM witness identities separate from current inputs. Require the exact new R084 52089 scalar and 446 batch assertions and R131 3336 credit checks including 186 shared checks per compiler; preserve earlier markers and pin only reviewed current inputs. Changes to the shared admission-boundary checker must trigger all active consuming rootless lanes. Keep timeout failures in replay/Make qualification, never extend watchdogs to claim success or waive a required gate. Preserve append-only standards and current authorization.
+
+## Round134 A1 — preserve historical routing and exact current dependency triggers (AUTH0)
+
+Initial integrated R091 run46472724954 failed its historical EOF-only comparison after A1 added the R068 source-only runner/helper push dependencies. Replay the original R091 accepted commit 5ff8ceba8f580715978130bb4585c13ce1a64eb3 exactly and require the current R068 postimage to differ solely by the two reviewed path-filter additions. All historical generation, mandatory job-body, EOF and zero automatic VM checks remain; kill three additional controls (missing either dependency filter or changed R068 job body). Local scoped rootless replay with the exact two postimages passed 12 negatives, 13 mixed, 136 path witnesses and zero automatic VM jobs. Integrated exact revision CI still required. Do not edit the historical manifest or dispatch native jobs.
