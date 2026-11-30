@@ -1,0 +1,320 @@
+{
+  "round": 132,
+  "agent": 3,
+  "status": "BLOCKED",
+  "delivery": "REPORT_READY",
+  "packed_qualification": "PASS",
+  "blocker": "R069 linked authority host, R072 inherited authority/decoder host, R074 linked host: missing liblzo2 development headers/library linker name; official package retrieval denied/unavailable. No test weakening.",
+  "authorization": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native_runtime": "NO_GO",
+    "physical_execution": "NO_GO"
+  },
+  "source": {
+    "round_open": "https://github.com/k1moradi/swapz/issues/250#issuecomment-7270434012",
+    "task": "16affe6813a363fbda90202017433fe31eaa452a",
+    "task_tree": "6b3ab82a6321b6125a364bd7e675cc3b41255e91",
+    "frozen": "2da50e51cb692c442591105c00d25ec77e909e5f",
+    "frozen_tree": "6e950860531c8e3c877dc6a3906581711a6fa068",
+    "manifest": 15350823545,
+    "run": 46363456681,
+    "job": 141663601407,
+    "manifest_zip_sha256": "61dbbe6a8ae2ab8d673acf1d9bf473959e772149c9014bd4547a1f0ee1b3cbc3",
+    "chunks": [
+      15351127989,
+      15350943232,
+      15350354587,
+      15351028132,
+      15350613858,
+      15350918276,
+      15350369606,
+      15350643735,
+      15350613875,
+      15350648906,
+      15350918298,
+      15351073011,
+      15350848527,
+      15351078135,
+      15350484106,
+      15351192818
+    ],
+    "pack_bytes": 255421908,
+    "pack_sha256": "92e9cec0a924bf5834b9865856029720e1d1978f13411221684e794b468d9b78",
+    "pack_id": "4b34691b3579952444be0e4292613394b1b7178a",
+    "reachable_objects": 58147,
+    "pack_head": "4cb74ec692b3a1738a02ae1fea437469e10a6bdd",
+    "pack_tree": "809d066b372d98452bb88124b83a655e032670c2",
+    "repair_commits": [
+      "c6c1a14f63d929b707b3e25bb0808fc3bf6519e0",
+      "2da50e51cb692c442591105c00d25ec77e909e5f"
+    ],
+    "repair_trees": [
+      "e873338c9fb1c01ac1c61f42b102d809a92a2a67",
+      "6e950860531c8e3c877dc6a3906581711a6fa068"
+    ],
+    "index_pack_strict_exit": 0,
+    "fsck_exit": 0,
+    "local_tested_commit": "680955eb4fd3337dc6e64c98a4f0655f7819123b",
+    "local_tested_tree": "b2d3dbd97d3573609efd7efadc8592802e5f548f",
+    "local_parent": "2da50e51cb692c442591105c00d25ec77e909e5f",
+    "remote_source_only_candidate": "961684231aeed4c4ee602d4031665dccbfdef574",
+    "remote_source_only_tree": "c9f0723c3813d84e12ef924f4fb75e29a97b7033",
+    "remote_parent": "16affe6813a363fbda90202017433fe31eaa452a",
+    "task_docs_not_replicated_locally": true,
+    "implementation_postimages": {
+      ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml": "4cab45644ada5f7d621e8966074f5a8535890fdc",
+      "docs/testing_standards.md": "8b6b90cf2226b743eddc7d1258ae6c90dbfdab8b",
+      "src/kernel/authority.c": "0b102ba5f53244e09a3a865de6e18d5512f47002",
+      "src/kernel/authority.h": "50bc4722dbdd9011e1d61b3fd61c1a581771f83d",
+      "tests/runtime/native/fixtures/round128-packed-authority.c": "4b6913b05d5f437f3439ec271a79e9a172bf20b5",
+      "tests/tools/round069-original-bio-authority-joined-verify.py": "6bd9eed7b2fda31cced4c37c1b76d290b3e62cb7",
+      "tests/tools/round072-original-mm-bio-authority-decoder-joined-verify.py": "f0ed74a82b06373783526c6c904a5de91606fe65",
+      "tests/tools/round074-original-owned-copy-lifetime-verify.py": "ff690b4119a0f274007863590fce9a2f9d81b26b",
+      "tests/tools/round084-original-extent-verify.py": "ea0b6f7a881ebba8a3fdba9ee57f5fe2f8b3960d",
+      "tests/tools/round088-original-storage-verify.py": "14ac9424702226feeae79041b4377a234893a4a1",
+      "tests/tools/round089-shared-original-storage-verify.py": "af1d3fa89bd0053aac3512399aae4edee3937a92",
+      "tests/tools/round090-original-decoder-bridge-verify.py": "eb022a7d3f55847b98178e6835fe4dab4b6593eb",
+      "tests/tools/round092-shared-storage-value-verify.py": "c1bdea0efb48251abba4b65dab632c21ac1ca20a",
+      "tests/tools/round094-shared-storage-real-decoder-verify.py": "6d33a90c5bd4efd0f79bc382fcdb7ea456c12662",
+      "tests/tools/round095-shared-storage-shared-decoder-verify.py": "1e79be1065743cd4c835e04c2b583c17075a2ab9",
+      "tests/tools/round096-shared-storage-gated-decoder-verify.py": "9a906146f558a1cee5f02b5d0bed38120f3dc215",
+      "tests/tools/round129-packed-authority-verify.py": "2125f45b74dccbfe20132803d54784ce2ad13b7a"
+    },
+    "packed_inputs": {
+      "authority.c": "0b102ba5f53244e09a3a865de6e18d5512f47002",
+      "authority.h": "50bc4722dbdd9011e1d61b3fd61c1a581771f83d",
+      "zswap-original-storage.c": "cea91dda9c7810858292bd82e11f87354c79872a",
+      "zswap-original-storage.h": "b84f033abf2518399d025c8941302917018892d8",
+      "zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
+      "zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
+      "codec.c": "d920dcaac6f2b7de1334d4133770bd649719c66d",
+      "codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "gc-cost.h": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",
+      "round128-packed-authority.c": "4b6913b05d5f437f3439ec271a79e9a172bf20b5"
+    },
+    "linux": {
+      "head": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+      "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+      "manifest": 15272669102,
+      "retained_verified_from_round131": true,
+      "clean_rechecked": true
+    }
+  },
+  "implementation": {
+    "approach": "Fail-closed dormant eligibility cap; authoritative full-map overlap proof retained, not replaced with liveness counters or incomplete reverse index",
+    "max_logical_pages": 256,
+    "max_reference_targets": 9,
+    "max_map_target_comparisons_per_pass": 2304,
+    "ordinary_raw_above_cap": "unchanged",
+    "new_per_page_memory_bytes": 0,
+    "guard_off": "unchanged",
+    "owner_initialization_scan": "not bounded by this change",
+    "oversize_or_zero": "-E2BIG",
+    "uncertain_never_issued_cancel": "-ESTALE; retain transaction and leases",
+    "issued_finish_failure": "quarantine and drop acquired references",
+    "direct_packed_discard": "full proof even when nonfinal",
+    "standards_prefix_bytes": 2034207,
+    "standards_append_bytes": 1551
+  },
+  "environment": {
+    "uid": 1000,
+    "python": "3.13.5",
+    "git": "2.47.3",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "os": "Debian 13.3",
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "native_build": false,
+    "hosted_ci": false
+  },
+  "tests": {
+    "policy": {
+      "exit": 0
+    },
+    "packed_selftest": {
+      "exit": 0,
+      "checks": 27
+    },
+    "packed": {
+      "exit": 0,
+      "per_compiler": {
+        "baseline": 8549,
+        "additional": 66,
+        "mutants_killed": 5,
+        "raw_guard_off": "PASS"
+      },
+      "mutants": [
+        {
+          "name": "geometry_cap",
+          "line": 454
+        },
+        {
+          "name": "issue_cap",
+          "line": 481
+        },
+        {
+          "name": "scan_cap",
+          "line": 482
+        },
+        {
+          "name": "direct_discard_proof",
+          "line": 503
+        },
+        {
+          "name": "ordinary_final_release_cap",
+          "line": 521
+        }
+      ],
+      "mutant_exit": 77
+    },
+    "R084": {
+      "exit": 0,
+      "per_compiler": {
+        "extent": 23106,
+        "mutants": 24,
+        "pack": 217,
+        "scalar": 52089,
+        "batch": 256
+      }
+    },
+    "R088": {
+      "exit": 0,
+      "checks_per_compiler": 12990,
+      "mutants_per_compiler": 9
+    },
+    "R089": {
+      "exit": 0,
+      "checks_per_compiler": 3703,
+      "mutants_per_compiler": 19
+    },
+    "R090": {
+      "exit": 0,
+      "binding_tests": 2,
+      "preflight_exit": 0,
+      "checks_per_compiler": 118930,
+      "status": "PASS_STAGED_HOST_ONLY"
+    },
+    "R092": {
+      "exit": 0,
+      "checks_per_compiler": 8972,
+      "mutants_per_compiler": 13
+    },
+    "R094": {
+      "exit": 0,
+      "per_compiler": {
+        "LZO": 8349,
+        "LZ4": 8348,
+        "total": 16697
+      }
+    },
+    "R096": {
+      "exit": 0,
+      "per_compiler": {
+        "LZO": 12550,
+        "LZ4": 16646,
+        "total": 29196,
+        "mutants": 3
+      }
+    },
+    "R069": {
+      "status": "PARTIAL_BLOCKED",
+      "source_scenarios_per_compiler": 16,
+      "source_mutants_per_compiler": 10,
+      "linked_baseline": "BLOCKED",
+      "linked_mutants": "NOT_RUN"
+    },
+    "R072": {
+      "exit": 1,
+      "status": "BLOCKED",
+      "first_error": "tests/runtime/native/fixtures/round067-import-disk-payload-read.c:11:10: fatal error: lzo/lzo1x.h: No such file or directory",
+      "decoder_drain": "NOT_RUN"
+    },
+    "R074": {
+      "exit": 1,
+      "status": "BLOCKED",
+      "first_error": "lzo/lzo1x.h: No such file or directory",
+      "clang_and_mutants": "NOT_RUN"
+    },
+    "R095": {
+      "status": "NOT_RUN",
+      "reason": "historical standalone mismatch held; no active workflow"
+    },
+    "semantic_kills_packed_and_completed_consumers": 146,
+    "additional_inherited_R069_source_semantic_kills": 20
+  },
+  "sizes": {
+    "map": 20,
+    "authority_guarded": 3496,
+    "authority_guard_off": 3472,
+    "owner": 1888,
+    "shared_storage": 15696,
+    "gcc_sanitized_individual_frames": {
+      "reference_set": 160,
+      "records": 432,
+      "finish": 560,
+      "write_packed": 1520
+    },
+    "clang_selected_frame_rows": null
+  },
+  "pins": {
+    "current": {
+      "R069": "5/5",
+      "R072": "2/2",
+      "R074": "8/8",
+      "R084": "9/9",
+      "R088": "13/13",
+      "R089": "14/14",
+      "R090": "18/18",
+      "R092": "17/17",
+      "R094": "7/7",
+      "R095": "4/6 held",
+      "R096": "6/6",
+      "packed": "10/10"
+    },
+    "historical": {
+      "R069": "5/5",
+      "R072": "2/2",
+      "R074": "3/3",
+      "R084": "13/13",
+      "R088": "11/11",
+      "R090": "17/17",
+      "R095": "17/17",
+      "R096": "19/19"
+    }
+  },
+  "first_errors": [
+    {
+      "stage": "development selftest",
+      "exit": 1,
+      "error": "check 2: regex literal newline compared with actual bytes",
+      "resolution": "corrected literal comparison; final 27 PASS"
+    },
+    {
+      "stage": "parallel consumer preflight/revalidation",
+      "exit": 1,
+      "error": "untracked inherited R068 private failure log dirtied checkout",
+      "resolution": "retain log outside checkout; rerun affected R090/R094/R096/R074"
+    },
+    {
+      "stage": "R072 inherited R069/R068 and R074",
+      "exit": 1,
+      "error": "fatal error: lzo/lzo1x.h: No such file or directory",
+      "resolution": "unresolved; runtime liblzo2-2 2.10-3+b1 present but dev package absent"
+    },
+    {
+      "stage": "official Debian dev package download",
+      "exit": 6,
+      "error": "curl DNS resolution failed; direct artifact retrieval unavailable",
+      "resolution": "no substitute header, install or weakened test"
+    }
+  ],
+  "worktree_clean": true,
+  "remote_ref_moved": false,
+  "hosted_ci_dispatched": false
+}

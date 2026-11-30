@@ -381,7 +381,7 @@ class SignedReceipts(unittest.TestCase):
             "kernel_release": None}
         return stage, manifest
 
-    def verify_members(self, stage, manifest, reason=None, wrong_pin=False, elf_fixture=False):
+    def verify_members(self, stage, manifest, reason=None, wrong_pin=False, elf_fixture=False, script_fixture=False):
         path = self.root.parent / "stage.json"
         raw = json.dumps(manifest, sort_keys=True).encode()
         path.write_bytes(raw)
@@ -390,12 +390,16 @@ class SignedReceipts(unittest.TestCase):
                 "--stage-manifest-sha256", "0" * 64 if wrong_pin else sha(raw)]
         if elf_fixture:
             args.append("--fixture-elf-members")
+        if script_fixture:
+            args.append("--fixture-script-members")
         for name, value in self.expected.items():
             args.extend(["--" + name + "-sha256", value])
         result = subprocess.run(args, capture_output=True, text=True, timeout=40)
         if reason is None:
             self.assertEqual(result.returncode, 0, result.stderr)
             fixture_marker = " ELF_STATIC_FIXTURE=1" if elf_fixture else ""
+            if script_fixture:
+                fixture_marker += " SCRIPT_STATIC_FIXTURE=1"
             self.assertEqual(result.stdout.strip(), f"INITRAMFS_MEMBERS_VERIFIED={len(manifest['files'])} RECEIPTS_VERIFIED=1{fixture_marker} DEPENDENCY_CLOSURE_UNQUALIFIED=1 AUTH=0 RUNTIME=NO_GO")
         else:
             self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
@@ -505,7 +509,7 @@ class SignedReceipts(unittest.TestCase):
             module["package_stream"](self.root / self.package_name, "--fsys-tarfile", 512)
 
 
-    def elf_stage(self, variant=None):
+    def elf_stage(self, variant=None, scripts=None, shell_mode=0o755, shell_target="dash", script_links=()):
         # Use the existing harmless host ELF fixture bytes; never execute them.
         stage, manifest = self.member_stage()
         for name, source, deps in (("bin/true", Path("/bin/true"), [LOADER, LIBC]),
@@ -540,6 +544,28 @@ class SignedReceipts(unittest.TestCase):
         elif variant == "non-executable":
             (stage / "bin/true").chmod(0o644)
             next(item for item in manifest["files"] if item["path"] == "bin/true")["mode"] = 0o644
+        if scripts is not None:
+            shell = stage / "bin/dash"
+            shutil.copyfile("/bin/dash", shell)
+            shell.chmod(shell_mode)
+            manifest["files"].append(dict(path="bin/dash", kind="file", mode=shell_mode,
+                                          size=shell.stat().st_size, sha256=sha(shell.read_bytes()),
+                                          package="swapz-fixture", requires=[LOADER, LIBC]))
+            (stage / "bin/sh").symlink_to(shell_target)
+            manifest["files"].append(dict(path="bin/sh", kind="symlink", mode=0o777,
+                                          size=len(shell_target), sha256=sha(shell_target.encode()),
+                                          package="swapz-fixture", requires=[]))
+            for name, content, mode, deps in scripts:
+                path = stage / name
+                path.write_bytes(content)
+                path.chmod(mode)
+                manifest["files"].append(dict(path=name, kind="file", mode=mode, size=len(content),
+                                              sha256=sha(content), package="swapz-fixture", requires=deps))
+            for name, target in script_links:
+                (stage / name).symlink_to(target)
+                manifest["files"].append(dict(path=name, kind="symlink", mode=0o777,
+                                              size=len(target), sha256=sha(target.encode()),
+                                              package="swapz-fixture", requires=[]))
         package_root = self.root.parent / "elf-package"
         shutil.copytree(stage, package_root, symlinks=True)
         (package_root / "DEBIAN").mkdir()
@@ -599,6 +625,154 @@ class SignedReceipts(unittest.TestCase):
         next(item for item in manifest["files"] if item["path"] == LIBC)["requires"].remove(REAL_LOADER)
         self.verify_members(stage, manifest, "missing-dependency", elf_fixture=True)
 
+
+    def script_stage(self, interpreter="/bin/sh", requires=None, mode=0o755, content=None, **kwargs):
+        if content is None:
+            content = ("#!" + interpreter + "\nexit 0\n").encode()
+        if requires is None:
+            requires = ["bin/sh"]
+        return self.elf_stage(scripts=[("bin/fixture-script", content, mode, requires)], **kwargs)
+
+    def verify_script(self, stage, manifest, reason=None):
+        self.verify_members(stage, manifest, reason, elf_fixture=True, script_fixture=True)
+
+    def test_script_member_signed_direct(self):
+        self.verify_script(*self.script_stage())
+
+    def test_script_member_signed_chain(self):
+        self.verify_script(*self.elf_stage(scripts=[
+            ("bin/fixture-script", b"#!/bin/wrapper\nexit 0\n", 0o755, ["bin/wrapper"]),
+            ("bin/wrapper", b"#!/bin/sh\nexit 0\n", 0o755, ["bin/sh"])]))
+
+    def test_script_member_opt_in(self):
+        self.verify_members(*self.script_stage(), "stage-executable-closure-unqualified", elf_fixture=True)
+
+    def test_script_member_requires_elf(self):
+        self.verify_members(*self.script_stage(), "stage-script-requires-elf", script_fixture=True)
+
+    def test_script_member_env(self):
+        self.verify_script(*self.script_stage("/usr/bin/env"), "stage-script-env")
+
+    def test_script_member_arguments(self):
+        self.verify_script(*self.script_stage("/bin/sh -e"), "stage-script-shebang")
+
+    def test_script_member_relative(self):
+        self.verify_script(*self.script_stage("bin/sh"), "stage-script-shebang")
+
+    def test_script_member_traversal(self):
+        self.verify_script(*self.script_stage("/bin/../bin/sh"), "unsafe-path")
+
+    def test_script_member_header_bound(self):
+        self.verify_script(*self.script_stage(content=b"#!/bin/" + b"x" * 128 + b"\n"), "stage-script-shebang")
+
+    def test_script_member_missing_edge(self):
+        self.verify_script(*self.script_stage(requires=[]), "stage-script-dependency-claim")
+
+    def test_script_member_extra_edge(self):
+        self.verify_script(*self.script_stage(requires=["bin/sh", "bin/true"]), "stage-script-dependency-claim")
+
+    def test_script_member_missing_interpreter(self):
+        self.verify_script(*self.script_stage("/bin/missing", ["bin/missing"]), "missing-dependency")
+
+    def test_script_member_cycle(self):
+        self.verify_script(*self.elf_stage(scripts=[
+            ("bin/fixture-script", b"#!/bin/wrapper\nexit 0\n", 0o755, ["bin/wrapper"]),
+            ("bin/wrapper", b"#!/bin/fixture-script\nexit 0\n", 0o755, ["bin/fixture-script"])]), "stage-script-cycle")
+
+    def test_script_member_depth_bound(self):
+        scripts = [(f"bin/chain-{index}", f"#!/bin/chain-{index+1}\nexit 0\n".encode(),
+                    0o755, [f"bin/chain-{index+1}"]) for index in range(4)]
+        scripts.append(("bin/chain-4", b"#!/bin/sh\nexit 0\n", 0o755, ["bin/sh"]))
+        self.verify_script(*self.elf_stage(scripts=scripts), "stage-script-depth")
+
+    def test_script_member_wrong_mode(self):
+        self.verify_script(*self.script_stage(mode=0o644), "stage-script-executable-mode")
+
+    def test_script_member_interpreter_mode(self):
+        self.verify_script(*self.script_stage(shell_mode=0o644), "stage-elf-executable-mode")
+
+    def test_script_member_interpreter_substitution(self):
+        stage, manifest = self.script_stage()
+        (stage / "bin/sh").unlink()
+        (stage / "bin/sh").symlink_to("true")
+        self.verify_script(stage, manifest, "stage-member-bytes")
+
+    def test_script_member_wrong_terminal(self):
+        self.verify_script(*self.script_stage(shell_target="true"), "stage-script-interpreter")
+
+    def test_script_member_interpreter_elf_edge(self):
+        stage, manifest = self.script_stage()
+        next(item for item in manifest["files"] if item["path"] == "bin/dash")["requires"].remove(LIBC)
+        self.verify_script(stage, manifest, "stage-elf-library:libc.so.6")
+
+    def test_script_member_signature_first(self):
+        stage, manifest = self.script_stage("/usr/bin/env")
+        release = self.root / "Release"
+        release.write_bytes(release.read_bytes() + b"Label: Tampered\n")
+        self.expected["release"] = sha(release.read_bytes())
+        self.verify_script(stage, manifest, "release-signature")
+
+    def test_script_member_lifecycle_refusal(self):
+        stage, manifest = self.script_stage()
+        manifest["kernel_release"] = "fixture-release"
+        self.verify_script(stage, manifest, "stage-elf-fixture-only")
+
+
+    def test_script_member_maximum_chain(self):
+        scripts = [(f"bin/chain-{index}", f"#!/bin/chain-{index+1}\nexit 0\n".encode(),
+                    0o755, [f"bin/chain-{index+1}"]) for index in range(3)]
+        scripts.append(("bin/chain-3", b"#!/bin/sh\nexit 0\n", 0o755, ["bin/sh"]))
+        self.verify_script(*self.elf_stage(scripts=scripts))
+
+    def test_script_member_shared_alias(self):
+        scripts = [(name, b"#!/bin/sh\nexit 0\n", 0o755, ["bin/sh"])
+                   for name in ("bin/fixture-script", "bin/second-script")]
+        self.verify_script(*self.elf_stage(scripts=scripts, shell_target="shell-alias",
+                                           script_links=[("bin/shell-alias", "dash")]))
+
+    def test_script_member_alias_env(self):
+        self.verify_script(*self.script_stage(shell_target="env", script_links=[("bin/env", "dash")]),
+                           "stage-script-env")
+
+    def test_script_member_alias_extra_edge(self):
+        stage, manifest = self.script_stage(shell_target="shell-alias",
+                                            script_links=[("bin/shell-alias", "dash")])
+        next(item for item in manifest["files"] if item["path"] == "bin/shell-alias")["requires"] = ["bin/true"]
+        self.verify_script(stage, manifest, "stage-script-link-dependency")
+
+    def test_script_member_empty_fixture(self):
+        self.verify_script(*self.elf_stage(), "stage-script-fixture-empty")
+
+    def test_script_member_header_boundary(self):
+        import runpy
+        module = runpy.run_path(str(BUILDER))
+        # The parser bound is independent of the narrower supported tar names.
+        path = "bin/" + "x" * 120
+        header = ("#!/" + path).encode()
+        self.assertEqual(len(header), 127)
+        self.assertEqual(module["script_interpreter"](header + b"\n"), path)
+        for rejected in (header + b"x\n", b"#!/bin/sh"):
+            with self.subTest(header_length=len(rejected)):
+                with self.assertRaisesRegex(module["Refused"], "stage-script-shebang"):
+                    module["script_interpreter"](rejected)
+
+    def test_script_member_alias_bound(self):
+        import runpy
+        module = runpy.run_path(str(BUILDER))
+        verify_link = module["verify_script_interpreter_link"]
+        entries = {f"bin/link-{index}": ("fixture", f"link-{index+1}", []) for index in range(32)}
+        entries["bin/link-32"] = ("fixture", None, [])
+        resolved = {"bin/link-0": "bin/link-32"}
+        self.assertEqual(verify_link(entries, resolved, "bin/link-0"), "bin/link-32")
+        with self.assertRaisesRegex(module["Refused"], "stage-script-interpreter"):
+            verify_link(entries, {"bin/link-0": "bin/other"}, "bin/link-0")
+        entries["bin/link-32"] = ("fixture", "link-33", [])
+        entries["bin/link-33"] = ("fixture", None, [])
+        with self.assertRaisesRegex(module["Refused"], "symlink-cycle"):
+            verify_link(entries, {"bin/link-0": "bin/link-33"}, "bin/link-0")
+        entries["bin/link-1"] = ("fixture", "link-0", [])
+        with self.assertRaisesRegex(module["Refused"], "symlink-cycle"):
+            verify_link(entries, resolved, "bin/link-0")
 
 
 if __name__ == "__main__":

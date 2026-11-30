@@ -9,6 +9,12 @@ static unsigned int checks;
 	fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #condition); exit(1); } \
 } while (0)
 
+struct capture_entry {
+	struct swapz_credit_source requested, live;
+	struct swapz_reclaim_snapshot snapshot;
+	int inspect_ok;
+};
+
 struct fixture {
 	struct swapz_reclaim_snapshot live;
 	struct swapz_credit_source source;
@@ -18,6 +24,8 @@ struct fixture {
 	int inspect_ok, settle_ok;
 	unsigned int inspections;
 	struct swapz_credit_source inspected;
+	const struct capture_entry *capture_entries;
+	swapz_u32 capture_count;
 };
 
 static int inspect(void *context, const struct swapz_credit_source *requested,
@@ -27,6 +35,18 @@ static int inspect(void *context, const struct swapz_credit_source *requested,
 
 	++fixture->inspections;
 	fixture->inspected = *requested;
+	if (fixture->capture_entries) {
+		for (swapz_u32 index = 0; index < fixture->capture_count; ++index) {
+			const struct capture_entry *entry = &fixture->capture_entries[index];
+
+			if (entry->requested.identity == requested->identity) {
+				*live = entry->live;
+				*snapshot = entry->snapshot;
+				return entry->inspect_ok;
+			}
+		}
+		return 0;
+	}
 	*live = fixture->source;
 	*snapshot = fixture->live;
 	return fixture->inspect_ok;
@@ -682,6 +702,414 @@ static void batch_peer_fairness(void)
 	CHECK(swapz_credit_shutdown(&owner));
 }
 
+/* Caller-owned maximum arrays deliberately stay out of the fixture stack. */
+static struct capture_entry capture_entries[SWAPZ_RECLAIM_BATCH_MAX];
+static struct swapz_credit_source capture_sources[SWAPZ_RECLAIM_BATCH_MAX];
+static struct swapz_reclaim_snapshot capture_snapshots[SWAPZ_RECLAIM_BATCH_MAX];
+
+static void prepare_capture(struct fixture *fixture, swapz_u32 count)
+{
+	fixture->capture_entries = capture_entries;
+	fixture->capture_count = count;
+	for (swapz_u32 index = 0; index < count; ++index) {
+		/* Reverse identities/pins stress bounded insertion; repeated memcgs
+		 * retain their native order and share only the group's debt. */
+		capture_sources[index] = source(200U + count - index, index % 2U + 1U);
+		capture_entries[index] = (struct capture_entry) {
+			.requested = capture_sources[index], .live = capture_sources[index],
+			.snapshot = fixture->live, .inspect_ok = 1,
+		};
+		if (index % 2U)
+			capture_entries[index].snapshot.eligibility = SWAPZ_RECLAIM_ELIGIBLE_SHMEM;
+	}
+}
+
+static void capture_refused(struct swapz_credit_owner *owner, struct fixture *fixture,
+		swapz_u32 count, swapz_u64 epoch, unsigned int expected_inspections)
+{
+	unsigned char before[sizeof(*owner)];
+	struct swapz_credit_source sources_before[SWAPZ_RECLAIM_BATCH_MAX];
+	unsigned int inspections = fixture->inspections, proofs = fixture->proofs;
+	unsigned int settlements = fixture->settlements, transfers = fixture->transfers;
+	unsigned int consumed = fixture->pins_consumed, returned = fixture->pins_returned;
+
+	memcpy(before, owner, sizeof(before));
+	memcpy(sources_before, capture_sources, sizeof(sources_before));
+	for (swapz_u32 index = 0; index < count; ++index)
+		capture_snapshots[index] = fixture->live;
+	CHECK(!swapz_credit_capture_batch(owner, capture_sources, count, epoch, capture_snapshots));
+	CHECK(!memcmp(before, owner, sizeof(before)));
+	CHECK(!memcmp(sources_before, capture_sources, sizeof(sources_before)));
+	CHECK(fixture->inspections - inspections == expected_inspections);
+	CHECK(fixture->proofs == proofs && fixture->settlements == settlements &&
+	      fixture->transfers == transfers && fixture->pins_consumed == consumed &&
+	      fixture->pins_returned == returned);
+	for (swapz_u32 index = 0; index < count; ++index)
+		CHECK(capture_snapshots[index].epoch == 0);
+	CHECK(swapz_reclaim_choose_batch(capture_snapshots, count, 7, 1).status ==
+	      SWAPZ_RECLAIM_BATCH_STALE);
+}
+
+static void capture_success(struct swapz_credit_owner *owner, struct fixture *fixture,
+		swapz_u32 count)
+{
+	unsigned char before[sizeof(*owner)];
+	struct swapz_credit_source sources_before[SWAPZ_RECLAIM_BATCH_MAX];
+	unsigned int inspections = fixture->inspections, proofs = fixture->proofs;
+	unsigned int settlements = fixture->settlements, transfers = fixture->transfers;
+	unsigned int consumed = fixture->pins_consumed, returned = fixture->pins_returned;
+
+	memcpy(before, owner, sizeof(before));
+	memcpy(sources_before, capture_sources, sizeof(sources_before));
+	CHECK(swapz_credit_capture_batch(owner, capture_sources, count, 7, capture_snapshots) == count);
+	CHECK(!memcmp(before, owner, sizeof(before)));
+	CHECK(!memcmp(sources_before, capture_sources, sizeof(sources_before)));
+	CHECK(fixture->inspections - inspections == count);
+	CHECK(fixture->proofs == proofs && fixture->settlements == settlements &&
+	      fixture->transfers == transfers && fixture->pins_consumed == consumed &&
+	      fixture->pins_returned == returned);
+	for (swapz_u32 index = 0; index < count; ++index) {
+		CHECK(capture_snapshots[index].epoch == 7);
+		CHECK(capture_snapshots[index].eligibility == capture_entries[index].snapshot.eligibility);
+		CHECK(capture_snapshots[index].cost.released_bytes == capture_entries[index].snapshot.cost.released_bytes);
+	}
+}
+
+static void capture_validation(void)
+{
+	struct swapz_credit_owner owner = { 0 };
+	struct fixture fixture = fresh();
+	struct capture_entry baseline;
+	struct swapz_credit_source original;
+	struct swapz_credit_batch_reservation reservation;
+	struct swapz_reclaim_batch_advice advice;
+
+	start(&owner, &fixture);
+	prepare_capture(&fixture, 3);
+	CHECK(!swapz_credit_capture_batch(&owner, NULL, 3, 7, capture_snapshots));
+	CHECK(!swapz_credit_capture_batch(&owner, capture_sources, 3, 7, NULL));
+	CHECK(!swapz_credit_capture_batch(&owner, capture_sources, 0, 7, capture_snapshots));
+	CHECK(!swapz_credit_capture_batch(&owner, capture_sources, UINT64_MAX, 7, capture_snapshots));
+	CHECK(!swapz_credit_capture_batch(&owner, capture_sources, SWAPZ_RECLAIM_BATCH_MAX + 1U, 7, capture_snapshots));
+	CHECK(!fixture.inspections);
+	CHECK(!swapz_credit_capture_batch(NULL, capture_sources, 3, 7, capture_snapshots));
+	for (swapz_u32 index = 0; index < 3; ++index)
+		CHECK(capture_snapshots[index].epoch == 0);
+	owner.last_generation = UINT64_MAX;
+	capture_refused(&owner, &fixture, 3, 7, 0);
+	owner.last_generation = 0;
+	capture_refused(&owner, &fixture, 3, 0, 0);
+	capture_refused(&owner, &fixture, 3, 8, 1);
+	original = capture_sources[2];
+#define BAD_SOURCE(field, value) do { capture_sources[2].field = (value); \
+	capture_refused(&owner, &fixture, 3, 7, 0); capture_sources[2] = original; } while (0)
+	BAD_SOURCE(identity, 0);
+	BAD_SOURCE(generation, 0);
+	BAD_SOURCE(memcg, 0);
+	BAD_SOURCE(pin_lease, 0);
+	BAD_SOURCE(identity, capture_sources[0].identity);
+	BAD_SOURCE(pin_lease, capture_sources[1].pin_lease);
+#undef BAD_SOURCE
+	baseline = capture_entries[2];
+#define BAD_ENTRY(field, value, inspected) do { capture_entries[2].field = (value); \
+	capture_refused(&owner, &fixture, 3, 7, (inspected)); capture_entries[2] = baseline; } while (0)
+	BAD_ENTRY(inspect_ok, 0, 3);
+	BAD_ENTRY(inspect_ok, 2, 3);
+	BAD_ENTRY(live.identity, 999, 3);
+	BAD_ENTRY(live.generation, 2, 3);
+	BAD_ENTRY(live.memcg, 2, 3);
+	BAD_ENTRY(live.pin_lease, 999, 3);
+	BAD_ENTRY(snapshot.epoch, 6, 3);
+	BAD_ENTRY(snapshot.candidate_epoch, 6, 3);
+	BAD_ENTRY(snapshot.recency_epoch, 6, 3);
+	BAD_ENTRY(snapshot.memcg_epoch, 6, 3);
+	BAD_ENTRY(snapshot.global_used, 1, 3);
+	BAD_ENTRY(snapshot.global_limit, 35, 3);
+	BAD_ENTRY(snapshot.ordinary_reserve, 2, 3);
+	BAD_ENTRY(snapshot.read_reserve, 2, 3);
+	BAD_ENTRY(snapshot.foreground_read_pending, 1, 3);
+	BAD_ENTRY(snapshot.staging.used_bytes, 1, 3);
+	BAD_ENTRY(snapshot.workspace.limit_bytes, 3199, 3);
+	BAD_ENTRY(snapshot.pins.used_bytes, 1, 3);
+	BAD_ENTRY(snapshot.gc_debt.limit_bytes, 3199, 3);
+	BAD_ENTRY(snapshot.free_storage_blocks, 32, 3);
+	BAD_ENTRY(snapshot.storage_reserve_blocks, 2, 3);
+	BAD_ENTRY(snapshot.feedback.pressure, 901, 3);
+	BAD_ENTRY(snapshot.feedback.pressure_enter, 801, 3);
+	BAD_ENTRY(snapshot.feedback.pressure_active, 1, 3);
+	BAD_ENTRY(snapshot.feedback.congestion, 1, 3);
+	BAD_ENTRY(snapshot.feedback.congestion_blocked, 1, 3);
+	BAD_ENTRY(snapshot.memcg_used, 1, 3);
+	BAD_ENTRY(snapshot.memcg_limit, 31, 3);
+	BAD_ENTRY(snapshot.memcg_fair_limit, 2, 3);
+	BAD_ENTRY(snapshot.peer_memcg_waiting, 1, 3);
+	BAD_ENTRY(snapshot.peer_memcg_waiting, 2, 3);
+	BAD_ENTRY(snapshot.mm_selected, 0, 3);
+	BAD_ENTRY(snapshot.source_live, 0, 3);
+	BAD_ENTRY(snapshot.profile_valid, 0, 3);
+	BAD_ENTRY(snapshot.eligibility, SWAPZ_RECLAIM_EXCLUDED, 3);
+	BAD_ENTRY(snapshot.recency, SWAPZ_RECLAIM_REFERENCED, 3);
+	BAD_ENTRY(snapshot.facts_valid, 0, 3);
+	BAD_ENTRY(snapshot.feedback_valid, 0, 3);
+	BAD_ENTRY(snapshot.budgets_valid, 0, 3);
+	BAD_ENTRY(snapshot.release_valid, 0, 3);
+	BAD_ENTRY(snapshot.costs_valid, 0, 3);
+	BAD_ENTRY(snapshot.feedback.refault, 800, 3);
+	BAD_ENTRY(snapshot.logical_bytes, 0, 3);
+	BAD_ENTRY(snapshot.cost.mapping_bytes, UINT64_MAX, 3);
+#undef BAD_ENTRY
+	/* Even coherent blocked global feedback/read facts are not capturable. */
+#define BLOCK_ALL(field, value, reset) do { \
+	for (swapz_u32 index = 0; index < 3; ++index) capture_entries[index].snapshot.field = (value); \
+	capture_refused(&owner, &fixture, 3, 7, 3); \
+	for (swapz_u32 index = 0; index < 3; ++index) capture_entries[index].snapshot.field = (reset); \
+} while (0)
+	BLOCK_ALL(feedback.pressure, 799, 900);
+	BLOCK_ALL(feedback.congestion, 800, 0);
+	BLOCK_ALL(foreground_read_pending, 1, 0);
+#undef BLOCK_ALL
+	/* A coherent candidate with no gain may be captured but cannot win. */
+	capture_entries[0].snapshot.cost.released_bytes = 20;
+	capture_entries[1].snapshot.cost.released_bytes = 19;
+	capture_entries[2].snapshot.cost.released_bytes = 0;
+	capture_success(&owner, &fixture, 3);
+	CHECK(swapz_reclaim_choose_batch(capture_snapshots, 3, 7, 1).status == SWAPZ_RECLAIM_BATCH_NO_GAIN);
+	capture_entries[0].snapshot.cost.released_bytes = 200;
+	capture_entries[2].snapshot.cost.released_bytes = 200;
+	capture_entries[1].snapshot.cost.released_bytes = 300;
+	capture_success(&owner, &fixture, 3);
+	advice = swapz_reclaim_choose_batch(capture_snapshots, 3, 7, 1);
+	CHECK(advice.status == SWAPZ_RECLAIM_BATCH_SELECTED && advice.index == 1 && advice.net_gain_bytes == 280);
+	/* Even still-positive feedback changes invalidate prior advice. */
+	capture_entries[1].snapshot.feedback.refault = 1;
+	refuse_batch(&owner, &fixture, capture_snapshots, capture_sources, 3, 7, 1, 1);
+	capture_entries[1].snapshot.feedback.refault = 0;
+	capture_entries[1].snapshot.eligibility = SWAPZ_RECLAIM_ELIGIBLE_ANON;
+	refuse_batch(&owner, &fixture, capture_snapshots, capture_sources, 3, 7, 1, 1);
+	capture_entries[1].snapshot.eligibility = SWAPZ_RECLAIM_ELIGIBLE_SHMEM;
+	capture_entries[1].snapshot.feedback.congestion = 1;
+	refuse_batch(&owner, &fixture, capture_snapshots, capture_sources, 3, 7, 1, 1);
+	capture_entries[1].snapshot.feedback.congestion = 0;
+	/* Also protect legacy paired-array admission from selected-source aliases. */
+	original = capture_sources[2];
+	capture_sources[2].pin_lease = capture_sources[1].pin_lease;
+	refuse_batch(&owner, &fixture, capture_snapshots, capture_sources, 3, 7, 1, 0);
+	capture_sources[2] = original;
+	reservation = reserve_batch(&owner, &fixture, capture_snapshots, capture_sources, 3, 1, 280);
+	cancel(&owner, reservation.token, capture_sources[1]);
+	capture_success(&owner, &fixture, 1);
+	reservation = reserve_batch(&owner, &fixture, capture_snapshots, capture_sources, 1, 0, 180);
+	cancel(&owner, reservation.token, capture_sources[0]);
+	CHECK(swapz_credit_shutdown(&owner));
+	capture_refused(&owner, &fixture, 3, 7, 0);
+}
+
+static void capture_debt(void)
+{
+	struct swapz_credit_owner owner = { 0 };
+	struct fixture fixture = fresh();
+	struct swapz_credit_token tokens[SWAPZ_RECLAIM_SLOTS];
+	struct swapz_credit_batch_reservation reservation;
+	struct swapz_reclaim_batch_advice advice;
+	struct capture_entry baseline;
+	struct swapz_credit_source original;
+	const swapz_u32 last = SWAPZ_RECLAIM_BATCH_MAX - 1U;
+
+	start(&owner, &fixture);
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_SLOTS - 1U; ++index)
+		tokens[index] = reserve(&owner, &fixture, index + 1U, 1);
+	CHECK(swapz_credit_issue(&owner, tokens[0]));
+	CHECK(swapz_credit_issue(&owner, tokens[1]));
+	fixture.source = source(2, 1);
+	fixture.expected = tokens[1];
+	CHECK(swapz_credit_complete(&owner, tokens[1]).outcome == SWAPZ_CREDIT_UNPROVEN);
+	CHECK(owner.slots[tokens[1].slot].state == SWAPZ_CREDIT_QUARANTINED);
+	CHECK(swapz_credit_demand(&owner, 0, 2));
+	prepare_capture(&fixture, SWAPZ_RECLAIM_BATCH_MAX);
+	capture_entries[0].snapshot.cost.released_bytes = 500; /* fair-share refused */
+	capture_entries[last].snapshot.cost.released_bytes = 300;
+	capture_success(&owner, &fixture, SWAPZ_RECLAIM_BATCH_MAX);
+	for (swapz_u32 index = 0; index <= last; ++index) {
+		const struct swapz_reclaim_snapshot *snapshot = &capture_snapshots[index];
+
+		CHECK(snapshot->global_used == 31 && snapshot->free_storage_blocks == 2);
+		CHECK(snapshot->staging.used_bytes == 3100 && snapshot->workspace.used_bytes == 3100 &&
+		      snapshot->pins.used_bytes == 3100 && snapshot->gc_debt.used_bytes == 3100);
+		CHECK(snapshot->memcg_used == (index % 2U ? 0U : 31U));
+		CHECK(snapshot->peer_memcg_waiting == (index % 2U ? 0U : 1U));
+	}
+	advice = swapz_reclaim_choose_batch(capture_snapshots, SWAPZ_RECLAIM_BATCH_MAX, 7, 1);
+	CHECK(advice.status == SWAPZ_RECLAIM_BATCH_SELECTED && advice.index == last && advice.net_gain_bytes == 280);
+	/* Unselected aliases with outstanding debt must invalidate capture. */
+	original = capture_sources[0]; baseline = capture_entries[0];
+	capture_sources[0].identity = 2;
+	capture_entries[0].requested = capture_sources[0]; capture_entries[0].live = capture_sources[0];
+	capture_refused(&owner, &fixture, SWAPZ_RECLAIM_BATCH_MAX, 7, SWAPZ_RECLAIM_BATCH_MAX);
+	capture_sources[0] = original; capture_entries[0] = baseline;
+	capture_sources[0].pin_lease = 1;
+	capture_entries[0].requested = capture_sources[0]; capture_entries[0].live = capture_sources[0];
+	capture_refused(&owner, &fixture, SWAPZ_RECLAIM_BATCH_MAX, 7, SWAPZ_RECLAIM_BATCH_MAX);
+	capture_sources[0] = original; capture_entries[0] = baseline;
+	/* Raw shared overflow even with coherent identical external facts. */
+	for (swapz_u32 index = 0; index <= last; ++index)
+		capture_entries[index].snapshot.staging.used_bytes = UINT64_MAX;
+	capture_refused(&owner, &fixture, SWAPZ_RECLAIM_BATCH_MAX, 7, SWAPZ_RECLAIM_BATCH_MAX);
+	for (swapz_u32 index = 0; index <= last; ++index)
+		capture_entries[index].snapshot.staging.used_bytes = 0;
+	/* Previously captured effective credits cannot be offered twice. */
+	capture_success(&owner, &fixture, SWAPZ_RECLAIM_BATCH_MAX);
+	reservation = reserve_batch(&owner, &fixture, capture_snapshots, capture_sources, SWAPZ_RECLAIM_BATCH_MAX, last, 280);
+	tokens[31] = reservation.token;
+	refuse_batch(&owner, &fixture, capture_snapshots, capture_sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 1);
+	/* New distinct source against full ledger; no capture published. */
+	capture_sources[last] = source(999, 2);
+	capture_entries[last].requested = capture_sources[last]; capture_entries[last].live = capture_sources[last];
+	capture_refused(&owner, &fixture, SWAPZ_RECLAIM_BATCH_MAX, 7, SWAPZ_RECLAIM_BATCH_MAX);
+	cancel(&owner, tokens[31], source(201, 2));
+	for (swapz_u32 index = 2; index < SWAPZ_RECLAIM_SLOTS - 1U; ++index)
+		cancel(&owner, tokens[index], source(index + 1U, 1));
+	fixture.capture_entries = NULL;
+	fixture.source = source(1, 1); fixture.expected = tokens[0];
+	fixture.receipt = (struct swapz_credit_receipt) { SWAPZ_CREDIT_ABORTED, 0, 1 };
+	CHECK(swapz_credit_complete(&owner, tokens[0]).outcome == SWAPZ_CREDIT_ABORTED);
+	fixture.source = source(2, 1); fixture.expected = tokens[1];
+	CHECK(swapz_credit_complete(&owner, tokens[1]).outcome == SWAPZ_CREDIT_ABORTED);
+	CHECK(fixture.transfers == 2 && fixture.pins_returned == 2 && !fixture.pins_consumed);
+	CHECK(swapz_credit_shutdown(&owner));
+}
+
+/* Thirty-two distinct groups, nonzero external usage and sparse ledger
+ * debt exercise lookup boundaries and exact addition, not just two groups. */
+static void capture_group_bounds(void)
+{
+	struct swapz_credit_owner owner = { 0 };
+	struct fixture fixture = fresh();
+	struct swapz_credit_token tokens[3];
+	struct swapz_credit_batch_reservation reservation;
+
+	start(&owner, &fixture);
+	tokens[0] = reserve(&owner, &fixture, 1, 32);
+	tokens[1] = reserve(&owner, &fixture, 2, 16);
+	tokens[2] = reserve(&owner, &fixture, 3, 1);
+	fixture.live.global_used = 5;
+	fixture.live.staging.used_bytes = 17;
+	fixture.live.workspace.used_bytes = 23;
+	fixture.live.pins.used_bytes = 29;
+	fixture.live.gc_debt.used_bytes = 31;
+	fixture.live.free_storage_blocks = 27;
+	prepare_capture(&fixture, SWAPZ_RECLAIM_BATCH_MAX);
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_BATCH_MAX; ++index) {
+		capture_sources[index].memcg = SWAPZ_RECLAIM_BATCH_MAX - index;
+		capture_entries[index].requested = capture_sources[index];
+		capture_entries[index].live = capture_sources[index];
+		capture_entries[index].snapshot.memcg_used = index == 0 ? 2U : 0U;
+	}
+	capture_entries[16].snapshot.cost.released_bytes = 400;
+	capture_success(&owner, &fixture, SWAPZ_RECLAIM_BATCH_MAX);
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_BATCH_MAX; ++index) {
+		const struct swapz_reclaim_snapshot *snapshot = &capture_snapshots[index];
+		swapz_u32 group = SWAPZ_RECLAIM_BATCH_MAX - index;
+
+		CHECK(snapshot->global_used == 8 && snapshot->free_storage_blocks == 24);
+		CHECK(snapshot->staging.used_bytes == 317 && snapshot->workspace.used_bytes == 323 &&
+		      snapshot->pins.used_bytes == 329 && snapshot->gc_debt.used_bytes == 331);
+		CHECK(snapshot->memcg_used == (index == 0 ? 2U : 0U) +
+		      (group == 32 || group == 16 || group == 1 ? 1U : 0U));
+	}
+	reservation = reserve_batch(&owner, &fixture, capture_snapshots, capture_sources,
+		SWAPZ_RECLAIM_BATCH_MAX, 16, 380);
+	cancel(&owner, reservation.token, capture_sources[16]);
+	/* Cost overflow must refuse even when an earlier credit gate would
+	 * otherwise hide it. */
+	capture_entries[0].snapshot.memcg_limit = 1;
+	capture_entries[0].snapshot.cost.mapping_bytes = UINT64_MAX;
+	capture_refused(&owner, &fixture, SWAPZ_RECLAIM_BATCH_MAX, 7, 1);
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_BATCH_MAX; ++index)
+		capture_entries[index].snapshot.global_used = UINT32_MAX;
+	capture_entries[0].snapshot.cost.mapping_bytes = 0;
+	capture_refused(&owner, &fixture, SWAPZ_RECLAIM_BATCH_MAX, 7, SWAPZ_RECLAIM_BATCH_MAX);
+	cancel(&owner, tokens[0], source(1, 32));
+	cancel(&owner, tokens[1], source(2, 16));
+	cancel(&owner, tokens[2], source(3, 1));
+	CHECK(swapz_credit_shutdown(&owner));
+}
+
+/* Paired-array callers must not bypass capture's shared-fact checks. */
+static void batch_shared_coherence(void)
+{
+	struct swapz_credit_owner owner = { 0 };
+	struct fixture fixture = fresh();
+	static struct swapz_reclaim_snapshot snapshots[SWAPZ_RECLAIM_BATCH_MAX];
+	static struct swapz_credit_source sources[SWAPZ_RECLAIM_BATCH_MAX];
+	const swapz_u32 last = SWAPZ_RECLAIM_BATCH_MAX - 1U;
+	struct swapz_credit_batch_reservation reservation;
+	struct swapz_reclaim_snapshot baseline;
+
+	start(&owner, &fixture);
+	for (swapz_u32 index = 0; index <= last; ++index) {
+		snapshots[index] = fixture.live;
+		sources[index] = source(index + 1U, index % 2U + 1U);
+	}
+	fixture.source = sources[0];
+	baseline = snapshots[last];
+	/* A still-positive nonwinner cannot contradict shared facts, even
+	 * though the selected source's live facts match the original advice. */
+#define SHARED_CHANGE(field, value) do { snapshots[last].field = (value); \
+	refuse_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0); \
+	snapshots[last] = baseline; } while (0)
+	SHARED_CHANGE(workspace.used_bytes, 1);
+	SHARED_CHANGE(workspace.limit_bytes, 3199);
+	SHARED_CHANGE(staging.used_bytes, 1);
+	SHARED_CHANGE(staging.limit_bytes, 3199);
+	SHARED_CHANGE(pins.used_bytes, 1);
+	SHARED_CHANGE(pins.limit_bytes, 3199);
+	SHARED_CHANGE(gc_debt.used_bytes, 1);
+	SHARED_CHANGE(gc_debt.limit_bytes, 3199);
+	SHARED_CHANGE(feedback.pressure, 901);
+	SHARED_CHANGE(feedback.pressure_enter, 801);
+	SHARED_CHANGE(feedback.pressure_exit, 501);
+	SHARED_CHANGE(feedback.pressure_active, 1);
+	SHARED_CHANGE(feedback.congestion, 1);
+	SHARED_CHANGE(feedback.congestion_enter, 801);
+	SHARED_CHANGE(feedback.congestion_exit, 501);
+	SHARED_CHANGE(feedback.congestion_blocked, 1);
+#undef SHARED_CHANGE
+	/* A skipped candidate still carries shared facts and must not hide
+	 * overflowing cost accounting behind an earlier scalar refusal. */
+	snapshots[last].eligibility = SWAPZ_RECLAIM_EXCLUDED;
+	snapshots[last].workspace.used_bytes = 1;
+	refuse_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0);
+	snapshots[last].workspace.used_bytes = 0;
+	snapshots[last].cost.mapping_bytes = UINT64_MAX;
+	refuse_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0);
+	snapshots[last] = baseline;
+	snapshots[last].memcg_limit = 0;
+	snapshots[last].cost.mapping_bytes = UINT64_MAX;
+	refuse_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0);
+	snapshots[last] = baseline;
+	/* Candidate-specific refault and eligibility are not shared; valid
+	 * native-order ties, excluded nonwinners and singleton admission stay. */
+	snapshots[last].feedback.refault = 1;
+	snapshots[last].eligibility = SWAPZ_RECLAIM_ELIGIBLE_SHMEM;
+	reservation = reserve_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 0, 180);
+	cancel(&owner, reservation.token, sources[0]);
+	snapshots[last].eligibility = SWAPZ_RECLAIM_EXCLUDED;
+	reservation = reserve_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 0, 180);
+	cancel(&owner, reservation.token, sources[0]);
+	snapshots[last] = baseline;
+	snapshots[last].cost.released_bytes = 300;
+	fixture.source = sources[last];
+	fixture.live = snapshots[last];
+	snapshots[0].workspace.used_bytes = 1;
+	refuse_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0);
+	snapshots[0].workspace.used_bytes = 0;
+	reservation = reserve_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, last, 280);
+	cancel(&owner, reservation.token, sources[last]);
+	reservation = reserve_batch(&owner, &fixture, &snapshots[last], &sources[last], 1, 0, 280);
+	cancel(&owner, reservation.token, sources[last]);
+	CHECK(swapz_credit_shutdown(&owner));
+}
+
 int main(void)
 {
 	stale_and_budgets();
@@ -699,5 +1127,14 @@ int main(void)
 	printf("PASS batch_credit_checks=%u total_checks=%u batch_limit=%u ledger_slots=%u peers=%u reservation=%zu\n",
 	       checks - original_checks, checks, SWAPZ_RECLAIM_BATCH_MAX, SWAPZ_RECLAIM_SLOTS,
 	       SWAPZ_RECLAIM_PEERS, sizeof(struct swapz_credit_batch_reservation));
+	unsigned int prior_checks = checks;
+	capture_validation();
+	capture_debt();
+	capture_group_bounds();
+	printf("PASS capture_checks=%u total_checks=%u max_capture=%u ledger_slots=%u\n",
+	       checks - prior_checks, checks, SWAPZ_RECLAIM_BATCH_MAX, SWAPZ_RECLAIM_SLOTS);
+	prior_checks = checks;
+	batch_shared_coherence();
+	printf("PASS batch_shared_checks=%u total_checks=%u\n", checks - prior_checks, checks);
 	return 0;
 }

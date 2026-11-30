@@ -543,10 +543,78 @@ def inspect_tar(raw):
     return entries, directories, count
 
 
+# A deliberately small fixture profile, not general Linux exec or shell semantics.
+MAX_SCRIPT_HEADER = 128
+MAX_SCRIPT_DEPTH = 4
+SCRIPT_FIXTURE_TERMINALS = ("bin/dash", "usr/bin/dash")
+
+
+def script_interpreter(data):
+    # Require a complete short LF-terminated absolute direct shebang. No optional
+    # arguments, whitespace, env dispatch, relative paths or search expansion.
+    newline = data.find(b"\n", 2, MAX_SCRIPT_HEADER)
+    require(newline > 3 and data[2:3] == b"/", "stage-script-shebang")
+    header = data[3:newline]
+    require(re.fullmatch(rb"[A-Za-z0-9_+.@=/\-]+", header), "stage-script-shebang")
+    path = path_name(header.decode("ascii"))
+    require(posixpath.basename(path) != "env", "stage-script-env")
+    return path
+
+
+def verify_script_interpreter_link(entries, resolved, original):
+    """Recheck a signed interpreter alias with the same bound as member resolution."""
+    name = original
+    seen = set()
+    while True:
+        require(name in entries, "stage-script-interpreter")
+        _, target, dependencies = entries[name]
+        if target is None:
+            require(posixpath.basename(name) != "env", "stage-script-env")
+            require(resolved.get(original) == name, "stage-script-interpreter")
+            return name
+        # Symlinks are verified independently; they cannot claim extra edges.
+        require(not dependencies, "stage-script-link-dependency")
+        require(posixpath.basename(name) != "env", "stage-script-env")
+        require(name not in seen and len(seen) < 32, "symlink-cycle")
+        seen.add(name)
+        name = confined_target(name, target)
+
+
+def verify_script_edges(entries, resolved, elf_members, script_members):
+    require(script_members, "stage-script-fixture-empty")
+    # Every hop is a verified member. The bounded chain walk cannot recurse on
+    # attacker-controlled manifest depth, and ELF edges have already been checked.
+    for name, interpreter in script_members.items():
+        require(set(entries[name][2]) == {interpreter}, "stage-script-dependency-claim")
+        require(interpreter in resolved, "stage-script-interpreter")
+    # Cache only successful interpreter walks. A shared alias is checked once,
+    # even when many scripts or overlapping script chains reference it.
+    checked_interpreters = {}
+    for original in script_members:
+        seen = set()
+        name = original
+        while name in script_members:
+            require(name not in seen, "stage-script-cycle")
+            require(len(seen) < MAX_SCRIPT_DEPTH, "stage-script-depth")
+            seen.add(name)
+            interpreter = script_members[name]
+            if interpreter not in checked_interpreters:
+                checked_interpreters[interpreter] = verify_script_interpreter_link(entries, resolved, interpreter)
+            name = checked_interpreters[interpreter]
+        terminal = elf_members.get(name)
+        # Only the direct signed dash fixture is admitted. ELF metadata cannot
+        # establish arbitrary interpreter semantics or dynamic dispatch behavior.
+        require(name in SCRIPT_FIXTURE_TERMINALS and terminal is not None and
+                terminal[1] == 0o755 and (terminal[0] == 2 or terminal[2] is not None),
+                "stage-script-interpreter")
+
+
 class MemberProof:
     """Collect metadata only from the exact bytes verified by signed receipts."""
-    def __init__(self, elf_fixture=False):
+    def __init__(self, elf_fixture=False, script_fixture=False):
+        require(not script_fixture or elf_fixture, "stage-script-requires-elf")
         self.elf_fixture = elf_fixture
+        self.script_fixture = script_fixture
         self.packages = {}
         self.entries = {}
         self.directories = set()
@@ -589,7 +657,7 @@ class MemberProof:
         require(not self.elf_fixture or manifest["kernel_release"] is None, "stage-elf-fixture-only")
         require(isinstance(files, list) and 0 < len(files) <= MAX_ENTRIES and
                 isinstance(packages, dict) and packages.keys() == self.packages.keys(), "stage-package-set")
-        entries, elf_members = {}, {}
+        entries, elf_members, script_members = {}, {}, {}
         total = 0
         for item in files:
             require(set(item) == {"path", "kind", "mode", "size", "sha256", "package", "requires"}, "entry-fields")
@@ -613,6 +681,9 @@ class MemberProof:
                 elf_kind = struct.unpack_from("<H", data, 16)[0]
                 require(not (elf_kind == 2 or interpreter) or mode == 0o755, "stage-elf-executable-mode")
                 elf_members[name] = (elf_kind, mode, interpreter, needed)
+            elif kind == "file" and self.script_fixture and data.startswith(b"#!"):
+                require(mode == 0o755, "stage-script-executable-mode")
+                script_members[name] = script_interpreter(data)
             else:
                 require(kind == "symlink" or (mode == 0o644 and not data.startswith((b"\x7fELF", b"#!"))),
                         "stage-executable-closure-unqualified")
@@ -657,6 +728,8 @@ class MemberProof:
                     require(target is not None and target[0] == 3, "stage-elf-library-type:" + library)
                     proven.update(matches & declared)
                 require(proven == declared, "stage-elf-dependency-claim")
+        if self.script_fixture:
+            verify_script_edges(entries, resolved, elf_members, script_members)
         return len(entries)
 
 
@@ -671,12 +744,16 @@ def receipt_main(arguments):
     parser.add_argument("--stage-manifest", type=Path)
     parser.add_argument("--stage-manifest-sha256")
     parser.add_argument("--fixture-elf-members", action="store_true", help="Static ELF edges in an offline fixture only")
+    parser.add_argument("--fixture-script-members", action="store_true",
+                        help="Direct signed script interpreter edges in an offline fixture only")
     args = parser.parse_args(arguments)
     try:
         options = (args.stage_root, args.stage_manifest, args.stage_manifest_sha256)
         require(not any(options) or all(options), "stage-options-incomplete")
-        require(not args.fixture_elf_members or all(options), "stage-options-incomplete")
-        proof = MemberProof(elf_fixture=args.fixture_elf_members) if all(options) else None
+        require(not (args.fixture_elf_members or args.fixture_script_members) or all(options), "stage-options-incomplete")
+        require(not args.fixture_script_members or args.fixture_elf_members, "stage-script-requires-elf")
+        proof = MemberProof(elf_fixture=args.fixture_elf_members,
+                            script_fixture=args.fixture_script_members) if all(options) else None
         root = os.open(args.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
             count = verify_receipts(root, args.receipt_sha256, args.release_sha256, args.keyring_sha256,
@@ -700,6 +777,8 @@ def receipt_main(arguments):
         return 2
     if proof is not None:
         fixture_marker = " ELF_STATIC_FIXTURE=1" if args.fixture_elf_members else ""
+        if args.fixture_script_members:
+            fixture_marker += " SCRIPT_STATIC_FIXTURE=1"
         print(f"INITRAMFS_MEMBERS_VERIFIED={members} RECEIPTS_VERIFIED={count}{fixture_marker} DEPENDENCY_CLOSURE_UNQUALIFIED=1 AUTH=0 RUNTIME=NO_GO")
     else:
         print(f"INITRAMFS_RECEIPTS_VERIFIED={count} PAYLOAD_UNQUALIFIED=1 AUTH=0 RUNTIME=NO_GO")

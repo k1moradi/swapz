@@ -1,0 +1,348 @@
+{
+  "round": 132,
+  "agent": 5,
+  "message": "REPORT_READY",
+  "conclusion": "ROOTLESS_PASS_CANDIDATE_ONLY",
+  "integration": "PENDING_A1",
+  "frozen_engineering": "2da50e51cb692c442591105c00d25ec77e909e5f",
+  "frozen_tree": "6e950860531c8e3c877dc6a3906581711a6fa068",
+  "task_commit": "16affe6813a363fbda90202017433fe31eaa452a",
+  "task_tree": "6b3ab82a6321b6125a364bd7e675cc3b41255e91",
+  "local_tested_commit": "b0f1ac90cf5ce76572f3849245deabdce95477cc",
+  "local_tested_tree": "ed95d5ac83fb86d80ad3abb4eb96201504268193",
+  "local_parent": "2da50e51cb692c442591105c00d25ec77e909e5f",
+  "source_candidate": "af2327bd17d23be4dd6a7727f1395ee84b531fd0",
+  "source_parent": "16affe6813a363fbda90202017433fe31eaa452a",
+  "source_tree": "29b19591f424aca181e12e2de7534a5b7038daf9",
+  "source_candidate_test_scope": "Independently restored exact full frozen engineering history again; verified the previous candidate's exact two C blobs by reversible connector line-delta transfer and the full standards append by hash; actual red and green complete fixture executed, final clean local committed tree. Remote single-parent candidate retains all ten task documentation paths; exact owned and transitive blobs match locally tested bytes.",
+  "transport": {
+    "run_id": 46363456681,
+    "job_id": 141663601407,
+    "manifest_artifact": 15350823545,
+    "manifest_zip_sha256": "61dbbe6a8ae2ab8d673acf1d9bf473959e772149c9014bd4547a1f0ee1b3cbc3",
+    "manifest_export_restore_identical": true,
+    "chunk_artifacts_in_order": [
+      15351127989,
+      15350943232,
+      15350354587,
+      15351028132,
+      15350613858,
+      15350918276,
+      15350369606,
+      15350643735,
+      15350613875,
+      15350648906,
+      15350918298,
+      15351073011,
+      15350848527,
+      15351078135,
+      15350484106,
+      15351192818
+    ],
+    "downloaded": 16,
+    "verified_crc_size_sha256": 16,
+    "pack_bytes": 255421908,
+    "pack_sha256": "92e9cec0a924bf5834b9865856029720e1d1978f13411221684e794b468d9b78",
+    "pack_head": "4cb74ec692b3a1738a02ae1fea437469e10a6bdd",
+    "pack_tree": "809d066b372d98452bb88124b83a655e032670c2",
+    "reachable_objects": 58147,
+    "index_pack_strict_exit": 0,
+    "fsck_full_strict_exit": 0,
+    "git_version": "2.47.3",
+    "pins_verified": [
+      "94a33836c98be7a539bf159a662d2d4c0009f359",
+      "5ef43669e80d6fbd5b388519f351e3bbced8720e",
+      "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+      "1aca4c3f187f572ad67e6096032aeead9f20cee5",
+      "3f09c7fc3a43e34461ea178b513168d1487dfdf6"
+    ],
+    "repair_commits": [
+      {
+        "commit": "c6c1a14f63d929b707b3e25bb0808fc3bf6519e0",
+        "tree": "e873338c9fb1c01ac1c61f42b102d809a92a2a67",
+        "postimages": {
+          "tests/runtime/native/round129-initramfs-package-test.py": "6abd822e4be1ea3e153aabf8c624bb2f7fd0dad3",
+          "docs/testing_standards.md": "f21b2f845fcd6ff0e16e97a557a8bf15ec38470d"
+        },
+        "commit_object_hash_verified": true
+      },
+      {
+        "commit": "2da50e51cb692c442591105c00d25ec77e909e5f",
+        "tree": "6e950860531c8e3c877dc6a3906581711a6fa068",
+        "postimages": {
+          "tests/tools/round094-shared-storage-real-decoder-verify.py": "b5310eda7c41ba7e3dac08d0becbbc8e733f5c84",
+          "docs/testing_standards.md": "a9b5e8e54f73f3ae56f578b51dc4fc41831275ca"
+        },
+        "commit_object_hash_verified": true
+      }
+    ],
+    "local_clean": true
+  },
+  "source_blobs": {
+    "src/kernel/zswap-reclaim-credits.h": {
+      "before": "3aab7152f746d5b64f3af51086ff9225348116b5",
+      "after": "d20c4951fce2820bc5bfac90167bcbfe2a595f87",
+      "sha256": "c3d6ca3d5c0975b74228d0a9c8012d93dc205512707d4946e42729d28d8ea081"
+    },
+    "tests/tools/zswap-reclaim-credits-test.c": {
+      "before": "fa1b28ed8f8b2051f0237ed71f865b2d65d16172",
+      "after": "c956fe18281d073ac0e432ce3707bd702001770f",
+      "sha256": "36a49df1dd38dde95931f2601bf7321ee70e443b2a3ba5d8fd4f18fc0c196628"
+    },
+    "docs/testing_standards.md": {
+      "before": "a9b5e8e54f73f3ae56f578b51dc4fc41831275ca",
+      "after": "7820b2c87413402304856e649bb8734dad749323",
+      "sha256": "0f0c88408b7205a845ac218ba194d93beef87c836aefc96e4c8a1f39b71d9d17",
+      "prefix_verified": true
+    },
+    "src/kernel/zswap-reclaim-policy.h": {
+      "before": "3174947161a448c175d98496b047b14d2be4f5c2",
+      "after": "3174947161a448c175d98496b047b14d2be4f5c2",
+      "sha256": "71ad8159182cfc33fdbab735d6357c32684484c4ba9cfb44a8a9a736cc0310f0"
+    },
+    "src/kernel/codec.h": {
+      "before": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "after": "e89d316b9cf49f82df0b77648c1be1731607987d",
+      "sha256": "123f8d5dfb496659c4e5dbac297e835ea2c9b06af5587877e4ba3c813be6710d"
+    }
+  },
+  "changed_paths": 3,
+  "additions": 713,
+  "deletions": 33,
+  "rootless_uid": 1000,
+  "commands": [
+    "$compiler -std=c2x -O2 -g -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie tests/tools/zswap-reclaim-credits-test.c -o ../baseline-$compiler # frozen engineering tree",
+    "ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 ../baseline-$compiler",
+    "$compiler -std=c2x -O2 -g -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie tests/tools/zswap-reclaim-credits-test.c -o ../green-$compiler",
+    "ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 ../green-$compiler",
+    "$compiler -std=c2x -O2 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fstack-usage -I src/kernel -c ../probe.c -o ../followup-probe-$compiler.o",
+    "cat ../followup-probe-$compiler.su; nm -u ../followup-probe-$compiler.o",
+    "GITHUB_SHA=$(git rev-parse HEAD) python3 -B tests/runtime/native/repository-policy-test.py --enforce",
+    "git diff HEAD^ HEAD --check; git status --porcelain",
+    "$compiler (same strict flags) tests/tools/zswap-reclaim-credits-test.c -o ../red-$compiler # full prior candidate + new tests, old header",
+    "ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 ../red-$compiler # exit1, new contradiction test after all 3150 prior checks"
+  ],
+  "compilers": [
+    {
+      "compiler": "gcc",
+      "version": "gcc (Debian 14.2.0-19) 14.2.0",
+      "baseline_compile_exit": 0,
+      "baseline_run_exit": 0,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "probe_exit": 0,
+      "scalar_assertions": 860,
+      "batch_assertions": 662,
+      "capture_assertions": 1628,
+      "total_assertions": 3320,
+      "sanitizer_findings": 0,
+      "capture_wrapper_frame_bytes": 384,
+      "reserve_wrapper_frame_bytes": 480,
+      "scalar_decide_part_frame_bytes": 56,
+      "scalar_decide_wrapper_frame_bytes": 8,
+      "charge_slot_frame_bytes": 8,
+      "lookup_frame_bytes": 8,
+      "undefined_symbols": [],
+      "shared_coherence_assertions": 170,
+      "red_compile_exit": 0,
+      "red_run_exit": 1,
+      "red_sanitizer_findings": 0
+    },
+    {
+      "compiler": "clang",
+      "version": "clang version 17.0.0 (10999b6d034fe318f3d56c83bddb6572593a8bb0)",
+      "baseline_compile_exit": 0,
+      "baseline_run_exit": 0,
+      "compile_exit": 0,
+      "run_exit": 0,
+      "probe_exit": 0,
+      "scalar_assertions": 860,
+      "batch_assertions": 662,
+      "capture_assertions": 1628,
+      "total_assertions": 3320,
+      "sanitizer_findings": 0,
+      "capture_wrapper_frame_bytes": 360,
+      "reserve_wrapper_frame_bytes": 504,
+      "scalar_decide_frame_bytes": 48,
+      "sort_frame_bytes": 8,
+      "same_admission_frame_bytes": 24,
+      "undefined_symbols": [
+        "memset"
+      ],
+      "shared_coherence_assertions": 170,
+      "red_compile_exit": 0,
+      "red_run_exit": 1,
+      "red_sanitizer_findings": 0
+    }
+  ],
+  "total_assertions": 6640,
+  "bounds": {
+    "max_candidates": 32,
+    "max_inspections": 32,
+    "ledger_walks_per_capture": 1,
+    "max_slots_visited": 32,
+    "max_peer_slots_per_candidate": 8,
+    "transient_index_bytes": 96,
+    "transient_group_count_bytes": 128,
+    "total_transient_array_bytes": 224,
+    "max_insertion_shifts_per_sorted_array": 496,
+    "sorted_arrays": 3,
+    "lookup_method": "binary lower bound; one ledger traversal, no candidate-by-slot nested traversal",
+    "caller_snapshot_array_bytes": 10240,
+    "caller_source_array_bytes": 1024,
+    "owner_bytes": 3192,
+    "slot_bytes": 96,
+    "peer_bytes": 8,
+    "token_bytes": 24
+  },
+  "repository_policy_exit": 0,
+  "diff_check_exit": 0,
+  "local_status_clean": true,
+  "first_error": {
+    "phase": "follow-up connector delta transport",
+    "message": "Initial optional ASCII-only patch encoder refused non-ASCII standards text; no source mutation. A direct download attempt was also refused by the container URL gate. Used reversible connector line deltas against exact restored files, with exact blob checks, and exact standards append. No approximate source used.",
+    "exit": null
+  },
+  "first_compiler_or_fixture_error": {
+    "phase": "follow-up regression before fix",
+    "path": "tests/tools/zswap-reclaim-credits-test.c",
+    "line": 415,
+    "message": "FAIL line 415: !swapz_credit_reserve_batch(owner, snapshots, sources, count, epoch, allowed, &reservation)",
+    "gcc_exit": 1,
+    "clang_exit": 1,
+    "resolved": true
+  },
+  "source_transport_errors": null,
+  "hosted_ci": "NOT_RUN",
+  "jobs": [],
+  "native_kbuild": "NOT_RUN",
+  "native_kunit": "NOT_RUN",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "owner_make_tests": "NOT_RUN",
+  "actual_device_io": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "remote_ref_moved": false,
+  "same_round_peer_dependencies": 0,
+  "limitations": [
+    "Capture trusts synchronous MM authority and the existing serialized owner contract; it cannot authenticate native locks, actual lease ownership, array extent/nonaliasing or caller preservation of source-to-snapshot pairing between capture and reservation.",
+    "The output array is scratch, not a byte-atomic transaction. Valid bounded refusal returns 0 and clears every epoch; other scratch bytes unspecified. Invalid pointers/bounds return 0 without touching outputs. Caller must use only returned nonzero count and keep pairing immutable. No partial usable batch, no ledger or lease mutation.",
+    "Conservatively require identical external global budget/pressure/congestion/read facts, same-group usage/caps and exact selected feedback revalidation. Any protected or feedback-blocked candidate invalidates capture; coherent capacity/no-gain refusals remain rankable only as refusals. No claim of maximal throughput, optimal ranking or starvation freedom.",
+    "Capture has three small insertion sorts (worst 496 shifts each) and binary lookups, not an O(batch*ledger) full scan; measured stack frames are host compiler estimates, exclude callback frames and are not cumulative native stack. No dynamic allocator tracing.",
+    "The frozen baseline integrated the first R131 candidate (1522 checks), not the later alias follow-up. Selected-source alias guard incorporated in R132 owned source; capture checks all aliases. No peer file or policy header change.",
+    "Existing hosted R131 workflow exact grep checks original two markers only; retained both. A1 owns any reviewed current marker/pin change. No historical rerun, native source build, hosted candidate execution or physical qualification.",
+    "The paired-array closure checks shared global facts and overflow in nonwinners; it does not authenticate caller arrays or independently inspect all other sources at reservation. Capture remains the trusted preparation path for all-group coherence and identity uniqueness. No native lock, allocator or runtime proof. GCC reserve frame changed 496 to 480 B; Clang 472 to 504 B, host estimates only."
+  ],
+  "superseded_candidate": {
+    "source_candidate": "6e0beef73e5d27925c05a224713916e0da500112",
+    "source_tree": "1245d445e1926a54c82e8be324a1be53e5af2725",
+    "local_tested_commit": "54fea658317acde8dfc4bfdcbc4cf64dfe7609df",
+    "local_tested_tree": "0c3a0d65cf44f34e593f8fe823a68fe715ff3cf6",
+    "evidence_commit": "0d5d8b9dd0bc9aea4d82efd3e0f7252bd60b0f93",
+    "compilers": [
+      {
+        "compiler": "gcc",
+        "version": "gcc (Debian 14.2.0-19) 14.2.0",
+        "baseline_compile_exit": 0,
+        "baseline_run_exit": 0,
+        "compile_exit": 0,
+        "run_exit": 0,
+        "probe_exit": 0,
+        "scalar_assertions": 860,
+        "batch_assertions": 662,
+        "capture_assertions": 1628,
+        "total_assertions": 3150,
+        "sanitizer_findings": 0,
+        "capture_wrapper_frame_bytes": 384,
+        "reserve_wrapper_frame_bytes": 496,
+        "scalar_decide_part_frame_bytes": 56,
+        "scalar_decide_wrapper_frame_bytes": 8,
+        "charge_slot_frame_bytes": 8,
+        "lookup_frame_bytes": 8,
+        "undefined_symbols": []
+      },
+      {
+        "compiler": "clang",
+        "version": "clang version 17.0.0 (10999b6d034fe318f3d56c83bddb6572593a8bb0)",
+        "baseline_compile_exit": 0,
+        "baseline_run_exit": 0,
+        "compile_exit": 0,
+        "run_exit": 0,
+        "probe_exit": 0,
+        "scalar_assertions": 860,
+        "batch_assertions": 662,
+        "capture_assertions": 1628,
+        "total_assertions": 3150,
+        "sanitizer_findings": 0,
+        "capture_wrapper_frame_bytes": 360,
+        "reserve_wrapper_frame_bytes": 472,
+        "scalar_decide_frame_bytes": 48,
+        "sort_frame_bytes": 8,
+        "same_admission_frame_bytes": 24,
+        "undefined_symbols": [
+          "memset"
+        ]
+      }
+    ],
+    "source_blobs": {
+      "src/kernel/zswap-reclaim-credits.h": {
+        "before": "3aab7152f746d5b64f3af51086ff9225348116b5",
+        "after": "4b53d18f9fac33840e37858a899db6ba751657dd",
+        "sha256": "3b82c245ab95a98b2730aa6c6b7bf6850a25c32d71267afc12bbaa67009c6caf"
+      },
+      "tests/tools/zswap-reclaim-credits-test.c": {
+        "before": "fa1b28ed8f8b2051f0237ed71f865b2d65d16172",
+        "after": "994e73c555b0a625de37d66d736dfebeaf514a10",
+        "sha256": "8f4c1dfef94c832a54139659da6d878947016c796d2fdcb6637d95b04e5fcc83"
+      },
+      "docs/testing_standards.md": {
+        "before": "a9b5e8e54f73f3ae56f578b51dc4fc41831275ca",
+        "after": "375a7606cfc2fe9925a237cdcb460486e57ceeb2",
+        "sha256": "00f941823c7383dee907215ad35f65fce6c201c11d9e49bf4c71ca6672017e29",
+        "prefix_verified": true
+      },
+      "src/kernel/zswap-reclaim-policy.h": {
+        "before": "3174947161a448c175d98496b047b14d2be4f5c2",
+        "after": "3174947161a448c175d98496b047b14d2be4f5c2",
+        "sha256": "71ad8159182cfc33fdbab735d6357c32684484c4ba9cfb44a8a9a736cc0310f0"
+      },
+      "src/kernel/codec.h": {
+        "before": "e89d316b9cf49f82df0b77648c1be1731607987d",
+        "after": "e89d316b9cf49f82df0b77648c1be1731607987d",
+        "sha256": "123f8d5dfb496659c4e5dbac297e835ea2c9b06af5587877e4ba3c813be6710d"
+      }
+    },
+    "disposition": "SUPERSEDED_DO_NOT_INTEGRATE"
+  },
+  "followup": {
+    "defect": "Paired-array reserve reused a policy ranking gate that compares only a subset of shared facts, then inspected only the winner. It could admit a valid-looking winner despite inconsistent global workspace or feedback facts in another entry. Excluded/credit-refused entries could also conceal retained-cost overflow.",
+    "fix": "Extend existing selected-source alias scan to check every nonwinner against selected effective shared facts and preflight its retained cost sum. Reuse swapz_credit_same_shared and swapz_credit_capture_cost_valid. The selected candidate is already scalar-validated. No extra scan or inspect on refusal.",
+    "additional_array_traversals": 0,
+    "additional_ledger_traversals": 0,
+    "max_other_entries_checked": 31,
+    "shared_cost_refusal_inspections": 0,
+    "assertions_per_compiler": 170,
+    "total_assertions_per_compiler": 3320,
+    "total_both_compilers": 6640,
+    "delta_vs_previous_owned_postimages": {
+      "additions": 88,
+      "deletions": 1
+    },
+    "first_regression_error": {
+      "phase": "follow-up regression before fix",
+      "path": "tests/tools/zswap-reclaim-credits-test.c",
+      "line": 415,
+      "message": "FAIL line 415: !swapz_credit_reserve_batch(owner, snapshots, sources, count, epoch, allowed, &reservation)",
+      "gcc_exit": 1,
+      "clang_exit": 1,
+      "resolved": true
+    },
+    "actual_restoration_repeated": true,
+    "refusal_preserves_owner_outputs_and_transfer_counts": true
+  }
+}

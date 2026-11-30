@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tests/tools/native-observation-current-export.py'
       - 'tests/runtime/native/round098-observation-extract.py'
       - 'tests/runtime/native/round098-observation-conformance-test.py'
       - 'tests/runtime/native/fixtures/round098-observation-conformance.c'
@@ -45,7 +46,7 @@ jobs:
               "src/kernel/native-observation-owner.c": "69bd5c018bf4cc502c14c1c3f1cc02c1959c1673",
               "src/kernel/native-observation-owner.h": "e266f0e0c2dec0d399cc863da329e44f38b0c536",
               "tests/tools/native-observation-export.py": "0c97be31dce2d7a049335189e114b2c73cd0074c",
-              "tests/tools/native-observation-current-export.py": "bf653586a76d507d2d70f04292faff3df8a00f3c",
+              "tests/tools/native-observation-current-export.py": "63edb81364438b6bf515fdb64a99bda3788ff561",
               "tests/runtime/native/fixtures/native-observation-adapter-host-model.h": "3dac25d2edb2d7475af3231c98af753f09e4063f",
               "tests/runtime/native/fixtures/native-observation-owner-host-model.h": "47042c1c9f388f29e2989492c15ef479573b1019",
           }

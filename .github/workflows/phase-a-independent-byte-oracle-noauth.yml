@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tests/tools/native-observation-current-export.py'
       - 'tests/tools/native-observation-byte-oracle.py'
       - 'tests/runtime/native/independent-byte-oracle-test.py'
       - '.github/workflows/phase-a-independent-byte-oracle-noauth.yml'
@@ -44,7 +45,7 @@ jobs:
               "src/kernel/native-observation-owner.c": "69bd5c018bf4cc502c14c1c3f1cc02c1959c1673",
               "src/kernel/native-observation-owner.h": "e266f0e0c2dec0d399cc863da329e44f38b0c536",
               "tests/tools/native-observation-export.py": "0c97be31dce2d7a049335189e114b2c73cd0074c",
-              "tests/tools/native-observation-current-export.py": "bf653586a76d507d2d70f04292faff3df8a00f3c",
+              "tests/tools/native-observation-current-export.py": "63edb81364438b6bf515fdb64a99bda3788ff561",
               "src/kernel/dm-target.c": "aaff4d782323f9f17046cb2ba4fabcc0069e51e6",
               "tests/tools/round098-original-mm-scope-events.patch": "3832b6aa76b783f3790b869cf40512b114d66cd6",
               "tests/tools/round098-original-dm-upper-observation.patch": "5b0b0a3582b16e54046f1f11355e6814c9ca4e1f",

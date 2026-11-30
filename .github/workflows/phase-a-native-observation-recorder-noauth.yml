@@ -6,6 +6,7 @@ on:
       - 'tests/tools/native-observation-recorder.h'
       - 'tests/tools/native-observation-recorder.c'
       - 'tests/tools/native-observation-export.py'
+      - 'tests/tools/native-observation-current-export.py'
       - 'tests/runtime/native/fixtures/native-observation-recorder.c'
       - 'tests/runtime/native/native-observation-export-test.py'
       - 'docs/handoff/zswapz/round095/agent2-native-recorder-readiness.md'
@@ -43,7 +44,7 @@ jobs:
           assert current.startswith(previous) and len(current) > len(previous)
           print("complete standards prefix", len(previous), len(current), hashlib.sha256(previous).hexdigest())
           PY
-      - name: Changed recorder reservation concurrency only
+      - name: Recorder reservation concurrency and current offline export
         run: |
           set -Eeuo pipefail
           umask 077
@@ -59,6 +60,9 @@ jobs:
             ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
               "$out/$compiler-recorder" concurrent "$(printf 'ab%.0s' {1..32})" \
               2>&1 | tee "$out/$compiler-recorder.log"
+            ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
+              python3 -B tests/runtime/native/native-observation-export-test.py "$out/$compiler-recorder" \
+              2>&1 | tee "$out/$compiler-export.log"
             rm "$out/$compiler-recorder"
           done
       - name: Retain bounded prototype diagnostics
