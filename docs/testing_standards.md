@@ -21463,3 +21463,7 @@ Keep the legacy scalar reservation API, ledger layout, accounting traversal, ori
 ## Round131 A1 — integrated current host qualification (AUTH0)
 
 Keep historical native composition/source receipts frozen; bind R069, R072 and R074 current host authority inputs only to reviewed packed postimages, preserving existing mutation assertions. Run policy first and actual packed, batch-credit and offline package fixtures on exact main, with strict compiler warnings and sanitizers for C, bounded signed fixtures only, no lifecycle/activation. Refresh the existing bounded product source transport by its own source-triggered workflow; retain original pack pins. Hosted fixture evidence is not native MM serialization, persistent storage or physical qualification.
+
+## Round131 A1 — restrictive-umask package fixture modes (AUTH0)
+
+The private signed Debian fixtures must work under umask 077. Explicitly set both temporary control directories to 0755 and the signed data member to the same 0644 mode as its staged receipt. Keep the private enclosing temporary directory, all existing assertions, signed-package verification and lifecycle refusal; never change staged production permissions or weaken verification to pass. Qualify actual dpkg-deb/gpgv rootlessly, report first error and retain deterministic archive readback. No official provenance or native/physical admission.

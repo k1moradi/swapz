@@ -200,10 +200,14 @@ class SignedReceipts(unittest.TestCase):
         (cls.fixture / "archive.gpg").write_bytes(subprocess.check_output(cls.gpg + ["--export"], timeout=10))
         package_root = base / "package"
         (package_root / "DEBIAN").mkdir(parents=True)
+        # dpkg-deb requires a 0755..0775 control directory even under umask 077.
+        (package_root / "DEBIAN").chmod(0o755)
         (package_root / "DEBIAN/control").write_text("Package: swapz-fixture\nVersion: 1.0\nArchitecture: all\n"
                                                     "Maintainer: Fixture <fixture@example.invalid>\nDescription: Harmless fixture\n")
         (package_root / "usr/share/swapz-fixture").mkdir(parents=True)
         (package_root / "usr/share/swapz-fixture/data").write_bytes(b"offline fixture\n")
+        # The signed member and staged fixture declare the same exact mode.
+        (package_root / "usr/share/swapz-fixture/data").chmod(0o644)
         (package_root / "usr/share/swapz-fixture/alias").symlink_to("data")
         package = cls.fixture / cls.package_name
         package.parent.mkdir(parents=True)
@@ -539,6 +543,7 @@ class SignedReceipts(unittest.TestCase):
         package_root = self.root.parent / "elf-package"
         shutil.copytree(stage, package_root, symlinks=True)
         (package_root / "DEBIAN").mkdir()
+        (package_root / "DEBIAN").chmod(0o755)
         (package_root / "DEBIAN/control").write_text("Package: swapz-fixture\nVersion: 1.0\nArchitecture: amd64\n"
                                                     "Maintainer: Fixture <fixture@example.invalid>\nDescription: Harmless ELF fixture\n")
         package_name = self.package_name.replace("_all.deb", "_amd64.deb")
