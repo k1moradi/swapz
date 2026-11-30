@@ -59,6 +59,7 @@ typedef uint64_t swapz_u64;
 #define SWAPZ_RECORD_SHUF8_FLAG 0x4000U
 #define SWAPZ_RECORD_LENGTH_MASK 0x3fffU
 
+#ifndef __KERNEL__
 /* Endian encoding is little-endian, independently of the host CPU. */
 struct swapz_header {
 	swapz_u32 magic_le;
@@ -108,6 +109,8 @@ struct swapz_builder {
 	int sealed;
 };
 
+#endif /* !__KERNEL__ */
+
 struct swapz_decoded {
 	swapz_u32 logical_page;
 	swapz_u32 generation;
@@ -117,6 +120,7 @@ struct swapz_decoded {
 	swapz_u8 encoding;
 };
 
+#ifndef __KERNEL__
 /*
  * Builder owns an exclusive, writable bytes_total-byte extent until seal.
  * Append inputs own at least length readable bytes; inputs overlapping that
@@ -203,6 +207,8 @@ int swapz_lookup_validated_descriptor(const void *bytes, swapz_u32 bytes_total,
 int swapz_lookup_validated(const void *bytes, swapz_u32 bytes_total,
 			 swapz_u8 index, struct swapz_decoded *out,
 			 const swapz_u8 **payload);
+#endif /* !__KERNEL__ */
+
 swapz_u32 swapz_crc32c_bytes(const void *bytes, swapz_u32 length);
 
 /*

@@ -13,14 +13,14 @@ import tempfile
 import time
 
 PINS = {
-    'authority.c': '08aa63c932e235224856d4c716fcce31b426c683',
-    'authority.h': '4be659fb0a8f7ec4c5f7fada229b6acc9179e754',
+    'authority.c': '7f70fb2467b6ed1f0ee684ecd29451af6cc01799',
+    'authority.h': '57cdc2b26052bbdeef6871aa1a71c3644f0d564a',
     'zswap-original-storage.c': 'cea91dda9c7810858292bd82e11f87354c79872a',
     'zswap-original-storage.h': 'b84f033abf2518399d025c8941302917018892d8',
     'zswap-original-extent.c': '533c7d29cafd34b8a1019a2ac2cc7805a081cf9d',
     'zswap-original-extent.h': '5664e6078f7186a7791ea16764f770b8f67d6626',
-    'codec.c': 'd920dcaac6f2b7de1334d4133770bd649719c66d',
-    'codec.h': 'e89d316b9cf49f82df0b77648c1be1731607987d',
+    'codec.c': '5797ed182bd2db4a24c525de7b58df431caa8c6d',
+    'codec.h': 'da2bd466b5fdc30cf280e3426c754ca43e8dadda',
     'gc-cost.h': '2d317f1274ef36bdde157ff72acc26a9f7ae1e0e',
     'round128-packed-authority.c': '7b59cea9f7ee5c06bbad3e8f40ff267ee72f5356',
 }

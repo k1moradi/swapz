@@ -3632,12 +3632,15 @@ int swapz_discard_page(struct swapz_authority *a, swapz_u32 logical_page)
 	return 0;
 }
 
+#ifndef __KERNEL__
 static swapz_u32 swapz_disk_sequence(const swapz_u8 *bytes)
 {
 	/* Sequence bytes 8-11, always LE, no unaligned u32 access. */
 	return (swapz_u32)bytes[8] | ((swapz_u32)bytes[9] << 8) |
 		((swapz_u32)bytes[10] << 16) | ((swapz_u32)bytes[11] << 24);
 }
+
+#endif /* !__KERNEL__ */
 
 static struct swapz_finish_extent_delta *
 swapz_finish_extent_delta_get(struct swapz_authority *a, swapz_u8 *count,
@@ -3687,7 +3690,10 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 	swapz_u16 payload_offsets[SWAPZ_MAX_RECORDS];
 	swapz_u8 payload_encodings[SWAPZ_MAX_RECORDS];
 	swapz_u32 new_segment;
-	swapz_u32 metadata_end, previous_end;
+	swapz_u32 previous_end;
+#ifndef __KERNEL__
+	swapz_u32 metadata_end;
+#endif
 	swapz_u8 new_sequence_delta = 0;
 	swapz_u32 new_gc_live_bytes = 0, new_gc_io_cost = 0;
 	swapz_u16 new_gc_min_live_blocks = 0;
@@ -3719,7 +3725,7 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 		error = -EUCLEAN;
 		goto fail;
 	}
-#endif
+#else
 	if (!data_only) {
 		/* Userspace-only legacy authority fixtures remain readable while
 		 * their direct serialized tests are migrated independently. */
@@ -3727,6 +3733,7 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 		if (error)
 			goto fail;
 	}
+#endif
 	new_segment = tx->start_block / SWAPZ_SEGMENT_BLOCKS;
 	gc_enabled = swapz_gc_accounting_enabled(a);
 	page_lists_enabled = swapz_segment_page_lists_enabled(a);
@@ -3741,16 +3748,19 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 		error = -EUCLEAN;
 		goto fail;
 	}
+#ifndef __KERNEL__
 	if (!data_only &&
 	    (image[7] != tx->count || swapz_disk_sequence(image) != tx->sequence)) {
 		error = -EUCLEAN;
 		goto fail;
 	}
+#endif
 	error = swapz_extent_sequence_delta_for(a, tx->start_block,
 						 tx->sequence,
 						 &new_sequence_delta);
 	if (error)
 		goto fail;
+#ifndef __KERNEL__
 	if (data_only) {
 		metadata_end = 0;
 	} else {
@@ -3769,6 +3779,7 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 		}
 		metadata_end = (swapz_u32)metadata_bytes;
 	}
+#endif
 	previous_end = bytes_total;
 
 	/*
@@ -3787,7 +3798,10 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 		swapz_u32 old_segment;
 		int is_new_segment_delta = 0;
 
-		if (data_only) {
+#ifndef __KERNEL__
+		if (data_only)
+#endif
+		{
 			const struct swapz_tx_record *record = &tx->records[index];
 
 			if (!record->compressed_metadata_bound ||
@@ -3811,13 +3825,19 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 				.encoding = record->encoding,
 			};
 			payload = image + record->payload_offset;
-		} else {
+		}
+#ifndef __KERNEL__
+		else {
 			error = swapz_lookup_validated_descriptor(
 				image, bytes_total, index, &decoded, &payload);
 			if (error)
 				goto fail;
 		}
-		if (decoded.payload_offset < metadata_end ||
+#endif
+		if (
+#ifndef __KERNEL__
+		    decoded.payload_offset < metadata_end ||
+#endif
 		    (swapz_u32)decoded.payload_offset + decoded.payload_length !=
 			    previous_end) {
 			error = -EUCLEAN;
@@ -3829,7 +3849,10 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 			error = -EBADMSG;
 			goto fail;
 		}
-		if (tx->records[index].compressed_metadata_bound) {
+#ifndef __KERNEL__
+		if (tx->records[index].compressed_metadata_bound)
+#endif
+		{
 			const struct swapz_tx_record *record = &tx->records[index];
 
 			if (decoded.payload_crc32c != record->payload_crc32c ||
@@ -3843,7 +3866,9 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 			payload_lengths[index] = record->payload_length;
 			payload_offsets[index] = record->payload_offset;
 			payload_encodings[index] = record->encoding;
-		} else {
+		}
+#ifndef __KERNEL__
+		else {
 			/* Legacy direct-authority tests remain readable during the
 			 * migration; production engine transactions are always bound. */
 			payload_crc32cs[index] = decoded.payload_crc32c;
@@ -3851,6 +3876,7 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 			payload_offsets[index] = decoded.payload_offset;
 			payload_encodings[index] = decoded.encoding;
 		}
+#endif
 		if (!payload_lengths[index] ||
 		    payload_lengths[index] > SWAPZ_MAX_COMPRESSED) {
 			error = -EUCLEAN;
@@ -4309,6 +4335,7 @@ int swapz_read_authoritative_payload(const struct swapz_authority *a,
 	return 0;
 }
 
+#ifndef __KERNEL__
 int swapz_read_authoritative_peeked_payload(
 				  const struct swapz_authority *a,
 				  swapz_u32 logical_page,
@@ -4365,6 +4392,8 @@ int swapz_read_authoritative_peeked(const struct swapz_authority *a,
 		a, logical_page, observed, extent, bytes_total, peeked,
 		(const swapz_u8 *)extent + peeked->payload_offset, payload);
 }
+
+#endif /* !__KERNEL__ */
 
 #if defined(SWAPZ_ROUND059_AUTHORITY_IMPORT_LIFETIME_TEST) || \
     defined(SWAPZ_ROUND066_IMPORT_DISK_TEST)

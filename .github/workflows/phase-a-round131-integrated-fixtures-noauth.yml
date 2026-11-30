@@ -68,6 +68,7 @@ jobs:
                 grep -Fx 'PASS batch_credit_checks=662 total_checks=1522 batch_limit=32 ledger_slots=32 peers=8 reservation=32' "$RUNNER_TEMP/credit-$compiler.txt"
                 grep -Fx 'PASS capture_checks=1628 total_checks=3150 max_capture=32 ledger_slots=32' "$RUNNER_TEMP/credit-$compiler.txt"
                 grep -Fx 'PASS batch_shared_checks=186 total_checks=3336' "$RUNNER_TEMP/credit-$compiler.txt"
+                grep -Fx 'PASS direct_source_checks=209 total_checks=3545' "$RUNNER_TEMP/credit-$compiler.txt"
               done
               ;;
             package)

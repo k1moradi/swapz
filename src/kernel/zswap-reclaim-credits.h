@@ -309,6 +309,40 @@ static inline int swapz_credit_capture_order(const struct swapz_credit_source *s
 	return 1;
 }
 
+/* Validate every source before any MM callback or ledger mutation. Caller
+ * owns stable source/snapshot arrays under the serialized MM owner; concurrent
+ * writes or aliasing owner storage are forbidden. Capture has not populated
+ * its snapshots yet, so only direct reservation supplies them here. The three
+ * transient byte-index orders cover all entries, including excluded losers.
+ * Same-group comparisons intentionally do not conflate distinct per-candidate
+ * refault, eligibility, cost or feedback facts.
+ */
+static inline int swapz_credit_validate_batch_sources(
+		const struct swapz_credit_source *sources,
+		const struct swapz_reclaim_snapshot *snapshots, swapz_u32 count,
+		swapz_u8 *identity_order, swapz_u8 *pin_order, swapz_u8 *memcg_order)
+{
+	for (swapz_u32 index = 0; index < count; ++index)
+		if (!sources[index].identity || !sources[index].generation ||
+		    !sources[index].memcg || !sources[index].pin_lease)
+			return 0;
+	if (!swapz_credit_capture_order(sources, identity_order, count, SWAPZ_CREDIT_CAPTURE_IDENTITY) ||
+	    !swapz_credit_capture_order(sources, pin_order, count, SWAPZ_CREDIT_CAPTURE_PIN) ||
+	    !swapz_credit_capture_order(sources, memcg_order, count, SWAPZ_CREDIT_CAPTURE_MEMCG))
+		return 0;
+	if (!snapshots)
+		return 1;
+	for (swapz_u32 index = 0; index < count; ++index) {
+		swapz_u32 group = swapz_credit_capture_find(sources, memcg_order, count,
+			SWAPZ_CREDIT_CAPTURE_MEMCG, sources[index].memcg);
+
+		if (group == SWAPZ_RECLAIM_BATCH_NO_INDEX ||
+		    !swapz_credit_same_group(&snapshots[index], &snapshots[group]))
+			return 0;
+	}
+	return 1;
+}
+
 /* Trusted opt-in capture under the same serialized owner as reserve. Sources
  * are immutable, already MM-selected, with exact held leases; snapshots are
  * caller-owned scratch of count entries in the same order. No array may alias
@@ -333,13 +367,8 @@ static inline swapz_u32 swapz_credit_capture_batch(struct swapz_credit_owner *ow
 	if (!owner || !owner->identity || owner->closing || !expected_epoch ||
 	    owner->last_generation == ~(swapz_u64)0)
 		goto refuse;
-	for (swapz_u32 index = 0; index < entries; ++index)
-		if (!sources[index].identity || !sources[index].generation ||
-		    !sources[index].memcg || !sources[index].pin_lease)
-			goto refuse;
-	if (!swapz_credit_capture_order(sources, identity_order, entries, SWAPZ_CREDIT_CAPTURE_IDENTITY) ||
-	    !swapz_credit_capture_order(sources, pin_order, entries, SWAPZ_CREDIT_CAPTURE_PIN) ||
-	    !swapz_credit_capture_order(sources, memcg_order, entries, SWAPZ_CREDIT_CAPTURE_MEMCG))
+	if (!swapz_credit_validate_batch_sources(sources, 0, entries,
+			identity_order, pin_order, memcg_order))
 		goto refuse;
 	for (swapz_u32 index = 0; index < entries; ++index) {
 		struct swapz_credit_source live = { 0 };
@@ -458,18 +487,23 @@ static inline int swapz_credit_reserve_batch(struct swapz_credit_owner *owner,
 	struct swapz_reclaim_batch_advice advice;
 	struct swapz_credit_source selected;
 	struct swapz_credit_token token;
+	swapz_u8 identity_order[SWAPZ_RECLAIM_BATCH_MAX], pin_order[SWAPZ_RECLAIM_BATCH_MAX];
+	swapz_u8 memcg_order[SWAPZ_RECLAIM_BATCH_MAX];
 
-	if (!owner || !owner->identity || owner->closing || !sources || !reservation)
+	if (!owner || !owner->identity || owner->closing || !sources || !snapshots ||
+	    !reservation || !count || count > SWAPZ_RECLAIM_BATCH_MAX)
+		return 0;
+	/* Refuse malformed nonwinners before selection or the one live inspect.
+	 * The shared helper also rejects every winner/nonwinner alias.
+	 */
+	if (!swapz_credit_validate_batch_sources(sources, snapshots, (swapz_u32)count,
+			identity_order, pin_order, memcg_order))
 		return 0;
 	advice = swapz_reclaim_choose_batch(snapshots, count, expected_epoch,
 					   same_epoch_ranking_allowed);
 	if (advice.status != SWAPZ_RECLAIM_BATCH_SELECTED)
 		return 0;
 	selected = sources[advice.index];
-	for (swapz_u32 index = 0; index < count; ++index)
-		if (index != advice.index && (sources[index].identity == selected.identity ||
-		    sources[index].pin_lease == selected.pin_lease))
-			return 0;
 	if (!swapz_credit_reserve_checked(owner, selected, expected_epoch,
 					  &snapshots[advice.index], advice.net_gain_bytes, &token))
 		return 0;

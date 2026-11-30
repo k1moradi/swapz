@@ -18,6 +18,7 @@
 #endif
 #endif
 
+#ifndef __KERNEL__
 /* The in-RAM legacy descriptor span is bounded by one block at compile time.
  * Every count is at most a u8 (or a prechecked <= SWAPZ_MAX_RECORDS);
  * explicit swapz_u32 narrowing of sizeof below therefore cannot truncate.
@@ -49,6 +50,8 @@ static inline swapz_u32 swapz_le32(swapz_u32 value)
 #endif
 }
 
+#endif /* !__KERNEL__ */
+
 static inline int swapz_valid_extent_bytes(swapz_u32 bytes_total)
 {
 	return bytes_total == SWAPZ_BLOCK_BYTES ||
@@ -72,6 +75,7 @@ static inline int swapz_payload_overlaps_storage(const void *extent,
 	return extent_address - payload_address < length;
 }
 
+#ifndef __KERNEL__
 /* The legacy detach/reattach path also validates overlap against an extent.
  * Keep its established name while both migration paths coexist. */
 static inline int swapz_payload_overlaps_extent(
@@ -81,6 +85,8 @@ static inline int swapz_payload_overlaps_extent(
 	return swapz_payload_overlaps_storage(builder->bytes, builder->bytes_total,
 					      payload, length);
 }
+
+#endif /* !__KERNEL__ */
 
 static swapz_u32 swapz_crc32c_state(swapz_u32 state, const void *data,
 				    swapz_u32 length)
@@ -152,6 +158,7 @@ swapz_u32 swapz_crc32c_bytes(const void *data, swapz_u32 length)
 	return ~swapz_crc32c_state(~0U, data, length);
 }
 
+#ifndef __KERNEL__
 static inline void swapz_get_header(const void *bytes,
 				    struct swapz_header *header)
 {
@@ -217,6 +224,8 @@ static inline swapz_u16 swapz_encoding_length_flags(swapz_u8 encoding)
 		SWAPZ_RECORD_DELTA64_FLAG | SWAPZ_RECORD_SHUF8_FLAG : 0U;
 }
 
+#endif /* !__KERNEL__ */
+
 static inline int swapz_encoding_valid(swapz_u8 encoding)
 {
 	return encoding == SWAPZ_ENCODING_LZ4 ||
@@ -224,6 +233,7 @@ static inline int swapz_encoding_valid(swapz_u8 encoding)
 		encoding == SWAPZ_ENCODING_DELTA64_SHUF8;
 }
 
+#ifndef __KERNEL__
 static inline void swapz_decode_record(const struct swapz_record *record,
 				       struct swapz_decoded *out)
 {
@@ -752,6 +762,8 @@ int swapz_lookup(const void *bytes, swapz_u32 bytes_total, swapz_u8 index,
 	}
 	return swapz_lookup_validated(bytes, bytes_total, index, out, payload);
 }
+
+#endif /* !__KERNEL__ */
 
 /*
  * The production builder is deliberately independent of the legacy in-band

@@ -511,6 +511,7 @@ int swapz_prevalidate_discard_range(struct swapz_authority *authority,
 				    swapz_u32 page_count);
 /* Serialized explicit logical discard: invalidate and advance generation. */
 int swapz_discard_page(struct swapz_authority *authority, swapz_u32 logical_page);
+#ifndef __KERNEL__
 /*
  * Legacy userspace-fixture compatibility after swapz_peek() validates a
  * serialized synthetic extent. Production kernel compressed READs use
@@ -531,6 +532,8 @@ int swapz_read_authoritative_peeked(const struct swapz_authority *authority,
 				  const void *extent, swapz_u32 bytes_total,
 				  const struct swapz_decoded *peeked,
 				  const swapz_u8 **payload);
+
+#endif /* !__KERNEL__ */
 
 /*
  * Round059 owner-only compressed-import witness. Entirely absent with the

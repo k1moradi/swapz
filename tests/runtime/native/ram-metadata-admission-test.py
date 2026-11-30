@@ -5,7 +5,10 @@ This is not loaded or physical-media qualification. It prevents regression to
 an in-band production metadata format while checking the protected lower range.
 """
 from pathlib import Path
+import os
 import re
+import shlex
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -15,7 +18,135 @@ def require(condition: bool, message: str) -> None:
         raise AssertionError(message)
 
 
+# Check preprocessor visibility, not merely the order of textual markers.
+# Direct includes are omitted only for this source-only projection; no fake
+# kernel headers or native object qualification are implied.
+LEGACY_CODEC_API = (
+    "swapz_begin", "swapz_append", "swapz_append_prehashed",
+    "swapz_append_encoded", "swapz_append_encoded_unique",
+    "swapz_append_prehashed_encoded", "swapz_append_prehashed_encoded_unique",
+    "swapz_seal", "swapz_detach_extent_metadata", "swapz_attach_extent_metadata",
+    "swapz_validate_metadata_crc", "swapz_validate", "swapz_peek", "swapz_lookup",
+    "swapz_lookup_validated_descriptor", "swapz_lookup_validated",
+)
+LEGACY_TYPES = ("swapz_header", "swapz_record", "swapz_builder",
+                "swapz_ram_extent_metadata")
+LEGACY_CODEC_HELPERS = (
+    "swapz_le16", "swapz_le32", "swapz_payload_overlaps_extent",
+    "swapz_get_header", "swapz_get_record_count", "swapz_record_ptr",
+    "swapz_get_record", "swapz_put_record", "swapz_record_logical_le",
+    "swapz_length_encoding", "swapz_encoding_length_flags", "swapz_decode_record",
+    "swapz_append_validate", "swapz_append_validate_logical_page",
+    "swapz_append_record", "swapz_append_crc", "swapz_append_encoded_checked",
+)
+LEGACY_AUTHORITY_API = ("swapz_read_authoritative_peeked_payload",
+                        "swapz_read_authoritative_peeked")
+PAYLOAD_CODEC_API = ("swapz_crc32c_bytes", "swapz_ram_extent_begin",
+                     "swapz_ram_extent_begin_unique", "swapz_ram_extent_append",
+                     "swapz_ram_extent_append_prehashed", "swapz_ram_extent_seal",
+                     "swapz_ram_extent_read")
+PROFILES = (
+    (),
+    ("SWAPZ_ROUND059_AUTHORITY_IMPORT_LIFETIME_TEST",),
+    ("SWAPZ_ROUND066_IMPORT_DISK_TEST", "SWAPZ_ROUND067_IMPORT_DISK_PAYLOAD_TEST",
+     "SWAPZ_ROUND068_IMPORT_LOWER_BIO_TEST"),
+    ("SWAPZ_ROUND066_IMPORT_DISK_TEST", "SWAPZ_SHARED_ORIGINAL_TEST"),
+)
+
+
+def project(source, kernel, guards=()):
+    # The actual C preprocessor handles nesting, elif/else and line splices.
+    source = re.sub(r"(?m)^\s*#\s*include[^\n]*$", "", source)
+    macros = (*guards, "__KERNEL__") if kernel else guards
+    result = subprocess.run(
+        [*shlex.split(os.environ.get("CC", "cc")), "-E", "-P", "-nostdinc",
+         "-x", "c", *["-D" + name for name in macros], "-"],
+        input=source, text=True, capture_output=True, check=True, timeout=15,
+    )
+    return result.stdout
+
+
+def identifiers(source):
+    return set(re.findall(r"\b[A-Za-z_][A-Za-z_0-9]*\b", source))
+
+
+def check_legacy_boundary(name, source, guards=()):
+    kernel_source = project(source, True, guards)
+    tokens = identifiers(kernel_source)
+    legacy = (LEGACY_CODEC_API + LEGACY_CODEC_HELPERS + LEGACY_TYPES +
+              LEGACY_AUTHORITY_API + ("swapz_disk_sequence",))
+    leaked = sorted(tokens.intersection(legacy))
+    require(not leaked, f"{name}: legacy kernel identifiers {leaked}")
+    if name.startswith("codec"):
+        require(set(PAYLOAD_CODEC_API) <= tokens,
+                f"{name}: payload-only API missing")
+    else:
+        require({"swapz_finish", "swapz_finish_raw", "swapz_verify_raw",
+                 "swapz_read_authoritative_payload"} <= tokens,
+                f"{name}: ordinary authority API missing")
+    if name == "authority.c":
+        finish = kernel_source.split("int swapz_finish(", 1)[1].split(
+            "int swapz_finish_raw(", 1)[0]
+        require(re.search(r"data_only\s*=\s*tx->compressed_data_only\s*!=\s*0;"
+                          r"\s*if\s*\(!data_only\)\s*\{\s*error\s*=\s*-EUCLEAN;"
+                          r"\s*goto fail;\s*\}", finish) is not None,
+                "authority.c: kernel serialized transaction refusal missing")
+        require("metadata_end" not in identifiers(finish) and
+                "metadata_bytes" not in identifiers(finish) and
+                "record->compressed_metadata_bound" in finish and
+                "previous_end = decoded.payload_offset" in finish,
+                "authority.c: legacy metadata arithmetic or missing RAM checks")
+
+
+def verify_legacy_isolation():
+    sources = {name: (ROOT / "src/kernel" / name).read_text(encoding="utf-8")
+               for name in ("codec.c", "codec.h", "authority.c", "authority.h")}
+    for guards in PROFILES:
+        for name, source in sources.items():
+            check_legacy_boundary(name, source, guards)
+    # Both the old serialized fixtures and the shared RAM API must still exist
+    # in the host path; exclusion must not become blanket deletion.
+    for name in ("codec.c", "codec.h"):
+        require(set(LEGACY_CODEC_API + LEGACY_TYPES + PAYLOAD_CODEC_API) <=
+                identifiers(project(sources[name], False)),
+                f"{name}: host fixture API missing")
+    for name in ("authority.c", "authority.h"):
+        require(set(LEGACY_AUTHORITY_API) <= identifiers(project(sources[name], False)),
+                f"{name}: host authority fixture API missing")
+    controls = (
+        ("codec.c", "#ifndef __KERNEL__\nstatic inline void swapz_decode_record",
+         "#if 1\nstatic inline void swapz_decode_record", "legacy kernel identifiers"),
+        ("codec.h", "#ifndef __KERNEL__\n/* Endian encoding",
+         "#if 1\n/* Endian encoding", "legacy kernel identifiers"),
+        ("codec.h", "#ifndef __KERNEL__\n/*\n * Builder owns",
+         "#if 1\n/*\n * Builder owns", "legacy kernel identifiers"),
+        ("authority.c", "#ifndef __KERNEL__\nstatic swapz_u32 swapz_disk_sequence",
+         "#if 1\nstatic swapz_u32 swapz_disk_sequence", "legacy kernel identifiers"),
+        ("authority.c", "#ifndef __KERNEL__\nint swapz_read_authoritative_peeked_payload",
+         "#if 1\nint swapz_read_authoritative_peeked_payload", "legacy kernel identifiers"),
+        ("authority.h", "#ifndef __KERNEL__\n/*\n * Legacy userspace-fixture",
+         "#if 1\n/*\n * Legacy userspace-fixture", "legacy kernel identifiers"),
+        ("authority.c", "#else\n\tif (!data_only) {\n\t\t/* Userspace-only legacy",
+         "#endif\n#if 1\n\tif (!data_only) {\n\t\t/* Userspace-only legacy",
+         "legacy kernel identifiers"),
+        ("authority.c", "/* Production compressed publication is RAM-authoritative only. */\n\tif (!data_only)",
+         "/* Production compressed publication is RAM-authoritative only. */\n\tif (0)",
+         "kernel serialized transaction refusal missing"),
+    )
+    for name, before, after, reason in controls:
+        source = sources[name]
+        require(source.count(before) == 1, f"{name}: ineffective isolation control")
+        try:
+            check_legacy_boundary(name, source.replace(before, after))
+        except AssertionError as error:
+            require(reason in str(error), f"{name}: unexpected isolation failure {error}")
+        else:
+            raise AssertionError(f"{name}: legacy isolation control survived")
+    print(f"PASS: legacy codec kernel exclusion profiles={len(PROFILES)} negatives={len(controls)}")
+
+
 def main() -> None:
+    verify_legacy_isolation()
     codec = (ROOT / "src/kernel/codec.h").read_text(encoding="utf-8")
     authority = (ROOT / "src/kernel/authority.h").read_text(encoding="utf-8")
     authority_source = (ROOT / "src/kernel/authority.c").read_text(encoding="utf-8")

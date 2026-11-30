@@ -1,0 +1,143 @@
+{
+  "agent": 2,
+  "auth": 0,
+  "branch": "main",
+  "engineering": "f479f63691be70d4e6a8c47040214d1af5fd14b2",
+  "experiments": "OFF",
+  "input_blobs_matched_frozen_task": true,
+  "limitations": [
+    "Locally restored baseline (not full task documentation tree); exact immutable task parent used for published candidate; compiled source and fixture hashes equal published source blobs.",
+    "Repository-policy qualification was local source commit, not exact published GitHub source candidate checkout.",
+    "Current hosted CI not executed; Agent1 integrates.",
+    "Initial policy command lacked GITHUB_SHA; corrected exact-SHA replay PASS."
+  ],
+  "local_source_test_commit": "f8e6a57f61e7756d63d5ddd7eb5e4d38267ae8a1",
+  "local_source_test_parent": "aab4d623f9c0be47e834ed8166183e369cf46468",
+  "local_task_tree_materialized": false,
+  "message": "REPORT_READY",
+  "native": "NOT_RUN",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "phase_a": "BLOCKED",
+  "physical": "NO_GO",
+  "qualification": {
+    "clang": {
+      "asan": true,
+      "batch_policy": 446,
+      "exit": 0,
+      "first_error": null,
+      "lsan": true,
+      "new_direct_credits": 209,
+      "old_credits": 3336,
+      "scalar_policy": 52089,
+      "total_credits": 3545,
+      "ubsan": true,
+      "version": "17.0.0"
+    },
+    "clean_status": true,
+    "compile_warnings": "all high warnings -Werror",
+    "diff_check_exit": 0,
+    "gcc": {
+      "asan": true,
+      "batch_policy": 446,
+      "exit": 0,
+      "first_error": null,
+      "lsan": true,
+      "new_direct_credits": 209,
+      "old_credits": 3336,
+      "scalar_policy": 52089,
+      "total_credits": 3545,
+      "ubsan": true,
+      "version": "14.2.0"
+    },
+    "hosted_ci": "NOT_DISPATCHED",
+    "native": "NOT_RUN",
+    "physical": "NO_GO",
+    "repository_policy_enforce_exit": 0,
+    "repository_policy_exit": 0,
+    "repository_policy_tests": 18,
+    "source_exact_candidate_commit_execution": false,
+    "source_postimage_byte_equivalence": true,
+    "standard": "-std=c2x",
+    "total_assertions": 112160,
+    "uid": 1000
+  },
+  "remote_ref_moved": false,
+  "reproduced_first_failure": {
+    "cases": [
+      "same_memcg_nonwinner_limit_conflict",
+      "nonwinner_generation_zero"
+    ],
+    "compilers": [
+      "gcc",
+      "clang"
+    ],
+    "evidence": "rootless actual original source, before fix",
+    "exit": 1,
+    "fixture_line": 415,
+    "message": "!swapz_credit_reserve_batch(owner, snapshots, sources, count, epoch, allowed, &reservation)"
+  },
+  "round": 135,
+  "route": "ORDINARY",
+  "source": {
+    "changes": {
+      "credits_fixture": {
+        "added": 183,
+        "deleted": 0
+      },
+      "credits_header": {
+        "added": 46,
+        "deleted": 12
+      },
+      "testing_standards": {
+        "added": 4,
+        "deleted": 0
+      }
+    },
+    "new_credit_header": "6a81d025c4c69775b3aff7704c255e7dfc62cf0b",
+    "new_test": "0a6d3f7764f7297c2a88e992b7ecd3d68e15e821",
+    "original_credit_header": "e43a08b0f89264c88d86500b7b75a9c1da55a7bb",
+    "original_test": "6d29b39c66c9969fa4248e64027d6c2429e2fcb8",
+    "parent_task_standards": "3ff8b7d36274edf8ff9983233a8faa7628cdfcbb",
+    "source_candidate_standards": "873af8b07b7e223a76359f1c2e01719139935716",
+    "unchanged_policy_header": "e93e8839b52658dc2372908ecd5507645bc0a2b0"
+  },
+  "source_candidate": "328403f7fc8b7f2747f24da31dea02e869ffad12",
+  "source_candidate_parent": "4b9d6cad4d205e1df1f97500ff629fd7054f1ca3",
+  "source_candidate_tree": "baf4c3ffda0fb8b472f70f61c689fa85790b9675",
+  "stack": {
+    "allocation": false,
+    "batch_max": 32,
+    "clang": {
+      "after_bytes": 568,
+      "before_bytes": 488,
+      "increment_bytes": 80
+    },
+    "gcc": {
+      "after_bytes": 624,
+      "before_bytes": 528,
+      "increment_bytes": 96
+    },
+    "heap_allocation_symbols": [],
+    "ledger_walks_per_selected_reservation": 1,
+    "owner_bytes": 3192,
+    "slot_bytes": 96,
+    "snapshot_bytes": 320,
+    "token_bytes": 24,
+    "transient_byte_index_arrays": 96
+  },
+  "status": "PASS_ROOTLESS_SOURCE_EQUIVALENCE",
+  "transport": {
+    "baseline_commit": "aab4d623f9c0be47e834ed8166183e369cf46468",
+    "baseline_tree": "e3183aef9563e8b603c9f8ae11b4a3f7cd56d8eb",
+    "chunks": 16,
+    "manifest_artifact": 15402504532,
+    "objects": 58375,
+    "pack_bytes": 255667585,
+    "pack_sha256": "be895883dd25ebe581d392500d7719849fb8158eedd8b154fd6eb7ac88e1a228",
+    "run": 46472725232,
+    "strict_fsck": true,
+    "strict_index_pack": true,
+    "uid": 1000
+  }
+}

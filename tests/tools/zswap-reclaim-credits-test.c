@@ -1112,6 +1112,186 @@ static void batch_shared_coherence(void)
 	CHECK(swapz_credit_shutdown(&owner));
 }
 
+/* The direct reservation boundary must not trust an uncaptured source array. */
+static void direct_batch_source_validation(void)
+{
+	struct swapz_credit_owner owner = { 0 };
+	struct fixture fixture = fresh();
+	struct swapz_reclaim_snapshot snapshots[2] = { fixture.live, fixture.live };
+	struct swapz_credit_source sources[2] = { source(1, 1), source(2, 1) };
+
+	start(&owner, &fixture);
+	snapshots[1].cost.released_bytes = 300;
+	fixture.source = sources[1];
+	fixture.live = snapshots[1];
+	/* Reproduced by A1: the losing snapshot contradicts winner's
+	 * same-memcg limit but would otherwise permit a positive reserve. */
+	snapshots[0].memcg_limit = 31;
+	refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 0);
+	snapshots[0].memcg_limit = 32;
+	/* Reproduced by A1: invalid nonwinning incarnation is bypassed. */
+	sources[0].generation = 0;
+	refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 0);
+	sources[0].generation = 1;
+	/* Every incarnation field matters even on excluded, losing entries. */
+#define ZERO_LOSER(field) do { swapz_u64 saved = sources[0].field; \
+	sources[0].field = 0; refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 0); \
+	sources[0].field = saved; } while (0)
+	ZERO_LOSER(identity);
+	ZERO_LOSER(generation);
+	ZERO_LOSER(memcg);
+	ZERO_LOSER(pin_lease);
+#undef ZERO_LOSER
+	/* Winner is still validated before its authority callback. */
+	sources[1].pin_lease = 0;
+	refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 0);
+	sources[1].pin_lease = 2;
+
+	/* A conflicting MM group cannot hide behind an excluded member. */
+	snapshots[0].eligibility = SWAPZ_RECLAIM_EXCLUDED;
+#define GROUP_CHANGE(field, value) do { struct swapz_reclaim_snapshot saved = snapshots[0]; \
+	snapshots[0].field = (value); \
+	refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 0); \
+	snapshots[0] = saved; } while (0)
+	GROUP_CHANGE(memcg_used, 1U);
+	GROUP_CHANGE(memcg_limit, 31U);
+	GROUP_CHANGE(memcg_fair_limit, 2U);
+	GROUP_CHANGE(peer_memcg_waiting, 1U);
+#undef GROUP_CHANGE
+	snapshots[0].eligibility = SWAPZ_RECLAIM_ELIGIBLE_ANON;
+	/* Global ordinary/read headroom and foreground reads still fail without
+	 * reinspection, even with coherent two-source group input. */
+	{
+		struct swapz_reclaim_snapshot old_first = snapshots[0];
+		struct swapz_reclaim_snapshot old_second = snapshots[1];
+
+		snapshots[0].ordinary_reserve = 34;
+		snapshots[1].ordinary_reserve = 34;
+		refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 0);
+		snapshots[0] = old_first;
+		snapshots[1] = old_second;
+		snapshots[0].read_reserve = 34;
+		snapshots[1].read_reserve = 34;
+		refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 0);
+		snapshots[0] = old_first;
+		snapshots[1] = old_second;
+		snapshots[0].foreground_read_pending = 1;
+		snapshots[1].foreground_read_pending = 1;
+		refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 0);
+		snapshots[0] = old_first;
+		snapshots[1] = old_second;
+	}
+	/* Valid candidate-specific feedback remains distinct within a memcg. */
+	snapshots[0].feedback.refault = 100;
+	snapshots[0].cost.mapping_bytes = 12;
+	{
+		struct swapz_credit_batch_reservation reservation =
+			reserve_batch(&owner, &fixture, snapshots, sources, 2, 1, 280);
+
+		cancel(&owner, reservation.token, sources[1]);
+	}
+	CHECK(swapz_credit_shutdown(&owner));
+	/* A second independent owner exercises nonwinner/nonwinner collisions and
+	 * distinct group feedback, without crossing an owner's closing state. */
+	{
+		struct swapz_credit_owner next_owner = { 0 };
+		static struct swapz_reclaim_snapshot extended[SWAPZ_RECLAIM_BATCH_MAX + 1U];
+		static struct swapz_credit_source extended_sources[SWAPZ_RECLAIM_BATCH_MAX + 1U];
+		struct swapz_credit_batch_reservation reservation;
+		struct swapz_reclaim_snapshot saved_snapshot;
+		struct swapz_credit_source saved_source;
+		const swapz_u32 last = SWAPZ_RECLAIM_BATCH_MAX - 1U;
+
+		fixture = fresh();
+		start(&next_owner, &fixture);
+		for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_BATCH_MAX + 1U; ++index) {
+			extended_sources[index] = source(index + 1U, index % 2U + 1U);
+			extended[index] = fixture.live;
+		}
+		/* Third source wins; both aliases are strictly nonwinning. */
+		extended[2].cost.released_bytes = 300;
+		fixture.source = extended_sources[2];
+		fixture.live = extended[2];
+		saved_source = extended_sources[0];
+		extended_sources[0].identity = extended_sources[1].identity;
+		refuse_batch(&next_owner, &fixture, extended, extended_sources, 3, 7, 1, 0);
+		extended_sources[0] = saved_source;
+		extended_sources[0].pin_lease = extended_sources[1].pin_lease;
+		refuse_batch(&next_owner, &fixture, extended, extended_sources, 3, 7, 1, 0);
+		extended_sources[0] = saved_source;
+		/* Same memcg facts are checked for every entry, not only winners. */
+		saved_snapshot = extended[0];
+		extended[0].memcg_used = 1;
+		refuse_batch(&next_owner, &fixture, extended, extended_sources, 3, 7, 1, 0);
+		extended[0] = saved_snapshot;
+		extended[0].memcg_limit = 31;
+		refuse_batch(&next_owner, &fixture, extended, extended_sources, 3, 7, 1, 0);
+		extended[0] = saved_snapshot;
+		extended[0].memcg_fair_limit = 2;
+		refuse_batch(&next_owner, &fixture, extended, extended_sources, 3, 7, 1, 0);
+		extended[0] = saved_snapshot;
+		extended[0].peer_memcg_waiting = 1;
+		refuse_batch(&next_owner, &fixture, extended, extended_sources, 3, 7, 1, 0);
+		extended[0] = saved_snapshot;
+		/* Different groups may have different MM fair-share facts. */
+		extended[1].memcg_limit = 31;
+		extended[1].memcg_fair_limit = 2;
+		reservation = reserve_batch(&next_owner, &fixture, extended, extended_sources, 3, 2, 280);
+		cancel(&next_owner, reservation.token, extended_sources[2]);
+		extended[1] = saved_snapshot;
+		/* A peer memcg can still win when the other group has no fair
+		 * capacity; no cross-group limit equality is required. */
+		for (swapz_u32 index = 0; index < 3U; ++index)
+			extended[index].global_used = 1;
+		extended[0].memcg_used = 1;
+		extended[2].memcg_used = 1;
+		extended[0].memcg_limit = 1;
+		extended[0].memcg_fair_limit = 1;
+		extended[2].memcg_limit = 1;
+		extended[2].memcg_fair_limit = 1;
+		fixture.source = extended_sources[1];
+		fixture.live = extended[1];
+		reservation = reserve_batch(&next_owner, &fixture, extended, extended_sources, 3, 1, 180);
+		cancel(&next_owner, reservation.token, extended_sources[1]);
+		/* Count=32 includes the last pair, whereas 33 is an invalid bound. */
+		for (swapz_u32 index = 0; index <= last; ++index) {
+			extended[index] = fixture.live;
+			extended[index].cost.released_bytes = 200;
+		}
+		extended[last].cost.released_bytes = 300;
+		fixture.source = extended_sources[last];
+		fixture.live = extended[last];
+		reservation = reserve_batch(&next_owner, &fixture, extended, extended_sources,
+			SWAPZ_RECLAIM_BATCH_MAX, last, 280);
+		cancel(&next_owner, reservation.token, extended_sources[last]);
+		refuse_batch(&next_owner, &fixture, extended, extended_sources,
+			SWAPZ_RECLAIM_BATCH_MAX + 1U, 7, 1, 0);
+		/* An unrelated pair's alias and a same-group contradiction are
+		 * invalid even if the 32nd source is the selected candidate. */
+		extended_sources[0].pin_lease = extended_sources[30].pin_lease;
+		refuse_batch(&next_owner, &fixture, extended, extended_sources,
+			SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0);
+		extended_sources[0] = saved_source;
+		saved_snapshot = extended[0];
+		extended[0].memcg_limit = 31;
+		refuse_batch(&next_owner, &fixture, extended, extended_sources,
+			SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0);
+		extended[0] = saved_snapshot;
+		extended_sources[0].generation = 0;
+		refuse_batch(&next_owner, &fixture, extended, extended_sources,
+			SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0);
+		extended_sources[0] = saved_source;
+		/* No false positive: different candidate demand/cost and eligibility. */
+		extended[0].eligibility = SWAPZ_RECLAIM_EXCLUDED;
+		extended[0].feedback.refault = 100;
+		extended[0].cost.released_bytes = 100;
+		reservation = reserve_batch(&next_owner, &fixture, extended, extended_sources,
+			SWAPZ_RECLAIM_BATCH_MAX, last, 280);
+		cancel(&next_owner, reservation.token, extended_sources[last]);
+		CHECK(swapz_credit_shutdown(&next_owner));
+	}
+}
+
 int main(void)
 {
 	stale_and_budgets();
@@ -1138,5 +1318,8 @@ int main(void)
 	prior_checks = checks;
 	batch_shared_coherence();
 	printf("PASS batch_shared_checks=%u total_checks=%u\n", checks - prior_checks, checks);
+	prior_checks = checks;
+	direct_batch_source_validation();
+	printf("PASS direct_source_checks=%u total_checks=%u\n", checks - prior_checks, checks);
 	return 0;
 }

@@ -1,0 +1,258 @@
+{
+  "round": 135,
+  "agent": 4,
+  "status": "REPORT_READY",
+  "scope": "completed ID150 consolidation; all assigned rootless qualification PASS after environment recovery",
+  "authority": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "integrator": "Agent 1 only",
+    "worker_remote_ref_movement": false
+  },
+  "source": {
+    "run": 46472725232,
+    "job": 142038620426,
+    "manifest": 15402504532,
+    "ordered_chunks": [
+      15405225136,
+      15402664460,
+      15405055249,
+      15404107956,
+      15403309497,
+      15403319438,
+      15402978688,
+      15402299861,
+      15404252779,
+      15403988092,
+      15402299870,
+      15405010385,
+      15403462544,
+      15405300090,
+      15404122941,
+      15404222741
+    ],
+    "manifest_zip_sha256": "eb1ec7717de95572c53d5b7c34fe11e48d00696afdd7cdb1a9a738a7d827d94b",
+    "pack_bytes": 255667585,
+    "pack_sha256": "be895883dd25ebe581d392500d7719849fb8158eedd8b154fd6eb7ac88e1a228",
+    "objects": 58375,
+    "uid": 1000,
+    "checks": "PASS: all ZIP CRCs, manifest/export/restore equality, ordered names/lengths/SHA256, full pack SHA256, strict index-pack, strict full fsck, reachable object count, sole clean main",
+    "transport_commit": "aab4d623f9c0be47e834ed8166183e369cf46468",
+    "transport_tree": "e3183aef9563e8b603c9f8ae11b4a3f7cd56d8eb",
+    "engineering_commit": "f479f63691be70d4e6a8c47040214d1af5fd14b2",
+    "engineering_tree": "6a72b1b1c755885fd225a99c4b2d57200ae3f9e2",
+    "engineering_postimages": {
+      "docs/testing_standards.md": "3ff8b7d36274edf8ff9983233a8faa7628cdfcbb",
+      "tests/runtime/native/round091-physical-first-routing-test.mjs": "ec4d30aae60bc56e1d2379eb6848ce50473e78fb"
+    },
+    "task_commit": "4b9d6cad4d205e1df1f97500ff629fd7054f1ca3",
+    "task_tree": "e2514b9515964239c303bfa3ef91733142979460",
+    "exact_commit_reconstruction": true,
+    "serialization": "Both delta commit hashes reproduced with original -0800 author/committer offsets and no trailing message newline; exact parent/tree/message identities."
+  },
+  "candidate": {
+    "remote": "e272b681686a1d0de4dc6732c80533c8b020c72b",
+    "local": "7da0114dd76d2e26fcde2bde43ecbf8d40ef24c8",
+    "tree": "c89dd88a14a02e1dd3bf44d91731d731b3cbbe8d",
+    "parent": "4b9d6cad4d205e1df1f97500ff629fd7054f1ca3",
+    "branch": "main",
+    "clean": true,
+    "changed_paths": [
+      "docs/ROADMAP.md"
+    ],
+    "postimage": "b54935830a5e1ce9f9f0416fdf3df2d32d225d97",
+    "remote_compare": {
+      "ahead": 1,
+      "behind": 0,
+      "additions": 1,
+      "deletions": 1
+    },
+    "publication": "Immutable Git object only; remote ref unchanged; local/remote candidate commit metadata differs, identical exact parent and tree."
+  },
+  "documents": {
+    "files": [
+      {
+        "path": "docs/README.md",
+        "chars_before": 26138,
+        "chars_after": 26138,
+        "lines_before": 312,
+        "lines_after": 312,
+        "headings": 9,
+        "local_links": 55,
+        "pinned_links": 9,
+        "external_links": 1
+      },
+      {
+        "path": "docs/AGENT_CONTEXT.md",
+        "chars_before": 33353,
+        "chars_after": 33353,
+        "lines_before": 562,
+        "lines_after": 562,
+        "headings": 21,
+        "local_links": 4,
+        "pinned_links": 3
+      },
+      {
+        "path": "docs/ROADMAP.md",
+        "chars_before": 179140,
+        "chars_after": 173892,
+        "lines_before": 959,
+        "lines_after": 959,
+        "headings": 36,
+        "row_ids": 184,
+        "local_links": 41,
+        "pinned_links": 26,
+        "commit_links": 1,
+        "external_links": 4
+      }
+    ],
+    "total_chars_before": 238631,
+    "total_chars_after": 233383,
+    "total_lines_before": 1833,
+    "total_lines_after": 1833,
+    "characters_removed": 5248,
+    "id150": {
+      "chars_before": 8158,
+      "chars_after": 2910,
+      "original": "https://github.com/k1moradi/swapz/blob/f479f63691be70d4e6a8c47040214d1af5fd14b2/docs/ROADMAP.md#L338",
+      "owner_report": "https://github.com/k1moradi/swapz/blob/891687498edc790cd89ce807083d74b11e83e8c0/test_results.json"
+    },
+    "headings_preserved": 66,
+    "row_ids_preserved": 184,
+    "local_links_checked": 100,
+    "pinned_blob_links_checked": 38,
+    "pinned_commit_links_checked": 1,
+    "broken": 0,
+    "external_links_not_checked": 5,
+    "deferred": "ID147 and ID158 already concise (541 and 809 characters); retained unchanged. Other active evidence rows not rewritten without specific duplication proof. Canonical current state and required headings/Make commands unchanged."
+  },
+  "tests": [
+    {
+      "command": "python3 -B tests/runtime/native/source-contract-test.py -v SwapzProductionSourceQualification.test_separate_target_and_release_metadata SwapzProductionSourceQualification.test_delta64_rescue_defaults_on_and_disabled_avoids_scratch CapacityMemoryAccountingContracts.test_checked_geometry_oracle_tracks_production_headers",
+      "exit": 0,
+      "passed": 3,
+      "seconds": 0.083
+    },
+    {
+      "command": "python3 -B tests/runtime/native/repository-policy-test.py -v",
+      "exit": 0,
+      "passed": 18,
+      "seconds": 22.048
+    },
+    {
+      "command": "GITHUB_EVENT_NAME=push GITHUB_SHA=$(git rev-parse HEAD) SWAPZ_PUSH_BEFORE_SHA=$(git rev-parse HEAD^) python3 -B tests/runtime/native/repository-policy-test.py --enforce",
+      "exit": 0
+    },
+    {
+      "command": "python3 -B tests/runtime/native/make-interface-test.py -v",
+      "exit": null,
+      "result": "Execution tool stopped at 120 seconds; 29 tests passed before interruption at MAKE_INCREMENTAL_PHASE=initial, no full unittest exit or summary."
+    },
+    {
+      "command": "python3 -B tests/runtime/native/make-interface-test.py -v PublicMakeContract.test_parallel_build_is_incremental_and_test_stages_stay_ordered",
+      "exit": 1,
+      "seconds": 30.802,
+      "first_error": "subprocess.TimeoutExpired: synthetic make test_full KDIR=<fake-headers> initial phase timed out after 30 seconds; make-interface-test.py line 1967, caller line 2034. Root cause below watchdog unestablished."
+    },
+    {
+      "command": "python3 -B tests/runtime/native/make-interface-test.py -v PublicMakeContract.test_primary_lifecycle_standards_match_no_vm_disposable_target_goal PublicMakeContract.test_public_make_rule_negative_mutations PublicMakeContract.test_secure_boot_requires_detached_real_cms PublicMakeContract.test_secure_boot_signing_hook_is_idempotent PublicMakeContract.test_trial_ownership_fixture_runs_in_native_userspace",
+      "exit": 0,
+      "passed": 5,
+      "seconds": 24.534
+    },
+    {
+      "command": "git diff --check HEAD^ HEAD",
+      "exit": 0
+    }
+  ],
+  "make_interface_aggregate": {
+    "unique_tests": 35,
+    "passed": 35,
+    "error": 0,
+    "full_single_run_pass": true,
+    "watchdogs_unchanged": true,
+    "seconds": 60.887
+  },
+  "limitations": [
+    "Direct DNS lookup of github.com failed; connector source artifacts and exact delta reconstruction succeeded.",
+    "Initial container streaming request unsupported; synchronous restoration passed.",
+    "Five non-blob/non-commit external URLs not checked; all local/pinned file/anchor links checked.",
+    "No test, source, standards or workflow changes in A4 lane; no production removal claimed.",
+    "No native/physical, device operations, full builds, owner make test/fast_test, hosted dispatch, remote ref movement or wait for peers/CI.",
+    "All assigned local rootless checks now PASS; no assertion of integrated, native or physical qualification. Original environment timeout remains historical evidence."
+  ],
+  "previous_report_commit": "876317bee2a13a05949c15cdf9cd6e9cc0a13b89",
+  "previous_make_interface_aggregate": {
+    "unique_tests": 35,
+    "passed": 34,
+    "error": 1,
+    "full_single_run_pass": false,
+    "watchdogs_unchanged": true
+  },
+  "recovery": {
+    "diagnosis": "Repeated fixture Python Git wrapper launches select slow default virtual environment interpreter. Process samples during original 30s watchdog showed wrapper rev-parse HEAD, show -s --format=%s, diff-tree, remote get-url and merge-base calls; no fake Kbuild progress in interrupted fixture. System Python removes startup overhead without changes to source, tests, assertions, or watchdogs.",
+    "uid": 1000,
+    "python_versions": "3.13.5 for both",
+    "startup_elapsed_seconds": {
+      "default_venv": 1.34,
+      "default_venv_without_site": 0.01,
+      "system": 0.01
+    },
+    "diagnostics": [
+      {
+        "command": "python3 -B tests/runtime/native/make-interface-test.py -v PublicMakeContract.test_parallel_build_is_incremental_and_test_stages_stay_ordered (with external process sampling)",
+        "exit": 1,
+        "seconds": 30.894,
+        "first_error": "existing 30s watchdog; same initial synthetic build"
+      },
+      {
+        "command": "setpriv --reuid=1000 --regid=1000 --clear-groups env PATH=/usr/bin:/bin python3 -B tests/runtime/native/make-interface-test.py -v PublicMakeContract.test_parallel_build_is_incremental_and_test_stages_stay_ordered",
+        "exit": null,
+        "result": "outer execution tool stopped at 45s after initial, unchanged, cli-source, cli-source-still-dirty, authority-header entered; no final test verdict"
+      }
+    ],
+    "commands": [
+      {
+        "command": "setpriv --reuid=1000 --regid=1000 --clear-groups env PATH=/usr/bin:/bin python3 -B tests/runtime/native/make-interface-test.py -v",
+        "exit": 0,
+        "tests": 35,
+        "passed": 35,
+        "errors": 0,
+        "seconds": 60.887,
+        "log_sha256": "8786882194c117b13980fcabe7a39c1934e7772f6088a955b3c13f93d99ecccc",
+        "phases": [
+          "initial",
+          "unchanged",
+          "cli-source",
+          "cli-source-still-dirty",
+          "authority-header",
+          "kernel-source",
+          "version"
+        ]
+      },
+      {
+        "command": "setpriv --reuid=1000 --regid=1000 --clear-groups env PATH=/usr/bin:/bin python3 -B tests/runtime/native/repository-policy-test.py -v",
+        "exit": 0,
+        "passed": 18,
+        "seconds": 3.624
+      },
+      {
+        "command": "setpriv --reuid=1000 --regid=1000 --clear-groups env PATH=/usr/bin:/bin python3 -B tests/runtime/native/source-contract-test.py -v SwapzProductionSourceQualification.test_separate_target_and_release_metadata SwapzProductionSourceQualification.test_delta64_rescue_defaults_on_and_disabled_avoids_scratch CapacityMemoryAccountingContracts.test_checked_geometry_oracle_tracks_production_headers",
+        "exit": 0,
+        "passed": 3,
+        "seconds": 0.121
+      },
+      {
+        "command": "setpriv --reuid=1000 --regid=1000 --clear-groups env PATH=/usr/bin:/bin sh -c 'GITHUB_EVENT_NAME=push GITHUB_SHA=$(git rev-parse HEAD) SWAPZ_PUSH_BEFORE_SHA=$(git rev-parse HEAD^) python3 -B tests/runtime/native/repository-policy-test.py --enforce && git diff --check HEAD^ HEAD && git status --porcelain && git rev-parse HEAD HEAD^{tree} HEAD^'",
+        "exit": 0,
+        "clean": true
+      }
+    ]
+  }
+}

@@ -3852,3 +3852,7 @@ A permanently `#if 0` function with no consumers is not a production safety gate
 ## Round134 — coherent dormant reclaim batch advice (AUTH0)
 
 Use one fieldwise shared-snapshot comparison for advice, capture and live reservation: global/read/ordinary credits, staging/workspace/pin/GC-debt usage and limits, storage, and pressure/congestion hysteresis must agree even on skipped candidates. Keep refault, costs, requests, eligibility and group-specific facts distinct; only capture with real source identities may compare same-memcg facts. Use one checked sum of disjoint retained costs; preserve scalar refusal precedence, but reject masked overflow anywhere in a batch. Keep native ties, explicit MM ranking opt-in, the 32-entry bound, existing alias checks and one ledger scan per capture or reservation. No batch copy, allocation, new persistent state or native caller; advice is not reservation or actual RAM release.
+
+## Round135 — serialized extent codec is host-fixture-only (AUTH0)
+
+Compile legacy in-band SWZ header/record types, builders, CRC/lookup/attach helpers and legacy authority read/finish branches only outside `__KERNEL__`. Kernel compressed publication must reject unmarked transactions before reading serialized metadata and use only bounded RAM descriptors and payload CRCs; ordinary RAW, payload-only builder, map ABI, GC, typed original-codec witnesses and SWAPSPACE2 protection stay unchanged. Preserve host serialized fixture APIs and existing regression bodies; this is compile-time exclusion, not a new format, route, or runtime authority.

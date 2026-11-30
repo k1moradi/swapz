@@ -34,9 +34,9 @@ PINS = {
 # The current authority header is compiled by the fixture (including its
 # 20-byte map assertion); unrelated authority/engine/DM bodies are historical.
 CURRENT_EXTENT_PINS = {
-    "src/kernel/codec.h": PINS["src/kernel/codec.h"],
-    "src/kernel/codec.c": PINS["src/kernel/codec.c"],
-    "src/kernel/authority.h": "4be659fb0a8f7ec4c5f7fada229b6acc9179e754",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
     "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
     "src/kernel/zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
     "tests/runtime/native/fixtures/round084-original-extent.c": PINS["tests/runtime/native/fixtures/round084-original-extent.c"],
