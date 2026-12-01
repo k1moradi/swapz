@@ -657,7 +657,7 @@ def prepare_representative_fixture(plan, sample_path):
 
 
 def prepare_plan(content="medium", need_stripes=False, striped_write_qds=(),
-                 mixed_ops=16384, sample_path=None):
+                 mixed_ops=16384, sample_path=None, *, plan_parent=None):
     if mixed_ops not in MIXED_MEASURE_OPS:
         raise ValueError("MIXED_OPS must be 16384 or 65536")
     if content not in CONTENT_PROFILES:
@@ -666,9 +666,20 @@ def prepare_plan(content="medium", need_stripes=False, striped_write_qds=(),
         raise ValueError("representative content requires an owner-supplied page sample")
     if content != "representative" and sample_path:
         raise ValueError("an anonymous page sample requires CONTENT=representative")
-    (ROOT / "build/tests").mkdir(parents=True, exist_ok=True)
-    plan = Path(tempfile.mkdtemp(prefix="benchmark-plan.",
-                                 dir=ROOT / "build/tests"))
+    if plan_parent is None:
+        # Owner/development callers retain the original output location.
+        plan_parent = ROOT / "build/tests"
+        plan_parent.mkdir(parents=True, exist_ok=True)
+    else:
+        # Rootless contract callers supply an existing private temporary
+        # directory; never silently fall back from an owner plan failure.
+        plan_parent = Path(plan_parent)
+        info = plan_parent.lstat()
+        if (not plan_parent.is_absolute() or not stat.S_ISDIR(info.st_mode) or
+                info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700 or
+                plan_parent.resolve(strict=True) != plan_parent):
+            raise ValueError("plan parent must be a private owned directory")
+    plan = Path(tempfile.mkdtemp(prefix="benchmark-plan.", dir=plan_parent))
     try:
         replay = ["python3", "-B", "tests/runtime/benchmark/io-replay.py",
                   "prepare", "--fixture", str(plan / "fixture.bin"),

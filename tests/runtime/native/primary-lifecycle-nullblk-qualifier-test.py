@@ -2371,7 +2371,7 @@ int main(int argc, char **argv)
         begin = self.primary.index(
             "int swapz_primary_release_partition_owner_at(")
         end = self.primary.index(
-            "\nint swapz_primary_partition_lock_acquire(", begin)
+            "\nstatic int swapz_primary_page_limit_fits(", begin)
         release = self.primary[begin:end]
         prefix = r"""#define _GNU_SOURCE
 #include <errno.h>

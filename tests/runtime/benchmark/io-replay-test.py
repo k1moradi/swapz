@@ -29,6 +29,28 @@ SCRIPT = Path(__file__).with_name("io-replay.py")
 
 
 class PairReplayContract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Independent suite invocations own their plans and native leaf builds.
+        # The checkout may be read-only; do not share compiler outputs.
+        directory = tempfile.TemporaryDirectory(prefix="swapz-replay-contract-")
+        cls.addClassCleanup(directory.cleanup)
+        cls.fixture_root = Path(directory.name)
+        cls.native_output = cls.fixture_root / "native"
+        cls.final_drain_plans = {}
+
+    def check_independent_cases(self, cases, check, label):
+        # Only explicitly disjoint regular-file cases use this lane. Each
+        # child retains its actual interpreter, CLI and independent timeout.
+        # Consume results in source order; unittest state stays on this thread.
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=min(4, len(cases))) as executor:
+            futures = [executor.submit(check, case) for case in cases]
+            for case, future in zip(cases, futures, strict=True):
+                with self.subTest(**{label: case}):
+                    future.result()
+
     def test_checked_trace_batch_decoder_matches_per_line_json(self):
         import runpy
 
@@ -730,7 +752,7 @@ class PairReplayContract(unittest.TestCase):
                 ("medium", {"medium": 128}, 0),
                 ("entropy", {"entropy": 128}, 128),
                 ("balanced", {"medium": 64, "entropy": 64}, 64)):
-            plan = fast.prepare_plan(content)
+            plan = fast.prepare_plan(content, plan_parent=self.fixture_root)
             try:
                 fixture = (plan / "fixture.bin").read_bytes()
                 metadata = json.loads((plan / "fixture.json").read_text())
@@ -758,7 +780,8 @@ class PairReplayContract(unittest.TestCase):
             "swapz_fast_representative", SCRIPT.parents[2] / "tools/fast-test.py")
         fast = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(fast)
-        self.require_native_tool("anon-page-analyzer", "representative")
+        fast.ANON_PAGE_ANALYZER = self.require_native_tool(
+            "anon-page-analyzer", "representative")
 
         marker = b"PRIVATE_REPRESENTATIVE_PAGE_5d741fc2"
         zero = bytes(PAGE)
@@ -774,7 +797,8 @@ class PairReplayContract(unittest.TestCase):
             sample.write_bytes(sample_bytes)
             sample.chmod(0o600)
             try:
-                plan = fast.prepare_plan("representative", sample_path=sample)
+                plan = fast.prepare_plan("representative", sample_path=sample,
+                                         plan_parent=self.fixture_root)
             except ValueError as exc:
                 if "representative page protection unavailable" not in str(exc):
                     raise
@@ -808,7 +832,8 @@ class PairReplayContract(unittest.TestCase):
             symlink = Path(temp) / "sample-link"
             symlink.symlink_to(sample)
             with self.assertRaisesRegex(ValueError, "open representative page sample"):
-                fast.prepare_plan("representative", sample_path=symlink)
+                fast.prepare_plan("representative", sample_path=symlink,
+                                  plan_parent=self.fixture_root)
 
     def test_long_mixed_development_plan_preserves_prefix_and_oracle(self):
         import hashlib
@@ -821,7 +846,7 @@ class PairReplayContract(unittest.TestCase):
         spec.loader.exec_module(fast)
         with self.assertRaises(ValueError):
             fast.prepare_plan(mixed_ops=32768)
-        plan = fast.prepare_plan(mixed_ops=65536)
+        plan = fast.prepare_plan(mixed_ops=65536, plan_parent=self.fixture_root)
         try:
             check = fast.HOST_CPU["check_plan"]
             fixture = (plan / "fixture.bin").read_bytes()
@@ -917,13 +942,14 @@ class PairReplayContract(unittest.TestCase):
     def require_native_tool(self, target, scenario):
         # The source-contract job invokes this suite on an unbuilt checkout.
         # Only the required native leaf target is compiled; no sudo or root make.
-        executable = ROOT / "build/tests/native" / target
+        executable = self.native_output / target
         context = (f"phase=native-build scenario={scenario} "
                    f"candidate=off/swapz target={target}")
         try:
             build = subprocess.run(
                 ["make", "-s", "--no-print-directory", "-C",
-                 str(ROOT / "tests/suites"), str(executable)],
+                 str(ROOT / "tests/suites"), f"OUT={self.native_output}",
+                 str(executable)],
                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                 text=True, timeout=60)
         except subprocess.TimeoutExpired:
@@ -953,10 +979,21 @@ class PairReplayContract(unittest.TestCase):
                      "off/swapz" if phase == "compare" else "none")
         context = (f"phase={phase} scenario={scenario or self._testMethodName} "
                    f"candidate={candidate}")
+        command = [sys.executable, str(SCRIPT), *map(str, args)]
+        if "--native-replay" in args or "--native-prefill" in args:
+            # Only this regular-file test child overrides the helper path.
+            # The actual replay main, CLI, and byte oracle remain unchanged.
+            self.assertIn("--regular-file-test", args)
+            command = [sys.executable, "-c",
+                       "import runpy, sys; from pathlib import Path; "
+                       "script, helper = sys.argv[1:3]; "
+                       "sys.argv = [script, *sys.argv[3:]]; "
+                       "main = runpy.run_path(script)['main']; "
+                       "main.__globals__['NATIVE_REPLAY_HELPER'] = Path(helper); "
+                       "main()", str(SCRIPT),
+                       str(self.native_output / "io-replay-native"), *map(str, args)]
         try:
-            run = subprocess.run(
-                [sys.executable, str(SCRIPT), *map(str, args)],
-                capture_output=True, text=True, timeout=30)
+            run = subprocess.run(command, capture_output=True, text=True, timeout=30)
         except subprocess.TimeoutExpired:
             self.fail(f"{context} invariant=command-timeout seconds=30 "
                       "reason=replay subprocess did not finish")
@@ -1026,27 +1063,29 @@ class PairReplayContract(unittest.TestCase):
                     other = "plan-id36" if blocked_member == "plan" else "plan"
                     self.assertFalse((refused / other).exists())
 
-            for option, value in (
-                    ("--qd", 16), ("--read-pct", 0), ("--iops", 10),
-                    ("--warmup-ops", 128), ("--measure-ops", 2048),
-                    ("--seed", "0x51a0aa")):
-                with self.subTest(option=option):
-                    refused = root / ("bad-" + option[2:])
-                    refused.mkdir()
-                    changed = list(common)
-                    if option in changed:
-                        changed[changed.index(option) + 1] = value
-                    else:
-                        changed.extend((option, value))
-                    if option != "--warmup-ops":
-                        changed.extend(("--warmup-ops", 1024))
-                    if option != "--measure-ops":
-                        changed.extend(("--measure-ops", 16384))
-                    self.run_cmd(
-                        "prepare", *changed, "--output-dir", refused,
-                        "--loaded-plan-variants", success=False)
-                    self.assertFalse((refused / "plan").exists())
-                    self.assertFalse((refused / "plan-id36").exists())
+            def check_invalid(case):
+                option, value = case
+                refused = root / ("bad-" + option[2:])
+                refused.mkdir()
+                changed = list(common)
+                if option in changed:
+                    changed[changed.index(option) + 1] = value
+                else:
+                    changed.extend((option, value))
+                if option != "--warmup-ops":
+                    changed.extend(("--warmup-ops", 1024))
+                if option != "--measure-ops":
+                    changed.extend(("--measure-ops", 16384))
+                self.run_cmd(
+                    "prepare", *changed, "--output-dir", refused,
+                    "--loaded-plan-variants", success=False)
+                self.assertFalse((refused / "plan").exists())
+                self.assertFalse((refused / "plan-id36").exists())
+            self.check_independent_cases(
+                (("--qd", 16), ("--read-pct", 0), ("--iops", 10),
+                 ("--warmup-ops", 128), ("--measure-ops", 2048),
+                 ("--seed", "0x51a0aa")), check_invalid, "invalid")
+
             mutually_exclusive = root / "mutually-exclusive"
             mutually_exclusive.mkdir()
             self.run_cmd(
@@ -1076,10 +1115,11 @@ class PairReplayContract(unittest.TestCase):
             independent.mkdir()
             batch = root / "batch"
             batch.mkdir()
-            for qd in (1, 4, 8, 32):
+            def prepare_independent(qd):
                 self.run_cmd(
                     "prepare", *common, "--qd", qd, "--output-dir",
                     independent / f"plan-write-qd{qd}")
+            self.check_independent_cases((1, 4, 8, 32), prepare_independent, "qd")
             response = self.run_cmd(
                 "prepare", *common, "--output-dir", batch,
                 "--write-qd-variants")
@@ -1135,25 +1175,25 @@ class PairReplayContract(unittest.TestCase):
                 "prepare", *common, "--output-dir", refused_link,
                 "--write-qd-variants", success=False)
             self.assertFalse((refused_link / "plan-write-qd1").exists())
-            for invalid in (
-                    ("--read-pct", 25), ("--iops", 100), ("--qd", 4),
-                    ("--measure-ops", 65), ("--reader-start", 32),
-                    ("--reader-pages", 31)):
-                with self.subTest(invalid=invalid):
-                    bad = root / ("bad-" + str(invalid[0][2:]))
-                    bad.mkdir()
-                    # Use explicit last-value overriding only options that
-                    # are otherwise present in the common argument tuple.
-                    changed = list(common)
-                    option = invalid[0]
-                    if option in changed:
-                        changed[changed.index(option) + 1] = invalid[1]
-                    else:
-                        changed.extend(invalid)
-                    self.run_cmd(
-                        "prepare", *changed, "--output-dir", bad,
-                        "--write-qd-variants", success=False)
-                    self.assertFalse((bad / "plan-write-qd1").exists())
+            def check_invalid(invalid):
+                bad = root / ("bad-" + str(invalid[0][2:]))
+                bad.mkdir()
+                # Use explicit last-value overriding only options that
+                # are otherwise present in the common argument tuple.
+                changed = list(common)
+                option = invalid[0]
+                if option in changed:
+                    changed[changed.index(option) + 1] = invalid[1]
+                else:
+                    changed.extend(invalid)
+                self.run_cmd(
+                    "prepare", *changed, "--output-dir", bad,
+                    "--write-qd-variants", success=False)
+                self.assertFalse((bad / "plan-write-qd1").exists())
+            self.check_independent_cases(
+                (("--read-pct", 25), ("--iops", 100), ("--qd", 4),
+                 ("--measure-ops", 65), ("--reader-start", 32),
+                 ("--reader-pages", 31)), check_invalid, "invalid")
 
     def test_four_mib_verified_fixed_volume_read_rootless(self):
         # Identical direct replay path and oracle, but WITHOUT any real
@@ -1962,9 +2002,8 @@ class PairReplayContract(unittest.TestCase):
     def test_streamed_plan_hashes_match_canonical_images_and_prefill_gate(self):
         # Legacy concatenation is a test-only oracle. Preparation must hash
         # the exact same bytes without allocating a logical-image-sized blob.
-        for fixture_pages in (1, 7, 16):
-            with self.subTest(fixture_pages=fixture_pages), \
-                    tempfile.TemporaryDirectory() as directory:
+        def check_fixture(fixture_pages):
+            with tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 fixture = root / "fixture.bin"
                 page_payloads = [
@@ -2037,6 +2076,8 @@ class PairReplayContract(unittest.TestCase):
                 self.assertNotIn("BENCH_IO_PHASE=off:mixed", rejected.stderr)
                 self.assertFalse(forbidden.exists())
 
+        self.check_independent_cases((1, 7, 16), check_fixture, "fixture_pages")
+
     def test_opt_in_native_prefill_matches_python_and_rejects_bad_descriptors(self):
         native = self.require_native_tool("io-replay-native", "prefill-oracle")
         with tempfile.TemporaryDirectory() as directory:
@@ -2056,61 +2097,62 @@ class PairReplayContract(unittest.TestCase):
             original_manifest = json.loads((plan / "manifest.json").read_text())
             rows = [json.loads(line) for line in
                     (plan / "trace.jsonl").read_text().splitlines()]
-            for stride, offset in ((1, 0), (2, 1), (17, 3)):
-                with self.subTest(stride=stride, offset=offset):
-                    initial = [(page * stride + offset) % len(pages)
-                               for page in range(64)]
-                    final = initial.copy()
-                    for row in rows:
-                        final[row["page"]] = row["fixture"]
-                    before_digest = hashlib.sha256(b"".join(
-                        pages[index] for index in initial)).hexdigest()
-                    after_digest = hashlib.sha256(b"".join(
-                        pages[index] for index in final)).hexdigest()
-                    manifest = dict(
-                        original_manifest,
-                        prefill_fixture_stride=stride,
-                        prefill_fixture_offset=offset,
-                        prefill_sha256=before_digest,
-                        expected_post_sha256=after_digest)
-                    manifest_path = root / f"manifest-{stride}.json"
-                    manifest_path.write_text(json.dumps(manifest))
-                    reports = []
-                    for native_prefill in (False, True):
-                        label = "native" if native_prefill else "python"
-                        target = root / f"swapz-replay-prefill-{stride}-{label}.bin"
-                        with target.open("wb") as handle:
-                            handle.truncate(64 * PAGE)
-                        result = root / f"result-{stride}-{label}.json"
-                        opts = ("--native-prefill",) if native_prefill else ()
-                        self.run_cmd(
-                            "run", "--fixture", fixture,
-                            "--trace", plan / "trace.jsonl",
-                            "--manifest", manifest_path,
-                            "--device", target, "--candidate", "off",
-                            "--source-sha", "rootless-no-module",
-                            "--regular-file-test", "--native-replay",
-                            "--result", result, *opts)
-                        report = json.loads(result.read_text())
-                        self.assertEqual(report["verdict"], "PASS")
-                        self.assertEqual(
-                            report["prefill_engine"],
-                            "native-c-opt-in" if native_prefill else "python")
-                        self.assertIsInstance(report["prefill_wall_s"], float)
-                        self.assertGreaterEqual(report["prefill_wall_s"], 0.0)
-                        self.assertLess(report["prefill_wall_s"], 600.0)
-                        self.assertEqual(report["prefill_sha256"], before_digest)
-                        self.assertEqual(report["verified_post_sha256"], after_digest)
-                        self.assertEqual(
-                            hashlib.sha256(target.read_bytes()).hexdigest(),
-                            after_digest)
-                        reports.append(report)
-                    for field in (
-                            "fixture_sha256", "trace_sha256",
-                            "write_payload_stream_sha256", "prefill_sha256",
-                            "expected_post_sha256", "verified_post_sha256",
-                            "write_ops", "read_ops"):
-                        self.assertEqual(reports[0][field], reports[1][field])
+            def check_stride(case):
+                stride, offset = case
+                initial = [(page * stride + offset) % len(pages)
+                           for page in range(64)]
+                final = initial.copy()
+                for row in rows:
+                    final[row["page"]] = row["fixture"]
+                before_digest = hashlib.sha256(b"".join(
+                    pages[index] for index in initial)).hexdigest()
+                after_digest = hashlib.sha256(b"".join(
+                    pages[index] for index in final)).hexdigest()
+                manifest = dict(
+                    original_manifest,
+                    prefill_fixture_stride=stride,
+                    prefill_fixture_offset=offset,
+                    prefill_sha256=before_digest,
+                    expected_post_sha256=after_digest)
+                manifest_path = root / f"manifest-{stride}.json"
+                manifest_path.write_text(json.dumps(manifest))
+                reports = []
+                for native_prefill in (False, True):
+                    label = "native" if native_prefill else "python"
+                    target = root / f"swapz-replay-prefill-{stride}-{label}.bin"
+                    with target.open("wb") as handle:
+                        handle.truncate(64 * PAGE)
+                    result = root / f"result-{stride}-{label}.json"
+                    opts = ("--native-prefill",) if native_prefill else ()
+                    self.run_cmd(
+                        "run", "--fixture", fixture,
+                        "--trace", plan / "trace.jsonl",
+                        "--manifest", manifest_path,
+                        "--device", target, "--candidate", "off",
+                        "--source-sha", "rootless-no-module",
+                        "--regular-file-test", "--native-replay",
+                        "--result", result, *opts)
+                    report = json.loads(result.read_text())
+                    self.assertEqual(report["verdict"], "PASS")
+                    self.assertEqual(
+                        report["prefill_engine"],
+                        "native-c-opt-in" if native_prefill else "python")
+                    self.assertIsInstance(report["prefill_wall_s"], float)
+                    self.assertGreaterEqual(report["prefill_wall_s"], 0.0)
+                    self.assertLess(report["prefill_wall_s"], 600.0)
+                    self.assertEqual(report["prefill_sha256"], before_digest)
+                    self.assertEqual(report["verified_post_sha256"], after_digest)
+                    self.assertEqual(
+                        hashlib.sha256(target.read_bytes()).hexdigest(),
+                        after_digest)
+                    reports.append(report)
+                for field in (
+                        "fixture_sha256", "trace_sha256",
+                        "write_payload_stream_sha256", "prefill_sha256",
+                        "expected_post_sha256", "verified_post_sha256",
+                        "write_ops", "read_ops"):
+                    self.assertEqual(reports[0][field], reports[1][field])
+            self.check_independent_cases(((1, 0), (2, 1), (17, 3)), check_stride, "stride_offset")
 
             target = root / "swapz-replay-prefill-1-native.bin"
             forbidden = root / "forbidden-result.json"
@@ -2190,47 +2232,49 @@ class PairReplayContract(unittest.TestCase):
                 json.loads(line) for line in
                 (plan / "trace.jsonl").read_text().splitlines()
             ]
-            for stride, offset in ((1, 0), (2, 1), (17, 3), (33, 32)):
-                with self.subTest(stride=stride, offset=offset):
-                    initial = [
-                        (page * stride + offset) % len(fixture_pages)
-                        for page in range(64)
-                    ]
-                    final = initial.copy()
-                    for event in events:
-                        self.assertEqual(event["op"], "W")
-                        final[event["page"]] = event["fixture"]
-                    prefill_hash = hashlib.sha256(b"".join(
-                        fixture_pages[index] for index in initial)).hexdigest()
-                    final_hash = hashlib.sha256(b"".join(
-                        fixture_pages[index] for index in final)).hexdigest()
-                    manifest = dict(
-                        original_manifest,
-                        prefill_fixture_stride=stride,
-                        prefill_fixture_offset=offset,
-                        prefill_sha256=prefill_hash,
-                        expected_post_sha256=final_hash,
-                    )
-                    custom_manifest = root / f"manifest-{stride}.json"
-                    custom_manifest.write_text(json.dumps(manifest))
-                    device = root / f"swapz-replay-stride-{stride}.bin"
-                    with device.open("wb") as handle:
-                        handle.truncate(64 * PAGE)
-                    result = root / f"result-{stride}.json"
-                    self.run_cmd(
-                        "run", "--fixture", fixture,
-                        "--trace", plan / "trace.jsonl",
-                        "--manifest", custom_manifest,
-                        "--device", device, "--candidate", "off",
-                        "--source-sha", "rootless-no-module",
-                        "--regular-file-test", "--result", result)
-                    report = json.loads(result.read_text())
-                    self.assertEqual(report["verdict"], "PASS")
-                    self.assertEqual(report["prefill_sha256"], prefill_hash)
-                    self.assertEqual(report["verified_post_sha256"], final_hash)
-                    self.assertEqual(
-                        hashlib.sha256(device.read_bytes()).hexdigest(),
-                        final_hash)
+            def check_stride(case):
+                stride, offset = case
+                initial = [
+                    (page * stride + offset) % len(fixture_pages)
+                    for page in range(64)
+                ]
+                final = initial.copy()
+                for event in events:
+                    self.assertEqual(event["op"], "W")
+                    final[event["page"]] = event["fixture"]
+                prefill_hash = hashlib.sha256(b"".join(
+                    fixture_pages[index] for index in initial)).hexdigest()
+                final_hash = hashlib.sha256(b"".join(
+                    fixture_pages[index] for index in final)).hexdigest()
+                manifest = dict(
+                    original_manifest,
+                    prefill_fixture_stride=stride,
+                    prefill_fixture_offset=offset,
+                    prefill_sha256=prefill_hash,
+                    expected_post_sha256=final_hash,
+                )
+                custom_manifest = root / f"manifest-{stride}.json"
+                custom_manifest.write_text(json.dumps(manifest))
+                device = root / f"swapz-replay-stride-{stride}.bin"
+                with device.open("wb") as handle:
+                    handle.truncate(64 * PAGE)
+                result = root / f"result-{stride}.json"
+                self.run_cmd(
+                    "run", "--fixture", fixture,
+                    "--trace", plan / "trace.jsonl",
+                    "--manifest", custom_manifest,
+                    "--device", device, "--candidate", "off",
+                    "--source-sha", "rootless-no-module",
+                    "--regular-file-test", "--result", result)
+                report = json.loads(result.read_text())
+                self.assertEqual(report["verdict"], "PASS")
+                self.assertEqual(report["prefill_sha256"], prefill_hash)
+                self.assertEqual(report["verified_post_sha256"], final_hash)
+                self.assertEqual(
+                    hashlib.sha256(device.read_bytes()).hexdigest(),
+                    final_hash)
+            self.check_independent_cases(((1, 0), (2, 1), (17, 3), (33, 32)),
+                                         check_stride, "stride_offset")
 
             for invalid_stride, invalid_offset in ((2, 2), (0, 0), ("2", 1)):
                 with self.subTest(invalid=(invalid_stride, invalid_offset)):
@@ -2352,31 +2396,32 @@ class PairReplayContract(unittest.TestCase):
             fixture = root / "fixture.bin"
             fixture.write_bytes(b"".join(
                 bytes([page + 1]) * PAGE for page in range(8)))
-            for name, queue_depth, read_pct, layout, mode, expected in legacy:
-                with self.subTest(profile=name):
-                    prepared = root / name
-                    self.run_cmd(
-                        "prepare", "--fixture", fixture, "--output-dir", prepared,
-                        "--logical-pages", 128, "--writer-pages", 64,
-                        "--reader-start", 0 if layout == "same-region" else 64,
-                        "--reader-pages", 64, "--layout", layout,
-                        "--qd", queue_depth, "--read-pct", read_pct,
-                        "--warmup-ops", 32, "--measure-ops", 96,
-                        "--iops", 0, "--seed", "0x51a0a9", *mode)
-                    trace = prepared / "trace.jsonl"
-                    manifest = json.loads((prepared / "manifest.json").read_text())
-                    self.assertEqual(
-                        hashlib.sha256(trace.read_bytes()).hexdigest(),
-                        expected[0])
-                    self.assertEqual(manifest["trace_sha256"], expected[0])
-                    self.assertEqual(manifest["expected_post_sha256"], expected[1])
-                    self.assertEqual(manifest["write_payload_stream_sha256"], expected[2])
-                    events, latest = validate(trace, manifest, 8)
-                    self.assertEqual(len(events), 128)
-                    pages = [bytes([page + 1]) * PAGE for page in range(8)]
-                    self.assertEqual(
-                        hashlib.sha256(b"".join(pages[index] for index in latest))
-                        .hexdigest(), expected[1])
+            def check_profile(case):
+                name, queue_depth, read_pct, layout, mode, expected = case
+                prepared = root / name
+                self.run_cmd(
+                    "prepare", "--fixture", fixture, "--output-dir", prepared,
+                    "--logical-pages", 128, "--writer-pages", 64,
+                    "--reader-start", 0 if layout == "same-region" else 64,
+                    "--reader-pages", 64, "--layout", layout,
+                    "--qd", queue_depth, "--read-pct", read_pct,
+                    "--warmup-ops", 32, "--measure-ops", 96,
+                    "--iops", 0, "--seed", "0x51a0a9", *mode)
+                trace = prepared / "trace.jsonl"
+                manifest = json.loads((prepared / "manifest.json").read_text())
+                self.assertEqual(
+                    hashlib.sha256(trace.read_bytes()).hexdigest(),
+                    expected[0])
+                self.assertEqual(manifest["trace_sha256"], expected[0])
+                self.assertEqual(manifest["expected_post_sha256"], expected[1])
+                self.assertEqual(manifest["write_payload_stream_sha256"], expected[2])
+                events, latest = validate(trace, manifest, 8)
+                self.assertEqual(len(events), 128)
+                pages = [bytes([page + 1]) * PAGE for page in range(8)]
+                self.assertEqual(
+                    hashlib.sha256(b"".join(pages[index] for index in latest))
+                    .hexdigest(), expected[1])
+            self.check_independent_cases(legacy, check_profile, "profile")
 
     def test_wave_validation_keeps_duplicate_gate_and_latest_generation(self):
         import runpy
@@ -2446,8 +2491,8 @@ class PairReplayContract(unittest.TestCase):
                 validate_rows(bad_page)
 
     def test_pair_exact_bytes_and_ordered_wave_oracle(self):
-        for layout in ("disjoint", "same-region"):
-            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as temp:
+        def check_layout(layout):
+            with tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
                 fixture = root / "fixture.bin"
                 rng = random.Random(119)
@@ -2554,6 +2599,8 @@ class PairReplayContract(unittest.TestCase):
                              "--result", root / "refused.json",
                              "--regular-file-test", success=False)
                 self.assertFalse((root / "refused.json").exists())
+
+        self.check_independent_cases(("disjoint", "same-region"), check_layout, "layout")
 
     def test_owned_nullblk_modern_legacy_and_invalid_identities(self):
         import importlib.util
@@ -3044,9 +3091,8 @@ class PairReplayContract(unittest.TestCase):
 
     def test_native_replay_preserves_rootless_oracle(self):
         self.require_native_tool("io-replay-native", "qd-waves")
-        for mode in ("qd-waves", "persistent-write", "persistent-mixed", "lane-mixed-waves"):
-            with self.subTest(mode=mode), \
-                    tempfile.TemporaryDirectory() as temp:
+        def check_mode(mode):
+            with tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
                 fixture = root / "fixture.bin"
                 fixture.write_bytes(b"".join(bytes([i + 1]) * PAGE
@@ -3130,6 +3176,10 @@ class PairReplayContract(unittest.TestCase):
                             native_record[field], threaded_record[field],
                             f"phase=cross-engine-oracle mode={mode} "
                             f"candidate={candidate} field={field}")
+
+        self.check_independent_cases(
+            ("qd-waves", "persistent-write", "persistent-mixed", "lane-mixed-waves"),
+            check_mode, "mode")
 
     def test_native_plan_cached_geometry_matches_reference_binary_bytes(self):
         import runpy
@@ -3400,9 +3450,10 @@ class PairReplayContract(unittest.TestCase):
                     parse(data, count)
 
     def test_native_binary_plan_does_not_coerce_boolean_page_fields(self):
-        self.require_native_tool("io-replay-native", "binary-types")
+        native = self.require_native_tool("io-replay-native", "binary-types")
         import runpy
         native_replay = runpy.run_path(str(SCRIPT))["run_native_replay"]
+        native_replay.__globals__["NATIVE_REPLAY_HELPER"] = native
         manifest = {"iops": 0, "replay_mode": "qd-waves", "qd": 1,
                     "warmup_ops": 0, "measure_ops": 1}
         event = {"phase": "measure", "page": 0, "fixture": 0,
@@ -3740,13 +3791,25 @@ class PairReplayContract(unittest.TestCase):
             mode_flags = ({"persistent-write": ["--sustained-write"],
                            "persistent-mixed": ["--mixed-lanes", "persistent"]}
                           .get(replay_mode, []))
-            self.run_cmd("prepare", "--fixture", fixture,
-                         "--output-dir", plan, "--seed", "0x51a0a9",
-                         "--logical-pages", 64, "--writer-pages", 16,
-                         "--reader-start", 32, "--reader-pages", 16,
-                         "--qd", 4, "--warmup-ops", 8, "--measure-ops", 24,
-                         "--read-pct", 0 if replay_mode == "persistent-write" else 25,
-                         "--iops", 0, *mode_flags)
+            # All final-drain tests use exactly the same seed, geometry and
+            # operation counts per mode. Cache only complete immutable plan
+            # bytes within this suite; every fault case owns a fresh copy.
+            if replay_mode not in self.final_drain_plans:
+                self.run_cmd("prepare", "--fixture", fixture,
+                             "--output-dir", plan, "--seed", "0x51a0a9",
+                             "--logical-pages", 64, "--writer-pages", 16,
+                             "--reader-start", 32, "--reader-pages", 16,
+                             "--qd", 4, "--warmup-ops", 8, "--measure-ops", 24,
+                             "--read-pct", 0 if replay_mode == "persistent-write" else 25,
+                             "--iops", 0, *mode_flags)
+                self.final_drain_plans[replay_mode] = (
+                    (plan / "manifest.json").read_bytes(),
+                    (plan / "trace.jsonl").read_bytes())
+            else:
+                manifest_bytes, trace_bytes = self.final_drain_plans[replay_mode]
+                plan.mkdir()
+                (plan / "manifest.json").write_bytes(manifest_bytes)
+                (plan / "trace.jsonl").write_bytes(trace_bytes)
             manifest = json.loads((plan / "manifest.json").read_text())
             self.assertEqual(manifest["replay_mode"], replay_mode)
             target = root / "swapz-replay-off.bin"
@@ -3760,6 +3823,25 @@ class PairReplayContract(unittest.TestCase):
                          "--source-sha", "rootless-no-module",
                          "--regular-file-test", "--result", result]
             yield manifest, target, result, arguments
+
+    def test_final_drain_plan_cache_copies_are_private(self):
+        with mock.patch.object(self, "final_drain_plans", {}):
+            with mock.patch.object(self, "run_cmd", wraps=self.run_cmd) as run:
+                with self.python_final_drain_case("qd-waves") as case:
+                    _, target, _, _ = case
+                    first = target.parent
+                    expected = tuple((first / "plan" / name).read_bytes()
+                                     for name in ("manifest.json", "trace.jsonl"))
+                    (first / "plan/trace.jsonl").write_bytes(b"changed copy")
+                self.assertFalse(first.exists())
+                with self.python_final_drain_case("qd-waves") as case:
+                    _, target, _, _ = case
+                    second = target.parent
+                    self.assertNotEqual(first, second)
+                    self.assertEqual(tuple((second / "plan" / name).read_bytes()
+                                           for name in ("manifest.json", "trace.jsonl")), expected)
+                self.assertFalse(second.exists())
+                run.assert_called_once()
 
     def invoke_python_replay_main(self, replay_module, arguments):
         output, errors = io.StringIO(), io.StringIO()
@@ -4501,12 +4583,47 @@ class PairReplayContract(unittest.TestCase):
             measure_index = interrupted.index("--measure-operations")
             interrupted[measure_index:measure_index + 2] = [
                 "--measure-seconds", "2"]
-            process = subprocess.Popen(
-                interrupted, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                text=True)
-            time.sleep(.50)
-            process.terminate()
-            stdout, stderr = process.communicate(timeout=6)
+            # A slow interpreter may still be importing modules after a fixed
+            # delay. Observe this owned child actually holding the test target
+            # with a caught SIGTERM before delivering the real external signal.
+            # The sustained main installs its handler before opening the target.
+            import signal
+            with subprocess.Popen(
+                    interrupted, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True) as process:
+                try:
+                    proc = Path("/proc") / str(process.pid)
+                    deadline = time.monotonic() + 6
+                    caught = 1 << (signal.SIGTERM - 1)
+                    while process.poll() is None and time.monotonic() < deadline:
+                        try:
+                            status = (proc / "status").read_text()
+                            signals = next((int(line.split()[1], 16) for line in
+                                            status.splitlines() if line.startswith("SigCgt:")), 0)
+                            if signals & caught:
+                                for descriptor in (proc / "fd").iterdir():
+                                    try:
+                                        if os.readlink(descriptor) == str(target):
+                                            break
+                                    except FileNotFoundError:
+                                        continue
+                                else:
+                                    time.sleep(.01)
+                                    continue
+                                break
+                        except FileNotFoundError:
+                            # The owned child may close a descriptor or exit.
+                            pass
+                        time.sleep(.01)
+                    else:
+                        self.fail("phase=sustained-interrupt invariant=child-readiness "
+                                  "reason=handler and test target not observed within 6s")
+                    process.terminate()
+                    stdout, stderr = process.communicate(timeout=6)
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                        process.communicate(timeout=6)
             self.assertNotEqual(process.returncode, 0, stdout + stderr)
             interrupted_failure = json.loads(interrupted_result.read_text())
             self.assertEqual(interrupted_failure["verdict"], "FAIL")

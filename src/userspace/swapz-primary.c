@@ -3745,6 +3745,7 @@ static int swapz_primary_recovery_base_open(const char *path,
 	return fd;
 }
 
+#ifndef SWAPZ_PRIMARY_ROOTLESS_TEST
 static int swapz_primary_runtime_state_base_open(uid_t expected_owner)
 {
 #ifndef SWAPZ_PRIMARY_OWNED_NULLBLK_TEST
@@ -3764,6 +3765,7 @@ static int swapz_primary_runtime_state_base_open(uid_t expected_owner)
 	return swapz_primary_recovery_base_open(
 		SWAPZ_PRIMARY_RUNTIME_STATE_BASE, expected_owner);
 }
+#endif
 
 #if !defined(SWAPZ_PRIMARY_OWNED_NULLBLK_TEST) && !defined(SWAPZ_PRIMARY_ROOTLESS_TEST)
 static int swapz_primary_runtime_state_parent_open(void)
@@ -7801,37 +7803,6 @@ int swapz_primary_release_partition_owner_at(int recovery_fd, int lock_fd,
 		return -1;
 	}
 	return 0;
-}
-
-int swapz_primary_partition_lock_acquire(const char *partuuid)
-{
-	uid_t expected_owner = 0;
-	struct swapz_primary_target target;
-	int recovery_fd;
-	int lock_fd;
-	int saved_errno;
-
-	swapz_primary_selected_target_clear();
-	if (geteuid() != expected_owner) {
-		errno = EPERM;
-		return -1;
-	}
-	if (!swapz_primary_partuuid_valid(partuuid)) {
-		errno = EINVAL;
-		return -1;
-	}
-	if (swapz_primary_target_inspect(partuuid, &target) < 0)
-		return -1;
-	swapz_primary_selected_target = target;
-	recovery_fd = swapz_primary_runtime_state_base_open(expected_owner);
-	if (recovery_fd < 0)
-		return -1;
-	lock_fd = swapz_primary_partition_lock_at(
-		recovery_fd, SWAPZ_PRIMARY_PARTUUID, expected_owner);
-	saved_errno = errno;
-	close(recovery_fd);
-	errno = saved_errno;
-	return lock_fd;
 }
 
 static int swapz_primary_page_limit_fits(uint64_t physical_blocks,

@@ -2176,6 +2176,68 @@ dmsetup() {
                 self.assertTrue(entrypoint.is_file())
                 self.assertTrue(entrypoint.stat().st_mode & 0o111)
 
+    def replay_failure_detail(self, script, status, stderr):
+        """Only source-known test identifiers and fixed status reach the console."""
+        import ast
+        import hashlib
+        import sys
+
+        source_digest = "unavailable"
+        descriptions = {}
+        try:
+            source = script.read_bytes()
+            source_digest = hashlib.sha256(source).hexdigest()
+            descriptions = {
+                node.name: (ast.get_docstring(node, clean=False) or "").strip().splitlines()[:1]
+                for group in ast.parse(source).body
+                if isinstance(group, ast.ClassDef) and group.name == "PairReplayContract"
+                for node in group.body if isinstance(node, ast.FunctionDef)
+                and node.name.startswith("test_")}
+        except (OSError, SyntaxError):
+            # A missing or malformed child source is still the original failure.
+            pass
+        # Verbose unittest emits a source-known header before execution. A
+        # timeout can leave an incomplete record; unrelated stderr (including
+        # a bare " ... FAIL" suffix) must not become a test failure.
+        if isinstance(stderr, bytes):
+            stderr = stderr[:65536].decode("utf-8", errors="replace")
+        else:
+            stderr = (stderr or "")[:65536]
+        record = re.compile(
+            r"(?P<indent>  )?(?P<name>test_[a-z0-9_]+) "
+            r"\(__main__\.PairReplayContract\.(?P=name)\)"
+            r"(?P<subtest> \([^\r\n]*\))?(?P<status> \.\.\. (?:FAIL|ERROR|ok|"
+            r"expected failure|unexpected success|skipped [^\r\n]+)?)?")
+        current = first_failure = "unknown"
+        pending = None
+        for raw_line in stderr.splitlines(keepends=True):
+            complete = raw_line.endswith("\n")
+            line = raw_line.removesuffix("\n").removesuffix("\r")
+            match = record.fullmatch(line)
+            failure = None
+            if match and match["name"] in descriptions and bool(match["indent"]) == bool(match["subtest"]):
+                current = match["name"]
+                pending = current if match["status"] is None and complete else None
+                if complete and match["status"] in (" ... FAIL", " ... ERROR"):
+                    failure = current
+            elif pending is not None and descriptions[pending]:
+                # unittest emits a known source docstring on a second line.
+                if complete and line in (descriptions[pending][0] + " ... FAIL",
+                                         descriptions[pending][0] + " ... ERROR"):
+                    failure = pending
+                pending = None
+            else:
+                pending = None
+            if first_failure == "unknown" and failure is not None:
+                first_failure = failure
+        interpreter = "venv" if sys.prefix != sys.base_prefix else "non-venv"
+        version = ".".join(map(str, sys.version_info[:3]))
+        return (f"phase=rootless-replay source=tests/runtime/benchmark/io-replay-test.py "
+                f"source_sha256={source_digest} "
+                f"interpreter=python-{version}/{interpreter} {status} "
+                f"first_failed_test={first_failure} last_observed_test={current} "
+                "watchdog_seconds=90 (child output withheld; no automatic retry)")
+
     def test_identical_off_swapz_replay_contract(self):
         # Rootless regular files exercise the immutable plan and full-image
         # oracle. They do NOT claim a loaded swapz module test.
@@ -2185,11 +2247,84 @@ dmsetup() {
         # The bounded 65536-op mixed oracle/prefix checks bring this CPU-only
         # suite to ~44s on the two-core qualification host. This is separate
         # from every loaded-I/O and kernel-progress watchdog.
-        result = subprocess.run([sys.executable, str(script)],
-                                capture_output=True, text=True, timeout=90)
-        self.assertEqual(result.returncode, 0,
-                         result.stdout + "\\n" + result.stderr)
-        self.assertIn("OK", result.stderr)
+        try:
+            result = subprocess.run([sys.executable, str(script), "-v"],
+                                    capture_output=True, text=True, errors="replace", timeout=90)
+        except subprocess.TimeoutExpired as error:
+            raise self.failureException(self.replay_failure_detail(
+                script, "status=internal-watchdog-timeout", error.stderr)) from None
+        except OSError as error:
+            raise self.failureException(self.replay_failure_detail(
+                script, f"status=launch-error errno={error.errno}", None)) from None
+        if result.returncode:
+            self.fail(self.replay_failure_detail(
+                script, f"status=exit-error exit_status={result.returncode}", result.stderr))
+        if not re.search(r"^OK(?: \(skipped=\d+\))?$", result.stderr, re.MULTILINE):
+            self.fail(self.replay_failure_detail(
+                script, "status=missing-success-marker exit_status=0", result.stderr))
+
+    def test_replay_watchdog_diagnostics_preserve_failure_and_privacy(self):
+        import sys
+        from unittest import mock
+
+        method = "test_long_mixed_development_plan_preserves_prefix_and_oracle"
+        progress = f"{method} (__main__.PairReplayContract.{method}) ... "
+        private = "/private/fixture token=must-not-appear"
+        command = [sys.executable, str(ROOT / "tests/runtime/benchmark/io-replay-test.py"), "-v"]
+        later = "test_native_replay_preserves_rootless_oracle"
+        later_progress = f"{later} (__main__.PairReplayContract.{later}) ... "
+        cases = (
+            (subprocess.TimeoutExpired(command, 90, stderr=(progress + "\n" + private).encode()),
+             "status=internal-watchdog-timeout", "first_failed_test=unknown"),
+            (subprocess.TimeoutExpired(command, 90, stderr=(progress + "FAIL\n" +
+                                                            later_progress).encode()),
+             "status=internal-watchdog-timeout", f"first_failed_test={method}"),
+            (subprocess.CompletedProcess(command, 1, private, progress + "FAIL\n" + private),
+             "status=exit-error exit_status=1", f"first_failed_test={method}"),
+            (subprocess.CompletedProcess(command, 0, private, progress + "ok\n" + private),
+             "status=missing-success-marker", "first_failed_test=unknown"),
+            (subprocess.CompletedProcess(command, 1, private,
+                 progress + "ok\n" + private + " ... FAIL\n" +
+                 later_progress + "ERROR\n"),
+             "status=exit-error exit_status=1", f"first_failed_test={later}"),
+            (subprocess.CompletedProcess(command, 1, private,
+                 progress + "ok\n" + private + " ... ERROR\n" +
+                 "test_unknown (__main__.PairReplayContract.test_unknown) ... FAIL\n" +
+                 later_progress + "FAIL"),
+             "status=exit-error exit_status=1", "first_failed_test=unknown"),
+            (subprocess.CompletedProcess(command, 1, private,
+                 progress + "\n  " + progress.removesuffix(" ... ") +
+                 " (case='PRIVATE_VALUE') ... FAIL\n"),
+             "status=exit-error exit_status=1", f"first_failed_test={method}"),
+            (subprocess.CompletedProcess(command, 1, private,
+                 "test_striped_helper_targets_satisfy_replay_owned_checks "
+                 "(__main__.PairReplayContract.test_striped_helper_targets_satisfy_replay_owned_checks)\n"
+                 "The loaded swapz arm validates UUID shape and exact mapped size. ... FAIL\n"),
+             "status=exit-error exit_status=1",
+             "first_failed_test=test_striped_helper_targets_satisfy_replay_owned_checks"),
+            (OSError(13, private), "status=launch-error errno=13", "first_failed_test=unknown"),
+        )
+        for response, status, first in cases:
+            with self.subTest(status=status), mock.patch.object(subprocess, "run") as run:
+                if isinstance(response, Exception):
+                    run.side_effect = response
+                else:
+                    run.return_value = response
+                with self.assertRaises(self.failureException) as error:
+                    self.test_identical_off_swapz_replay_contract()
+                detail = str(error.exception)
+                self.assertIn(status, detail)
+                self.assertIn(first, detail)
+                self.assertIn("watchdog_seconds=90", detail)
+                self.assertNotIn("/private/fixture", detail)
+                self.assertNotIn("must-not-appear", detail)
+                self.assertNotIn("PRIVATE_VALUE", detail)
+                self.assertNotIn(str(ROOT), detail)
+                if isinstance(response, subprocess.TimeoutExpired):
+                    self.assertIn(f"last_observed_test={later if first.endswith(method) else method}", detail)
+                self.assertLess(len(detail), 700)
+                run.assert_called_once_with(command, capture_output=True, text=True,
+                                            errors="replace", timeout=90)
 
     def test_partition_architecture_gate_executes_supported_and_rejected_configs(self):
         import subprocess
@@ -3675,7 +3810,10 @@ int main(void) {
         import tempfile
 
         fast = runpy.run_path(str(ROOT / "tests/tools/fast-test.py"))
-        plan = fast["prepare_plan"]("medium", need_stripes=True)
+        directory = tempfile.TemporaryDirectory(prefix="swapz-striped-contract-")
+        self.addCleanup(directory.cleanup)
+        plan = fast["prepare_plan"]("medium", need_stripes=True,
+                                    plan_parent=Path(directory.name))
         try:
             fast["prepare_striped_workload_plans"](
                 plan, (1, 2, 4), (("nvme5", "mixed"), ("sata", "mixed")))
@@ -3703,6 +3841,90 @@ int main(void) {
                 fast["prepare_striped_workload_plans"](
                     owned_plan, (1,), (("nvme5", "invalid"),))
             self.assertFalse(owned_plan.exists())
+
+    def test_rootless_plan_parent_is_private_isolated_and_cleans_failures(self):
+        import os
+        import runpy
+        import shutil
+        import stat
+        from concurrent.futures import ThreadPoolExecutor
+        from unittest import mock
+
+        fast = runpy.run_path(str(ROOT / "tests/tools/fast-test.py"))
+        prepare = fast["prepare_plan"]
+        with tempfile.TemporaryDirectory(prefix="swapz-plan-parent-contract-") as temp:
+            root = Path(temp)
+            simulated_checkout = root / "checkout"
+            default_parent = simulated_checkout / "build/tests"
+            default_parent.mkdir(parents=True)
+            # Keep the actual command and frozen source; redirect only the
+            # default plan location to a writable test-owned checkout model.
+            def actual_run(command, **kwargs):
+                return subprocess.run(command, cwd=ROOT, check=True, **kwargs)
+
+            with mock.patch.dict(prepare.__globals__, {
+                    "ROOT": simulated_checkout, "run": actual_run}):
+                default_plan = prepare()
+                self.assertEqual(default_plan.parent, default_parent)
+                self.assertEqual(stat.S_IMODE(default_plan.stat().st_mode), 0o700)
+                expected_fixture = (default_plan / "fixture.bin").read_bytes()
+                expected_trace = (default_plan / "plan/trace.jsonl").read_bytes()
+                shutil.rmtree(default_plan)
+
+            blocked_checkout = root / "blocked-checkout"
+            (blocked_checkout / "build").mkdir(parents=True)
+            blocked_parent = blocked_checkout / "build/tests"
+            blocked_parent.mkdir(mode=0o500)
+            left, right = root / "left", root / "right"
+            left.mkdir(mode=0o700)
+            right.mkdir(mode=0o700)
+            with mock.patch.dict(prepare.__globals__, {
+                    "ROOT": blocked_checkout, "run": actual_run}):
+                if not os.access(blocked_parent, os.W_OK):
+                    with self.assertRaises(PermissionError):
+                        prepare()  # Owner default fails; never silently redirects.
+                with ThreadPoolExecutor(max_workers=2) as executor:
+                    futures = [executor.submit(prepare, plan_parent=parent)
+                               for parent in (left, right)]
+                    plans = [future.result() for future in futures]
+                self.assertNotEqual(plans[0], plans[1])
+                for parent, plan in zip((left, right), plans, strict=True):
+                    self.assertEqual(plan.parent, parent)
+                    self.assertEqual(stat.S_IMODE(plan.stat().st_mode), 0o700)
+                    self.assertEqual((plan / "fixture.bin").read_bytes(), expected_fixture)
+                    self.assertEqual((plan / "plan/trace.jsonl").read_bytes(), expected_trace)
+                shutil.rmtree(plans[0])
+                self.assertTrue(plans[1].is_dir())
+                shutil.rmtree(plans[1])
+                self.assertEqual(list(blocked_parent.iterdir()), [])
+
+                link = root / "link"
+                link.symlink_to(left, target_is_directory=True)
+                public = root / "public"
+                public.mkdir(mode=0o755)
+                public.chmod(0o755)  # Only this new test-owned fixture.
+                nested = left / "nested"
+                nested.mkdir(mode=0o700)
+                for invalid in (link, public, link / "nested"):
+                    with self.subTest(invalid=invalid.name), self.assertRaisesRegex(
+                            ValueError, "private owned directory"):
+                        prepare(plan_parent=invalid)
+                nested.rmdir()
+
+                sentinel = left / "unrelated"
+                sentinel.write_bytes(b"unchanged")
+                def fail_after_fixture(command, **kwargs):
+                    if "anon-page-fixture.py" in command[2]:
+                        return actual_run(command, **kwargs)
+                    raise subprocess.CalledProcessError(7, command)
+
+                with mock.patch.dict(prepare.__globals__, {"run": fail_after_fixture}):
+                    with self.assertRaises(subprocess.CalledProcessError) as failure:
+                        prepare(plan_parent=left)
+                self.assertEqual(failure.exception.returncode, 7)
+                self.assertEqual(list(left.iterdir()), [sentinel])
+                self.assertEqual(sentinel.read_bytes(), b"unchanged")
+                self.assertEqual(list(right.iterdir()), [])
 
     def test_fast_test_development_evidence_is_atomic_and_private(self):
         import json

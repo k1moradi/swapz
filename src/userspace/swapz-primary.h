@@ -152,7 +152,6 @@ int swapz_primary_dm_remove_mapper(
 	const struct swapz_primary_manifest *manifest,
 	int *removed_by_call);
 
-int swapz_primary_partition_lock_acquire(const char *partuuid);
 /* Internal lifecycle primitive; caller must hold the matching partition lock. */
 int swapz_primary_claim_partition_owner_at(int recovery_fd, int lock_fd,
 						  const char *run_id,
