@@ -15,6 +15,8 @@ on:
       - 'tests/tools/round129-packed-authority-verify.py'
       - 'tests/runtime/native/fixtures/round128-packed-authority.c'
       - 'tests/tools/zswap-reclaim-credits-test.c'
+      - 'tests/tools/zswap-reclaim-policy-test.c'
+      - 'tests/tools/zswap-cooperative-schedule-test.c'
       - 'tests/tools/round129-initramfs-package.py'
       - 'tests/runtime/native/round129-initramfs-package-test.py'
       - '.github/workflows/phase-a-round131-integrated-fixtures-noauth.yml'
@@ -70,6 +72,17 @@ jobs:
                 grep -Fx 'PASS batch_shared_checks=186 total_checks=3336' "$RUNNER_TEMP/credit-$compiler.txt"
                 grep -Fx 'PASS direct_source_checks=209 total_checks=3545' "$RUNNER_TEMP/credit-$compiler.txt"
                 grep -Fx 'PASS held_lease_checks=596 total_checks=4141' "$RUNNER_TEMP/credit-$compiler.txt"
+                for fixture in zswap-reclaim-policy-test zswap-cooperative-schedule-test; do
+                  "$compiler" -std=c2x -O2 -g -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie "tests/tools/$fixture.c" -o "$RUNNER_TEMP/$fixture-$compiler"
+                  ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 "$RUNNER_TEMP/$fixture-$compiler" > "$RUNNER_TEMP/$fixture-$compiler.txt"
+                  cat "$RUNNER_TEMP/$fixture-$compiler.txt"
+                done
+                grep -F ' assertions=52089 ' "$RUNNER_TEMP/zswap-reclaim-policy-test-$compiler.txt"
+                grep -F 'PASS batch_assertions=446 ' "$RUNNER_TEMP/zswap-reclaim-policy-test-$compiler.txt"
+                grep -Fx 'PASS cooperative_trace_checks=16333' "$RUNNER_TEMP/zswap-cooperative-schedule-test-$compiler.txt"
+              done
+              for fixture in credit zswap-reclaim-policy-test zswap-cooperative-schedule-test; do
+                cmp "$RUNNER_TEMP/$fixture-gcc.txt" "$RUNNER_TEMP/$fixture-clang.txt"
               done
               ;;
             package)
