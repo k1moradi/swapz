@@ -1,0 +1,48 @@
+{
+  "round": 139,
+  "agent": 1,
+  "task_sha": "f8d039897675cb8975f5ac75cfcafbed974f8ec7",
+  "source": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+  "worker_archive_head": "c1d8fb950570fb89f301975bfd2a77299e113d7f",
+  "archived_blobs": {
+    "agent2-evidence.md": "7eb7d56c03d9263beebb5f50ad82b05b9e321ac5",
+    "agent2-results.json": "4e19f4c7a8571360b14b9ff2cf3313deb5685a95",
+    "agent3-evidence.md": "6019804b8ef0af0035eddb34a377c2b622765ea9",
+    "agent3-results.json": "cb500e8b05d25dabf3a3732fc08e4262bca3fc97"
+  },
+  "independent_accounting": {
+    "windows": 81,
+    "logical": 5184,
+    "raw": 585,
+    "zero": 576,
+    "baseline": 1492,
+    "fixed": 1482,
+    "selected": 1394,
+    "saved": 98,
+    "frames": 39,
+    "missed": 5,
+    "attempts": 7794,
+    "no_win": 6586,
+    "errors": []
+  },
+  "agent2": "REJECT_INTEGRATION_COST",
+  "agent3": "NEGATIVE_FULL_CONTRACT_BLOCKED",
+  "hosted_runs": [
+    46600617926,
+    46600618070,
+    46600617922,
+    46600617937
+  ],
+  "hosted_jobs_success": 13,
+  "logs": [
+    142480624817,
+    142489390618
+  ],
+  "local_rerun": "NOT_RUN",
+  "production_changes": [],
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "routing": "ORDINARY",
+  "experiments": "OFF",
+  "native_physical": "NO_GO"
+}
