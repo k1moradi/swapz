@@ -39,9 +39,11 @@ HISTORICAL = {
     PRIOR_PATH: "6beb60c0c42662e11c3fc827dcbdacb1c6167370",
 }
 CURRENT = HISTORICAL | {
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
     "src/kernel/zswap-original-decode.c": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
     "src/kernel/zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
-    PRIOR_PATH: "84d25ec9caa3c036b33393c0a2e17ecc614f6303",
+    PRIOR_PATH: "72000c8702e4ebf9c1e19b52d69736e0c2b4affb",
     BINDING_PATH: "5f7c7fb19be35605d65b528401c80c591d194385",
 }
 MARKER = b"## Round134 A2 - standalone shared decoder current-source qualification"

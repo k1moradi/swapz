@@ -11,6 +11,10 @@ on:
       - '.github/workflows/phase-a-round073-original-reader-pin-gc-noauth.yml'
       - '.github/workflows/phase-a-round073-original-reader-pin-gc-noauth-source-push.yml'
       - 'src/kernel/authority.c'
+      - 'src/kernel/authority.h'
+      - 'src/kernel/codec.c'
+      - 'src/kernel/codec.h'
+      - 'tests/tools/round069-original-bio-authority-joined-verify.py'
       - 'src/kernel/zswap-import-decoder-owner.c'
 permissions:
   contents: read

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Round091 never-issued tail cancellation and kernel namespace regression."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 KERNEL = ROOT / "src/kernel"
 SOURCE = KERNEL / "zswap-original-storage.c"
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round089-shared-original-storage.c"
-PINS = {
+# Preserve the previous reviewed source map as a historical witness.
+PREVIOUS_REVIEWED_COMMIT = "aab4d623f9c0be47e834ed8166183e369cf46468"
+PREVIOUS_REVIEWED_PINS = {
     "src/kernel/authority.c": "08aa63c932e235224856d4c716fcce31b426c683",
     "src/kernel/authority.h": "4be659fb0a8f7ec4c5f7fada229b6acc9179e754",
     "src/kernel/engine.c": "e7c50c3e78449157439fba9c69e5d23b1c317f4e",
@@ -27,6 +30,15 @@ PINS = {
     "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
     "src/kernel/Makefile": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
     "tests/runtime/native/repository-policy-test.py": "b200e0ca3e20d4c1f37e350ac9ef1c6426179817"
+}
+# Round135 changes only the kernel visibility of legacy codec/authority paths.
+PINS = PREVIOUS_REVIEWED_PINS | {
+    "src/kernel/authority.c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+    "src/kernel/engine.c": "c3d28ea6fbb9459e91f34cafc01e10e2982e2380",
+    "src/kernel/engine.h": "8fd95277f77c309a51b7b54b15eff059a75c6bf6",
 }
 MUTANTS = [
     [
@@ -131,6 +143,13 @@ def main(work):
     REPORT["parent"] = before
     require(not git("status", "--porcelain", "--untracked-files=all"), "dirty checkout")
     require(not git("diff", "--check", before, sha, "--"), "diff whitespace")
+    for path, expected in PREVIOUS_REVIEWED_PINS.items():
+        content = git("show", PREVIOUS_REVIEWED_COMMIT + ":" + path)
+        historical_blob = hashlib.sha1(
+            b"blob " + str(len(content)).encode("ascii") + b"\0" + content).hexdigest()
+        require(historical_blob == expected, "historical blob mismatch " + path)
+    REPORT["previous_reviewed_commit"] = PREVIOUS_REVIEWED_COMMIT
+    REPORT["previous_reviewed_blobs"] = PREVIOUS_REVIEWED_PINS
     for path, expected in PINS.items():
         require(git("hash-object", path).decode().strip() == expected, "blob mismatch " + path)
     REPORT["source_blobs"] = PINS | {

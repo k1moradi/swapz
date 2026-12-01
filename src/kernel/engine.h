@@ -328,7 +328,9 @@ void swapz_engine_absorb_read_slot(struct swapz_engine *master,
  * then seeds each private engine. The pair wrapper preserves the qualified
  * two-range API. Normal per-record generation/CRC validation remains mandatory
  * before shared cache publication.
+ * The non-cached range, span and pair wrappers are host-fixture-only.
  */
+#ifndef __KERNEL__
 int swapz_engine_required_read_range(
 				    const struct swapz_engine *engine,
 				    const swapz_u32 *logical_pages,
@@ -337,6 +339,7 @@ int swapz_engine_required_read_range(
 				    swapz_u8 extent_blocks,
 				    swapz_u8 *first_block,
 				    swapz_u8 *blocks);
+#endif /* !__KERNEL__ */
 int swapz_engine_required_read_range_cached(
 				    const struct swapz_engine *engine,
 				    const swapz_u32 *logical_pages,
@@ -345,6 +348,7 @@ int swapz_engine_required_read_range_cached(
 				    swapz_u8 extent_blocks,
 				    swapz_u8 *first_block,
 				    swapz_u8 *blocks);
+#ifndef __KERNEL__
 int swapz_engine_coalesced_span(
 				    swapz_u32 start0, swapz_u8 extent0,
 				    swapz_u8 first0, swapz_u8 blocks0,
@@ -352,6 +356,7 @@ int swapz_engine_coalesced_span(
 				    swapz_u8 first1, swapz_u8 blocks1,
 				    swapz_u32 *combined_start,
 				    swapz_u8 *combined_blocks);
+#endif /* !__KERNEL__ */
 int swapz_engine_seed_read_range(struct swapz_engine *engine,
 				  swapz_u32 start_block,
 				  swapz_u8 extent_blocks,
@@ -367,6 +372,7 @@ int swapz_engine_coalesce_read_chain(
 				    swapz_u8 count,
 				    swapz_u8 *scratch,
 				    swapz_u8 scratch_blocks);
+#ifndef __KERNEL__
 int swapz_engine_coalesce_read_pair(
 				    struct swapz_engine *first,
 				    struct swapz_engine *second,
@@ -376,6 +382,7 @@ int swapz_engine_coalesce_read_pair(
 				    swapz_u8 first1, swapz_u8 blocks1,
 				    swapz_u8 *scratch,
 				    swapz_u8 scratch_blocks);
+#endif /* !__KERNEL__ */
 /* Targeted READ: RAM descriptors locate only the required lower payload blocks. */
 int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 			  swapz_u8 *payload, swapz_u16 payload_capacity,

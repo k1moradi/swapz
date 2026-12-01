@@ -4,8 +4,11 @@ on:
     branches: [main]
     paths:
       - "src/kernel/authority.c"
+      - "src/kernel/codec.c"
+      - "src/kernel/codec.h"
       - "src/kernel/authority.h"
       - "src/kernel/engine.c"
+      - "src/kernel/engine.h"
       - "src/kernel/zswap-original-storage.c"
       - "src/kernel/zswap-original-storage.h"
       - "tests/runtime/native/fixtures/round089-shared-original-storage.c"

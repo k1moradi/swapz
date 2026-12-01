@@ -145,8 +145,63 @@ def verify_legacy_isolation():
     print(f"PASS: legacy codec kernel exclusion profiles={len(PROFILES)} negatives={len(controls)}")
 
 
+# The narrow read-planning helpers remain callable by the host mapping fixtures.
+# Production uses the cache-aware planner and the bounded chain instead.
+HOST_ENGINE_API = (
+    "swapz_engine_required_read_range", "swapz_engine_coalesced_span",
+    "swapz_engine_coalesce_read_pair",
+)
+PRODUCTION_ENGINE_API = (
+    "swapz_engine_required_read_range_cached", "swapz_engine_seed_read_range",
+    "swapz_engine_coalesce_read_chain", "swapz_engine_read_page",
+)
+
+
+def check_engine_boundary(name, source, guards=()):
+    kernel_tokens = identifiers(project(source, True, guards))
+    host_tokens = identifiers(project(source, False, guards))
+    leaked = sorted(kernel_tokens.intersection(HOST_ENGINE_API))
+    require(not leaked, f"{name}: host engine API leaked into kernel {leaked}")
+    require(set(HOST_ENGINE_API) <= host_tokens,
+            f"{name}: host engine API missing")
+    require(set(PRODUCTION_ENGINE_API) <= kernel_tokens and
+            set(PRODUCTION_ENGINE_API) <= host_tokens,
+            f"{name}: shared production engine API missing")
+
+
+def verify_engine_isolation():
+    sources = {name: (ROOT / "src/kernel" / name).read_text(encoding="utf-8")
+               for name in ("engine.c", "engine.h")}
+    controls = 0
+    for name, source in sources.items():
+        for guards in PROFILES:
+            check_engine_boundary(name, source, guards)
+        mutations = []
+        for symbol in HOST_ENGINE_API:
+            anchor = "#ifndef __KERNEL__\nint " + symbol + "("
+            for guard, reason in (("#if 1", "host engine API leaked into kernel"),
+                                  ("#if 0", "host engine API missing")):
+                require(source.count(anchor) == 1,
+                        f"{name}: ineffective engine isolation control {symbol}")
+                mutations.append((source.replace(anchor, guard + "\nint " + symbol + "("), reason))
+        for symbol in PRODUCTION_ENGINE_API:
+            mutant = re.sub(r"\b" + symbol + r"\b", symbol + "_mutant", source)
+            require(mutant != source, f"{name}: ineffective production API control")
+            mutations.append((mutant, "shared production engine API missing"))
+        for mutant, reason in mutations:
+            try:
+                check_engine_boundary(name, mutant)
+            except AssertionError as error:
+                require(reason in str(error), f"{name}: unexpected engine isolation failure {error}")
+            else:
+                raise AssertionError(f"{name}: engine isolation control survived")
+            controls += 1
+    print(f"PASS: host engine kernel exclusion profiles={len(PROFILES)} negatives={controls}")
+
+
 def main() -> None:
     verify_legacy_isolation()
+    verify_engine_isolation()
     codec = (ROOT / "src/kernel/codec.h").read_text(encoding="utf-8")
     authority = (ROOT / "src/kernel/authority.h").read_text(encoding="utf-8")
     authority_source = (ROOT / "src/kernel/authority.c").read_text(encoding="utf-8")

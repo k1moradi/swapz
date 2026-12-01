@@ -31,6 +31,14 @@ PINS = {
     "src/kernel/zswap-original-storage.h": "b84f033abf2518399d025c8941302917018892d8",
     "tests/runtime/native/repository-policy-test.py": "b200e0ca3e20d4c1f37e350ac9ef1c6426179817"
 }
+# Preserve the R134 reviewed model pins at the immutable pre-integration witness.
+HISTORICAL_COMMIT = "aab4d623f9c0be47e834ed8166183e369cf46468"
+CURRENT_PINS = PINS | {
+    "src/kernel/authority.c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+}
 MUTANTS = [
     [
         "missing_retention",
@@ -163,8 +171,14 @@ def preflight(work):
     require(not git("status", "--porcelain", "--untracked-files=all"), "dirty checkout")
     require(not git("diff", "--check", before, sha, "--"), "diff whitespace")
     for path, expected in PINS.items():
-        require(git("hash-object", path).decode().strip() == expected, "frozen input mismatch " + path)
-    REPORT["source_blobs"] = PINS | {
+        require(git("rev-parse", HISTORICAL_COMMIT + ":" + path).decode().strip() == expected and
+                git("cat-file", "-t", expected) == b"blob\n", "historical input mismatch " + path)
+    for path, expected in CURRENT_PINS.items():
+        require(git("rev-parse", sha + ":" + path).decode().strip() == expected and
+                git("hash-object", path).decode().strip() == expected, "reviewed current input mismatch " + path)
+    REPORT["historical_commit"] = HISTORICAL_COMMIT
+    REPORT["historical_source_blobs"] = PINS
+    REPORT["source_blobs"] = CURRENT_PINS | {
         str(path.relative_to(ROOT)): git("hash-object", str(path.relative_to(ROOT))).decode().strip()
         for path in (SOURCE, SOURCE.with_suffix(".h"), FIXTURE, Path(__file__).resolve())}
     prior = git("show", before + ":docs/testing_standards.md")

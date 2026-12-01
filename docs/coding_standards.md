@@ -3856,3 +3856,11 @@ Use one fieldwise shared-snapshot comparison for advice, capture and live reserv
 ## Round135 — serialized extent codec is host-fixture-only (AUTH0)
 
 Compile legacy in-band SWZ header/record types, builders, CRC/lookup/attach helpers and legacy authority read/finish branches only outside `__KERNEL__`. Kernel compressed publication must reject unmarked transactions before reading serialized metadata and use only bounded RAM descriptors and payload CRCs; ordinary RAW, payload-only builder, map ABI, GC, typed original-codec witnesses and SWAPSPACE2 protection stay unchanged. Preserve host serialized fixture APIs and existing regression bodies; this is compile-time exclusion, not a new format, route, or runtime authority.
+
+## Round 136 — all-candidate held-lease admission (AUTH0)
+
+The optional serialized MM credit batch must refuse an alias between **any** candidate source identity or transferable pin lease and **any** occupied reservation slot, including losing and excluded candidates and RESERVED, ISSUED, and QUARANTINED states. Validate before the selected-source authority callback; preserve the caller's snapshots, source arrays, output token and owner state on refusal. Reuse bounded stack-only sorted byte indexes during a single ledger traversal; do not add heap allocation, a second ledger scan, persistent accounting state or callbacks. Keep scalar reservation order, native tie/order, terminal settlement and owner serialization unchanged. This interface is host-only dormant qualification, not authority to change zswap representation or runtime routing.
+
+## Round136 A3 — host-only engine read helpers (AUTH0)
+
+Keep the fixture-only required-read-range, coalesced-span and read-pair APIs outside `__KERNEL__` in both declarations and definitions. Preserve host fixtures and their behavior, the shared resident planner, cache-aware range calculation, seed and bounded chain APIs, and production READ validation. Require consumer and linked-symbol proof before further kernel exclusion; no runtime branch, metadata/ABI, routing or authorization change.

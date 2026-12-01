@@ -29,10 +29,12 @@ HISTORICAL_PRODUCT = {
     "gc-cost.h": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",
 }
 # The native composition remains a frozen historical witness. Current host
-# tests below execute the actual reviewed Round089 shared-publication source.
+# tests below execute the reviewed Round135 kernel-only legacy codec exclusion.
 PRODUCT = HISTORICAL_PRODUCT | {
-    "authority.c": "08aa63c932e235224856d4c716fcce31b426c683",
-    "authority.h": "4be659fb0a8f7ec4c5f7fada229b6acc9179e754",
+    "authority.c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+    "codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
 }
 
 

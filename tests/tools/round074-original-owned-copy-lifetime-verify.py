@@ -38,13 +38,14 @@ HISTORICAL_BLOBS = {
     "codec.c": "d920dcaac6f2b7de1334d4133770bd649719c66d",
     "zswap-import-codec.h": "0d888fe4c74115ab2388f1df1dc0b86ae4b9b6c6",
 }
-# Current C differs by reviewed Round089 publication/guard changes. Retain
+# Current C includes reviewed Round135 kernel-only legacy codec exclusion. Retain
 # historical pins and run all original semantic negatives on CURRENT C.
 PINNED_BLOBS = HISTORICAL_BLOBS | {
-    "authority.c": "08aa63c932e235224856d4c716fcce31b426c683",
-    "authority.h": "4be659fb0a8f7ec4c5f7fada229b6acc9179e754",
+    "authority.c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+    "codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
     "zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
-    "codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
+    "codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
     "gc-cost.h": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",
 }
 CURRENT_INPUTS = {"src/kernel/" + name: expected for name, expected in PINNED_BLOBS.items()} | {
@@ -251,7 +252,7 @@ def main() -> None:
     authority = ACTUAL_AUTHORITY.read_text()
     check_source_baseline(source, authority)
     report: dict[str, object] = {
-        "source": "round074-current-actual-authority-src-kernel-reviewed-round089",
+        "source": "round074-current-actual-authority-src-kernel-reviewed-round135",
         "historical_commit": HISTORICAL_COMMIT,
         "historical_blobs": HISTORICAL_BLOBS,
         "current_blobs": PINNED_BLOBS,

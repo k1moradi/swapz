@@ -159,19 +159,25 @@ static inline int swapz_credit_same_admission(
 
 /* Shared global debt is charged once per occupied slot. The caller owns the
  * temporary snapshot; overflow may leave that scratch partially updated. */
-static inline int swapz_credit_charge_slot(struct swapz_reclaim_snapshot *snapshot,
-		const struct swapz_credit_slot *slot)
+static inline int swapz_credit_charge_slots(struct swapz_reclaim_snapshot *snapshot,
+		const struct swapz_credit_slot *slot, swapz_u32 occupied)
 {
-	if (snapshot->global_used == ~(swapz_u32)0 ||
+	if (occupied > ~(swapz_u32)0 - snapshot->global_used ||
 	    !swapz_reclaim_add(&snapshot->staging.used_bytes, slot->staging) ||
 	    !swapz_reclaim_add(&snapshot->workspace.used_bytes, slot->workspace) ||
 	    !swapz_reclaim_add(&snapshot->pins.used_bytes, slot->pins) ||
 	    !swapz_reclaim_add(&snapshot->gc_debt.used_bytes, slot->gc_debt) ||
 	    slot->blocks > snapshot->free_storage_blocks)
 		return 0;
-	++snapshot->global_used;
+	snapshot->global_used += occupied;
 	snapshot->free_storage_blocks -= slot->blocks;
 	return 1;
+}
+
+static inline int swapz_credit_charge_slot(struct swapz_reclaim_snapshot *snapshot,
+		const struct swapz_credit_slot *slot)
+{
+	return swapz_credit_charge_slots(snapshot, slot, 1);
 }
 
 static inline void swapz_credit_apply_peer_demand(const struct swapz_credit_owner *owner,
@@ -182,17 +188,57 @@ static inline void swapz_credit_apply_peer_demand(const struct swapz_credit_owne
 			snapshot->peer_memcg_waiting = 1U;
 }
 
+/* Small transient indexes into caller storage, not a second credit ledger.
+ * Sort only byte indexes; the authoritative source order never changes. */
+enum swapz_credit_capture_key {
+	SWAPZ_CREDIT_CAPTURE_IDENTITY, SWAPZ_CREDIT_CAPTURE_PIN, SWAPZ_CREDIT_CAPTURE_MEMCG,
+};
+
+struct swapz_credit_batch_index {
+	const struct swapz_credit_source *sources;
+	const swapz_u8 *identity_order, *pin_order;
+	swapz_u32 count;
+};
+
+static inline swapz_u32 swapz_credit_capture_find(const struct swapz_credit_source *sources,
+		const swapz_u8 *order, swapz_u32 count, enum swapz_credit_capture_key key,
+		swapz_u64 value);
+
+static inline int swapz_credit_batch_alias(const struct swapz_credit_batch_index *batch,
+		const struct swapz_credit_slot *slot)
+{
+	return swapz_credit_capture_find(batch->sources, batch->identity_order, batch->count,
+			SWAPZ_CREDIT_CAPTURE_IDENTITY, slot->source.identity) != SWAPZ_RECLAIM_BATCH_NO_INDEX ||
+	       swapz_credit_capture_find(batch->sources, batch->pin_order, batch->count,
+			SWAPZ_CREDIT_CAPTURE_PIN, slot->source.pin_lease) != SWAPZ_RECLAIM_BATCH_NO_INDEX;
+}
+
+static inline int swapz_credit_inspect_source(const struct swapz_credit_owner *owner,
+		struct swapz_credit_source source, swapz_u64 expected_epoch,
+		struct swapz_credit_source *live, struct swapz_reclaim_snapshot *snapshot)
+{
+	if (owner->authority.inspect(owner->context, &source, live, snapshot) != 1 ||
+	    !swapz_credit_same_source(source, *live) || snapshot->epoch != expected_epoch ||
+	    snapshot->peer_memcg_waiting > 1U || snapshot->memcg_used > snapshot->global_used)
+		return 0;
+	swapz_credit_apply_peer_demand(owner, snapshot, source.memcg);
+	return 1;
+}
+
 /* No resource mutation before the single slot publication. Reconstruct
  * totals from bounded contiguous slots; no parallel mutable counters.
  * Refusal leaves both the ledger and output token untouched. On success
  * ownership of the existing pin lease moves from MM submitter to the slot.
  * expected_epoch is the epoch of the candidate selection, not authority.
  * expected is optional and represents effective (ledger-inclusive) capacity.
+ * A batch supplies its already validated transient indexes. Under the same
+ * serialized owner, collect its debt and check every lease before inspection;
+ * scalar callers retain the original inspect-before-ledger order.
  */
-static inline int swapz_credit_reserve_checked(struct swapz_credit_owner *owner,
+static inline int swapz_credit_reserve_indexed(struct swapz_credit_owner *owner,
 		struct swapz_credit_source source, swapz_u64 expected_epoch,
 		const struct swapz_reclaim_snapshot *expected, swapz_u64 expected_gain,
-		struct swapz_credit_token *token)
+		struct swapz_credit_token *token, const struct swapz_credit_batch_index *batch)
 {
 	struct swapz_reclaim_snapshot snapshot = { 0 };
 	struct swapz_credit_source live = { 0 };
@@ -204,11 +250,10 @@ static inline int swapz_credit_reserve_checked(struct swapz_credit_owner *owner,
 	    !source.identity || !source.generation || !source.memcg || !source.pin_lease ||
 	    !expected_epoch || owner->last_generation == ~(swapz_u64)0)
 		return 0;
-	if (owner->authority.inspect(owner->context, &source, &live, &snapshot) != 1 ||
-	    !swapz_credit_same_source(source, live) || snapshot.epoch != expected_epoch ||
-	    snapshot.peer_memcg_waiting > 1U || snapshot.memcg_used > snapshot.global_used)
+	if (batch)
+		snapshot.free_storage_blocks = ~(swapz_u64)0;
+	else if (!swapz_credit_inspect_source(owner, source, expected_epoch, &live, &snapshot))
 		return 0;
-	swapz_credit_apply_peer_demand(owner, &snapshot, source.memcg);
 	for (index = 0; index < SWAPZ_RECLAIM_SLOTS; ++index) {
 		const struct swapz_credit_slot *slot = &owner->slots[index];
 
@@ -220,7 +265,8 @@ static inline int swapz_credit_reserve_checked(struct swapz_credit_owner *owner,
 		/* Reject aliasing an outstanding source or its pin, even if a
 		 * submitter claims a newer incarnation before settlement.
 		 */
-		if (slot->source.identity == source.identity || slot->source.pin_lease == source.pin_lease ||
+		if ((batch ? swapz_credit_batch_alias(batch, slot) :
+		     slot->source.identity == source.identity || slot->source.pin_lease == source.pin_lease) ||
 		    !swapz_credit_charge_slot(&snapshot, slot))
 			return 0;
 		if (slot->source.memcg == source.memcg) {
@@ -228,6 +274,25 @@ static inline int swapz_credit_reserve_checked(struct swapz_credit_owner *owner,
 				return 0;
 			++snapshot.memcg_used;
 		}
+	}
+	if (batch) {
+		/* The scan charged zero-based scratch, not the advisory snapshots.
+		 * Save only aggregate debt, then inspect once and charge it once.
+		 */
+		const struct swapz_credit_slot debt = {
+			.staging = snapshot.staging.used_bytes,
+			.workspace = snapshot.workspace.used_bytes,
+			.pins = snapshot.pins.used_bytes, .gc_debt = snapshot.gc_debt.used_bytes,
+			.blocks = ~(swapz_u64)0 - snapshot.free_storage_blocks,
+		};
+		const swapz_u32 occupied = snapshot.global_used, group_debt = snapshot.memcg_used;
+
+		snapshot = (struct swapz_reclaim_snapshot) { 0 };
+		if (!swapz_credit_inspect_source(owner, source, expected_epoch, &live, &snapshot) ||
+		    !swapz_credit_charge_slots(&snapshot, &debt, occupied) ||
+		    group_debt > ~(swapz_u32)0 - snapshot.memcg_used)
+			return 0;
+		snapshot.memcg_used += group_debt;
 	}
 	advice = swapz_reclaim_decide(&snapshot);
 	if (free_slot == SWAPZ_RECLAIM_SLOTS || advice.reason != SWAPZ_RECLAIM_OPTIONAL_ADVICE)
@@ -247,18 +312,20 @@ static inline int swapz_credit_reserve_checked(struct swapz_credit_owner *owner,
 	return 1;
 }
 
+static inline int swapz_credit_reserve_checked(struct swapz_credit_owner *owner,
+		struct swapz_credit_source source, swapz_u64 expected_epoch,
+		const struct swapz_reclaim_snapshot *expected, swapz_u64 expected_gain,
+		struct swapz_credit_token *token)
+{
+	return swapz_credit_reserve_indexed(owner, source, expected_epoch, expected, expected_gain, token, 0);
+}
+
 static inline int swapz_credit_reserve(struct swapz_credit_owner *owner,
 		struct swapz_credit_source source, swapz_u64 expected_epoch,
 		struct swapz_credit_token *token)
 {
 	return swapz_credit_reserve_checked(owner, source, expected_epoch, 0, 0, token);
 }
-
-/* Small transient indexes into caller storage, not a second credit ledger.
- * Sort only byte indexes; the authoritative source order never changes. */
-enum swapz_credit_capture_key {
-	SWAPZ_CREDIT_CAPTURE_IDENTITY, SWAPZ_CREDIT_CAPTURE_PIN, SWAPZ_CREDIT_CAPTURE_MEMCG,
-};
 
 static inline swapz_u64 swapz_credit_capture_key(const struct swapz_credit_source *source,
 		enum swapz_credit_capture_key key)
@@ -389,6 +456,8 @@ static inline swapz_u32 swapz_credit_capture_batch(struct swapz_credit_owner *ow
 		    !swapz_reclaim_retained_cost(&snapshot->cost, &retained_bytes))
 			goto refuse;
 	}
+	const struct swapz_credit_batch_index batch = { sources, identity_order, pin_order, entries };
+
 	/* One ledger walk, global debt once, group debt once per occupied slot.
 	 * Binary lookup avoids a candidate-by-ledger nested scan. */
 	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_SLOTS; ++index) {
@@ -398,11 +467,7 @@ static inline swapz_u32 swapz_credit_capture_batch(struct swapz_credit_owner *ow
 		if (slot->state == SWAPZ_CREDIT_FREE)
 			continue;
 		++occupied;
-		if (swapz_credit_capture_find(sources, identity_order, entries, SWAPZ_CREDIT_CAPTURE_IDENTITY,
-			    slot->source.identity) != SWAPZ_RECLAIM_BATCH_NO_INDEX ||
-		    swapz_credit_capture_find(sources, pin_order, entries, SWAPZ_CREDIT_CAPTURE_PIN,
-			    slot->source.pin_lease) != SWAPZ_RECLAIM_BATCH_NO_INDEX ||
-		    !swapz_credit_charge_slot(snapshots, slot))
+		if (swapz_credit_batch_alias(&batch, slot) || !swapz_credit_charge_slot(snapshots, slot))
 			goto refuse;
 		group = swapz_credit_capture_find(sources, memcg_order, entries,
 			SWAPZ_CREDIT_CAPTURE_MEMCG, slot->source.memcg);
@@ -504,8 +569,10 @@ static inline int swapz_credit_reserve_batch(struct swapz_credit_owner *owner,
 	if (advice.status != SWAPZ_RECLAIM_BATCH_SELECTED)
 		return 0;
 	selected = sources[advice.index];
-	if (!swapz_credit_reserve_checked(owner, selected, expected_epoch,
-					  &snapshots[advice.index], advice.net_gain_bytes, &token))
+	const struct swapz_credit_batch_index batch = { sources, identity_order, pin_order, (swapz_u32)count };
+
+	if (!swapz_credit_reserve_indexed(owner, selected, expected_epoch,
+					  &snapshots[advice.index], advice.net_gain_bytes, &token, &batch))
 		return 0;
 	*reservation = (struct swapz_credit_batch_reservation) { token, advice.index };
 	return 1;

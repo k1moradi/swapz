@@ -3,6 +3,12 @@ on:
   push:
     branches: [main]
     paths:
+      - "src/kernel/authority.c"
+      - "src/kernel/authority.h"
+      - "src/kernel/codec.c"
+      - "src/kernel/codec.h"
+      - "src/kernel/engine.c"
+      - "src/kernel/engine.h"
       - "src/kernel/zswap-original-storage.h"
       - "src/kernel/zswap-original-storage.c"
       - "tests/runtime/native/fixtures/round088-original-storage.c"

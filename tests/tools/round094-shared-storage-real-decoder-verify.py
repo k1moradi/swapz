@@ -25,6 +25,12 @@ PINS = {
     "src/kernel/zswap-original-decode.c": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
     "src/kernel/zswap-import-decoder-owner.c": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
 }
+# The pre-integration helper pins remain tied to the exact historical witness.
+HISTORICAL_COMMIT = "aab4d623f9c0be47e834ed8166183e369cf46468"
+CURRENT_PINS = PINS | {
+    str(MODEL.relative_to(ROOT)): "080e746d525701a7519d5ff90fe708f5a52fb0db",
+    str(STAGING.relative_to(ROOT)): "72000c8702e4ebf9c1e19b52d69736e0c2b4affb",
+}
 PASS = re.compile(r"PASS ROUND094_AGENT5_REAL codec=(\d+) checks=(\d+) gets=(\d+) puts=(\d+) reads=(\d+) transient_gets=(\d+) transient_puts=(\d+) map=(\d+) storage=(\d+) legacy=(\d+) owner=(\d+) handle=(\d+)")
 REPORT = {"round": "094", "agent": 5, "provider": "ACTUAL_FROZEN_BOUNDED_DECODER",
           "lower": "MODELED_RAM_ONLY", "source_mapped_authenticated": 0,
@@ -116,13 +122,19 @@ def compile_join(compiler, standard, linux, directory, work, previous, helpers):
 
 def main(linux, work):
     for relative, expected in PINS.items():
+        historical = run_checked(["git", "rev-parse", HISTORICAL_COMMIT + ":" + relative],
+                                 work, "historical pin " + relative).strip()
+        require(historical == expected, "historical input mismatch " + relative)
+    for relative, expected in CURRENT_PINS.items():
         actual = run_checked(["git", "hash-object", relative], work, "pin " + relative).strip()
-        require(actual == expected, "frozen input mismatch " + relative)
+        require(actual == expected, "reviewed current input mismatch " + relative)
     model = runpy.run_path(str(MODEL))
     model["preflight"](work)
     REPORT["tested_commit"] = model["REPORT"]["tested_commit"]
     REPORT["parent"] = model["REPORT"]["parent"]
-    REPORT["source_blobs"] = model["PINS"] | PINS
+    REPORT["historical_helper_commit"] = HISTORICAL_COMMIT
+    REPORT["historical_helper_blobs"] = PINS
+    REPORT["source_blobs"] = model["CURRENT_PINS"] | CURRENT_PINS
     previous = runpy.run_path(str(STAGING))
     require(previous["PIN"] == PIN and
             previous["LZ4_POSTIMAGE"] == "63eb4be2e23caf770649af18f6a7b2b82d79a5e7" and

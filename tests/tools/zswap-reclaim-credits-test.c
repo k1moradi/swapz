@@ -404,6 +404,7 @@ static void refuse_batch(struct swapz_credit_owner *owner, struct fixture *fixtu
 {
 	unsigned char before[sizeof(*owner)];
 	struct swapz_credit_batch_reservation reservation = { { 99, 99, 99 }, 99 };
+	unsigned char reservation_before[sizeof(reservation)];
 	unsigned int prior_inspections = fixture->inspections;
 	unsigned int prior_proofs = fixture->proofs;
 	unsigned int prior_settlements = fixture->settlements;
@@ -412,9 +413,11 @@ static void refuse_batch(struct swapz_credit_owner *owner, struct fixture *fixtu
 	unsigned int prior_returned = fixture->pins_returned;
 
 	memcpy(before, owner, sizeof(before));
+	memcpy(reservation_before, &reservation, sizeof(reservation_before));
 	CHECK(!swapz_credit_reserve_batch(owner, snapshots, sources, count, epoch, allowed, &reservation));
 	CHECK(!memcmp(before, owner, sizeof(before)));
-	CHECK(reservation.token.owner == 99 && reservation.token.generation == 99 &&
+	CHECK(!memcmp(reservation_before, &reservation, sizeof(reservation_before)) &&
+	      reservation.token.owner == 99 && reservation.token.generation == 99 &&
 	      reservation.token.slot == 99 && reservation.index == 99);
 	CHECK(fixture->inspections - prior_inspections == inspections);
 	CHECK(fixture->proofs == prior_proofs && fixture->settlements == prior_settlements &&
@@ -559,7 +562,7 @@ static void batch_revalidation(void)
 	refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 1);
 	CHECK(swapz_credit_demand(&owner, 0, 0));
 	reservation = reserve_batch(&owner, &fixture, snapshots, sources, 2, 1, 280);
-	refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 1);
+	refuse_batch(&owner, &fixture, snapshots, sources, 2, 7, 1, 0);
 	cancel(&owner, reservation.token, sources[1]);
 	/* Native order wins a tie; hot or excluded shmem cannot win. */
 	snapshots[1].cost.released_bytes = 200;
@@ -612,15 +615,16 @@ static void batch_debt_and_settlement(void)
 	fixture.source = sources[SWAPZ_RECLAIM_BATCH_MAX - 1U];
 	fixture.live.cost.released_bytes++;
 	/* Highest gain is at the end of the full batch. No retry on alias or
-	 * late overflow, even though the remaining entries have positive gain. */
+	 * late overflow, even though the remaining entries have positive gain.
+	 * Held aliases now refuse before inspecting; live overflow still inspects. */
 	fixture.source.identity = 1;
 	sources[SWAPZ_RECLAIM_BATCH_MAX - 1U].identity = 1;
-	refuse_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 1);
+	refuse_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0);
 	fixture.source = source(131, 2);
 	sources[SWAPZ_RECLAIM_BATCH_MAX - 1U] = fixture.source;
 	fixture.source.pin_lease = 1;
 	sources[SWAPZ_RECLAIM_BATCH_MAX - 1U].pin_lease = 1;
-	refuse_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 1);
+	refuse_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0);
 	fixture.source = source(131, 2);
 	sources[SWAPZ_RECLAIM_BATCH_MAX - 1U] = fixture.source;
 	fixture.live.staging.used_bytes = UINT64_MAX;
@@ -960,7 +964,7 @@ static void capture_debt(void)
 	capture_success(&owner, &fixture, SWAPZ_RECLAIM_BATCH_MAX);
 	reservation = reserve_batch(&owner, &fixture, capture_snapshots, capture_sources, SWAPZ_RECLAIM_BATCH_MAX, last, 280);
 	tokens[31] = reservation.token;
-	refuse_batch(&owner, &fixture, capture_snapshots, capture_sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 1);
+	refuse_batch(&owner, &fixture, capture_snapshots, capture_sources, SWAPZ_RECLAIM_BATCH_MAX, 7, 1, 0);
 	/* New distinct source against full ledger; no capture published. */
 	capture_sources[last] = source(999, 2);
 	capture_entries[last].requested = capture_sources[last]; capture_entries[last].live = capture_sources[last];
@@ -1292,6 +1296,148 @@ static void direct_batch_source_validation(void)
 	}
 }
 
+/* Every candidate lease is checked against the single occupied ledger walk,
+ * independently of ranking and eligibility. Input arrays are caller-owned. */
+static void refuse_held_batch(struct swapz_credit_owner *owner, struct fixture *fixture,
+		const struct swapz_reclaim_snapshot *snapshots,
+		const struct swapz_credit_source *sources, swapz_u32 count)
+{
+	unsigned char snapshot_before[SWAPZ_RECLAIM_BATCH_MAX * sizeof(*snapshots)];
+	unsigned char source_before[SWAPZ_RECLAIM_BATCH_MAX * sizeof(*sources)];
+	const size_t snapshot_bytes = (size_t)count * sizeof(*snapshots);
+	const size_t source_bytes = (size_t)count * sizeof(*sources);
+
+	CHECK(count <= SWAPZ_RECLAIM_BATCH_MAX);
+	memcpy(snapshot_before, snapshots, snapshot_bytes);
+	memcpy(source_before, sources, source_bytes);
+	refuse_batch(owner, fixture, snapshots, sources, count, 7, 1, 0);
+	CHECK(!memcmp(snapshot_before, snapshots, snapshot_bytes));
+	CHECK(!memcmp(source_before, sources, source_bytes));
+}
+
+static void batch_held_lease_boundary(void)
+{
+	struct swapz_credit_owner owner = { 0 };
+	struct fixture fixture = fresh();
+	const struct swapz_reclaim_snapshot external = fixture.live;
+	const struct swapz_credit_source held_source = source(1, 1);
+	struct swapz_credit_source sources[2] = { source(3, 1), source(2, 2) };
+	struct swapz_reclaim_snapshot snapshots[2];
+	struct swapz_credit_token held;
+	struct swapz_credit_batch_reservation reservation;
+
+	start(&owner, &fixture);
+	held = reserve(&owner, &fixture, 1, 1);
+	for (unsigned int state = SWAPZ_CREDIT_RESERVED; state <= SWAPZ_CREDIT_QUARANTINED; ++state) {
+		CHECK(owner.slots[held.slot].state == (enum swapz_credit_state)state);
+		/* Account for the held slot in every snapshot; only group 1 has
+		 * its memcg charge. The selected authority returns external facts. */
+		snapshots[0] = external;
+		CHECK(swapz_credit_charge_slot(&snapshots[0], &owner.slots[held.slot]));
+		snapshots[1] = snapshots[0];
+		snapshots[0].memcg_used = 1;
+		for (unsigned int role = 0; role < 3; ++role) {
+			/* A1's reproductions are role 0 (loser). Role 1 wins;
+			 * role 2 is excluded and cannot win regardless of gain. */
+			snapshots[0].eligibility = role == 2 ? SWAPZ_RECLAIM_EXCLUDED : SWAPZ_RECLAIM_ELIGIBLE_ANON;
+			snapshots[0].cost.released_bytes = role == 1 ? 300 : 200;
+			snapshots[1].cost.released_bytes = role == 1 ? 200 : 300;
+			fixture.live = external;
+			fixture.live.cost.released_bytes = 300;
+			for (unsigned int alias = 0; alias < 3; ++alias) {
+				sources[0] = source(3, 1);
+				if (alias != 2)
+					sources[0].identity = held_source.identity;
+				if (alias != 1)
+					sources[0].pin_lease = held_source.pin_lease;
+				/* A newer claimed incarnation does not release a held lease. */
+				sources[0].generation = 2;
+				fixture.source = sources[role == 1 ? 0 : 1];
+				const struct swapz_reclaim_batch_advice advice =
+					swapz_reclaim_choose_batch(snapshots, 2, 7, 1);
+
+				CHECK(advice.status == SWAPZ_RECLAIM_BATCH_SELECTED &&
+				      advice.index == (role == 1 ? 0U : 1U));
+				refuse_held_batch(&owner, &fixture, snapshots, sources, 2);
+			}
+		}
+		/* Unrelated leases remain valid in every held state, including
+		 * an excluded nonwinner. Selection and settlement stay unchanged. */
+		sources[0] = source(3, 1);
+		fixture.source = sources[1];
+		reservation = reserve_batch(&owner, &fixture, snapshots, sources, 2, 1, 280);
+		cancel(&owner, reservation.token, sources[1]);
+		fixture.source = held_source;
+		fixture.expected = held;
+		if (state == SWAPZ_CREDIT_RESERVED)
+			CHECK(swapz_credit_issue(&owner, held));
+		else if (state == SWAPZ_CREDIT_ISSUED)
+			CHECK(swapz_credit_complete(&owner, held).outcome == SWAPZ_CREDIT_UNPROVEN);
+		else {
+			fixture.receipt.outcome = SWAPZ_CREDIT_ABORTED;
+			CHECK(swapz_credit_complete(&owner, held).outcome == SWAPZ_CREDIT_ABORTED);
+			CHECK(fixture.transfers == 1 && fixture.pins_returned == 1);
+		}
+	}
+	CHECK(owner.slots[held.slot].state == SWAPZ_CREDIT_FREE);
+	/* Only after terminal release may the exact formerly held lease be
+	 * reserved again. Equal gain preserves the native first position. */
+	sources[0] = held_source;
+	snapshots[0] = external;
+	snapshots[1] = external;
+	fixture.source = sources[0];
+	fixture.live = external;
+	reservation = reserve_batch(&owner, &fixture, snapshots, sources, 2, 0, 180);
+	cancel(&owner, reservation.token, sources[0]);
+	CHECK(swapz_credit_shutdown(&owner));
+}
+
+static void batch_held_lease_bounds(void)
+{
+	struct swapz_credit_owner owner = { 0 };
+	struct fixture fixture = fresh();
+	const struct swapz_reclaim_snapshot external = fixture.live;
+	static struct swapz_reclaim_snapshot snapshots[SWAPZ_RECLAIM_BATCH_MAX];
+	static struct swapz_credit_source sources[SWAPZ_RECLAIM_BATCH_MAX];
+	struct swapz_credit_token held[SWAPZ_RECLAIM_SLOTS - 1U];
+	struct swapz_credit_batch_reservation reservation;
+	const swapz_u32 last = SWAPZ_RECLAIM_BATCH_MAX - 1U;
+	struct swapz_reclaim_snapshot effective = external;
+
+	start(&owner, &fixture);
+	refuse_batch(&owner, &fixture, snapshots, sources, 0, 7, 1, 0);
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_SLOTS - 1U; ++index) {
+		held[index] = reserve(&owner, &fixture, index + 1U, 1);
+		CHECK(swapz_credit_charge_slot(&effective, &owner.slots[held[index].slot]));
+	}
+	for (swapz_u32 index = 0; index <= last; ++index) {
+		sources[index] = source(100U + index, 2);
+		snapshots[index] = effective;
+	}
+	/* Exercise both ends of the candidate index and the last occupied
+	 * slot, while the 32nd source wins and a real free slot remains. */
+	snapshots[last].cost.released_bytes = 300;
+	fixture.source = sources[last];
+	fixture.live = external;
+	fixture.live.cost.released_bytes = 300;
+	sources[0].identity = SWAPZ_RECLAIM_SLOTS - 1U;
+	refuse_held_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX);
+	sources[0] = source(100, 2);
+	sources[last - 1U].pin_lease = SWAPZ_RECLAIM_SLOTS - 1U;
+	snapshots[last - 1U].eligibility = SWAPZ_RECLAIM_EXCLUDED;
+	refuse_held_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX);
+	sources[last - 1U] = source(100U + last - 1U, 2);
+	/* A distinct 32-source batch takes the last slot. Its next request
+	 * must refuse the held winner before inspecting, even at full debt. */
+	reservation = reserve_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX, last, 280);
+	CHECK(reservation.token.slot == SWAPZ_RECLAIM_SLOTS - 1U);
+	refuse_held_batch(&owner, &fixture, snapshots, sources, SWAPZ_RECLAIM_BATCH_MAX);
+	cancel(&owner, reservation.token, sources[last]);
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_SLOTS - 1U; ++index)
+		cancel(&owner, held[index], source(index + 1U, 1));
+	CHECK(swapz_credit_shutdown(&owner));
+}
+
 int main(void)
 {
 	stale_and_budgets();
@@ -1321,5 +1467,9 @@ int main(void)
 	prior_checks = checks;
 	direct_batch_source_validation();
 	printf("PASS direct_source_checks=%u total_checks=%u\n", checks - prior_checks, checks);
+	prior_checks = checks;
+	batch_held_lease_boundary();
+	batch_held_lease_bounds();
+	printf("PASS held_lease_checks=%u total_checks=%u\n", checks - prior_checks, checks);
 	return 0;
 }

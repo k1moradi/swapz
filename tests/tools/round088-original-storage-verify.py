@@ -32,11 +32,14 @@ HISTORICAL_PINS = {
 PINS = HISTORICAL_PINS | {
     "src/kernel/zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
     "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
-    "src/kernel/authority.c": "08aa63c932e235224856d4c716fcce31b426c683",
-    "src/kernel/authority.h": "4be659fb0a8f7ec4c5f7fada229b6acc9179e754",
-    "src/kernel/engine.c": "e7c50c3e78449157439fba9c69e5d23b1c317f4e",
+    "src/kernel/authority.c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+    "src/kernel/engine.c": "c3d28ea6fbb9459e91f34cafc01e10e2982e2380",
     "src/kernel/zswap-original-storage.c": "cea91dda9c7810858292bd82e11f87354c79872a",
     "src/kernel/zswap-original-storage.h": "b84f033abf2518399d025c8941302917018892d8",
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+    "src/kernel/engine.h": "8fd95277f77c309a51b7b54b15eff059a75c6bf6",
 }
 MUTANTS = [
     [

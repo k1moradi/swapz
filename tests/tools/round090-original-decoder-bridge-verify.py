@@ -63,12 +63,14 @@ HISTORICAL = {
 # Current reviewed inputs include the R128 LZO profile check, expanded
 # bridge fixture, transitive authority/storage headers and R128 Python helper.
 CURRENT = HISTORICAL | {
-    "src/kernel/authority.h": "4be659fb0a8f7ec4c5f7fada229b6acc9179e754",
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+    "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
     "src/kernel/zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
     "src/kernel/zswap-original-decode.c": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
     "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
     "src/kernel/zswap-original-storage.h": "b84f033abf2518399d025c8941302917018892d8",
-    PRIOR_PATH: "84d25ec9caa3c036b33393c0a2e17ecc614f6303",
+    PRIOR_PATH: "72000c8702e4ebf9c1e19b52d69736e0c2b4affb",
     BINDING_PATH: "5f7c7fb19be35605d65b528401c80c591d194385",
 }
 

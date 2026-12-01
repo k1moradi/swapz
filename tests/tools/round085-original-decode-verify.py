@@ -38,9 +38,12 @@ PRODUCT = {
     "src/kernel/zswap-import-decoder-owner.h": "e1b4b903567070e2307f7d05f8e48c14e0bb3768",
     "src/kernel/zswap-import-decoder-owner.c": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
 }
+HISTORICAL_COMMIT = "a240810314b5951a618619049654c2887e14d2d4"
 # PRODUCT remains the immutable historical profile; only this reviewed current
 # map is used for current qualification.
 CURRENT_PRODUCT = PRODUCT | {
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
     "src/kernel/zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
     "src/kernel/zswap-original-decode.c": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
     "src/kernel/zswap-original-decode.h": "a247d1aaf9865de71f97cd980be806b8d8c7c20e",
@@ -123,7 +126,7 @@ def git_blob(data: bytes) -> str:
 def verify_inputs(linux: Path) -> dict:
     # Verify the existing helper itself before executing its Python definitions.
     verify_current(ROOT, CURRENT_PRODUCT)
-    verify_historical(ROOT, PRODUCT)
+    verify_historical(ROOT, PRODUCT, HISTORICAL_COMMIT)
     for relative, expected in ORIGINAL.items():
         path = linux / relative
         if not path.is_file() or git_blob(path.read_bytes()) != expected:
@@ -708,6 +711,7 @@ def main() -> int:
         linux = args.linux_root.resolve()
         helpers = verify_inputs(linux)
         report["tested_commit"] = os.environ["GITHUB_SHA"]
+        report["historical_commit"] = HISTORICAL_COMMIT
         report["historical_product_blobs"] = PRODUCT
         report["reviewed_current_blobs"] = CURRENT_PRODUCT
         staged, decoder = stage_plan(linux, helpers, report)

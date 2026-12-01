@@ -968,6 +968,7 @@ static int swapz_engine_required_read_range_resident(
 	return 0;
 }
 
+#ifndef __KERNEL__
 int swapz_engine_required_read_range(const struct swapz_engine *engine,
 				     const swapz_u32 *logical_pages,
 				     swapz_u8 count,
@@ -986,6 +987,7 @@ int swapz_engine_required_read_range(const struct swapz_engine *engine,
 		engine, logical_pages, count, start_block, extent_blocks,
 		resident, first_block, blocks);
 }
+#endif /* !__KERNEL__ */
 
 int swapz_engine_required_read_range_cached(
 				     const struct swapz_engine *engine,
@@ -1048,6 +1050,7 @@ int swapz_engine_required_read_range_cached(
 		resident, first_block, blocks);
 }
 
+#ifndef __KERNEL__
 int swapz_engine_coalesced_span(swapz_u32 start0, swapz_u8 extent0,
 				swapz_u8 first0, swapz_u8 blocks0,
 				swapz_u32 start1, swapz_u8 extent1,
@@ -1091,6 +1094,7 @@ int swapz_engine_coalesced_span(swapz_u32 start0, swapz_u8 extent0,
 	*combined_blocks = (swapz_u8)total;
 	return 0;
 }
+#endif /* !__KERNEL__ */
 
 static int swapz_engine_seed_coalesced_range(struct swapz_engine *engine,
 					     swapz_u32 start_block,
@@ -1270,6 +1274,7 @@ int swapz_engine_coalesce_read_chain(
 	return 0;
 }
 
+#ifndef __KERNEL__
 int swapz_engine_coalesce_read_pair(struct swapz_engine *first,
 				    struct swapz_engine *second,
 				    swapz_u32 start0, swapz_u8 extent0,
@@ -1289,6 +1294,7 @@ int swapz_engine_coalesce_read_pair(struct swapz_engine *first,
 		engines, start_blocks, extent_blocks, first_blocks, blocks, 2U,
 		scratch, scratch_blocks);
 }
+#endif /* !__KERNEL__ */
 
 static int swapz_engine_write_window_planned(struct swapz_engine *engine,
 			    const struct swapz_compressed_page *pages,

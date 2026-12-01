@@ -11,6 +11,8 @@ import re
 import subprocess
 import sys
 
+from current_source_qualification import verify_current, verify_historical
+
 ROOT = Path(__file__).resolve().parents[2]
 LINUX = "c339f4010dea8b0d754f84ace70cd1b089878ef8"
 PRODUCT = {
@@ -22,6 +24,18 @@ PRODUCT = {
     "src/kernel/dm-target.c": "f1cab252cd990190646c82da81378d1563475826",
     "src/kernel/Makefile": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
     "tests/runtime/native/fixtures/round086-original-ticket-kunit.c": "bdfb9fa138ba7acf2e20d8b49950b669da0e6e55"
+}
+HISTORICAL_COMMIT = "67a036d89a1a7412a27f9450df549347146e758f"
+# R087 stage witness remains immutable. Current staging uses the actual later
+# broker capability/queue-claim implementation and host-only legacy codec guards.
+CURRENT_PRODUCT = PRODUCT | {
+    "tests/tools/current_source_qualification.py": "5f7c7fb19be35605d65b528401c80c591d194385",
+    "src/kernel/zswap-original-ticket.c": "7ba56c5ee602853c8d0717f23aad9efc69d111ea",
+    "src/kernel/zswap-original-ticket.h": "0630f9e4fad26458ed0778ca6ae040150e28f078",
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+    "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+    "src/kernel/dm-target.c": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d",
 }
 ORIGINAL = {
     "lib/kunit/Makefile": "204e02b10eba1030c6d511991fe2f6271de64603",
@@ -111,8 +125,10 @@ def launcher_postimage(data):
 def stage_plan(linux):
     require(git(linux, "rev-parse", "HEAD").decode().strip() == LINUX,
             "wrong original Linux HEAD")
-    for path, expected in PRODUCT.items():
-        require(blob((ROOT / path).read_bytes()) == expected, "product drift " + path)
+    verify_historical(ROOT, PRODUCT, HISTORICAL_COMMIT)
+    verify_current(ROOT, CURRENT_PRODUCT)
+    require((ROOT / "src/kernel/zswap-original-ticket.h").read_text().splitlines().count(
+        "#define SWAPZ_ORIGINAL_TICKET_ACTIVE 0U") == 1, "ticket activation drift")
     originals = {}
     for path, expected in ORIGINAL.items():
         data = git(linux, "show", f"HEAD:{path}")
@@ -202,7 +218,9 @@ def stage(linux, mode, manifest):
                         "untouched original drift " + path)
     report = {"mode": mode, "linux_head": LINUX,
               "product_head": git(ROOT, "rev-parse", "HEAD").decode().strip(),
-              "product_blobs": PRODUCT, "original_blobs": ORIGINAL,
+              "historical_commit": HISTORICAL_COMMIT,
+              "historical_product_blobs": PRODUCT,
+              "product_blobs": CURRENT_PRODUCT, "original_blobs": ORIGINAL,
               "negative_stage_plans": negatives,
               "postimages": {path: identity(data) for path, data in files.items()},
               "source_authentication": 0, "phase_a": "BLOCKED"}

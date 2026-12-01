@@ -26,6 +26,12 @@ PINS = {
     str(SOURCE.relative_to(ROOT)): "c59cdf4d4e203a9a40d09e9048d3eba786d2e0cc",
     str(SOURCE.with_suffix(".h").relative_to(ROOT)): "6b1e3dc0230740be0d5f0e038b270d4984b5277d",
 }
+# The pre-integration helper pins remain tied to the exact historical witness.
+HISTORICAL_COMMIT = "aab4d623f9c0be47e834ed8166183e369cf46468"
+CURRENT_PINS = PINS | {
+    str(MODEL.relative_to(ROOT)): "080e746d525701a7519d5ff90fe708f5a52fb0db",
+    str(STAGING.relative_to(ROOT)): "72000c8702e4ebf9c1e19b52d69736e0c2b4affb",
+}
 FROZEN = {
     "authority.c": "14fe52cf4cf28f18568d3bf2b6ced449c9c182a3",
     "authority.h": "c63741157141b2aa9a15de1e9182e27435fc0a3e",
@@ -180,13 +186,19 @@ def compile_join(compiler, standard, linux, directory, work, previous, helpers, 
 
 def main(linux, work):
     for relative, expected in PINS.items():
+        historical = run_checked(["git", "rev-parse", HISTORICAL_COMMIT + ":" + relative],
+                                 work, "historical pin " + relative).strip()
+        require(historical == expected, "historical input mismatch " + relative)
+    for relative, expected in CURRENT_PINS.items():
         actual = run_checked(["git", "hash-object", relative], work, "pin " + relative).strip()
-        require(actual == expected, "frozen input mismatch " + relative)
+        require(actual == expected, "reviewed current input mismatch " + relative)
     model = runpy.run_path(str(MODEL))
     model["preflight"](work)
     REPORT["tested_commit"] = model["REPORT"]["tested_commit"]
     REPORT["parent"] = model["REPORT"]["parent"]
-    REPORT["source_blobs"] = model["PINS"] | PINS | {
+    REPORT["historical_helper_commit"] = HISTORICAL_COMMIT
+    REPORT["historical_helper_blobs"] = PINS
+    REPORT["source_blobs"] = model["CURRENT_PINS"] | CURRENT_PINS | {
         str(Path(__file__).resolve().relative_to(ROOT)): run_checked(
             ["git", "hash-object", str(Path(__file__).resolve())], work, "verifier blob").strip()}
     freeze_standards = subprocess.run(
