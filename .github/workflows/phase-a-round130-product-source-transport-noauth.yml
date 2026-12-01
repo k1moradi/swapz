@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/phase-a-round130-product-source-transport-noauth.yml'
+      # A1 explicitly requests an exact fresh source pack in the numbered round.
+      - 'docs/handoff/zswapz/round*/source-transport-request.md'
 permissions:
   contents: read
 jobs:

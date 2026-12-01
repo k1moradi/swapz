@@ -21580,3 +21580,7 @@ Extend the existing RAM-metadata source contract to preprocess the actual codec/
 ## Round135 A1 — current integration pin reconciliation (AUTH0)
 
 Preserve both worker append-only standards. R084 historical PINS remain immutable; update only CURRENT_EXTENT_PINS for the reviewed codec and authority-header postimages. R129 current packed source pins track the four reviewed codec/authority postimages. R131 requires the new 209 direct-source checks (3545 cumulative) in addition to every prior credit marker. No historical witness, negative control, watchdog, workflow authority or native gate is relaxed. Integrated exact-source build and hosted CI remain required; source composition is not qualification.
+
+## Round136 A1 — explicit rootless source-transport request (AUTH0)
+
+A1 may trigger the existing strict main-only source export/restore by committing a numbered round `source-transport-request.md` alongside the task or integration publication. Keep the workflow source-only; do not add native/physical execution or broad documentation triggers. Verify manifest/export/restore equality, each ordered chunk size/SHA256/ZIP CRC, full pack SHA256, exact commit/tree, strict fsck and clean local main before worker dispatch or production integration. The initial comment-only refresh 3b9970a629afdcc707d89a8d18a009ff86fec8eb failed repository policy for missing a same-commit standards update; preserve that failure, correct through a new source-and-standards commit, never amend or waive enforcement. A fresh pack is source transport, not product acceptance.
