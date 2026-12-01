@@ -77,7 +77,35 @@ Own the existing byte-plane shuffle backend benchmark and correctness qualificat
 
 No physical media, module load, swap activation or memory-pressure experiment. Publish `agent3-evidence.md` and `agent3-results.json`; include reproducible harness source if created.
 
-## Agent 4 — swap extent/page-order shuffling study
+## Agent 4 — original compressed zswap transfer ownership and failure atomicity
+
+Own the typed original-compressed transfer boundary. Use the pinned Linux source and Round143 preliminary finding; do not wait for Agent 4's final report. No production kernel C/H changes, no module activation, no device I/O.
+
+1. Complete the source chain from zswap store/admission and pool/codec ownership through LRU selection, `zswap_writeback_entry`, xarray retirement, `zs_free`, lower swap BIO completion, swap slot reuse, swapin and decoder destruction.
+2. Identify the earliest safe point to retain exact original compressed bytes and a decoder/pool-independent lease before zswap retires the entry.
+3. Distinguish ordinary swapz RAW (uncompressed 4096-byte page) from the separately typed original-compressed representation. Never decode zswap bytes with swapz LZ4/delta64/SHUF8, and never recompress already-compressed zswap payloads.
+4. Specify source and destination authority through write, read, GC, overwrite, swapoff and recovery. Lower failure must leave a recoverable source; destination publication follows definitive lower success; exactly one upper completion; decoder/source references survive until all reads/GC/pins drain.
+5. Determine whether the existing typed-original import/admission/direct-handoff paths are live, disabled, test-only or unreachable from production. Do not infer activation from fixtures.
+6. Include every original codec profile that can actually occur (including exact metadata/codec profile and version compatibility) and cross-ABI constraints.
+7. Build a state machine, lifetime/ownership table, and race/failure matrix. Identify which invariants need real native evidence and which can be tested offline.
+
+Preserve SWAPSPACE2 header/UUID and payload-only extent layout. No actual allocator-release credit from object counters or `zs_free()`. Publish `agent6-evidence.md` and `agent6-results.json`.
+
+## Agent 5 — safe physical M/N admission and allocator-capacity gate
+
+Own the minimal source-bound design for avoiding physically neutral compression. Start from Round143 Agent3 evidence and harness. No production gate is to be enabled in this round.
+
+1. Define `N` as the raw 4KiB baseline blocks for the compressed candidate group and `M` as exact selected compressed extent blocks using supported 1/2/4 classes. Keep already-RAW and zero-elided pages outside the compressed-group comparison.
+2. Distinguish payload extent blocks, actual lower-write blocks, allocator cursor movement, alignment/tail holes, abandoned reservations, GC debt and disjoint retained RAM costs. A 2-block write plus a one-block segment-tail hole is not a net capacity saving over a 3-block RAW placement.
+3. Produce a side-effect-free planner result for the actual allocator cursor, read cap, segment boundary and destination role. Do not use a simulator-only 3/8/16-block geometry as production policy.
+4. Prove a single representation-selection contract for foreground batched, non-bulk, verify, partial-run, FUA, ENOSPC/GC retry, uncertain lower-write rollback and GC survivor relocation.
+5. Foreground may still own original BIO pages; GC has compressed bytes but no original BIO and may need a verified decode-to-existing-slot route. Do not assume one foreground-only fallback covers GC.
+6. Add source-bound adversarial tests for M<N, M=N, mixed RAW/zero, alignment holes, segment edges, failed source recopy, lower partial completion, ENOSPC, FUA, recovery and GC repacking.
+7. Deliver a minimal diff proposal and explicit ownership/error-path proof. If any path is unproven, keep the production change BLOCKED and explain the first unresolved path. No speculative universal gate.
+
+Publish `agent5-evidence.md` and `agent5-results.json`.
+
+## Agent 6 — swap extent/page-order shuffling study
 
 Own offline investigation of what “swap extent shuffling” can and cannot improve. No production writer changes and no on-media format changes.
 
@@ -97,34 +125,6 @@ Evaluate two clearly separated hypotheses:
 - This is a new group codec, not a mere page permutation. Do not assign it the existing per-page codec ID and do not write it to production media.
 
 For both, compare payload bytes with actual 4KiB block allocations and RAW baseline. Report `N`, `M`, extent classes, segment-tail waste, allocator cursor consumption, lower WRITE bytes/requests, read amplification/locality, encode/decode CPU and peak scratch RAM. A better ratio with unchanged physical block count is not a storage win. Publish `agent4-evidence.md`, `agent4-results.json` and any offline harness.
-
-## Agent 5 — safe physical M/N admission and allocator-capacity gate
-
-Own the minimal source-bound design for avoiding physically neutral compression. Start from Round143 Agent3 evidence and harness. No production gate is to be enabled in this round.
-
-1. Define `N` as the raw 4KiB baseline blocks for the compressed candidate group and `M` as exact selected compressed extent blocks using supported 1/2/4 classes. Keep already-RAW and zero-elided pages outside the compressed-group comparison.
-2. Distinguish payload extent blocks, actual lower-write blocks, allocator cursor movement, alignment/tail holes, abandoned reservations, GC debt and disjoint retained RAM costs. A 2-block write plus a one-block segment-tail hole is not a net capacity saving over a 3-block RAW placement.
-3. Produce a side-effect-free planner result for the actual allocator cursor, read cap, segment boundary and destination role. Do not use a simulator-only 3/8/16-block geometry as production policy.
-4. Prove a single representation-selection contract for foreground batched, non-bulk, verify, partial-run, FUA, ENOSPC/GC retry, uncertain lower-write rollback and GC survivor relocation.
-5. Foreground may still own original BIO pages; GC has compressed bytes but no original BIO and may need a verified decode-to-existing-slot route. Do not assume one foreground-only fallback covers GC.
-6. Add source-bound adversarial tests for M<N, M=N, mixed RAW/zero, alignment holes, segment edges, failed source recopy, lower partial completion, ENOSPC, FUA, recovery and GC repacking.
-7. Deliver a minimal diff proposal and explicit ownership/error-path proof. If any path is unproven, keep the production change BLOCKED and explain the first unresolved path. No speculative universal gate.
-
-Publish `agent5-evidence.md` and `agent5-results.json`.
-
-## Agent 6 — original compressed zswap transfer ownership and failure atomicity
-
-Own the typed original-compressed transfer boundary. Use the pinned Linux source and Round143 preliminary finding; do not wait for Agent 4's final report. No production kernel C/H changes, no module activation, no device I/O.
-
-1. Complete the source chain from zswap store/admission and pool/codec ownership through LRU selection, `zswap_writeback_entry`, xarray retirement, `zs_free`, lower swap BIO completion, swap slot reuse, swapin and decoder destruction.
-2. Identify the earliest safe point to retain exact original compressed bytes and a decoder/pool-independent lease before zswap retires the entry.
-3. Distinguish ordinary swapz RAW (uncompressed 4096-byte page) from the separately typed original-compressed representation. Never decode zswap bytes with swapz LZ4/delta64/SHUF8, and never recompress already-compressed zswap payloads.
-4. Specify source and destination authority through write, read, GC, overwrite, swapoff and recovery. Lower failure must leave a recoverable source; destination publication follows definitive lower success; exactly one upper completion; decoder/source references survive until all reads/GC/pins drain.
-5. Determine whether the existing typed-original import/admission/direct-handoff paths are live, disabled, test-only or unreachable from production. Do not infer activation from fixtures.
-6. Include every original codec profile that can actually occur (including exact metadata/codec profile and version compatibility) and cross-ABI constraints.
-7. Build a state machine, lifetime/ownership table, and race/failure matrix. Identify which invariants need real native evidence and which can be tested offline.
-
-Preserve SWAPSPACE2 header/UUID and payload-only extent layout. No actual allocator-release credit from object counters or `zs_free()`. Publish `agent6-evidence.md` and `agent6-results.json`.
 
 ## Agent 7 — non-competing zswap↔swapz scheduling policy, including tmpfs
 
