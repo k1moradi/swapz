@@ -102,8 +102,9 @@
   "integration": {
     "type": "evidence_only",
     "production_source_changes": 0,
-    "files_added": 7,
-    "files_updated": 1
+    "files_added": 9,
+    "files_updated": 1,
+    "files_changed": 10
   },
   "authorization": {
     "AUTH": 0,
