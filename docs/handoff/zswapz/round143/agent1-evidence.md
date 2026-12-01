@@ -2,7 +2,7 @@
 
 ## Disposition
 
-**Evidence-only integration completed.** Agent 2 and Agent 3 reports are now part of main. Agent 4's preliminary source finding is archived separately and remains IN_PROGRESS; its full report is outstanding. No production kernel, codec, allocator, on-media format, swap writer, or activation code was changed.
+**Evidence-only integration completed.** Agent 2 and Agent 3 reports are now part of main. Agent 4's preliminary source finding is archived separately and remains IN_PROGRESS; its full report is outstanding. No production kernel, codec, allocator, on-media format, swap writer, or activation code was changed. The first harness publication under `docs/handoff/` was rejected by the repository source-placement policy; the file is now under `tests/runtime/native/`, and `docs/testing_standards.md` records its offline-only scope in the same commit. Corrected-head repository-policy job 142922431381 on run 46725561619 passed.
 
 - Engineering baseline: `e5c724e63b53c69ca877535eef9344edc0a0e4dd`, tree `d438708bd2bdba6a2a228baba00cd9a51c31800c`.
 - Previous main: `7374d9fa968affcabbe9ac3266d73e1eb0645e94`, tree `12a19551551170120e900895529eaab94d8b0f4a`.

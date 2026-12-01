@@ -111,7 +111,13 @@
       "canonical_standards": "docs/testing_standards.md",
       "reason": "repository policy requires native test code under tests/ and a same-commit non-whitespace canonical standards update"
     },
-    "source_placement_correction_commit": "PENDING"
+    "source_placement_correction_commit": "2ef961143e88dbe9809123c9f3fedb42bad523cf",
+    "repository_policy_corrected_head": {
+      "run": 46725561619,
+      "job": 142922431381,
+      "conclusion": "success"
+    },
+    "latest_full_ci_status": "IN_PROGRESS_AT_LAST_CHECK"
   },
   "authorization": {
     "AUTH": 0,
