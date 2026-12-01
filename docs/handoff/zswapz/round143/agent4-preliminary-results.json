@@ -1,0 +1,31 @@
+{
+  "round": 143,
+  "agent": 4,
+  "status": "IN_PROGRESS_PRELIMINARY_ONLY",
+  "engineering_linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "verified_facts": [
+    "zswap_writeback_entry validates the current xarray entry pointer before dereference",
+    "successful decompression is followed by xa_erase and zswap_entry_free before __swap_writeout and swap_write_submit",
+    "block BIO lower failure marks the swap-cache folio dirty and ends writeback; it does not restore the original zswap entry",
+    "zswap_entry_free calls zs_free and updates pool/objcg/stored-page accounting; physical allocator-page release is not proven"
+  ],
+  "not_yet_qualified": [
+    "native shrinker/LRU/memcg/refault selection",
+    "pool-independent decoder lifetime and deferred zsmalloc release",
+    "slot incarnation, swapoff, swapin and invalidation races",
+    "shmem/tmpfs policy",
+    "live versus test-only typed-original swapz call sites",
+    "complete ownership/state/failure matrix"
+  ],
+  "production_changes": false,
+  "authorization": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "mode": "ORDINARY",
+    "production_experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO"
+  }
+}

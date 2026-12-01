@@ -1,0 +1,118 @@
+{
+  "round": 143,
+  "agent": 1,
+  "status": "EVIDENCE_ONLY_INTEGRATION_COMPLETE_AGENT4_PENDING",
+  "engineering_baseline": {
+    "commit": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+    "tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c"
+  },
+  "previous_main": {
+    "commit": "7374d9fa968affcabbe9ac3266d73e1eb0645e94",
+    "tree": "12a19551551170120e900895529eaab94d8b0f4a"
+  },
+  "integrated_worker_blobs": {
+    "a2e": "c04dc5ed29c7a4677dc853a1e979df3a67e34e0d",
+    "a2j": "0cdfe79ceb9871f368a7e9fe764c199f3fe54b98",
+    "a3e": "0089188fe5281fc1028b108c3af066b91fbfdf5f",
+    "a3j": "9dccebeab7a48ad5f3db054b322ff19b816c51f3",
+    "a3h": "6b62da0ff5d7d0f6d0db3ecc114b4b25d156f326"
+  },
+  "agents": {
+    "agent2": {
+      "status": "BLOCKED_FULL_LOCAL_TREE_AND_REPLAY",
+      "candidate": "8fc339ec072b4e689767efc3010544174031894b",
+      "local_target_postimages": 0,
+      "required_postimages": 69,
+      "local_source_contract": "NOT_RUN",
+      "local_replay": "NOT_RUN",
+      "hosted_x86_64_exact_c": {
+        "run": 46697658856,
+        "job": 142822053343,
+        "tests": 185,
+        "seconds": 23.179
+      },
+      "hosted_arm64_exact_c": {
+        "run": 46697658856,
+        "job": 142822053189,
+        "tests": 185,
+        "seconds": 22.653
+      }
+    },
+    "agent3": {
+      "status": "OFFLINE_NATIVE_PASS_PRODUCTION_GATE_BLOCKED",
+      "candidate_commits": [
+        "34cbbba056acb7a061a908369852d175f5b27df2",
+        "aedcd54e241ac6157562c70027cbdb7fc6498b30"
+      ],
+      "boundary_cases_pass": 6,
+      "random_batches": 128,
+      "strict_saving_batches": 110,
+      "neutral_batches": 18,
+      "invalid_or_expanding": 0,
+      "segment_boundary": {
+        "compressed_extent_blocks": 2,
+        "tail_hole_blocks": 1,
+        "allocator_cursor_blocks": 3,
+        "raw_baseline_blocks": 3,
+        "net_allocator_saving": 0
+      },
+      "gcc_codec": "PASS",
+      "gcc_gc": "PASS",
+      "clang_mapping": "PASS",
+      "gcc_mapping": "BLOCKED_EXISTING_WERROR_FORMAT_OVERFLOW",
+      "production_changes": false
+    },
+    "agent4": {
+      "status": "IN_PROGRESS_PRELIMINARY_ONLY",
+      "linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+      "entry_retired_before_lower_bio": true,
+      "physical_allocator_release_proven": false,
+      "final_report": "PENDING"
+    }
+  },
+  "current_main_ci": {
+    "experimental_production_c": {
+      "run": 46699194087,
+      "conclusion": "success",
+      "jobs": [
+        142827608062,
+        142827608652,
+        142827608657,
+        142827608951
+      ]
+    },
+    "pinned_original_dm_source": {
+      "run": 46699194009,
+      "job": 142827608551,
+      "conclusion": "success",
+      "accounting_boundaries": 16,
+      "hostile_mutants": 73,
+      "allocator_release": "UNMEASURED"
+    },
+    "project_goals": {
+      "run": 46699193989,
+      "conclusion": "success",
+      "source_contract_tests": 185
+    },
+    "systemd_package": {
+      "run": 46699193973,
+      "conclusion": "success"
+    }
+  },
+  "integration": {
+    "type": "evidence_only",
+    "production_source_changes": 0,
+    "files_added": 7,
+    "files_updated": 1
+  },
+  "authorization": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "mode": "ORDINARY",
+    "production_experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO"
+  }
+}

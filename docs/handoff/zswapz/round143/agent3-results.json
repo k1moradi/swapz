@@ -1,0 +1,973 @@
+{
+  "schema_version": 1,
+  "round": 143,
+  "agent": 3,
+  "status": "BLOCKED",
+  "scope_status": "SOURCE_BOUND_OFFLINE_NATIVE_PASS",
+  "full_local_target_tree_status": "BLOCKED",
+  "source_identity": {
+    "engineering_commit": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+    "engineering_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
+    "current_main_commit": "7374d9fa968affcabbe9ac3266d73e1eb0645e94",
+    "current_main_tree": "12a19551551170120e900895529eaab94d8b0f4a",
+    "current_main_compare": {
+      "ahead_by": 3,
+      "behind_by": 0,
+      "total_commits": 3,
+      "changed_files": [
+        {
+          "filename": "docs/handoff/zswapz/round143/README.md",
+          "status": "added",
+          "additions": 75,
+          "deletions": 0,
+          "changes": 75,
+          "previous_filename": null
+        },
+        {
+          "filename": "docs/handoff/zswapz/round143/integrated-source-manifest.json",
+          "status": "added",
+          "additions": 632,
+          "deletions": 0,
+          "changes": 632,
+          "previous_filename": null
+        }
+      ]
+    },
+    "source_blob_verification": [
+      {
+        "path": "src/kernel/engine.c",
+        "local_base_blob_sha": "c3d28ea6fbb9459e91f34cafc01e10e2982e2380",
+        "target_blob_sha": "c3d28ea6fbb9459e91f34cafc01e10e2982e2380",
+        "exact_match": true
+      },
+      {
+        "path": "src/kernel/dm-target.c",
+        "local_base_blob_sha": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d",
+        "target_blob_sha": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d",
+        "exact_match": true
+      },
+      {
+        "path": "src/kernel/authority.c",
+        "local_base_blob_sha": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+        "target_blob_sha": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+        "exact_match": true
+      },
+      {
+        "path": "src/kernel/codec.h",
+        "local_base_blob_sha": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+        "target_blob_sha": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+        "exact_match": true
+      },
+      {
+        "path": "tests/runtime/native/codec/extent-geometry.c",
+        "local_base_blob_sha": "a589b91865d5848b28c2dab1df08105aa0103616",
+        "target_blob_sha": "a589b91865d5848b28c2dab1df08105aa0103616",
+        "exact_match": true
+      },
+      {
+        "path": "tests/runtime/native/mapping/online-packing.c",
+        "local_base_blob_sha": "1327af0263d70b0122ee89f64315fccb31b136d4",
+        "target_blob_sha": "1327af0263d70b0122ee89f64315fccb31b136d4",
+        "exact_match": true
+      },
+      {
+        "path": "tests/runtime/native/mapping/randomized-authority.c",
+        "local_base_blob_sha": "ef98fa4d66013504d4a1cd041a49f0ec01a1a5d3",
+        "target_blob_sha": "ef98fa4d66013504d4a1cd041a49f0ec01a1a5d3",
+        "exact_match": true
+      },
+      {
+        "path": "tests/suites/Makefile",
+        "local_base_blob_sha": "34f89100d839b0833389bb1ab5052ccc23f912af",
+        "target_blob_sha": "34f89100d839b0833389bb1ab5052ccc23f912af",
+        "exact_match": true
+      }
+    ]
+  },
+  "local_restore": {
+    "branch": "main",
+    "head": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+    "tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+    "tracked_worktree_clean": true,
+    "strict_fsck": "PASS",
+    "target_postimages_materialized": false,
+    "target_postimage_count": 69,
+    "target_postimages_not_materialized": [
+      {
+        "path": ".github/workflows/phase-a-round131-integrated-fixtures-noauth.yml",
+        "old_sha": "204351d7646f551422ff0a620a22a38c3701a8a9",
+        "target_blob_sha": "d2d29d88da662f7485da22064a3b02df3ffc5fa5",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5292
+      },
+      {
+        "path": ".github/workflows/phase-a-zswap-dm-original-table-gc-lifetime-noauth.yml",
+        "old_sha": "3a44f3a2253616791fcf1ce93fff26df8cf3a5aa",
+        "target_blob_sha": "de40174a458e84791b9e6ec743c6671a3896baa2",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 4904
+      },
+      {
+        "path": "docs/AGENT_CONTEXT.md",
+        "old_sha": "45a0333e71a50d149b05bf2f22add875021bb1ed",
+        "target_blob_sha": "5e864ec9d9803616907cc0f0a829749ed3ab5dea",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 35470
+      },
+      {
+        "path": "docs/handoff/zswapz/round135/agent1-hosted-closeout.md",
+        "old_sha": null,
+        "target_blob_sha": "32113cc8c7d28eba63099c420f6dc47b591551f9",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 395
+      },
+      {
+        "path": "docs/handoff/zswapz/round136/agent1-hosted-closeout.md",
+        "old_sha": null,
+        "target_blob_sha": "389c8a2c065de6b944d1c6b86a2d174a9e8563dd",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 470
+      },
+      {
+        "path": "docs/handoff/zswapz/round137/agent1-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "001a9b9df930c878a24e876cfd5eebae63ac101a",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 6103
+      },
+      {
+        "path": "docs/handoff/zswapz/round137/agent1-hosted-closeout.md",
+        "old_sha": null,
+        "target_blob_sha": "86c00d1971dff6a4d1af9c4e22169eda8e0bf92a",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 858
+      },
+      {
+        "path": "docs/handoff/zswapz/round137/agent1-results.json",
+        "old_sha": null,
+        "target_blob_sha": "cd1c49269782f3c89dc33d4ed6f3e294ae3574b3",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 1507
+      },
+      {
+        "path": "docs/handoff/zswapz/round137/agent2-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "a162829f077335fd452b465f61feb1c8c68e34a4",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 9281
+      },
+      {
+        "path": "docs/handoff/zswapz/round137/agent2-results.json",
+        "old_sha": null,
+        "target_blob_sha": "47f057a024d274c38fdbd4ee1103585b498a2963",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 28864
+      },
+      {
+        "path": "docs/handoff/zswapz/round137/agent3-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "3bdff29d5f727c8a6d00cd3717ce6dc6f1ecefca",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 14479
+      },
+      {
+        "path": "docs/handoff/zswapz/round137/agent3-results.json",
+        "old_sha": null,
+        "target_blob_sha": "66a1fdcf5587f8376b45bcd76cd61e787430b34a",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 7657
+      },
+      {
+        "path": "docs/handoff/zswapz/round137/agent4-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "86dcd4d43c06f03863b7870287a98f0918232d7b",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 9219
+      },
+      {
+        "path": "docs/handoff/zswapz/round137/agent4-results.json",
+        "old_sha": null,
+        "target_blob_sha": "4c9ac68d70c122ceee092fb604be0c0e06ced1f0",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 4111
+      },
+      {
+        "path": "docs/handoff/zswapz/round138/README.md",
+        "old_sha": null,
+        "target_blob_sha": "93cdeb35cf601483362369994d4e08f2797eb214",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 8800
+      },
+      {
+        "path": "docs/handoff/zswapz/round138/agent1-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "944b6274a433682fc4ff0a3daa82a59a205e8217",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5016
+      },
+      {
+        "path": "docs/handoff/zswapz/round138/agent1-results.json",
+        "old_sha": null,
+        "target_blob_sha": "1949f0ebd2bd036e1c59e56f8b3a978fd548c861",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 1273
+      },
+      {
+        "path": "docs/handoff/zswapz/round138/agent2-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "bf6e1e5ec1a391093b8f1955874e9218febd9712",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 9034
+      },
+      {
+        "path": "docs/handoff/zswapz/round138/agent2-results.json",
+        "old_sha": null,
+        "target_blob_sha": "ecb23284cc7beea87877b35f1bfd4acfe51a8f52",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 13022
+      },
+      {
+        "path": "docs/handoff/zswapz/round138/agent3-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "876e1eadc4d4b2d8b56b423eaee2df5d94456be2",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 12629
+      },
+      {
+        "path": "docs/handoff/zswapz/round138/agent3-results.json",
+        "old_sha": null,
+        "target_blob_sha": "b9ac917ee66509c2f43192efd7934c7b7dc41da4",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 17853
+      },
+      {
+        "path": "docs/handoff/zswapz/round138/agent3-supplemental-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "570c615378e1e57ef8ae3d888dff4d44f2bceaf0",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 13277
+      },
+      {
+        "path": "docs/handoff/zswapz/round138/agent3-supplemental-results.json",
+        "old_sha": null,
+        "target_blob_sha": "7027d9cfbf4e8f7b33299bf3f7243674b8b5ba7c",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 31562
+      },
+      {
+        "path": "docs/handoff/zswapz/round139/README.md",
+        "old_sha": null,
+        "target_blob_sha": "fd3061479644942417a300d8428125cbcfd35878",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 12528
+      },
+      {
+        "path": "docs/handoff/zswapz/round139/agent1-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "b7c76591d8e59dfbd5d1784a9d61ca5b783f7813",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5028
+      },
+      {
+        "path": "docs/handoff/zswapz/round139/agent1-results.json",
+        "old_sha": null,
+        "target_blob_sha": "8ab024065f33427ae6ca0fa7a199b4c91dbb98c7",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 1235
+      },
+      {
+        "path": "docs/handoff/zswapz/round139/agent2-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "7eb7d56c03d9263beebb5f50ad82b05b9e321ac5",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 9463
+      },
+      {
+        "path": "docs/handoff/zswapz/round139/agent2-results.json",
+        "old_sha": null,
+        "target_blob_sha": "4e19f4c7a8571360b14b9ff2cf3313deb5685a95",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 36682
+      },
+      {
+        "path": "docs/handoff/zswapz/round139/agent3-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "6019804b8ef0af0035eddb34a377c2b622765ea9",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5667
+      },
+      {
+        "path": "docs/handoff/zswapz/round139/agent3-results.json",
+        "old_sha": null,
+        "target_blob_sha": "cb500e8b05d25dabf3a3732fc08e4262bca3fc97",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5396
+      },
+      {
+        "path": "docs/handoff/zswapz/round140/README.md",
+        "old_sha": null,
+        "target_blob_sha": "834bb28b8f90d34eb74a564e6eea7c64d306dca2",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 12330
+      },
+      {
+        "path": "docs/handoff/zswapz/round140/agent1-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "1ef748542537de2d28d4915b5c0131327b5b889a",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5735
+      },
+      {
+        "path": "docs/handoff/zswapz/round140/agent1-results.json",
+        "old_sha": null,
+        "target_blob_sha": "c9051309a3b35334ed82dee83e7cd23f037ce886",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 1262
+      },
+      {
+        "path": "docs/handoff/zswapz/round140/agent2-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "432dc372c01a5e70107bab85d5a74878c1935537",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 7507
+      },
+      {
+        "path": "docs/handoff/zswapz/round140/agent2-results.json",
+        "old_sha": null,
+        "target_blob_sha": "d6c9ec44e3d9e0e7f8fa30f9c8d61d63cc8626a2",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 42597
+      },
+      {
+        "path": "docs/handoff/zswapz/round140/agent3-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "491fdf6e4d79c04460caa62ef8053e015d676f94",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 9554
+      },
+      {
+        "path": "docs/handoff/zswapz/round140/agent3-results.json",
+        "old_sha": null,
+        "target_blob_sha": "3acc8a276ae284698e2a64fe6265b51f975084b9",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 47807
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/README.md",
+        "old_sha": null,
+        "target_blob_sha": "1cf6aec85f623863b9d7ac641ca7fc966de5861f",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 11952
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent1-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "b1e40cff2e772696576ea90f13e73ab6a9cdbc59",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5291
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent1-results.json",
+        "old_sha": null,
+        "target_blob_sha": "a5b9b87587861e24cba059d9841ba956c5c43c40",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 3118
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent2-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "5f80d7122480327a27cad1d0771b69c40c927c5a",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 6423
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent2-results.json",
+        "old_sha": null,
+        "target_blob_sha": "ab310246df321d875d08233ef479f5839c30eee9",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 15870
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent3-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "0773b6be1a31ed81e9d8b96574fd4a22a2b3b10c",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 10030
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent3-results.json",
+        "old_sha": null,
+        "target_blob_sha": "10edb3ace57b464c2003bab6e6a0acce3cdbc6d0",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 6119
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent4-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "4b98d3f3608dd22da7a18d993db93a12c7ee0d7a",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 23401
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent4-initial-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "f8849a3e803fd365413973d8bbaef85087be87b9",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 16259
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent4-initial-results.json",
+        "old_sha": null,
+        "target_blob_sha": "703a99ea8c0f5f51dbc0021c2294c71597a44197",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5016
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent4-results.json",
+        "old_sha": null,
+        "target_blob_sha": "728acbaae356c343c875656523e4e0484745ba6e",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 6772
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/README.md",
+        "old_sha": null,
+        "target_blob_sha": "f3d86b3633613f856b3b19480ad09aadcf5882bf",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 10216
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/agent1-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "5c935650efca0c5794fb18a0c85a2f5382548515",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 6721
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/agent1-results.json",
+        "old_sha": null,
+        "target_blob_sha": "67af8e8cb2b026d647e8fab3b5fe56e0e8a657fe",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 2699
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/agent2-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "cd79127002a8a65980783cb7bc50f18bb8ad3397",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5893
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/agent2-results.json",
+        "old_sha": null,
+        "target_blob_sha": "16234712b28a656cd4572761e85a223d4b5d3ab5",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 18328
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/agent3-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "5f99489e4313d79f712b4037d543afbd61b56f15",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 8907
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/agent3-results.json",
+        "old_sha": null,
+        "target_blob_sha": "edf30abbb01e3121ec29289073f1ecdb8910f60e",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5426
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/agent4-evidence.md",
+        "old_sha": null,
+        "target_blob_sha": "cd85a7ac5a85fe92e719cbdbd4a28b71c0028106",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 16878
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/agent4-results.json",
+        "old_sha": null,
+        "target_blob_sha": "7d30132aba81bc1c07cf5a1b2ed0455f5bf46cd7",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 5293
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/integrated-source-manifest.json",
+        "old_sha": null,
+        "target_blob_sha": "8861991ca0a6d20e9d030e6c4c4e0228bb9c68ef",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 10067
+      },
+      {
+        "path": "docs/testing_standards.md",
+        "old_sha": "764cc60287308639eff60d567eae48308129e1a8",
+        "target_blob_sha": "619a0d86f97fb2b9686251df558f15624c6a34bf",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 2067510
+      },
+      {
+        "path": "src/userspace/swapz-primary.c",
+        "old_sha": "6b48b9a0a75af8e0242c13e375f8c844c87a1e4c",
+        "target_blob_sha": "847fe14916d485aa275ed10b88911000a8b10703",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 450270
+      },
+      {
+        "path": "src/userspace/swapz-primary.h",
+        "old_sha": "9f6f31129ebf7aaccfca03a571e5e164e04eeeca",
+        "target_blob_sha": "5e51b962ea851a48f3ad07b8af20faebcf741004",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 7935
+      },
+      {
+        "path": "tests/runtime/benchmark/io-replay-test.py",
+        "old_sha": "bd478bfb6c74a57f4f64d18523769d9415f92286",
+        "target_blob_sha": "5d735bdf748e195709693496247a8cb605e64ef9",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 344216
+      },
+      {
+        "path": "tests/runtime/native/primary-lifecycle-nullblk-qualifier-test.py",
+        "old_sha": "5b37465a74764476c38e29e7b07bc97921599ea1",
+        "target_blob_sha": "49c5adc3f2dacff8437d19a111699935accbca61",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 201012
+      },
+      {
+        "path": "tests/runtime/native/round093-native-evidence-collector-test.py",
+        "old_sha": "43a19f5384123461d1c2376e01c8532ceb62e453",
+        "target_blob_sha": "1987c2107fbedb3729df36e849cb85bbbff8c604",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 6040
+      },
+      {
+        "path": "tests/runtime/native/source-contract-test.py",
+        "old_sha": "91f6dd8cb559f274495ebad3e62f0fa7ffbe8f90",
+        "target_blob_sha": "136a9151747091549d05144d4ece64bc32c45747",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 565662
+      },
+      {
+        "path": "tests/tools/fast-test.py",
+        "old_sha": "ea60a6ff4c72cde4431100c338bdb74185a820d1",
+        "target_blob_sha": "65df902399a906092c298b3601fd9900f0bd3791",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 78517
+      },
+      {
+        "path": "tests/tools/round093-native-evidence-collector.py",
+        "old_sha": "10806bbb1442f456bfc149638802f7eab217ce40",
+        "target_blob_sha": "20a75b7560d9a3fe8dab3309ded95d817925eccd",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 6821
+      },
+      {
+        "path": "tests/tools/round141-original-reclaim-accounting-audit.py",
+        "old_sha": null,
+        "target_blob_sha": "3c64167cc27ab105e88ea7be2f71f647374f20bc",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 8857
+      },
+      {
+        "path": "tests/tools/zswap-cooperative-schedule-test.c",
+        "old_sha": null,
+        "target_blob_sha": "891ef327319cc421a9939fbc1c65a91816802fc9",
+        "mode": "100644",
+        "type": "blob",
+        "size_bytes": 18311
+      }
+    ]
+  },
+  "source_transport": {
+    "workflow_run": 46560480336,
+    "job": 142346368748,
+    "manifest_artifact": 15445801444,
+    "chunk_artifacts": [
+      15445182050,
+      15445112143,
+      15444413991,
+      15445631555,
+      15444498942,
+      15444543784,
+      15446140079,
+      15444658613,
+      15444803354,
+      15445072316,
+      15445736522,
+      15445731578,
+      15445521838,
+      15444643821,
+      15444593768,
+      15444488941
+    ],
+    "chunk_count": 16,
+    "manifest_zip_sha256": "3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f",
+    "pack_bytes": 254101159,
+    "pack_sha256": "479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11",
+    "ordered_chunks_verified": true,
+    "git_index_pack_strict": "PASS",
+    "git_fsck_full_strict": "PASS"
+  },
+  "physical_block_definition": {
+    "N": "number of compressed candidate pages; RAW baseline consumes one 4 KiB block per page",
+    "M": "sum of published 1/2/4-block compressed extent classes",
+    "strict_benefit_condition": "M < N",
+    "zero_elided_pages_counted_in_N": false,
+    "already_raw_pages_counted_in_N": false,
+    "planner_classes": [
+      1,
+      2,
+      4
+    ],
+    "max_compressed_payload_bytes": 3568,
+    "extent_plan_must_not_exceed_raw_baseline": true,
+    "neutral_group_policy": "M == N is not a physical extent-block saving; current production path still accepts it"
+  },
+  "boundary_cases": [
+    {
+      "name": "one_2k",
+      "payload_bytes": [
+        2000
+      ],
+      "N_raw": 1,
+      "M_planned": 1,
+      "M_allocated": 1,
+      "compressed_extents": 1,
+      "raw_extents": 1,
+      "saved_blocks": 0
+    },
+    {
+      "name": "two_1p8k",
+      "payload_bytes": [
+        1800,
+        1800
+      ],
+      "N_raw": 2,
+      "M_planned": 1,
+      "M_allocated": 1,
+      "compressed_extents": 1,
+      "raw_extents": 2,
+      "saved_blocks": 1
+    },
+    {
+      "name": "three_2p5k",
+      "payload_bytes": [
+        2500,
+        2500,
+        2500
+      ],
+      "N_raw": 3,
+      "M_planned": 2,
+      "M_allocated": 2,
+      "compressed_extents": 1,
+      "raw_extents": 3,
+      "saved_blocks": 1
+    },
+    {
+      "name": "three_3p5k",
+      "payload_bytes": [
+        3500,
+        3500,
+        3500
+      ],
+      "N_raw": 3,
+      "M_planned": 3,
+      "M_allocated": 3,
+      "compressed_extents": 3,
+      "raw_extents": 3,
+      "saved_blocks": 0
+    },
+    {
+      "name": "four_mixed_3p5_3p5_1k_1k",
+      "payload_bytes": [
+        3500,
+        3500,
+        1000,
+        1000
+      ],
+      "N_raw": 4,
+      "M_planned": 3,
+      "M_allocated": 3,
+      "compressed_extents": 3,
+      "raw_extents": 4,
+      "saved_blocks": 1
+    },
+    {
+      "name": "four_mixed_2k_2k_1k_1k",
+      "payload_bytes": [
+        2000,
+        2000,
+        1000,
+        1000
+      ],
+      "N_raw": 4,
+      "M_planned": 2,
+      "M_allocated": 2,
+      "compressed_extents": 2,
+      "raw_extents": 4,
+      "saved_blocks": 2
+    }
+  ],
+  "segment_edge": {
+    "prefix_raw_pages": 255,
+    "segment_blocks": 256,
+    "compressed_group": {
+      "N_raw": 3,
+      "M_extent_blocks": 2,
+      "allocator_cursor_delta": 3,
+      "tail_hole_blocks": 1,
+      "lower_write_blocks": 2
+    },
+    "raw_baseline": {
+      "N_raw": 3,
+      "M_extent_blocks": 3,
+      "allocator_cursor_delta": 3,
+      "tail_hole_blocks": 0,
+      "lower_write_blocks": 3
+    },
+    "net_allocator_cursor_savings": 0
+  },
+  "randomized_batches": {
+    "prng": "xorshift32",
+    "seed_hex": "0x143c0ffe",
+    "seed_decimal": 339480574,
+    "batches": 128,
+    "batch_size_min": 1,
+    "batch_size_max": 16,
+    "payload_length_set_bytes": [
+      1,
+      64,
+      256,
+      512,
+      900,
+      1024,
+      1500,
+      1800,
+      2000,
+      2500,
+      3000,
+      3276,
+      3277,
+      3400,
+      3500,
+      3568
+    ],
+    "strict_savings_batches": 110,
+    "neutral_batches": 18,
+    "invalid_or_expanding_batches": 0
+  },
+  "harness": {
+    "path": "docs/handoff/zswapz/round143/agent3-physical-blocks-test.c",
+    "git_blob_sha": "6b62da0ff5d7d0f6d0db3ecc114b4b25d156f326",
+    "local_sha256": "73a441cbacb631385db4719cf0468139e6efd4518fa789f71753a05c10d97367",
+    "run_log_sha256": "b40b960660fea877a14d63940206022d5633b97f021a8028692ab3a3c3031eb3",
+    "linked_production_sources": [
+      "src/kernel/engine.c",
+      "src/kernel/authority.c",
+      "src/kernel/codec.c"
+    ],
+    "lower_device": "bounded RAM callback",
+    "compressor_invoked": false,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "result": "PASS"
+  },
+  "test_runs": [
+    {
+      "name": "test-codec",
+      "command": "make -C tests/suites CC=gcc test-codec",
+      "compiler": "GCC 14.2.0",
+      "exit_code": 0,
+      "status": "PASS",
+      "log_sha256": "e25c5420c6420df923620a58c210a9ed9de5c4d0bc43f70cf6270a11a48df326",
+      "details": {
+        "codec_mutation_cases": 1536,
+        "exact_production_c_tests": 28,
+        "ram_extent_packing": "PASS",
+        "geometry_study_scope": "OFFLINE_NATIVE_GEOMETRY_ONLY_NOT_FORMAT_POLICY",
+        "swapspace2_read_only_validation": "PASS"
+      }
+    },
+    {
+      "name": "test-mapping-gcc",
+      "command": "make -C tests/suites CC=gcc test-mapping",
+      "compiler": "GCC 14.2.0",
+      "exit_code": 2,
+      "status": "BLOCKED",
+      "log_sha256": "231c57951e1ed10aa833daa16ea70bc478fc20b46e33266c6253615dfb81cb0f",
+      "first_error": "tests/runtime/native/mapping/write-verification.c:623:33: -Werror=format-overflow: '%s' directive argument is null"
+    },
+    {
+      "name": "test-mapping-clang",
+      "command": "make -C tests/suites CC=clang test-mapping",
+      "compiler": "Clang 17.0.0",
+      "exit_code": 0,
+      "status": "PASS",
+      "log_sha256": "8c3262415f222b2bcd644dbd2cb7ed9ed0e8a69be84e78d21d3c137823e2dff8",
+      "details": {
+        "zero_page_elision_tests": 3,
+        "authority_tests": 28,
+        "transaction_snapshot_tests": 13,
+        "verify_after_write_tests": 17,
+        "dead_segment_reuse_tests": 25,
+        "raw_discard_authority_tests": 10,
+        "exact_engine_tests": 22,
+        "randomized_windows": 400,
+        "randomized_generated_records": 13279,
+        "mixed_production_c_profiles": 3,
+        "steps_per_profile": 850
+      }
+    },
+    {
+      "name": "test-gc",
+      "command": "make -C tests/suites CC=gcc test-gc",
+      "compiler": "GCC 14.2.0",
+      "exit_code": 0,
+      "status": "PASS",
+      "log_sha256": "640b53f5febe3728b07dffa3465a310e7be0993c8b1239f1302665de266dbbcf",
+      "details": {
+        "gc_forbidden_segment_tests": 5,
+        "gc_cost_tests": 9,
+        "gc_recovery_policy_tests": 14,
+        "rotating_gc_tests": 9,
+        "gc_engine_rotation_tests": 15,
+        "gc_high_occupancy_tests": 8
+      }
+    },
+    {
+      "name": "online-packing",
+      "command": "build/tests/native/online-packing",
+      "compiler": "GCC 14.2.0",
+      "exit_code": 0,
+      "status": "PASS",
+      "details": {
+        "exact_engine_tests": 22
+      }
+    },
+    {
+      "name": "randomized-authority",
+      "command": "build/tests/native/randomized-authority",
+      "compiler": "GCC 14.2.0",
+      "exit_code": 0,
+      "status": "PASS",
+      "details": {
+        "randomized_windows": 400,
+        "generated_records": 13279
+      }
+    },
+    {
+      "name": "zero-write-elision",
+      "command": "build/tests/native/zero-write-elision",
+      "compiler": "GCC 14.2.0",
+      "exit_code": 0,
+      "status": "PASS",
+      "details": {
+        "zero_page_elision_tests": 3
+      }
+    }
+  ],
+  "production_gate": {
+    "implemented": false,
+    "disposition": "WITHHELD",
+    "reason": [
+      "M==N compressed groups are accepted by the current foreground path.",
+      "Foreground BIOs remain owned until completion, but a fallback requires a second source pass into the existing fixed batch slot and must update RAW metadata before any staging.",
+      "Non-bulk and verify-after-write paths do not share the batched RAW writer; the non-bulk planned writer rejects RAW pages.",
+      "GC retains compressed payload bytes, not the original uncompressed BIO page; a RAW fallback requires a verified decoder-to-slot path.",
+      "Every partial-run, ENOSPC/GC retry, FUA, uncertain-write rollback and recovery path has not been proven for a cross-path representation change."
+    ],
+    "minimal_direction_for_agent1": "Add one side-effect-free aligned planner result exposing exact M; implement a shared foreground+GC representation decision before staging, with bounded RAW reconstruction and RAW support in both batched and non-bulk writers; preserve ordering/FUA/rollback and add GC decode, segment-edge, partial-run, ENOSPC and uncertain-write tests before enabling."
+  },
+  "limitations": [
+    "Full local target tree not reconstructed: 69 target postimages remain unmaterialized.",
+    "The physical-block harness supplies synthetic compressed payload lengths and does not call the production compressor.",
+    "RAM lower callbacks are not physical device writes, NAND allocation, or readback.",
+    "No zswap handoff, swap activation, module build/load, production experiment, physical experiment or CI run.",
+    "The native geometry study's alternative 3/8/16-block classes are simulator-only and not used as production format evidence."
+  ],
+  "readiness": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "production_experiments": "OFF",
+    "native_physical": "NO_GO",
+    "remote_ref_moved": false,
+    "branch_created": false,
+    "pull_request_created": false,
+    "production_source_changed": false,
+    "ci_run": "NOT_RUN"
+  }
+}

@@ -535,6 +535,31 @@ and require exact-current-main hosted qualification before promoting any
 source-only result to a broader gate. AUTH=0, Phase A BLOCKED, ORDINARY,
 production experiments OFF, persistence UNPROVEN, native/physical NO_GO.
 
+R143: Agent 1 integrated the Agent 2 and Agent 3 evidence reports plus the
+reproducible RAM-only physical-block harness. Exact-current-main hosted CI
+(run 46699194087 production-C/compile-only, 46699194009 pinned R048 source,
+46699193989 rootless goals/lifecycle/policy, 46699193973 systemd/package)
+completed successfully. The R048 log proves 16 original-accounting boundaries
+and 73 hostile mutations only; actual allocator release remains UNMEASURED.
+Agent 2 verified the frozen pack, base strict fsck and all 69 remote postimage
+metadata records, but could not materialize target bytes locally; R143 local
+185-test/replay/repeated timing runs were NOT RUN. Agent 3's source-bound
+production-C/RAM harness passed six boundaries and 128 deterministic batches
+(110 strict-saving, 18 neutral). The writer still accepts M=N; segment-tail
+waste can erase net allocator savings (2 extent blocks + 1 tail hole = 3 cursor
+blocks, equal to RAW). A safe all-path foreground/non-bulk/GC M/N fallback is
+not yet proven; no production gate was added. GCC mapping remains BLOCKED by
+an existing -Werror=format-overflow; Clang mapping, GCC codec/GC and ASan/UBSan
+RAM harness passed. Agent 4's preliminary pinned-Linux source audit confirms
+zswap erases/frees the original compressed entry before lower swap BIO
+completion; its full memcg/LRU/tmpfs/decoder/race report remains pending.
+See [R143 Agent 1 integration evidence](handoff/zswapz/round143/agent1-evidence.md),
+the individual [Agent 2](handoff/zswapz/round143/agent2-evidence.md) and
+[Agent 3](handoff/zswapz/round143/agent3-evidence.md) reports, and
+[Agent 4 preliminary evidence](handoff/zswapz/round143/agent4-preliminary-evidence.md).
+Keep AUTH=0, Phase A BLOCKED, observation UNKNOWN, persistence UNPROVEN,
+ORDINARY, production experiments OFF, native/physical NO_GO.
+
 ## Current decision order
 
 Unless evidence changes the order, work on:
