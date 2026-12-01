@@ -826,7 +826,7 @@
     "invalid_or_expanding_batches": 0
   },
   "harness": {
-    "path": "docs/handoff/zswapz/round143/agent3-physical-blocks-test.c",
+    "path": "tests/runtime/native/round143-physical-blocks-test.c",
     "git_blob_sha": "6b62da0ff5d7d0f6d0db3ecc114b4b25d156f326",
     "local_sha256": "73a441cbacb631385db4719cf0468139e6efd4518fa789f71753a05c10d97367",
     "run_log_sha256": "b40b960660fea877a14d63940206022d5633b97f021a8028692ab3a3c3031eb3",

@@ -52,7 +52,7 @@ Offline test disposition:
 
 - [Agent 3 evidence](agent3-evidence.md)
 - [Agent 3 results](agent3-results.json)
-- [Reproducible RAM harness](agent3-physical-blocks-test.c)
+- [Reproducible RAM harness](../../../../tests/runtime/native/round143-physical-blocks-test.c)
 - Immutable evidence chain: [34cbbba](https://github.com/k1moradi/swapz/commit/34cbbba056acb7a061a908369852d175f5b27df2) then [aedcd54](https://github.com/k1moradi/swapz/commit/aedcd54e241ac6157562c70027cbdb7fc6498b30); both are based on `7374d9fa968affcabbe9ac3266d73e1eb0645e94`.
 
 ## Agent 4 — preliminary source finding only; final report requested

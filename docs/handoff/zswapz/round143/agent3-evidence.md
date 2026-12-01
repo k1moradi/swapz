@@ -26,7 +26,7 @@ For a group of compressed candidate pages, N is the number of pages in the RAW b
 
 ## Source-bound offline physical-block measurements
 
-The published harness source is agent3-physical-blocks-test.c. It links the exact production engine.c, authority.c and codec.c to a bounded RAM lower-write callback, inspects the published authority maps and compares actual lower-write block counts with RAW baselines. Payload lengths are synthetic inputs; the harness does not call LZ4/delta64 compression or claim compression-ratio evidence.
+The published harness source is `tests/runtime/native/round143-physical-blocks-test.c` (kept under `tests/` to satisfy repository source-placement policy). It links the exact production engine.c, authority.c and codec.c to a bounded RAM lower-write callback, inspects the published authority maps and compares actual lower-write block counts with RAW baselines. Payload lengths are synthetic inputs; the harness does not call LZ4/delta64 compression or claim compression-ratio evidence.
 
 | Compressed candidate group | N RAW blocks | M planned/published extent blocks | Saved extent blocks |
 |---|---:|---:|---:|
