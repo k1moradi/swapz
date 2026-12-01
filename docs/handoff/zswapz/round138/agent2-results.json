@@ -1,0 +1,361 @@
+{
+  "round": 138,
+  "agent": 2,
+  "status": "REPORT_READY",
+  "decision": "RETAIN_UNCHANGED_REPLAY",
+  "scope": "rootless engineering; not native/physical qualification",
+  "instruction_revision": "397fff1c4af4c634591e30405a9c9f51eef9d02d",
+  "frozen_source": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+  "frozen_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+  "candidate": "1451d49f2d47b84b0c531f44af59375af8513b09",
+  "candidate_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+  "local_tested": "2cc755229ca4a1335063897ebdb4c554548afc9b",
+  "candidate_exact_parent": true,
+  "local_tree_matches": true,
+  "changed_source_paths": [],
+  "standards_appended": false,
+  "inspected_blobs": {
+    "tests/runtime/benchmark/io-replay.py": "060f2260e7deaf1a6297ac1f85c6d241fc11389c",
+    "tests/runtime/benchmark/io-replay-test.py": "bd478bfb6c74a57f4f64d18523769d9415f92286",
+    "tests/tools/fast-test.py": "ea60a6ff4c72cde4431100c338bdb74185a820d1",
+    "tests/runtime/native/source-contract-test.py": "91f6dd8cb559f274495ebad3e62f0fa7ffbe8f90"
+  },
+  "transport": {
+    "run": 46560480336,
+    "job": 142346368748,
+    "manifest": 15445801444,
+    "ordered_chunk_ids": [
+      15445182050,
+      15445112143,
+      15444413991,
+      15445631555,
+      15444498942,
+      15444543784,
+      15446140079,
+      15444658613,
+      15444803354,
+      15445072316,
+      15445736522,
+      15445731578,
+      15445521838,
+      15444643821,
+      15444593768,
+      15444488941
+    ],
+    "verified_chunks": 16,
+    "manifest_zip_sha256": "3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f",
+    "pack_bytes": 254101159,
+    "pack_sha256": "479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11",
+    "manifest_export_restore_equal": true,
+    "zip_crc_and_chunk_hashes_verified": true,
+    "strict_index_pack_exit": 0,
+    "frozen_strict_fsck_exit": 0,
+    "candidate_strict_fsck_exit": 0,
+    "reachable_objects_frozen": 58527,
+    "reachable_objects_candidate": 58528,
+    "exact_clean_main": true
+  },
+  "environment": {
+    "uid": 65534,
+    "python": "3.13.5",
+    "python_path": "/usr/bin/python3",
+    "git": "2.47.3",
+    "cpu": "AMD EPYC 9V74",
+    "cpu_max": "400000 100000",
+    "cpu_allowed_list": "0-4",
+    "dedicated_cores": false
+  },
+  "commands": {
+    "replay": "runuser -u nobody -- env HOME=/nonexistent PYTHONDONTWRITEBYTECODE=1 /usr/bin/time -f 'wall=%e user=%U sys=%S maxrss=%M exit=%x' /usr/bin/python3 tests/runtime/benchmark/io-replay-test.py -v",
+    "source_contract": "runuser -u nobody -- env HOME=/nonexistent PYTHONDONTWRITEBYTECODE=1 /usr/bin/time -f 'wall=%e user=%U sys=%S maxrss=%M exit=%x' /usr/bin/python3 tests/runtime/native/source-contract-test.py -v",
+    "repository_policy": "/usr/bin/python3 tests/runtime/native/repository-policy-test.py",
+    "push_enforcement": "PYTHONDONTWRITEBYTECODE=1 GITHUB_SHA=2cc755229ca4a1335063897ebdb4c554548afc9b GITHUB_EVENT_NAME=push SWAPZ_PUSH_BEFORE_SHA=d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05 /usr/bin/python3 tests/runtime/native/repository-policy-test.py --enforce",
+    "diff": "git diff HEAD^ HEAD --check"
+  },
+  "replay": {
+    "internal_watchdog_seconds": 90,
+    "watchdog_changed": false,
+    "workload_changed": false,
+    "tests_per_run": 83,
+    "executed_passes_per_run": 82,
+    "skips_per_run": 1,
+    "skip_reason": "representative plan BLOCKED: mlockall budget unavailable",
+    "timing_columns": [
+      "wall_s",
+      "user_s",
+      "sys_s",
+      "maxrss_KiB",
+      "exit"
+    ],
+    "baseline": [
+      [
+        21.44,
+        17.32,
+        3.15,
+        156832,
+        0
+      ],
+      [
+        20.66,
+        16.64,
+        3.1,
+        156928,
+        0
+      ],
+      [
+        19.75,
+        15.85,
+        2.97,
+        153752,
+        0
+      ]
+    ],
+    "candidate": [
+      [
+        19.7,
+        16.06,
+        2.75,
+        153688,
+        0
+      ],
+      [
+        20.27,
+        16.36,
+        3.01,
+        156920,
+        0
+      ],
+      [
+        20.58,
+        16.65,
+        3,
+        156824,
+        0
+      ]
+    ],
+    "baseline_median_wall_s": 20.66,
+    "candidate_median_wall_s": 20.27,
+    "optimization_speedup_claim": false,
+    "first_incomplete_attempt": {
+      "scope": "third candidate replay in combined outer invocation",
+      "last_test": "test_qualification_preserves_exclusions_and_rejects_raw_drift",
+      "diagnostic": "Session terminated, killing shell... ...killed.",
+      "exit": null,
+      "internal_timeout_observed": false,
+      "retry": "same command isolated, exit 0, 20.58 s"
+    },
+    "historical_R135_internal_timeout_reproduced": false,
+    "historical_R137_outer_timeout_reproduced_in_completed_isolated_runs": false,
+    "historical_cause_proven": false
+  },
+  "source_contract": {
+    "frozen": {
+      "tests": 183,
+      "wall_s": 24.14,
+      "user_s": 19.59,
+      "sys_s": 3.47,
+      "maxrss_KiB": 152720,
+      "exit": 0
+    },
+    "candidate": {
+      "tests": 183,
+      "wall_s": 25.15,
+      "user_s": 20.27,
+      "sys_s": 3.67,
+      "maxrss_KiB": 152772,
+      "exit": 0
+    },
+    "original_replay_watchdog_exercised": true
+  },
+  "profiling": {
+    "suite_wall_s": 19.64,
+    "suite_exit": 0,
+    "tests": 83,
+    "skips": 1,
+    "timing_columns": [
+      "wall_s",
+      "parent_user_s",
+      "parent_sys_s",
+      "child_user_s",
+      "child_sys_s"
+    ],
+    "long_mixed_prefix_oracle": [
+      2.036771,
+      0.375273,
+      0.084246,
+      1.328461,
+      0.246368
+    ],
+    "longest_sustained_fixed_work": [
+      3.055134,
+      0.004309,
+      0.000038,
+      1.997989,
+      0.43075
+    ],
+    "prepare": {
+      "calls": 1724831,
+      "seconds": 0.625,
+      "prepare_cumulative_s": 0.57,
+      "randrange_cumulative_s": 0.166,
+      "hash_update_s": 0.133,
+      "choose_slot_cumulative_s": 0.099,
+      "encode_canonical_trace_cumulative_s": 0.056,
+      "workload_opportunity_cumulative_s": 0.052
+    },
+    "check_plan": {
+      "calls": 204905,
+      "seconds": 0.131,
+      "decode_trace_rows_cumulative_s": 0.09,
+      "json_loads_cumulative_s": 0.044,
+      "regex_fullmatch_s": 0.025
+    },
+    "diagnostic_sha256": {
+      "compare_plans_jsonl": "50152ee23dba9abe6952ccceda86d17d7ef252c57cf2a0297a0e08c1aa0f8989",
+      "prepare_prof": "97480cb2d6654fff51e85063cd657d0fffe6c45b051a17db4e3f8e91810ad288",
+      "check_prof": "d0e4ad715d08e0d988a74f7544276ea7d0d420b4ce56a1b1bf1fe889783344ae",
+      "profile_suite_log": "d4022c5cc5280ed9b5c6aad0fe767fb369e2804fef8f42a0981543aa987d2094",
+      "candidate_source_log": "8a9640f0fc25380303ef669782ce97b4809f52aa3d0dffea2834f0709b801db8"
+    }
+  },
+  "plan_oracle": {
+    "iterations": 3,
+    "plans_per_iteration": 8,
+    "byte_identical": true,
+    "independent_complete_image_oracle": true,
+    "canonical_jsonl_exact": true,
+    "prefix_exact": true,
+    "wave_persistent_trace_equal": true,
+    "profiled_prepare_trace_manifest_equal": true,
+    "mixed_measured_ops": 65536,
+    "warmup_ops": 1024,
+    "short_prefix_measured_ops": 16384,
+    "timing_columns": [
+      "wall_s",
+      "parent_user_s",
+      "parent_sys_s",
+      "child_user_s",
+      "child_sys_s"
+    ],
+    "full_comparison_wall_s": [
+      4.476061,
+      4.062507,
+      3.948112
+    ],
+    "fixture_sha256": "c717dc1313d910bc75bf07f48c12008366860671e44d13e6738c5a56fa19e4a2",
+    "plans": {
+      "plan": {
+        "manifest_sha256": "0e903fff060623d5202203887aec2370d7755f588d1f6c9bb3a9c01e873a900e",
+        "post_sha256": "49751d5532ec6d121cc280e5a1c5541f5b9d3783d12418b7aef2654bfcd333f1",
+        "prefill_sha256": "77da6f9a4a3fae1dfcb1562c81f43e30bc6510df83ef453654d053ac5de2080b",
+        "reads": 16745,
+        "rows": 66560,
+        "trace_sha256": "32008455f66a7dd5906c46826425a04c276f9e4e94ccd11d7b4ccaf67a7601e0",
+        "write_sha256": "bf11ceca3f9e8f2bae80c496e4fef8a54865f49b33168311a007775cb7ddc668",
+        "writes": 49815
+      },
+      "plan-mixed-lanes-persistent": {
+        "manifest_sha256": "9336b9a6496a5e7ffdbe9e4fa3c62b9ffe610a471bffdddd124b752587e15d8e",
+        "post_sha256": "892987d9eba38312ead4ed00f34ff3d607ed901cc3ad36e7a8b549a7f2638540",
+        "prefill_sha256": "77da6f9a4a3fae1dfcb1562c81f43e30bc6510df83ef453654d053ac5de2080b",
+        "reads": 16745,
+        "rows": 66560,
+        "trace_sha256": "3ffd9be1061e9868369b613b2f4f3ea1cbdf804273847c9bc1e597d0e387aa20",
+        "write_sha256": "918f6e60cb07ff953f48c3b95094c7e4f144c469fdaf326c324c8f210fc40cca",
+        "writes": 49815
+      },
+      "plan-mixed-lanes-waves": {
+        "manifest_sha256": "997186c2684b27cb4afe5dd721a793413f449accd7631d882d46791ec742905e",
+        "post_sha256": "892987d9eba38312ead4ed00f34ff3d607ed901cc3ad36e7a8b549a7f2638540",
+        "prefill_sha256": "77da6f9a4a3fae1dfcb1562c81f43e30bc6510df83ef453654d053ac5de2080b",
+        "reads": 16745,
+        "rows": 66560,
+        "trace_sha256": "3ffd9be1061e9868369b613b2f4f3ea1cbdf804273847c9bc1e597d0e387aa20",
+        "write_sha256": "918f6e60cb07ff953f48c3b95094c7e4f144c469fdaf326c324c8f210fc40cca",
+        "writes": 49815
+      },
+      "plan-write-qd1": {
+        "manifest_sha256": "223ebfd0fca7fc91afee731784b2105db52a1f8c2a69b26374c62b594a7098d3",
+        "post_sha256": "38c30bfce355bd7e78c6eaf35f76e188b00bc7c488acf9d1a0f550d83a1ca2dc",
+        "prefill_sha256": "77da6f9a4a3fae1dfcb1562c81f43e30bc6510df83ef453654d053ac5de2080b",
+        "reads": 0,
+        "rows": 4352,
+        "trace_sha256": "3dbb171715cfadb55d5e7ce2425e1f409f8b835805f66679693a89e409ff753f",
+        "write_sha256": "09a85f178498bc9d5563048971144ea18255e72c806e0bf6c742ed2aa013aa9c",
+        "writes": 4352
+      },
+      "plan-write-qd32": {
+        "manifest_sha256": "2248d12834cf2ac206560e093998365ac68cfb84fe1c59972055df42ef51bedd",
+        "post_sha256": "1fd21accad93a930ecff2762c90d526b07832e64b7babd31ec76e6499b2e0ecd",
+        "prefill_sha256": "77da6f9a4a3fae1dfcb1562c81f43e30bc6510df83ef453654d053ac5de2080b",
+        "reads": 0,
+        "rows": 4352,
+        "trace_sha256": "a928e590b4da937170b5679dc2d4fd5dcd0c5aabf528bd84ee32260db3d2e209",
+        "write_sha256": "3f8661064a05166793caa13c281b49d5e9502a791235b0268daa70fc2f806f5b",
+        "writes": 4352
+      },
+      "plan-write-qd4": {
+        "manifest_sha256": "f66f9930405014b44ab1947afa57537121e5364266d77b928c675cb6058cb090",
+        "post_sha256": "355c1229e99493b13b9c0fb406d2c8dff682eca52ac411977c50a7f9186d051a",
+        "prefill_sha256": "77da6f9a4a3fae1dfcb1562c81f43e30bc6510df83ef453654d053ac5de2080b",
+        "reads": 0,
+        "rows": 4352,
+        "trace_sha256": "0ee2b72bb960af89cce6dd247727d109ef347bfec7eb17371b56cfb92c908e89",
+        "write_sha256": "5ecc1497a5f7fd1ef49ea9b66ee566ff00c64ec39353ad6408bf20d499bfd76e",
+        "writes": 4352
+      },
+      "plan-write-qd8": {
+        "manifest_sha256": "adbd08d7c42c22241a94ea015341f663d33ba1ce2f1d5245adeb3d9a239e3d2d",
+        "post_sha256": "51d9995e9cba30082a9b018a72f8619d43c73b5e0af35b1b65c92937d69d8117",
+        "prefill_sha256": "77da6f9a4a3fae1dfcb1562c81f43e30bc6510df83ef453654d053ac5de2080b",
+        "reads": 0,
+        "rows": 4352,
+        "trace_sha256": "e0f4aee9651e0dfd8147b38b8daf5256ede66fc444d1fd7f09dd8fc677c5a7a8",
+        "write_sha256": "10cb86eb7e2ea960c95494b66f98aeaf775b9807fa089a0486a9630e018c683c",
+        "writes": 4352
+      },
+      "short-prefix": {
+        "manifest_sha256": "4725f297a4259643c5bc006e5bdd0d0e830ef7d4a3d9e0d552ce10c2ec5b4939",
+        "post_sha256": "4c033b51c4ad7efaaf3252793525a2497996865d0a7d3036d73afe3ac785cfd6",
+        "prefill_sha256": "77da6f9a4a3fae1dfcb1562c81f43e30bc6510df83ef453654d053ac5de2080b",
+        "reads": 4352,
+        "rows": 17408,
+        "trace_sha256": "28b30607d40136ce2c15642c33869ddf7d6a4e77f4d9988239ec4ec3227c6245",
+        "write_sha256": "cf3d5ef979dc21e8ea12a4c6dc4ad9eec1c03e065fb01e45e211766b932bc67a",
+        "writes": 13056
+      }
+    },
+    "prepare_wall_s": [
+      1.613187,
+      1.341474,
+      1.356273
+    ]
+  },
+  "repository_policy": {
+    "tests": 18,
+    "wall_s": 2.16,
+    "exit": 0,
+    "push_enforcement_exit": 0
+  },
+  "diff_check_exit": 0,
+  "limitations": [
+    "Historical R135 internal timeout cause not established; current isolated replay below watchdog.",
+    "One unchanged representative-content mlockall skip; no representative-content qualification claimed.",
+    "Container CPU quota is not dedicated CPU isolation; timing variation not a speedup.",
+    "Combined outer tool invocation stopped before completion; isolated retry passed.",
+    "No later instruction-tree or integrated-tree tests; exact frozen source only.",
+    "No Zstd work in this assignment."
+  ],
+  "remote_main_at_verification": "397fff1c4af4c634591e30405a9c9f51eef9d02d",
+  "remote_ref_moved": false,
+  "hosted_ci_dispatched": false,
+  "owner_tests_run": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}
