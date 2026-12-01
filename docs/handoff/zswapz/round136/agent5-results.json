@@ -1,0 +1,169 @@
+{
+  "round": 136,
+  "agent": 5,
+  "status": "BLOCKED",
+  "candidate_available": true,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "frozen_task": "f1ea21807605ba8016d68ce98bb113b38717e9a4",
+  "candidate": "33996bdda096f67229ed2db2e203797b071ffa7a",
+  "candidate_tree": "21f90798e66aedf8b2a1528126b6684f1e929fa5",
+  "superseded_remote_candidate": "1eea48f0e6c7de82855196234e616e590426e328",
+  "local_tested_commit": "3c57c78a5b37eee7dd3ee9b5b94a1b13a4ac557c",
+  "local_tested_parent": "f1ea21807605ba8016d68ce98bb113b38717e9a4",
+  "source_blobs": {
+    "src/kernel/authority.c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda"
+  },
+  "changed_blobs": {
+    ".github/workflows/phase-a-round073-original-reader-pin-gc-noauth-source-push.yml": "00b9d5bb6f35c7c10e385931251fd1aa81dfaa5f",
+    ".github/workflows/phase-a-round089-shared-original-storage-host-noauth.yml": "368ba707b077be292868bdb9b861e579efc6be5a",
+    "docs/testing_standards.md": "74ee4034baf75d0921808fd4a442568185aaf21a",
+    "tests/tools/round069-original-bio-authority-joined-verify.py": "49aad2c72af4de254f3e1d63538c1988e6155f46",
+    "tests/tools/round072-original-mm-bio-authority-decoder-joined-verify.py": "64b8f2de86f0d03ddf52c90152ee6a8a9ae272b7",
+    "tests/tools/round074-original-owned-copy-lifetime-verify.py": "367bdd9e4f94eb07db4175284bded34b7109e418",
+    "tests/tools/round089-shared-original-storage-verify.py": "0299c339dd5e02a3c648946a1a63d5f00dce0c10"
+  },
+  "prior_hosted": [
+    {
+      "round": "R069",
+      "run": 46502822316,
+      "job": 142145092262,
+      "exit": 1,
+      "first_error": "FIRST_ERROR round069-joined-original-authority: actual-product-blob-mismatch:authority.c"
+    },
+    {
+      "round": "R072",
+      "run": 46502822632,
+      "job": 142145096528,
+      "exit": 1,
+      "first_error": "FIRST_ERROR round072-original-native-join: ROUND072_JOIN_FIRST_ERROR actual-product-C-blob:authority.c"
+    },
+    {
+      "round": "R073",
+      "run": 46502822765,
+      "job": 142145093667,
+      "exit": 2,
+      "first_error": "ROUND073_READER_FIRST_ERROR phase=host cause=current-production-C-host:round069-original-bio-authority-joined-verify.py:FIRST_ERROR round069-joined-original-authority: actual-product-blob-mismatch:authority.c"
+    },
+    {
+      "round": "R074",
+      "run": 46502822499,
+      "job": 142145092581,
+      "exit": 1,
+      "first_error": "ROUND074_HOST_FIRST_ERROR reviewed current pin mismatch: src/kernel/authority.c"
+    },
+    {
+      "round": "R089",
+      "run": 46502823228,
+      "job": 142145096611,
+      "exit": 1,
+      "first_error": "ROUND091_AGENT5_FIRST_ERROR blob mismatch src/kernel/authority.c"
+    }
+  ],
+  "local": {
+    "uid": 1000,
+    "branch": "main",
+    "sparse": true,
+    "final_head": "33996bdda096f67229ed2db2e203797b071ffa7a",
+    "final_tree": "21f90798e66aedf8b2a1528126b6684f1e929fa5",
+    "final_status": "clean sparse",
+    "initial_missing_blobs": 34,
+    "remaining_missing_blobs": 32,
+    "final_fsck_exit": 2,
+    "base_pack_fsck": "PASS",
+    "pack_bytes": 255667585,
+    "pack_sha256": "be895883dd25ebe581d392500d7719849fb8158eedd8b154fd6eb7ac88e1a228",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "git": "2.47.3",
+    "lzo_dev": "MISSING",
+    "apt_download_exit": 100
+  },
+  "checks": {
+    "R069": {
+      "exit": 1,
+      "pins": "PASS",
+      "blocker": "lzo/lzo1x.h missing",
+      "full": "BLOCKED"
+    },
+    "R072": {
+      "exit": 1,
+      "pins": "PASS",
+      "inherited_scenarios_per_compiler": 16,
+      "inherited_mutants_per_compiler": 10,
+      "full": "BLOCKED"
+    },
+    "R073": {
+      "self_test_exit": 0,
+      "forged_verdict_negatives": 10,
+      "host_exit": 2,
+      "full": "BLOCKED"
+    },
+    "R074": {
+      "exit": 1,
+      "preflight": "PASS",
+      "full": "BLOCKED",
+      "blocker": "lzo/lzo1x.h missing"
+    },
+    "R075": {
+      "exit": 0,
+      "baseline_pre": 1,
+      "baseline_final": 10,
+      "negatives": 13
+    },
+    "R089": {
+      "exit": 0,
+      "preflight": "PASS",
+      "first_error": null,
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "assertions_per_compiler": 3703,
+      "storage": 15696,
+      "map": 20,
+      "sidecar": 1888,
+      "semantic_mutants_per_compiler": 19,
+      "scope": "local sparse diagnostic on tested commit; runner and source identical to corrected candidate",
+      "final_sha_rerun": false
+    },
+    "R091": {
+      "tested_commit": "33996bdda096f67229ed2db2e203797b071ffa7a",
+      "exit": 0,
+      "negatives": 12,
+      "mixed": 13,
+      "witnesses": 136,
+      "eof": 11,
+      "jobs": 24,
+      "automatic_vm": 0
+    },
+    "repository_policy": {
+      "exit": 0,
+      "controls": 18,
+      "final_enforce_exit": 0
+    },
+    "current_source_qualification": {
+      "exit": 0
+    },
+    "diff_check": {
+      "exit": 0
+    }
+  },
+  "full_exact_integrated_qualification": "NOT_RUN",
+  "remote_ref_moved": false,
+  "hosted_dispatched": false,
+  "blocked_reasons": [
+    "32 missing unrelated post-pack blobs; full object closure not verified",
+    "LZO development headers absent; full R069/R072/R073/R074 matrices not completed",
+    "corrected candidate full host/hosted qualification not executed"
+  ],
+  "integration_owner": 1
+}

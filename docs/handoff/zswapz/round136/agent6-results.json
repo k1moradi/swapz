@@ -1,0 +1,223 @@
+{
+  "round": 136,
+  "agent": 6,
+  "status": "BLOCKED",
+  "task_sha": "f1ea21807605ba8016d68ce98bb113b38717e9a4",
+  "task_tree": "3c215a90e1b384047f623e5bc83e5233721d0387",
+  "candidate_sha": "8f07a859e1ee54a92dbf75387470f22b544ba244",
+  "candidate_tree": "cfe689224460514c22326cb8c2cac2bfbfaf3e6e",
+  "candidate_parent": "f1ea21807605ba8016d68ce98bb113b38717e9a4",
+  "remote_ref_moved": false,
+  "postimages_verified": 14,
+  "qualification": "LOCAL_DIAGNOSTIC_ONLY",
+  "exact_frozen_task_local_checkout": false,
+  "blocker": "Direct Git transport unavailable (git ls-remote exit 128, DNS resolution failure); recovered full pre-task history and exact scoped current input postimages, but did not reconstruct all four post-pack commit objects/full task tree locally. Candidate composed on exact frozen remote tree, not itself executed. A1 must qualify exact integrated main.",
+  "local": {
+    "branch": "main",
+    "diagnostic_parent": "4f1a76a7a930120edb8cefc68d064db7054e960f",
+    "tested_commit": "9e36858560ffe955f750379a18c6cd4b3259c08a",
+    "tested_tree": "08b385d1ff080346d5be652085c9448c1b545002",
+    "clean": true,
+    "uid": "unprivileged oai",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "git": "2.47.3",
+    "environment": "GITHUB_SHA=local diagnostic HEAD; SWAPZ_PUSH_BEFORE_SHA=its sole parent; GITHUB_EVENT_NAME=push; GITHUB_REF=refs/heads/main (local simulation, not hosted push)",
+    "patch_sha256": "e1f34c01b6be9ee0fd9e1bec5ac43de9f88b0ae533fba014e0c300f85c25c633"
+  },
+  "transport": {
+    "swapz": {
+      "run": 46472725232,
+      "job": 142038620426,
+      "manifest": 15402504532,
+      "chunks": 16,
+      "pack_bytes": 255667585,
+      "pack_sha256": "be895883dd25ebe581d392500d7719849fb8158eedd8b154fd6eb7ac88e1a228",
+      "manifest_zip_sha256": "eb1ec7717de95572c53d5b7c34fe11e48d00696afdd7cdb1a9a738a7d827d94b",
+      "restored_commit": "aab4d623f9c0be47e834ed8166183e369cf46468",
+      "tree": "e3183aef9563e8b603c9f8ae11b4a3f7cd56d8eb",
+      "strict_index_pack_fsck": "PASS"
+    },
+    "linux": {
+      "run": 46170807374,
+      "manifest": 15272669102,
+      "chunks": 18,
+      "pack_bytes": 300837789,
+      "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+      "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+      "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+      "strict_index_pack_fsck": "PASS",
+      "pristine_after": true,
+      "restore_metadata": "PASS_SOURCE_RESTORE_ONLY"
+    }
+  },
+  "hosted_failures_preserved": [
+    {
+      "run": 46502822764,
+      "job": 142145093829,
+      "exit": 1,
+      "first_error": "reviewed current pin mismatch: src/kernel/codec.h",
+      "stage": "preflight"
+    },
+    {
+      "run": 46502822574,
+      "job": 142145094026,
+      "exit": 1,
+      "first_error": "reviewed current pin mismatch: src/kernel/authority.h",
+      "stage": "product-preflight"
+    },
+    {
+      "run": 46502822740,
+      "job": 142145093650,
+      "exit": 2,
+      "first_error": "ROUND087_AGENT11_FIRST_ERROR product drift src/kernel/zswap-original-ticket.c",
+      "stage": "stage preflight"
+    }
+  ],
+  "witnesses": {
+    "r085_r090": "a240810314b5951a618619049654c2887e14d2d4",
+    "r095_decoder_lifetime": "21e8533bfdbdc8e09ee86e2a8e8c63f0a36a7cdd",
+    "r087_ticket": "67a036d89a1a7412a27f9450df549347146e758f",
+    "r092_r094_r096_previous_reviewed": "aab4d623f9c0be47e834ed8166183e369cf46468",
+    "historical_maps_verified": true
+  },
+  "current_product_blobs": {
+    "src/kernel/authority.c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+    "src/kernel/zswap-original-ticket.c": "7ba56c5ee602853c8d0717f23aad9efc69d111ea",
+    "src/kernel/zswap-original-ticket.h": "0630f9e4fad26458ed0778ca6ae040150e28f078",
+    "src/kernel/dm-target.c": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d"
+  },
+  "changed_blobs": {
+    ".github/workflows/phase-a-round086-original-ticket-kernel-noauth.yml": "6fe8cace698244bbebe564d08bf0b25699a5433f",
+    ".github/workflows/phase-a-round086-original-typed-decode-host-noauth.yml": "734d1f62ae4dc42a7a6ee744a9bb89ba00fc92c8",
+    ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml": "74206fee77cb2f8228ee0e0143f5ceabf0942e95",
+    ".github/workflows/phase-a-round092-shared-storage-value-host-noauth.yml": "ca04813e8fba8eedf299e956fb6eb47b7bf320b6",
+    ".github/workflows/phase-a-round095-decoder-shared-lifetime-host-noauth.yml": "213015e3693c2f78169dc33329764f7735f123cf",
+    ".github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml": "0d16993197c3ae587703d6e7111d698da3dd20a6",
+    "docs/testing_standards.md": "8d916e5eadbd8c7c75698482acda076720f7ca0f",
+    "tests/tools/round085-original-decode-verify.py": "72000c8702e4ebf9c1e19b52d69736e0c2b4affb",
+    "tests/tools/round086-original-ticket-kernel-verify.py": "e63eabf03c7da095ebba1473717775600c1928dd",
+    "tests/tools/round090-original-decoder-bridge-verify.py": "791971f8abf619b6808486b3cfc33959a1fb1b18",
+    "tests/tools/round092-shared-storage-value-verify.py": "080e746d525701a7519d5ff90fe708f5a52fb0db",
+    "tests/tools/round094-shared-storage-real-decoder-verify.py": "d17385bcd3f40c22b0c0be9a46e295528781b5e6",
+    "tests/tools/round095-decoder-shared-lifetime-verify.py": "4953d293c9518311b5fea618dd9caa5c9f3046fd",
+    "tests/tools/round096-shared-storage-gated-decoder-verify.py": "bb55b6d7c148e556ced44b65c7a25416d6a9bf85"
+  },
+  "tests": {
+    "completed_commands": 16,
+    "all_final_exits": 0,
+    "policy": "PASS",
+    "diff_check": "PASS",
+    "ticket": {
+      "verify_only": 0,
+      "stage": 0,
+      "verify_stage": 0,
+      "diff_check": 0,
+      "actual_pinned_files": 9,
+      "negative_controls_each": 8,
+      "diagnostic": "7/7",
+      "linux_restored_clean": true
+    },
+    "r085": {
+      "diagnostic_exit": 0,
+      "preflight_exit": 0,
+      "full_exit": 0,
+      "staging_negative_controls": 9,
+      "whole_blobs": 21,
+      "semantic_anchors": 19,
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "mutants_killed_each": 19,
+      "corpus_streams_each": 4098,
+      "corpus_bytes_each": 8548267,
+      "corpus_sha256": "15b5ad18c0a90780d89c1ffd99d01ac9970a167ab1d5245194289e44a4a3c595",
+      "historical_clang_ubsan_failures_reproduced": [
+        "lz4_compress.c:192:42",
+        "lz4_compress.c:297:9",
+        "lz4_decompress.c:89:55"
+      ],
+      "status": "PASS_STAGED_HOST_ONLY_THREE_HISTORICAL_CLANG_FAILURES"
+    },
+    "r090": {
+      "binding_exit": 0,
+      "binding_tests": 2,
+      "preflight_exit": 0,
+      "full_exit": 0,
+      "checks_each": 118930,
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "status": "PASS_STAGED_HOST_ONLY"
+    },
+    "r095": {
+      "exit": 0,
+      "checks_each": 81,
+      "mutants_killed_each": 5,
+      "codecs": 2,
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "status": "PASS_ACTUAL_SHARED_PROVIDER_LIFETIME_HOST_ONLY"
+    },
+    "r092": {
+      "first_attempt": "tool interrupted at 15 seconds; not a completed test",
+      "final_exit": 0,
+      "outer_timeout_seconds": 180,
+      "checks_each": 8972,
+      "semantic_mutants_killed_each": 13,
+      "compilers": [
+        "gcc",
+        "clang"
+      ]
+    },
+    "r094": {
+      "exit": 0,
+      "checks_per_codec_per_compiler": [
+        8349,
+        8348
+      ],
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "mode": "actual original decoder, RAM lower"
+    },
+    "r096": {
+      "exit": 0,
+      "checks_per_codec_per_compiler": [
+        12550,
+        16646
+      ],
+      "semantic_mutants_killed_each": 3,
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "mode": "actual original gated decoder, RAM lower"
+    }
+  },
+  "limitations": [
+    "No exact local task or candidate execution; remote 14-file composition readback is not qualification.",
+    "Original Linux restore manifest's distinct restore schema initially rejected by the local transport reader; corrected by verifying export/manifest equality and restore identity fields, not by weakening source checks.",
+    "R092 full test first external tool timeout; bounded completed second run passed both compilers.",
+    "R092 helper and its active workflows are included as transitive dependency of assigned joins; R095 old shared-storage-shared-decoder historical runner unchanged because no active consumer; no A5-owned paths changed.",
+    "A1 owns merge/pin reconciliation, exact integrated qualification and hosted CI. Historical failed jobs remain failed. No native/kernel build/VM/physical test was run."
+  ],
+  "gates": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "mode": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO"
+  },
+  "hosted_dispatch": false
+}

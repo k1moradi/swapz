@@ -1,0 +1,67 @@
+{
+  "round": 136,
+  "agent": 1,
+  "status": "INTEGRATED_HOSTED_QUALIFICATION_OPEN",
+  "engineering": "be4097456a499bdedb8c491a7e073ce4702f0f40",
+  "tree": "fb1dce1e96818760a25559b4f01c259236eb0a90",
+  "parent": "1eee07cf6e4dd00da185991b0fa4a557fbab6031",
+  "local_exact": true,
+  "remote_readback": true,
+  "accepted_agents": [
+    2,
+    3,
+    5,
+    6
+  ],
+  "archived_agents": [
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "a4_disposition": "historical per-page research only; extent-level required",
+  "credit_per_compiler": 4141,
+  "policy_per_compiler": 52089,
+  "batch_per_compiler": 446,
+  "total_assertions": 113352,
+  "source_contract": 183,
+  "repository_policy": 18,
+  "r091": {
+    "status": "PASS",
+    "negatives": 12,
+    "witnesses": 136,
+    "automatic_vm_jobs": 0
+  },
+  "source_transport": {
+    "run": 46557572486,
+    "job": 142336413612,
+    "manifest": 15444850126,
+    "pack_bytes": 253869280,
+    "pack_sha256": "0a9f7a001584ada6ea91b8db9571e685c782ef941e6c2e50d12cd26c188dcd5a",
+    "objects": 58461,
+    "strict_fsck": "PASS"
+  },
+  "hosted": {
+    "snapshot_total": 21,
+    "success": 5,
+    "pending": 16,
+    "failures_observed": 0,
+    "acceptance": "OPEN"
+  },
+  "limitations": [
+    "R088 local outer timeout",
+    "A5 LZO headers absent",
+    "A6 exact joined matrix not independently rerun",
+    "no A1 full kernel module replay this round",
+    "source transport bootstrap policy failure corrected"
+  ],
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}

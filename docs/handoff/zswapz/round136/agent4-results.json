@@ -1,0 +1,695 @@
+{
+  "round": 136,
+  "agent": 4,
+  "status": "BLOCKED",
+  "frozen_task": "f1ea21807605ba8016d68ce98bb113b38717e9a4",
+  "candidate": "ce58b67c8cb9d15123490ba8755477fdd5b9d350",
+  "candidate_tree": "123f35f542832cd265ed8eff33ab5051149cbc03",
+  "local_main": "aab4d623f9c0be47e834ed8166183e369cf46468",
+  "local_tree": "e3183aef9563e8b603c9f8ae11b4a3f7cd56d8eb",
+  "exact_full_checkout": false,
+  "source_mapped_authenticated": false,
+  "repository_policy": "NOT_RUN",
+  "hosted_ci": "NOT_DISPATCHED",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "actual_physical_io": false,
+  "first_blocker": "Direct Git DNS failure exit 128; restored and verified historical pack but exact full frozen checkout not reconstructed.",
+  "recovery": {
+    "run": 46472725232,
+    "manifest": 15402504532,
+    "verified_chunks": 16,
+    "pack_bytes": 255667585,
+    "pack_sha256": "be895883dd25ebe581d392500d7719849fb8158eedd8b154fd6eb7ac88e1a228",
+    "index_pack_strict_exit": 0,
+    "fsck_strict_exit": 0
+  },
+  "source_blobs": {
+    "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+    "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+    "src/kernel/dm-target.c": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d",
+    "src/kernel/engine.c": "e7c50c3e78449157439fba9c69e5d23b1c317f4e",
+    "src/kernel/engine.h": "0e505915fb2e1578b4c1cee36e32be8a30f3745f",
+    "src/kernel/predictor-avx2.c": "0fa5746f187b2fa017782448e052f7a2c39bfc8f",
+    "src/kernel/predictor-avx512.c": "a9892552f516ec47157c4aacdd4f3aca994192b2",
+    "src/kernel/predictor-internal.h": "6b49267dac50d92e58a950ca80541d2928de6d23",
+    "src/kernel/predictor-neon.c": "98554e4c601ee542973bc680a7549c6ad45f073e",
+    "src/kernel/predictor-route.h": "ea14590608d7a92b4fb379aca26864467e158bac",
+    "src/kernel/predictor-shuffle.h": "d0ebd77af875c6d34757eb9b14080934af32b08a",
+    "src/kernel/predictor-sse2.c": "0993632a2e5f6ff7fe66cd828e7cd88ff8c577d6",
+    "src/kernel/predictor.c": "b1ce85ef0fb6a20d720dfba562d3a9a3588f127c",
+    "src/kernel/predictor.h": "54cce4ad8bcb63ee724001fff4831948ec8e8de5",
+    "tests/runtime/benchmark/anon-page-fixture.py": "e626b5c77a935ba6e4c80b3e3ba6a3dfc1e76b65",
+    "tests/tools/zstd-predictor-qualification.c": "fee876db3d1de514b7572014984debfc2c1d96b2",
+    "tests/tools/zstd-predictor-qualification.py": "d47026f0f07ee3c06eb88f538976e4ec3666b183",
+    "docs/testing_standards.md": "c9509f85a7d678f879e5eca913e6df2010d19ff8"
+  },
+  "host": {
+    "uid": 1000,
+    "architecture": "x86_64",
+    "cpu": "Intel Xeon Platinum 8573C",
+    "cpu_affinity": 0,
+    "kernel": "6.18.57",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "lz4": "1.10.0",
+    "zstd": "1.5.7",
+    "predictor": "avx512"
+  },
+  "corpus": {
+    "seed": 136,
+    "pages": 576,
+    "pages_per_profile": 64,
+    "profiles": [
+      "zero",
+      "heap",
+      "text",
+      "cow",
+      "raster",
+      "mixed",
+      "medium",
+      "delta64",
+      "entropy"
+    ],
+    "sha256": "4c1d50830ee517918e8da2db8e78e265664fe0e582c0a18c93249b80edb949ad",
+    "compressed_cap": 3568,
+    "raw_bytes": 4096
+  },
+  "checks": {
+    "host_only": "PASS",
+    "commands_exit_zero": 38,
+    "sanitizer_exact_roundtrips_per_compiler": 5184,
+    "sanitizer_negative_rejections_per_compiler": 34944,
+    "release_exact_roundtrips_per_compiler": 41472,
+    "release_negative_rejections_per_compiler": 34944,
+    "total_roundtrips": 93312,
+    "total_negative_rejections": 139776,
+    "initial_compile_failure": "predictor.c:26:93 pre-existing sign-conversion with -Wconversion -Werror; unmodified product compiled with existing -Wall -Wextra -Werror policy, new harness retains -Wconversion -Wshadow -Werror",
+    "libraries_instrumented": false
+  },
+  "percentile_order": [
+    50,
+    95,
+    99
+  ],
+  "timing": {
+    "unit": "ns",
+    "first_pass_samples_per_arm": 576,
+    "warm_samples_per_arm": 4032,
+    "method": "CLOCK_MONOTONIC, codec and descriptor CRC, pinned CPU; first-use not cache-cold; no cache flush"
+  },
+  "arms": {
+    "lz4-adaptive": {
+      "payload_including_raw_bytes": 620477,
+      "planned_blocks": 159,
+      "planned_extents": 110,
+      "raw_pages": 64,
+      "zero_pages": 64,
+      "compressed_length_percentiles": [
+        535,
+        2073,
+        2277
+      ],
+      "negative_rejections_per_run": 2688,
+      "workspace": {
+        "compression_bytes": 16416,
+        "decompression_bytes": 0,
+        "fixed_lane_and_page_bytes": 24648,
+        "explicit_allocations": 1,
+        "total_bytes": 41064
+      },
+      "gcc": {
+        "warm_encode": [
+          1357,
+          2222,
+          2679
+        ],
+        "warm_decode": [
+          567,
+          873,
+          1064
+        ],
+        "first_encode": [
+          1393,
+          2339,
+          2912
+        ],
+        "first_decode": [
+          569,
+          926,
+          1105
+        ]
+      },
+      "clang": {
+        "warm_encode": [
+          1364,
+          2229,
+          2590
+        ],
+        "warm_decode": [
+          550,
+          882,
+          1062
+        ],
+        "first_encode": [
+          1476,
+          2381,
+          2764
+        ],
+        "first_decode": [
+          551,
+          935,
+          1103
+        ]
+      }
+    },
+    "zstd1-plain": {
+      "payload_including_raw_bytes": 604323,
+      "planned_blocks": 157,
+      "planned_extents": 116,
+      "raw_pages": 64,
+      "zero_pages": 64,
+      "compressed_length_percentiles": [
+        287,
+        2067,
+        2271
+      ],
+      "negative_rejections_per_run": 4032,
+      "workspace": {
+        "compression_bytes": 73760,
+        "decompression_bytes": 95992,
+        "fixed_lane_and_page_bytes": 24648,
+        "explicit_allocations": 2,
+        "total_bytes": 194400
+      },
+      "gcc": {
+        "warm_encode": [
+          4465,
+          13245,
+          59678
+        ],
+        "warm_decode": [
+          852,
+          5964,
+          6640
+        ],
+        "first_encode": [
+          4879,
+          13350,
+          55293
+        ],
+        "first_decode": [
+          824,
+          6020,
+          7222
+        ]
+      },
+      "clang": {
+        "warm_encode": [
+          4794,
+          13704,
+          37427
+        ],
+        "warm_decode": [
+          840,
+          5971,
+          6594
+        ],
+        "first_encode": [
+          4940,
+          13724,
+          40639
+        ],
+        "first_decode": [
+          842,
+          5975,
+          27619
+        ]
+      }
+    },
+    "zstd1-delta64": {
+      "payload_including_raw_bytes": 628254,
+      "planned_blocks": 163,
+      "planned_extents": 122,
+      "raw_pages": 64,
+      "zero_pages": 64,
+      "compressed_length_percentiles": [
+        518,
+        2068,
+        2279
+      ],
+      "negative_rejections_per_run": 4032,
+      "workspace": {
+        "compression_bytes": 73760,
+        "decompression_bytes": 95992,
+        "fixed_lane_and_page_bytes": 24648,
+        "explicit_allocations": 2,
+        "total_bytes": 194400
+      },
+      "gcc": {
+        "warm_encode": [
+          6868,
+          20612,
+          76122
+        ],
+        "warm_decode": [
+          1074,
+          9976,
+          22187
+        ],
+        "first_encode": [
+          7039,
+          20658,
+          63212
+        ],
+        "first_decode": [
+          1073,
+          9689,
+          25827
+        ]
+      },
+      "clang": {
+        "warm_encode": [
+          6840,
+          20580,
+          66180
+        ],
+        "warm_decode": [
+          1061,
+          9905,
+          10700
+        ],
+        "first_encode": [
+          6905,
+          21076,
+          70420
+        ],
+        "first_decode": [
+          1075,
+          10055,
+          13379
+        ]
+      }
+    },
+    "zstd1-delta64-shuf8": {
+      "payload_including_raw_bytes": 640325,
+      "planned_blocks": 166,
+      "planned_extents": 130,
+      "raw_pages": 64,
+      "zero_pages": 64,
+      "compressed_length_percentiles": [
+        569,
+        2089,
+        2346
+      ],
+      "negative_rejections_per_run": 4032,
+      "workspace": {
+        "compression_bytes": 73760,
+        "decompression_bytes": 95992,
+        "fixed_lane_and_page_bytes": 24648,
+        "explicit_allocations": 2,
+        "total_bytes": 194400
+      },
+      "gcc": {
+        "warm_encode": [
+          7166,
+          17801,
+          67335
+        ],
+        "warm_decode": [
+          1387,
+          8089,
+          20620
+        ],
+        "first_encode": [
+          7279,
+          17653,
+          58298
+        ],
+        "first_decode": [
+          1404,
+          8041,
+          8861
+        ]
+      },
+      "clang": {
+        "warm_encode": [
+          7224,
+          17743,
+          71382
+        ],
+        "warm_decode": [
+          1382,
+          8094,
+          24615
+        ],
+        "first_encode": [
+          7242,
+          17909,
+          36598
+        ],
+        "first_decode": [
+          1387,
+          8063,
+          32337
+        ]
+      }
+    },
+    "zstd1-adaptive": {
+      "payload_including_raw_bytes": 580069,
+      "planned_blocks": 151,
+      "planned_extents": 110,
+      "raw_pages": 64,
+      "zero_pages": 64,
+      "compressed_length_percentiles": [
+        287,
+        2067,
+        2271
+      ],
+      "negative_rejections_per_run": 4032,
+      "workspace": {
+        "compression_bytes": 73760,
+        "decompression_bytes": 95992,
+        "fixed_lane_and_page_bytes": 24648,
+        "explicit_allocations": 2,
+        "total_bytes": 194400
+      },
+      "gcc": {
+        "warm_encode": [
+          4186,
+          9602,
+          36675
+        ],
+        "warm_decode": [
+          852,
+          3059,
+          5521
+        ],
+        "first_encode": [
+          4730,
+          10624,
+          64372
+        ],
+        "first_decode": [
+          849,
+          3593,
+          5759
+        ]
+      },
+      "clang": {
+        "warm_encode": [
+          4633,
+          9667,
+          30086
+        ],
+        "warm_decode": [
+          843,
+          3148,
+          5402
+        ],
+        "first_encode": [
+          4623,
+          9728,
+          37102
+        ],
+        "first_decode": [
+          842,
+          3442,
+          5652
+        ]
+      }
+    },
+    "zstd3-plain": {
+      "payload_including_raw_bytes": 603880,
+      "planned_blocks": 157,
+      "planned_extents": 116,
+      "raw_pages": 64,
+      "zero_pages": 64,
+      "compressed_length_percentiles": [
+        287,
+        2067,
+        2267
+      ],
+      "negative_rejections_per_run": 4032,
+      "workspace": {
+        "compression_bytes": 90144,
+        "decompression_bytes": 95992,
+        "fixed_lane_and_page_bytes": 24648,
+        "explicit_allocations": 2,
+        "total_bytes": 210784
+      },
+      "gcc": {
+        "warm_encode": [
+          5148,
+          14781,
+          81085
+        ],
+        "warm_decode": [
+          844,
+          5992,
+          7187
+        ],
+        "first_encode": [
+          5180,
+          14895,
+          60213
+        ],
+        "first_decode": [
+          810,
+          5964,
+          6337
+        ]
+      },
+      "clang": {
+        "warm_encode": [
+          5179,
+          14716,
+          69259
+        ],
+        "warm_decode": [
+          843,
+          6022,
+          6840
+        ],
+        "first_encode": [
+          5234,
+          14796,
+          38734
+        ],
+        "first_decode": [
+          835,
+          6031,
+          7167
+        ]
+      }
+    },
+    "zstd3-delta64": {
+      "payload_including_raw_bytes": 620206,
+      "planned_blocks": 161,
+      "planned_extents": 125,
+      "raw_pages": 64,
+      "zero_pages": 64,
+      "compressed_length_percentiles": [
+        478,
+        2075,
+        2284
+      ],
+      "negative_rejections_per_run": 4032,
+      "workspace": {
+        "compression_bytes": 90144,
+        "decompression_bytes": 95992,
+        "fixed_lane_and_page_bytes": 24648,
+        "explicit_allocations": 2,
+        "total_bytes": 210784
+      },
+      "gcc": {
+        "warm_encode": [
+          7166,
+          18450,
+          52378
+        ],
+        "warm_decode": [
+          949,
+          5203,
+          7731
+        ],
+        "first_encode": [
+          7304,
+          18281,
+          32718
+        ],
+        "first_decode": [
+          957,
+          5007,
+          6893
+        ]
+      },
+      "clang": {
+        "warm_encode": [
+          7152,
+          18493,
+          61322
+        ],
+        "warm_decode": [
+          943,
+          5107,
+          6820
+        ],
+        "first_encode": [
+          7158,
+          18798,
+          91547
+        ],
+        "first_decode": [
+          947,
+          5409,
+          9896
+        ]
+      }
+    },
+    "zstd3-delta64-shuf8": {
+      "payload_including_raw_bytes": 640846,
+      "planned_blocks": 166,
+      "planned_extents": 130,
+      "raw_pages": 64,
+      "zero_pages": 64,
+      "compressed_length_percentiles": [
+        572,
+        2089,
+        2346
+      ],
+      "negative_rejections_per_run": 4032,
+      "workspace": {
+        "compression_bytes": 90144,
+        "decompression_bytes": 95992,
+        "fixed_lane_and_page_bytes": 24648,
+        "explicit_allocations": 2,
+        "total_bytes": 210784
+      },
+      "gcc": {
+        "warm_encode": [
+          7871,
+          17934,
+          53256
+        ],
+        "warm_decode": [
+          1369,
+          8089,
+          9363
+        ],
+        "first_encode": [
+          7956,
+          18489,
+          96000
+        ],
+        "first_decode": [
+          1380,
+          8209,
+          10675
+        ]
+      },
+      "clang": {
+        "warm_encode": [
+          7939,
+          18232,
+          93728
+        ],
+        "warm_decode": [
+          1369,
+          8098,
+          12712
+        ],
+        "first_encode": [
+          7985,
+          20163,
+          418430
+        ],
+        "first_decode": [
+          1398,
+          8888,
+          153532
+        ]
+      }
+    },
+    "zstd3-adaptive": {
+      "payload_including_raw_bytes": 579818,
+      "planned_blocks": 151,
+      "planned_extents": 110,
+      "raw_pages": 64,
+      "zero_pages": 64,
+      "compressed_length_percentiles": [
+        287,
+        2067,
+        2267
+      ],
+      "negative_rejections_per_run": 4032,
+      "workspace": {
+        "compression_bytes": 90144,
+        "decompression_bytes": 95992,
+        "fixed_lane_and_page_bytes": 24648,
+        "explicit_allocations": 2,
+        "total_bytes": 210784
+      },
+      "gcc": {
+        "warm_encode": [
+          5114,
+          10300,
+          65768
+        ],
+        "warm_decode": [
+          836,
+          2934,
+          5646
+        ],
+        "first_encode": [
+          5140,
+          10298,
+          33902
+        ],
+        "first_decode": [
+          849,
+          3079,
+          5749
+        ]
+      },
+      "clang": {
+        "warm_encode": [
+          5169,
+          10200,
+          56463
+        ],
+        "warm_decode": [
+          843,
+          2954,
+          5463
+        ],
+        "first_encode": [
+          5203,
+          10371,
+          81435
+        ],
+        "first_decode": [
+          846,
+          3016,
+          5721
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "Adaptive LZ4 is a userspace mirror of frozen dm-target policy using actual route helpers and predictor; not kernel execution.",
+    "Actual engine length-only packing proxy, profile-major consecutive 64-page windows, RAW block and zero elision; no allocation holes/GC/metadata/lower request measurements.",
+    "Explicit static codec and harness workspace only; no allocator interposition or full stack accounting.",
+    "No bit-level bitshuffle; byte-plane SHUF8 only.",
+    "No imported original zswap bytes recompressed.",
+    "No local frozen-main commit, no repository policy run; detached remote objects for Agent 1 review, not integration."
+  ],
+  "decision": "Reject production enablement; adaptive level 1 saves 8/159 planned blocks (5.03%) with substantially higher tail CPU and explicit workspace; level 3 saves no extra blocks."
+}

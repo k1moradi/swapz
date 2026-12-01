@@ -1,0 +1,137 @@
+{
+  "round": 136,
+  "agent": 2,
+  "status": "BLOCKED",
+  "task": "P0 held-ledger all-candidate alias validation",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "frozen_task": "f1ea21807605ba8016d68ce98bb113b38717e9a4",
+  "frozen_tree": "3c215a90e1b384047f623e5bc83e5233721d0387",
+  "candidate": "835ddeb98673a5ccd63b6109f76fae7b8d845c1a",
+  "candidate_tree": "2173332a3ccd16030ad0c5d7cdc2fa83c2fd73d8",
+  "candidate_parent_verified": true,
+  "candidate_locally_built_from_complete_frozen_checkout": false,
+  "local_main": "aab4d623f9c0be47e834ed8166183e369cf46468",
+  "remote_main_unchanged": true,
+  "source_blobs": {
+    "src/kernel/zswap-reclaim-credits.h": "385b1c3fb2154079582061d80e4b0e9357fd6beb",
+    "tests/tools/zswap-reclaim-credits-test.c": "d4a0014710c6ee84573ad25e7d371dbeea247917",
+    "docs/coding_standards.md": "5b279d76f382b6d3cc9dd548cf4eef3fa5884517",
+    "docs/testing_standards.md": "8f55a36ba90a42b4094b008a8ad45aadfc209edc"
+  },
+  "exact_scope_support_blobs": [
+    "e93e8839b52658dc2372908ecd5507645bc0a2b0",
+    "298a86e02cb368a3e2473f0ba8148684ffd6748e",
+    "da2bd466b5fdc30cf280e3426c754ca43e8dadda"
+  ],
+  "source_transport": {
+    "run": 46472725232,
+    "manifest": 15402504532,
+    "chunks_verified": 16,
+    "pack_bytes": 255667585,
+    "pack_sha256": "be895883dd25ebe581d392500d7719849fb8158eedd8b154fd6eb7ac88e1a228",
+    "strict_index_pack_exit": 0,
+    "historical_strict_fsck_exit": 0,
+    "direct_git_first_exit": 128,
+    "first_error": "GitHub DNS resolution failure",
+    "exact_frozen_checkout": false
+  },
+  "versions": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "git": "2.47.3"
+  },
+  "test_compile": "$compiler -std=c2x -O2 -g -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie $source -o $target",
+  "test_run": "ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 $target",
+  "exact_scope_candidate": {
+    "gcc": {
+      "compile_exit": 0,
+      "execute_exit": 0,
+      "credits": 4141,
+      "held_new": 596,
+      "policy": 52089,
+      "batch_policy": 446
+    },
+    "clang": {
+      "compile_exit": 0,
+      "execute_exit": 0,
+      "credits": 4141,
+      "held_new": 596,
+      "policy": 52089,
+      "batch_policy": 446
+    }
+  },
+  "frozen_baseline": {
+    "gcc": 3545,
+    "clang": 3545
+  },
+  "probe_before": {
+    "aliases": 3,
+    "accepted": 1,
+    "winner": 1,
+    "inspections": 1,
+    "compilers": [
+      "gcc",
+      "clang"
+    ]
+  },
+  "probe_after": {
+    "aliases": 3,
+    "accepted": 0,
+    "winner": 99,
+    "inspections": 0,
+    "compilers": [
+      "gcc",
+      "clang"
+    ]
+  },
+  "stack_bytes": {
+    "gcc": {
+      "before": 11424,
+      "after": 11664
+    },
+    "clang": {
+      "before": 12072,
+      "after": 12088
+    }
+  },
+  "benchmark_ns": {
+    "gcc": {
+      "before_median": 1006,
+      "after_median": 935,
+      "before_p95": 1153,
+      "after_p95": 1027
+    },
+    "clang": {
+      "before_median": 1034,
+      "after_median": 1296,
+      "before_p95": 1126,
+      "after_p95": 1837
+    }
+  },
+  "benchmark_qualification": "noisy host-only; not performance acceptance",
+  "local_diff_check_exit": 0,
+  "historical_repository_policy": {
+    "exit": 0,
+    "tests": 18
+  },
+  "full_source_contract": "TIMED_OUT_UNQUALIFIED",
+  "exact_frozen_repository_policy": "NOT_RUN",
+  "exact_candidate_full_fsck": "NOT_RUN",
+  "standards_prefix_preserved": true,
+  "standards_blobs_verified": true,
+  "hosted_ci_dispatched": false,
+  "remote_ref_moved": false,
+  "blockers": [
+    "complete exact frozen main checkout/ancestry unavailable in local runner",
+    "repository-wide source contracts/policy on frozen integrated tree not qualified",
+    "clang host benchmark slowdown requires stable remeasurement"
+  ],
+  "owner_next_step": "A1 review source, reconcile append-only standards, restore/qualify exact integrated main and hosted gates; do not promote phase."
+}
