@@ -1,0 +1,41 @@
+{
+  "round": 138,
+  "agent": 1,
+  "source_baseline": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+  "pre_archive_main": "397fff1c4af4c634591e30405a9c9f51eef9d02d",
+  "disposition": {
+    "agent2": "COMPLETE_RETAIN_UNCHANGED",
+    "agent3": "COMPLETE_BOTH_CANDIDATES_REJECTED"
+  },
+  "archived_blobs": {
+    "agent2-evidence.md": "bf6e1e5ec1a391093b8f1955874e9218febd9712",
+    "agent2-results.json": "ecb23284cc7beea87877b35f1bfd4acfe51a8f52",
+    "agent3-evidence.md": "876e1eadc4d4b2d8b56b423eaee2df5d94456be2",
+    "agent3-results.json": "b9ac917ee66509c2f43192efd7934c7b7dc41da4",
+    "agent3-supplemental-evidence.md": "570c615378e1e57ef8ae3d888dff4d44f2bceaf0",
+    "agent3-supplemental-results.json": "7027d9cfbf4e8f7b33299bf3f7243674b8b5ba7c"
+  },
+  "source_changes": [],
+  "hosted_runs_reviewed": [
+    46578000331,
+    46578000461,
+    46578000425,
+    46578000384,
+    46577585622
+  ],
+  "hosted_jobs_reviewed": 16,
+  "hosted_log_jobs": [
+    142405235388,
+    142409876041,
+    142403840870
+  ],
+  "local_independent_rerun": "NOT_RUN_DNS_NO_CHECKOUT",
+  "representative_mlock": "BLOCKED",
+  "historical_timeout_cause": "UNPROVEN",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "routing": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}
