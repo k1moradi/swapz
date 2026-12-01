@@ -506,6 +506,14 @@ Current binding: [Round135 contract](handoff/zswapz/round135/frozen-contract.md)
 [Round134 integrated qualification](handoff/zswapz/round134/agent1-ci-supplement.md).
 Reopen only with exact source-bound evidence and the applicable owner gate.
 
+Compression research decision (R137–R140): retain independent-page adaptive
+LZ4/delta64/SHUF8 and the existing allocation classes. Optimize allocated 4KiB
+blocks, not compressed bytes. Joint-frame and bounded page-retry experiments
+are retired on measured cost; the offline envelope is not an enabled policy.
+See the [consolidated comparison and limitations](handoff/zswapz/round140/agent1-evidence.md).
+The rootless fixture permission/diagnostic correction is awaiting integration
+qualification; the alternate-interpreter 90s replay watchdog remains unresolved.
+
 ## Current decision order
 
 Unless evidence changes the order, work on:
