@@ -1,0 +1,98 @@
+{
+  "round": 141,
+  "agent": 1,
+  "integrated_commit": "ca217204796b77341cc5bf1a93ae03908856eda1",
+  "integrated_tree": "f9e1eb17e4cfa5844939127f08330fa8b3a20919",
+  "source_baseline": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+  "archived_blobs": {
+    "agent2-evidence.md": "5f80d7122480327a27cad1d0771b69c40c927c5a",
+    "agent2-results.json": "ab310246df321d875d08233ef479f5839c30eee9",
+    "agent3-evidence.md": "0773b6be1a31ed81e9d8b96574fd4a22a2b3b10c",
+    "agent3-results.json": "10edb3ace57b464c2003bab6e6a0acce3cdbc6d0",
+    "agent4-evidence.md": "4b98d3f3608dd22da7a18d993db93a12c7ee0d7a",
+    "agent4-results.json": "728acbaae356c343c875656523e4e0484745ba6e",
+    "agent4-initial-evidence.md": "f8849a3e803fd365413973d8bbaef85087be87b9",
+    "agent4-initial-results.json": "703a99ea8c0f5f51dbc0021c2294c71597a44197"
+  },
+  "accepted": {
+    "agent2": "FINAL_ROOTLESS",
+    "agent3": "SCOPED_REMOVAL_PACKAGE_PENDING",
+    "agent4": "SUPERSEDING_SOURCE_ONLY"
+  },
+  "baseline_runs": [
+    46626737908,
+    46626737901,
+    46626737802,
+    46626737828
+  ],
+  "baseline_jobs_pass": 13,
+  "integrated_workflows_snapshot": [
+    {
+      "id": 46666747114,
+      "name": "Round048 genuine pinned DM SRCU table and product async GC dtr NO_AUTH source",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46666747174,
+      "name": "Round072 one original MM BIO actual authority independent decoder joined NO_AUTH (automatic non-VM source)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46666747281,
+      "name": "Systemd/package ca217204796b77341cc5bf1a93ae03908856eda1 (run 46666747281)",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46666747120,
+      "name": "Native kernel-C project-goal regressions",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46666747247,
+      "name": "Rootless physical evidence adversarial audit",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46666747124,
+      "name": "Round064 staged original live slot route to current DM candidate NO_AUTH (automatic non-VM source)",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46666747199,
+      "name": "Round063 opt-in original STORED clone ref to accepted current production DM NO_AUTH (automatic non-VM source)",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 46666747266,
+      "name": "Experimental swapz production C qualification",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 46666747136,
+      "name": "Private kernel debug and static contracts",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "integrated_observed_success_jobs": [
+    142710670918,
+    142710670791,
+    142710670965,
+    142710671152
+  ],
+  "local_reruns": "NOT_RUN",
+  "manifest": "../round142/integrated-source-manifest.json",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "routing": "ORDINARY",
+  "experiments": "OFF",
+  "native_physical": "NO_GO"
+}

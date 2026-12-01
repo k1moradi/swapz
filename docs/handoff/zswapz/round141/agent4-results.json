@@ -1,0 +1,249 @@
+{
+  "round": 141,
+  "agent": 4,
+  "conclusion": "REPORT_READY",
+  "scope": "SOURCE_ONLY",
+  "task": "a6ebb26d15bb3de906feb3494f07bae7dca0f3d3",
+  "frozen_parent": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+  "frozen_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+  "tested_commit": "8e0b99a4d9a404950daf81d6ae5b15a05d62debc",
+  "candidate": "bfda9504e758f45d9d95a59192db76ec2ad9795b",
+  "candidate_tree": "b9d283a6496004ec3fef927202b1aa08c2a30092",
+  "candidate_tree_verified": true,
+  "postimages": {
+    "tests/tools/round141-original-reclaim-accounting-audit.py": "3c64167cc27ab105e88ea7be2f71f647374f20bc",
+    "docs/testing_standards.md": "073ecf2031e5e7a8a3f13142f5a145e93f477070"
+  },
+  "transport": {
+    "swapz": {
+      "run_id": 46560480336,
+      "job_id": 142346368748,
+      "manifest": 15445801444,
+      "manifest_zip_sha256": "3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f",
+      "ordered_chunks": [
+        15445182050,
+        15445112143,
+        15444413991,
+        15445631555,
+        15444498942,
+        15444543784,
+        15446140079,
+        15444658613,
+        15444803354,
+        15445072316,
+        15445736522,
+        15445731578,
+        15445521838,
+        15444643821,
+        15444593768,
+        15444488941
+      ],
+      "chunks_verified": 16,
+      "pack_bytes": 254101159,
+      "pack_sha256": "479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11",
+      "strict_index_pack_exit": 0,
+      "strict_fsck_exit": 0,
+      "reachable_objects": 58527
+    },
+    "linux": {
+      "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+      "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+      "run_id": 46170807374,
+      "job_id": 141058585035,
+      "manifest": 15272669102,
+      "manifest_zip_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+      "manifest_json_sha256": "9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336",
+      "ordered_chunks": [
+        15272699164,
+        15272754136,
+        15273502320,
+        15272694186,
+        15272514888,
+        15272654258,
+        15272908735,
+        15272998431,
+        15272833825,
+        15273302847,
+        15272868653,
+        15272903733,
+        15273267941,
+        15272714069,
+        15272689254,
+        15272854087,
+        15272793957,
+        15272813967
+      ],
+      "chunks_verified": 18,
+      "pack_bytes": 300837789,
+      "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+      "restore_exit": 0,
+      "tracked_files": 97310,
+      "reachable_objects": 102990,
+      "required_blobs_verified": 12,
+      "clean": true
+    }
+  },
+  "first_failure": {
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "detail": "Could not resolve host: github.com",
+    "recovered": true
+  },
+  "tests": {
+    "uid": 1000,
+    "r048_slot": {
+      "exit": 0,
+      "tests": 2,
+      "hostile": 16
+    },
+    "r048_dm": {
+      "exit": 0,
+      "hostile": 18
+    },
+    "r063": {
+      "exit": 0,
+      "mutants_per_compiler": 10
+    },
+    "r064": {
+      "exit": 0,
+      "scenarios_per_compiler": 27,
+      "mutants_per_compiler": 18
+    },
+    "r072_codec": {
+      "exit": 0,
+      "directed_per_compiler": 92,
+      "mutants_per_compiler": 15
+    },
+    "r072_selected_owner": {
+      "exit": 0,
+      "mutants_per_compiler": 6
+    },
+    "r072_provenance": {
+      "exit": 0,
+      "scenarios_per_compiler": 16,
+      "mutants_per_compiler": 16
+    },
+    "r074": {
+      "exit": 0,
+      "source_mutants": 9,
+      "pin_mutants": 2,
+      "host_baselines": 2,
+      "host_mutants": 20
+    },
+    "policy_credits": {
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "exit": 0,
+      "scalar_per_compiler": 52089,
+      "batch_per_compiler": 446,
+      "credits_per_compiler": 4141,
+      "total": 113352
+    },
+    "new_original_accounting": {
+      "exit": 0,
+      "boundaries": 16,
+      "hostile_mutants": 73
+    },
+    "repository_policy": {
+      "exit": 0,
+      "passed": 18,
+      "frozen_enforce_exit": 0,
+      "candidate_enforce_exit": 0
+    },
+    "diff_check_exit": 0,
+    "fsck_exit": 0,
+    "independent_continuation": {
+      "exact_restores": true,
+      "first_candidate_reproduced": true,
+      "first_candidate_test": {
+        "exit": 0,
+        "boundaries": 8,
+        "hostile_mutants": 41
+      },
+      "r047": {
+        "exit": 0,
+        "tests": 2,
+        "mutants": 18
+      },
+      "r048_slot": {
+        "exit": 0,
+        "tests": 2,
+        "mutants": 16
+      },
+      "r048_dm": {
+        "exit": 0,
+        "mutants": 18,
+        "fake_export_rejected": true
+      },
+      "r063": {
+        "exit": 0
+      },
+      "r064": {
+        "exit": 0
+      },
+      "r072_codec": {
+        "exit": 0
+      },
+      "r072_selected_owner": {
+        "exit": 0
+      },
+      "r072_provenance": {
+        "combined_invocation": "EXECUTION_SESSION_TIMEOUT",
+        "standalone_exit": 0,
+        "scenarios_per_compiler": 16,
+        "mutants_per_compiler": 16
+      },
+      "r074": "NOT_RERUN_PRIOR_REPORT_ONLY",
+      "policy_credits": {
+        "exit": 0,
+        "total": 113352
+      },
+      "repository_policy": {
+        "exit": 0,
+        "passed": 18,
+        "enforce_exit": 0
+      },
+      "diff_check_exit": 0,
+      "fsck_exit": 0
+    }
+  },
+  "standards": {
+    "prefix_bytes": 2059907,
+    "prior_prefix_preserved": true
+  },
+  "gaps": [
+    "native selection and provenance",
+    "counted slot and current target lease",
+    "coherent reserve and feedback callbacks",
+    "typed compressed bytes and independent decoder lifetime",
+    "definitive lower success and actual atomic publication before one ACK",
+    "attributable allocator release after settlement and retained costs"
+  ],
+  "actual_allocator_release": "UNMEASURED",
+  "production_changed": false,
+  "remote_ref_moved": false,
+  "hosted_dispatch": false,
+  "native_qualification": "NOT_RUN",
+  "physical_io": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "native_physical": "NO_GO",
+  "previous_candidate": "94662516f1672602775a34b710880224a217391e",
+  "previous_report": "b7f4c62e213826e10aaef969d706c33f30fa2174",
+  "memcg_accounting": {
+    "original_blob": "a05d9a8baa1b6bb9f9d95397543105f781a9f205",
+    "zswap_current": "CHARGED_COMPRESSED_OBJECT_BYTES_NOT_ALLOCATOR_RELEASE",
+    "shrinker_count": "ESTIMATE_NOT_RECEIPT",
+    "ZSWPWB": "BEFORE_LOWER_SUBMISSION",
+    "NRSWPOUT": "BEFORE_SUBMIT_WRITE",
+    "sync_completion_status_propagated_to_shrinker": false
+  },
+  "additional_source_boundaries": 8,
+  "additional_hostile_mutants": 32
+}

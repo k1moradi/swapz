@@ -511,8 +511,12 @@ LZ4/delta64/SHUF8 and the existing allocation classes. Optimize allocated 4KiB
 blocks, not compressed bytes. Joint-frame and bounded page-retry experiments
 are retired on measured cost; the offline envelope is not an enabled policy.
 See the [consolidated comparison and limitations](handoff/zswapz/round140/agent1-evidence.md).
-The rootless fixture permission/diagnostic correction is awaiting integration
-qualification; the alternate-interpreter 90s replay watchdog remains unresolved.
+R141 rootless fixture ownership, diagnostic and bounded replay scheduling fixes
+are integrated; six worker cross-interpreter trials passed, unchanged 90s
+watchdog. The unused private userspace lock wrapper was removed; integrated
+package/CI qualification remains pending. Original reclaim accounting audit
+proves object charges and submission counters are not allocator-release receipts.
+See [R141 integrated evidence](handoff/zswapz/round141/agent1-evidence.md).
 
 ## Current decision order
 

@@ -1,0 +1,333 @@
+{
+  "base_commit": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+  "base_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+  "target_commit": "ca217204796b77341cc5bf1a93ae03908856eda1",
+  "target_tree": "f9e1eb17e4cfa5844939127f08330fa8b3a20919",
+  "base_leaves": 2682,
+  "target_leaves": 2719,
+  "changed_paths": [
+    {
+      "path": ".github/workflows/phase-a-round131-integrated-fixtures-noauth.yml",
+      "old_sha": "204351d7646f551422ff0a620a22a38c3701a8a9",
+      "sha": "d2d29d88da662f7485da22064a3b02df3ffc5fa5",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/AGENT_CONTEXT.md",
+      "old_sha": "45a0333e71a50d149b05bf2f22add875021bb1ed",
+      "sha": "c4d92ca040061f29a265cd4336d3e0c8710af15c",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round135/agent1-hosted-closeout.md",
+      "old_sha": null,
+      "sha": "32113cc8c7d28eba63099c420f6dc47b591551f9",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round136/agent1-hosted-closeout.md",
+      "old_sha": null,
+      "sha": "389c8a2c065de6b944d1c6b86a2d174a9e8563dd",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round137/agent1-evidence.md",
+      "old_sha": null,
+      "sha": "001a9b9df930c878a24e876cfd5eebae63ac101a",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round137/agent1-hosted-closeout.md",
+      "old_sha": null,
+      "sha": "86c00d1971dff6a4d1af9c4e22169eda8e0bf92a",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round137/agent1-results.json",
+      "old_sha": null,
+      "sha": "cd1c49269782f3c89dc33d4ed6f3e294ae3574b3",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round137/agent2-evidence.md",
+      "old_sha": null,
+      "sha": "a162829f077335fd452b465f61feb1c8c68e34a4",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round137/agent2-results.json",
+      "old_sha": null,
+      "sha": "47f057a024d274c38fdbd4ee1103585b498a2963",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round137/agent3-evidence.md",
+      "old_sha": null,
+      "sha": "3bdff29d5f727c8a6d00cd3717ce6dc6f1ecefca",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round137/agent3-results.json",
+      "old_sha": null,
+      "sha": "66a1fdcf5587f8376b45bcd76cd61e787430b34a",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round137/agent4-evidence.md",
+      "old_sha": null,
+      "sha": "86dcd4d43c06f03863b7870287a98f0918232d7b",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round137/agent4-results.json",
+      "old_sha": null,
+      "sha": "4c9ac68d70c122ceee092fb604be0c0e06ced1f0",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round138/README.md",
+      "old_sha": null,
+      "sha": "93cdeb35cf601483362369994d4e08f2797eb214",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round138/agent1-evidence.md",
+      "old_sha": null,
+      "sha": "944b6274a433682fc4ff0a3daa82a59a205e8217",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round138/agent1-results.json",
+      "old_sha": null,
+      "sha": "1949f0ebd2bd036e1c59e56f8b3a978fd548c861",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round138/agent2-evidence.md",
+      "old_sha": null,
+      "sha": "bf6e1e5ec1a391093b8f1955874e9218febd9712",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round138/agent2-results.json",
+      "old_sha": null,
+      "sha": "ecb23284cc7beea87877b35f1bfd4acfe51a8f52",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round138/agent3-evidence.md",
+      "old_sha": null,
+      "sha": "876e1eadc4d4b2d8b56b423eaee2df5d94456be2",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round138/agent3-results.json",
+      "old_sha": null,
+      "sha": "b9ac917ee66509c2f43192efd7934c7b7dc41da4",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round138/agent3-supplemental-evidence.md",
+      "old_sha": null,
+      "sha": "570c615378e1e57ef8ae3d888dff4d44f2bceaf0",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round138/agent3-supplemental-results.json",
+      "old_sha": null,
+      "sha": "7027d9cfbf4e8f7b33299bf3f7243674b8b5ba7c",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round139/README.md",
+      "old_sha": null,
+      "sha": "fd3061479644942417a300d8428125cbcfd35878",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round139/agent1-evidence.md",
+      "old_sha": null,
+      "sha": "b7c76591d8e59dfbd5d1784a9d61ca5b783f7813",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round139/agent1-results.json",
+      "old_sha": null,
+      "sha": "8ab024065f33427ae6ca0fa7a199b4c91dbb98c7",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round139/agent2-evidence.md",
+      "old_sha": null,
+      "sha": "7eb7d56c03d9263beebb5f50ad82b05b9e321ac5",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round139/agent2-results.json",
+      "old_sha": null,
+      "sha": "4e19f4c7a8571360b14b9ff2cf3313deb5685a95",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round139/agent3-evidence.md",
+      "old_sha": null,
+      "sha": "6019804b8ef0af0035eddb34a377c2b622765ea9",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round139/agent3-results.json",
+      "old_sha": null,
+      "sha": "cb500e8b05d25dabf3a3732fc08e4262bca3fc97",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round140/README.md",
+      "old_sha": null,
+      "sha": "834bb28b8f90d34eb74a564e6eea7c64d306dca2",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round140/agent1-evidence.md",
+      "old_sha": null,
+      "sha": "1ef748542537de2d28d4915b5c0131327b5b889a",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round140/agent1-results.json",
+      "old_sha": null,
+      "sha": "c9051309a3b35334ed82dee83e7cd23f037ce886",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round140/agent2-evidence.md",
+      "old_sha": null,
+      "sha": "432dc372c01a5e70107bab85d5a74878c1935537",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round140/agent2-results.json",
+      "old_sha": null,
+      "sha": "d6c9ec44e3d9e0e7f8fa30f9c8d61d63cc8626a2",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round140/agent3-evidence.md",
+      "old_sha": null,
+      "sha": "491fdf6e4d79c04460caa62ef8053e015d676f94",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round140/agent3-results.json",
+      "old_sha": null,
+      "sha": "3acc8a276ae284698e2a64fe6265b51f975084b9",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/handoff/zswapz/round141/README.md",
+      "old_sha": null,
+      "sha": "1cf6aec85f623863b9d7ac641ca7fc966de5861f",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "old_sha": "764cc60287308639eff60d567eae48308129e1a8",
+      "sha": "91d68158cc249d7a711385f70cc8ff7ac5640050",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "src/userspace/swapz-primary.c",
+      "old_sha": "6b48b9a0a75af8e0242c13e375f8c844c87a1e4c",
+      "sha": "847fe14916d485aa275ed10b88911000a8b10703",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "src/userspace/swapz-primary.h",
+      "old_sha": "9f6f31129ebf7aaccfca03a571e5e164e04eeeca",
+      "sha": "5e51b962ea851a48f3ad07b8af20faebcf741004",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "tests/runtime/benchmark/io-replay-test.py",
+      "old_sha": "bd478bfb6c74a57f4f64d18523769d9415f92286",
+      "sha": "5d735bdf748e195709693496247a8cb605e64ef9",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "tests/runtime/native/primary-lifecycle-nullblk-qualifier-test.py",
+      "old_sha": "5b37465a74764476c38e29e7b07bc97921599ea1",
+      "sha": "49c5adc3f2dacff8437d19a111699935accbca61",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "tests/runtime/native/source-contract-test.py",
+      "old_sha": "91f6dd8cb559f274495ebad3e62f0fa7ffbe8f90",
+      "sha": "136a9151747091549d05144d4ece64bc32c45747",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "tests/tools/fast-test.py",
+      "old_sha": "ea60a6ff4c72cde4431100c338bdb74185a820d1",
+      "sha": "65df902399a906092c298b3601fd9900f0bd3791",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "tests/tools/round141-original-reclaim-accounting-audit.py",
+      "old_sha": null,
+      "sha": "3c64167cc27ab105e88ea7be2f71f647374f20bc",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "tests/tools/zswap-cooperative-schedule-test.c",
+      "old_sha": null,
+      "sha": "891ef327319cc421a9939fbc1c65a91816802fc9",
+      "mode": "100644",
+      "type": "blob"
+    }
+  ],
+  "validation": "full untruncated recursive tree comparison and commit compare agree; no deletion; 46 postimages"
+}
