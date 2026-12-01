@@ -61,7 +61,8 @@ def scope_checked(scope):
     exact_fields(scope, SCOPE_LENGTHS)
     for key, length in SCOPE_LENGTHS.items():
         require(type(scope[key]) is str and len(scope[key]) == length
-                and re.fullmatch(r"[0-9a-f]+", scope[key]), "scope_format")
+                and re.fullmatch(r"[0-9a-f]+", scope[key])
+                and scope[key] != "0" * length, "scope_format")
     require(scope["source"] == MAPPING_SOURCE and
             scope["linux_source"] == LINUX_SOURCE, "unmapped_source")
 

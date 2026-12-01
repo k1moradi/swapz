@@ -1,0 +1,172 @@
+{
+  "round": 142,
+  "agent": 4,
+  "conclusion": "BLOCKED",
+  "scoped_candidate": "SOURCE_AND_HOST_SCOPE_PASS",
+  "task": "518a892f4571a4572466c393a80c050fb508c316",
+  "integrated_parent": "ca217204796b77341cc5bf1a93ae03908856eda1",
+  "integrated_tree": "f9e1eb17e4cfa5844939127f08330fa8b3a20919",
+  "candidate": "b0bfcee73077c66e9721963bc49c570081787c72",
+  "candidate_tree": "bbe02c4fb20e572b5ac270322b71c7905ea8c2c7",
+  "remote_candidate_verified": true,
+  "local_temporary_index_tree_matches": true,
+  "local_candidate_commit": null,
+  "local_main_head": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+  "postimages": {
+    ".github/workflows/phase-a-zswap-dm-original-table-gc-lifetime-noauth.yml": "de40174a458e84791b9e6ec743c6671a3896baa2",
+    "docs/testing_standards.md": "619a0d86f97fb2b9686251df558f15624c6a34bf",
+    "tests/runtime/native/round093-native-evidence-collector-test.py": "1987c2107fbedb3729df36e849cb85bbbff8c604",
+    "tests/tools/round093-native-evidence-collector.py": "20a75b7560d9a3fe8dab3309ded95d817925eccd"
+  },
+  "source_restore": {
+    "base": {
+      "manifest": 15445801444,
+      "run_id": 46560480336,
+      "job_id": 142346368748,
+      "manifest_zip_sha256": "3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f",
+      "chunks_verified": 16,
+      "pack_bytes": 254101159,
+      "pack_sha256": "479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11",
+      "strict_index_pack_exit": 0,
+      "strict_fsck_exit": 0,
+      "leaves": 2682
+    },
+    "integrated": {
+      "manifest_blob": "8861991ca0a6d20e9d030e6c4c4e0228bb9c68ef",
+      "postimages_remote_bytes_hash_verified": 46,
+      "local_materialized": 3,
+      "local_missing": 43,
+      "metadata_tree_verified": true,
+      "leaves": 2719,
+      "full_checkout": false,
+      "exact_commit_metadata_reconstruction": false,
+      "full_candidate_tree_fsck_exit": 2
+    },
+    "linux": {
+      "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+      "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+      "manifest": 15272669102,
+      "run_id": 46170807374,
+      "job_id": 141058585035,
+      "manifest_zip_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+      "manifest_json_sha256": "9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336",
+      "chunks_verified": 18,
+      "pack_bytes": 300837789,
+      "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+      "restore_command": "OUTER_TIMEOUT_AFTER_CHECKOUT",
+      "independent_connectivity_exit": 0,
+      "full_strict_fsck_exit": 0,
+      "tracked_files": 97310,
+      "packed_objects": 102990,
+      "source_digests_verified": 12,
+      "clean": true
+    }
+  },
+  "first_failure": {
+    "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "exit": 128,
+    "detail": "Could not resolve host: github.com",
+    "recovered_for_base_and_linux": true,
+    "complete_integrated_materialization": false
+  },
+  "tests": {
+    "uid": 1000,
+    "workflow_yaml_shell_exit": 0,
+    "sparse_files": 11,
+    "original_accounting": {
+      "exit": 0,
+      "boundaries": 16,
+      "hostile": 73,
+      "exact_step_exit": 0,
+      "marker_negative_controls": 3
+    },
+    "r047": {
+      "exit": 0,
+      "tests": 2,
+      "hostile": 18
+    },
+    "r048": {
+      "exit": 0,
+      "hostile": 18,
+      "fake_export_rejected": true
+    },
+    "r049": {
+      "exit": 0,
+      "hostile": 26
+    },
+    "collector": {
+      "exit": 0,
+      "tests": 5,
+      "existing_negatives": 15,
+      "zero_scope_fields": 10,
+      "unmapped_reclaim_credit_refused": true
+    },
+    "ordinary_v2": {
+      "exit": 0,
+      "tests": 9
+    },
+    "ordinary_v3": {
+      "exit": 0,
+      "tests": 8
+    },
+    "workload_plan": {
+      "exit": 0,
+      "tests": 8
+    },
+    "live_workload": {
+      "exit": 0,
+      "tests": 9
+    },
+    "recorder": {
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "checks_per_compiler": 1027438,
+      "scenarios_per_compiler": 14,
+      "export_tests_per_compiler": 13,
+      "concurrency_negatives": 41,
+      "transport_negatives": 19,
+      "cli_negatives": 1
+    },
+    "owner": {
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "host_substitute_checks_per_compiler": 481,
+      "combined": "OUTER_TIMEOUT_AFTER_C_FIXTURES",
+      "standalone_validator_exit": 0,
+      "scope_cases": 22
+    },
+    "repository_policy": {
+      "exit": 0,
+      "passed": 18,
+      "exact_enforce": "NOT_RUN_BLOCKED_FULL_LOCAL_HEAD"
+    },
+    "candidate_tree_diff_check_exit": 0,
+    "candidate_tree_fsck_exit": 2
+  },
+  "baseline_hosted": {
+    "run_id": 46666747114,
+    "job_id": 142710669907,
+    "head_sha": "ca217204796b77341cc5bf1a93ae03908856eda1",
+    "conclusion": "success",
+    "new_audit_executed": false
+  },
+  "candidate_hosted": "NOT_RUN",
+  "actual_allocator_release": "UNMEASURED",
+  "source_mapped_authenticated": false,
+  "production_changed": false,
+  "remote_ref_moved_by_worker": false,
+  "hosted_dispatch": false,
+  "native_qualification": "NOT_RUN",
+  "physical_io": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "native_physical": "NO_GO"
+}

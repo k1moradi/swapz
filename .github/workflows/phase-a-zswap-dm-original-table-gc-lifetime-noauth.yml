@@ -33,6 +33,14 @@ jobs:
             drivers/md/dm.c
             drivers/md/dm-table.c
             include/linux/device-mapper.h
+            mm/swapfile.c
+            mm/zswap.c
+            mm/page_io.c
+            include/linux/swap.h
+            block/bio.c
+            mm/memcontrol.c
+            mm/list_lru.c
+            mm/zsmalloc.c
           persist-credentials: false
       - name: Verify pinned Linux commit and exact original DM Git blobs
         shell: bash
@@ -51,6 +59,14 @@ jobs:
           set -euo pipefail
           python3 -B tests/tools/round048-dm-live-table-source-audit.py \
             --kernel-root "$GITHUB_WORKSPACE/round048-pristine-dm"
+      - name: Round141 original reclaim accounting source-only 16 boundaries and 73 hostile mutations
+        shell: bash
+        run: |
+          set -euo pipefail
+          result="$(python3 -B tests/tools/round141-original-reclaim-accounting-audit.py \
+            --linux-root "$GITHUB_WORKSPACE/round048-pristine-dm")"
+          printf '%s\n' "$result"
+          test "$result" = "PASS original_accounting_boundaries=16 hostile_source_mutants=73 SOURCE_ONLY AUTH=0 PHASE_A=BLOCKED actual_allocator_release=UNMEASURED"
       - name: Round049 real target-owned clone ACK GC dtr and 26 actual source-hostile negatives
         shell: bash
         run: |

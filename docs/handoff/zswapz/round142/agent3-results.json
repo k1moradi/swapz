@@ -1,0 +1,166 @@
+{
+  "round": 142,
+  "agent": 3,
+  "status": "REPORT_READY",
+  "scope": "integrated package/lifecycle transaction qualification and prerequisite closure",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "mode": "ORDINARY",
+  "production_experiments": "OFF",
+  "persistence": "UNPROVEN",
+  "native_physical": "NO_GO",
+  "task": "518a892f4571a4572466c393a80c050fb508c316",
+  "candidate": "ca217204796b77341cc5bf1a93ae03908856eda1",
+  "candidate_tree": "f9e1eb17e4cfa5844939127f08330fa8b3a20919",
+  "implementation_delta": false,
+  "source": {
+    "base_commit": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+    "base_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+    "manifest_zip_sha256": "3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f",
+    "pack_bytes": 254101159,
+    "pack_sha256": "479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11",
+    "chunk_count": 16,
+    "zip_crc_name_length_hash": "PASS",
+    "index_pack_strict": "PASS",
+    "base_fsck_full_strict": "PASS",
+    "integrated_manifest_paths": 46,
+    "integrated_postimage_git_sha1_recomputed_pass": 46,
+    "reconstructed_tree": "f9e1eb17e4cfa5844939127f08330fa8b3a20919",
+    "target_tree_match": true,
+    "target_local_fsck": "BLOCKED_NONMATERIALIZED_OVERLAY_BLOBS",
+    "direct_git_network_first_error": "exit128 DNS could not resolve github.com"
+  },
+  "postimages": {
+    "src/userspace/swapz-primary.c": "847fe14916d485aa275ed10b88911000a8b10703",
+    "src/userspace/swapz-primary.h": "5e51b962ea851a48f3ad07b8af20faebcf741004",
+    "tests/runtime/native/primary-lifecycle-nullblk-qualifier-test.py": "49c5adc3f2dacff8437d19a111699935accbca61",
+    "packaging_tree": "5b8e80efac401206af5bbc669af523e96cf1094b"
+  },
+  "consumer_invariants": {
+    "removed_wrapper_refs": 0,
+    "removed_wrapper_global_symbol": false,
+    "removed_wrapper_dynamic_export": false,
+    "descriptor_lock_callers": 5,
+    "owner_release_bytes": 2082,
+    "owner_release_sha256": "51eace9fa9b251b96b2987681fce7447b6a1b5f34392635d63fba3b85e4d6e23",
+    "package_inventory_changed": false
+  },
+  "local_environment": {
+    "python": "3.13.5",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "git": "2.47.3",
+    "kmod": "34.2",
+    "systemd": "257",
+    "qualification_uid": 1000,
+    "required_command_missing": [
+      "dmsetup"
+    ],
+    "real_modinfo_probe": "PASS",
+    "real_systemd_escape_probe": "PASS"
+  },
+  "local_tests": {
+    "gcc_strict_cli": "PASS",
+    "clang_strict_cli": "PASS",
+    "cli_help_version_equal": true,
+    "unsupported_primary_exit": 2,
+    "native_userspace": {
+      "first_environment_failure": "test HOME under group-writable /mnt/data refused by path-security check",
+      "final_status": "PASS",
+      "exit": 0
+    },
+    "lifecycle": {
+      "pass": 38,
+      "total": 38,
+      "seconds": 10.332
+    },
+    "owner_release": {
+      "pass": 1,
+      "total": 1
+    },
+    "systemd_focused": {
+      "pass": 36,
+      "total": 36,
+      "seconds": 11.335
+    },
+    "package_source_only": {
+      "pass": 3,
+      "total": 3,
+      "seconds": 0.087
+    },
+    "systemd_package_workflow_contract": {
+      "pass": 8,
+      "total": 8,
+      "seconds": 119.899
+    },
+    "repository_policy": {
+      "pass": 18,
+      "total": 18,
+      "seconds": 27.086
+    },
+    "package_selected_transactions": {
+      "status": "BLOCKED_LOCAL_MISSING_DMSETUP",
+      "pass": 0,
+      "fail": 4,
+      "total": 4,
+      "seconds": 0.31,
+      "child_exit": 2,
+      "rollback": "NOT_ATTEMPTED",
+      "first_error": "BLOCKED: dmsetup unavailable"
+    }
+  },
+  "hosted": {
+    "package_systemd": {
+      "run": 46666747281,
+      "job": 142710674163,
+      "attempt": 1,
+      "sha": "ca217204796b77341cc5bf1a93ae03908856eda1",
+      "conclusion": "success",
+      "runner_image": "ubuntu-24.04",
+      "runner_image_version": "20261122.23.1",
+      "workflow_contract": {
+        "pass": 8,
+        "total": 8,
+        "seconds": 12.621
+      },
+      "package": {
+        "pass": 114,
+        "total": 114,
+        "seconds": 417.075
+      },
+      "systemd": {
+        "pass": 167,
+        "total": 167,
+        "seconds": 72.107
+      },
+      "runtime_health_diagnostics": {
+        "pass": 78,
+        "total": 78,
+        "seconds": 13.339
+      },
+      "diff_check": "PASS"
+    },
+    "project_goals": {
+      "run": 46666747120,
+      "repository_policy_job": 142710670791,
+      "repository_policy_and_enforce": "PASS",
+      "source_contract_job": 142710670918,
+      "source_contract": "PASS",
+      "lifecycle_job": 142710670965,
+      "lifecycle": "PASS",
+      "aggregate_job": 142719787397,
+      "aggregate": "PASS"
+    }
+  },
+  "limitations": [
+    "local full package transaction execution blocked because genuine dmsetup is absent",
+    "hosted package fixture intentionally uses an existing controlled modinfo shim for deterministic fault cases; system modinfo execution is proven locally instead",
+    "manifest-overlay target blobs were hash-verified but not installed into the local Git object database, so target local fsck is not claimed",
+    "no native module load, device I/O, swap activation, memory pressure, physical media or deployment"
+  ],
+  "remote_ref_movement": false,
+  "production_changed": false,
+  "packaging_changed": false,
+  "test_changed": false,
+  "recommendation": "accept no-change integrated package/lifecycle qualification; retain existing compression and all safety gates"
+}

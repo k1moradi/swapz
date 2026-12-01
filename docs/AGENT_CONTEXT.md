@@ -518,6 +518,23 @@ package/CI qualification remains pending. Original reclaim accounting audit
 proves object charges and submission counters are not allocator-release receipts.
 See [R141 integrated evidence](handoff/zswapz/round141/agent1-evidence.md).
 
+R142: integrated the R141 16-boundary/73-hostile original reclaim-accounting
+source audit into the existing pinned R048 Linux sparse-checkout workflow. The
+R093 offline collector now rejects all-zero scope digests and tests that
+unmapped reclaim counters cannot create admission or allocator-release credit.
+These are source-only and offline refusal checks, not native observation or
+allocator-release evidence. Agent 2's seven completed rootless full-suite runs
+passed 185/185, but the exact full local integrated tree was not materialized;
+the alternate two-CPU replay had only ~0.56 s measured watchdog margin. Agent 3
+verified the exact integrated hosted package suite (114/114), systemd suite
+(167/167), and runtime-health suite (78/78); its local package preflight lacked
+genuine dmsetup. Agent 4's scoped source and collector checks passed, while its
+complete local integrated-tree fsck remained blocked by 43 unmaterialized
+blobs. See [R142 integrated evidence](handoff/zswapz/round142/agent1-evidence.md)
+and require exact-current-main hosted qualification before promoting any
+source-only result to a broader gate. AUTH=0, Phase A BLOCKED, ORDINARY,
+production experiments OFF, persistence UNPROVEN, native/physical NO_GO.
+
 ## Current decision order
 
 Unless evidence changes the order, work on:

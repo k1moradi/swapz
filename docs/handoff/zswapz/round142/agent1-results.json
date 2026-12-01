@@ -1,0 +1,68 @@
+{
+  "round": 142,
+  "agent": 1,
+  "prior_main": "518a892f4571a4572466c393a80c050fb508c316",
+  "engineering_baseline": "ca217204796b77341cc5bf1a93ae03908856eda1",
+  "integrated_candidate": "b0bfcee73077c66e9721963bc49c570081787c72",
+  "integrated_candidate_tree": "bbe02c4fb20e572b5ac270322b71c7905ea8c2c7",
+  "accepted_files": {
+    ".github/workflows/phase-a-zswap-dm-original-table-gc-lifetime-noauth.yml": "de40174a458e84791b9e6ec743c6671a3896baa2",
+    "docs/testing_standards.md": "619a0d86f97fb2b9686251df558f15624c6a34bf",
+    "tests/runtime/native/round093-native-evidence-collector-test.py": "1987c2107fbedb3729df36e849cb85bbbff8c604",
+    "tests/tools/round093-native-evidence-collector.py": "20a75b7560d9a3fe8dab3309ded95d817925eccd"
+  },
+  "agent_reports": {
+    "agent2": {
+      "commit": "0104fb4c32b8bab9de8b263d97d3b50a378d0674",
+      "status": "BLOCKED_FULL_LOCAL_TREE",
+      "full_suite_completed": 7,
+      "tests_per_run": 185,
+      "alternate_two_cpu_nested_s": 89.439,
+      "watchdog_s": 90,
+      "standalone_replay_pass": 83,
+      "existing_skip": 1,
+      "oracle_fields_exact": 65,
+      "source_delta": false
+    },
+    "agent3": {
+      "commit": "e13b8501e196ad258af01511b271687001015965",
+      "status": "REPORT_READY",
+      "implementation_delta": false,
+      "hosted_run": 46666747281,
+      "hosted_job": 142710674163,
+      "package_pass": 114,
+      "systemd_pass": 167,
+      "runtime_health_pass": 78,
+      "workflow_contract_pass": 8,
+      "local_dmsetup_missing": true
+    },
+    "agent4": {
+      "candidate": "b0bfcee73077c66e9721963bc49c570081787c72",
+      "report_commit": "0d94cf1795373b17a22b52f482690770f6277648",
+      "status": "SCOPED_PASS_FULL_LOCAL_TREE_BLOCKED",
+      "source_boundaries": 16,
+      "hostile_mutations": 73,
+      "collector_tests": 5,
+      "recorder_assertions_per_compiler": 1027438,
+      "integrated_postimages_hash_verified": 46,
+      "local_blobs_materialized": 3,
+      "local_fsck": "BLOCKED",
+      "candidate_hosted": "NOT_RUN"
+    }
+  },
+  "standards_prefix_bytes": 2065360,
+  "standards_suffix_bytes": 999,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "mode": "ORDINARY",
+  "production_experiments": "OFF",
+  "native_physical": "NO_GO",
+  "limitations": [
+    "Agent 2 and Agent 4 did not materialize the complete exact integrated tree locally.",
+    "Agent 4 candidate hosted CI was not run before integration; exact-main CI must close it.",
+    "Constrained alternate replay has approximately 0.561 seconds measured watchdog margin.",
+    "No native allocator-release evidence, authenticated compressed handoff or physical savings measurement."
+  ]
+}

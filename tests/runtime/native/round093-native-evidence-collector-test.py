@@ -41,6 +41,29 @@ class NativeEvidenceCollector(unittest.TestCase):
         self.assertNotIn("handoffs", result["counter_deltas"])
         self.assertNotIn("upper_ack", result["counter_deltas"])
 
+    def test_zero_scope_is_not_an_observation(self):
+        # Coherent but absent build/run/identity digests must not produce even
+        # an aggregate result. No trusted scope is inferred from the capture.
+        for key, length in COLLECTOR.SCOPE_LENGTHS.items():
+            with self.subTest(key=key):
+                record = fixture()
+                for scope in (record["expected_scope"], record["before"]["scope"],
+                              record["after"]["scope"]):
+                    scope[key] = "0" * length
+                with self.assertRaisesRegex(COLLECTOR.InvalidSnapshot, "^scope_format$"):
+                    COLLECTOR.collect(**record)
+
+    def test_unmapped_reclaim_counters_cannot_grant_credit(self):
+        record = fixture()
+        record["before"]["dm_info"] += " zswap.current=8192 ZSWPWB=0 NRSWPOUT=0 allocator_release_bytes=0"
+        record["after"]["dm_info"] += " zswap.current=0 ZSWPWB=2 NRSWPOUT=2 allocator_release_bytes=8192"
+        result = COLLECTOR.collect(**record)
+        self.assertEqual(result["counter_deltas"], dict.fromkeys(COLLECTOR.COUNTERS, 10))
+        self.assertEqual(result["status"], "AGGREGATE_OBSERVATIONS_ONLY")
+        self.assertEqual(result["phase_a"], "BLOCKED")
+        self.assertFalse(result["source_mapped_authenticated"])
+        self.assertFalse(result["live_admission"])
+
     def test_fail_closed(self):
         def edit_status(record, before, after):
             record["after"]["dm_info"] = record["after"]["dm_info"].replace(before, after)
