@@ -104,7 +104,14 @@
     "production_source_changes": 0,
     "files_added": 9,
     "files_updated": 1,
-    "files_changed": 10
+    "files_changed": 10,
+    "harness_relocation": {
+      "from": "docs/handoff/zswapz/round143/agent3-physical-blocks-test.c",
+      "to": "tests/runtime/native/round143-physical-blocks-test.c",
+      "canonical_standards": "docs/testing_standards.md",
+      "reason": "repository policy requires native test code under tests/ and a same-commit non-whitespace canonical standards update"
+    },
+    "source_placement_correction_commit": "PENDING"
   },
   "authorization": {
     "AUTH": 0,

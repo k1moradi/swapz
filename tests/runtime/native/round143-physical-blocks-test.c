@@ -3,6 +3,7 @@
  * Round 143 offline source-bound physical-block qualification.
  * Links the exact production engine/authority/codec C against a bounded RAM
  * lower device. Compressed payload lengths are synthetic; this does not run
+ * a physical-device or compression-ratio experiment (see docs/testing_standards.md).
  * the compressor, emulate a physical device, or alter format policy.
  */
 #include <errno.h>

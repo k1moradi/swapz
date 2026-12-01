@@ -841,7 +841,9 @@
       "address",
       "undefined"
     ],
-    "result": "PASS"
+    "result": "PASS",
+    "sha": "ee51acdba7a3c7ebdf549f6e58e5a462a36cd972",
+    "repository_policy": "tests source path; offline RAM only; canonical testing standard co-changed"
   },
   "test_runs": [
     {
