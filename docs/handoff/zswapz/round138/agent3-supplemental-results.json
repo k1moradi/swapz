@@ -1,0 +1,1397 @@
+{
+  "round": 138,
+  "agent": 3,
+  "priority": "P1",
+  "status": "REPORT_READY",
+  "supplemental": true,
+  "previous_a3_report": "3c469dedd50b8f6e759a07438935c311926ec803",
+  "previous_a3_notification": 7303331732,
+  "production_disposition": "REJECTED_DO_NOT_INTEGRATE",
+  "performance_gate": "FAIL_NO_REGRESSION_NOT_ESTABLISHED",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "task_docs": "397fff1c4af4c634591e30405a9c9f51eef9d02d",
+  "source_parent": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+  "source_parent_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+  "local_tested_commit": "9f582d116436c2c0eb509ad18e463c9ef6b3cad2",
+  "immutable_candidate": "88038750c3f5f1501557eed7c70ca9be2df36467",
+  "source_tree": "435556b0fe1c49e55d147d5b69722aa281a9f2f3",
+  "tree_and_parent_identical": true,
+  "local_branch": "main",
+  "uid": 1000,
+  "clean": true,
+  "remote_main_before_notification": "397fff1c4af4c634591e30405a9c9f51eef9d02d",
+  "remote_refs_moved": false,
+  "transport": {
+    "run": 46560480336,
+    "job": 142346368748,
+    "manifest": 15445801444,
+    "chunks": [
+      15445182050,
+      15445112143,
+      15444413991,
+      15445631555,
+      15444498942,
+      15444543784,
+      15446140079,
+      15444658613,
+      15444803354,
+      15445072316,
+      15445736522,
+      15445731578,
+      15445521838,
+      15444643821,
+      15444593768,
+      15444488941
+    ],
+    "reused_materialized_zips": true,
+    "manifest_zip_sha256": "3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f",
+    "pack_bytes": 254101159,
+    "pack_sha256": "479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11",
+    "manifest_export_restore_equal": true,
+    "all_zip_crc_name_size_hash_verified": true,
+    "index_pack_strict_exit": 0,
+    "fsck_strict_exit": 0,
+    "reachable_objects": 58527
+  },
+  "postimages": {
+    "src/kernel/dm-target.c": "382503b47e73d10efd51b235982a0f116ab9d37e",
+    "tests/tools/read-chain-candidate-test.py": "85acf3d88591db8244f7fec1c1cb3764f93b8fa5",
+    "docs/testing_standards.md": "9db631d784e7aad19712d86266b0d52424f86a24"
+  },
+  "diff": {
+    "files": 3,
+    "insertions": 497,
+    "deletions": 48,
+    "standards_append_only": true
+  },
+  "toolchain": {
+    "gcc": "14.2.0-19",
+    "clang": "17.0.0",
+    "clang_revision": "10999b6d034fe318f3d56c83bddb6572593a8bb0",
+    "git": "2.47.3",
+    "python": "3.13.5"
+  },
+  "qualification": {
+    "fixture_command": "/usr/bin/python3 tests/tools/read-chain-candidate-test.py --cc {gcc,clang} [--typed]",
+    "gcc_ordinary": {
+      "exit": 0,
+      "comparisons": 881370
+    },
+    "gcc_typed": {
+      "exit": 0,
+      "comparisons": 881371
+    },
+    "clang_ordinary": {
+      "exit": 0,
+      "comparisons": 881370
+    },
+    "clang_typed": {
+      "exit": 0,
+      "comparisons": 881371
+    },
+    "total_comparisons": 3525482,
+    "seed": "0x138a3001",
+    "actual_guards_and_headers": true,
+    "input_immutable": true,
+    "mutants": "NOT_RUN",
+    "source_contract_scoped": {
+      "exit": 0,
+      "passed": 7,
+      "seconds": 0.819
+    },
+    "source_contract_full": "NOT_RUN",
+    "engine": {
+      "gcc": {
+        "build_exit": 0,
+        "online_packing_exit": 0,
+        "transaction_exit": 0,
+        "engine_tests": 22,
+        "transaction_tests": 13
+      },
+      "clang": {
+        "build_exit": 0,
+        "online_packing_exit": 0,
+        "transaction_exit": 0,
+        "engine_tests": 22,
+        "transaction_tests": 13
+      }
+    },
+    "repository_policy": {
+      "tests": 18,
+      "exit": 0,
+      "seconds": 1.861,
+      "enforce_exit": 0,
+      "diff_check_exit": 0,
+      "final_fsck_exit": 0
+    }
+  },
+  "benchmark": {
+    "command": "taskset -c {0,1} /usr/bin/python3 tests/tools/read-chain-candidate-test.py --cc {gcc,clang} --release",
+    "clock": "CLOCK_THREAD_CPUTIME_ID",
+    "samples": "matched old,new ns/call",
+    "inputs_per_mode": 32,
+    "warmup_calls_per_arm": 10000,
+    "trials_per_mode_cpu_compiler": 5,
+    "total_paired_trials": 180,
+    "checksum_equal": true,
+    "cpu0_timed_code_identical_untimed_fixture_later_extended": true,
+    "cpu1_exact_final_fixture": true,
+    "results": {
+      "gcc_cpu0": [
+        {
+          "mode": 0,
+          "label": "one BIO synthetic",
+          "bios": 1,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              6.194,
+              3.028
+            ],
+            [
+              6.16,
+              3.147
+            ],
+            [
+              6.125,
+              3.032
+            ],
+            [
+              6.351,
+              3.407
+            ],
+            [
+              6.367,
+              3.38
+            ]
+          ],
+          "median_old_ns": 6.194,
+          "median_new_ns": 3.147,
+          "paired_median_ratio": 0.5109
+        },
+        {
+          "mode": 1,
+          "label": "two BIO mixed",
+          "bios": 2,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 99406250,
+          "pairs_ns": [
+            [
+              14.971,
+              12.628
+            ],
+            [
+              15.001,
+              12.624
+            ],
+            [
+              15.191,
+              12.838
+            ],
+            [
+              14.89,
+              12.839
+            ],
+            [
+              14.822,
+              12.595
+            ]
+          ],
+          "median_old_ns": 14.971,
+          "median_new_ns": 12.628,
+          "paired_median_ratio": 0.8451
+        },
+        {
+          "mode": 2,
+          "label": "four BIO mixed",
+          "bios": 4,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 100234375,
+          "pairs_ns": [
+            [
+              29.329,
+              21.97
+            ],
+            [
+              29.351,
+              21.392
+            ],
+            [
+              29.977,
+              21.193
+            ],
+            [
+              29.135,
+              22.781
+            ],
+            [
+              30.093,
+              21.485
+            ]
+          ],
+          "median_old_ns": 29.351,
+          "median_new_ns": 21.485,
+          "paired_median_ratio": 0.7288
+        },
+        {
+          "mode": 3,
+          "label": "eight BIO mixed",
+          "bios": 8,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 101921875,
+          "pairs_ns": [
+            [
+              51.09,
+              34.025
+            ],
+            [
+              50.28,
+              33.729
+            ],
+            [
+              51.977,
+              34.153
+            ],
+            [
+              51.952,
+              33.77
+            ],
+            [
+              51.262,
+              34.846
+            ]
+          ],
+          "median_old_ns": 51.262,
+          "median_new_ns": 34.025,
+          "paired_median_ratio": 0.666
+        },
+        {
+          "mode": 4,
+          "label": "dense 64 across 15 starts",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 41000000,
+          "pairs_ns": [
+            [
+              468.906,
+              210.306
+            ],
+            [
+              454.368,
+              218.625
+            ],
+            [
+              457.526,
+              213.338
+            ],
+            [
+              516.813,
+              209.875
+            ],
+            [
+              510.744,
+              213.089
+            ]
+          ],
+          "median_old_ns": 468.906,
+          "median_new_ns": 213.089,
+          "paired_median_ratio": 0.4485
+        },
+        {
+          "mode": 5,
+          "label": "four duplicate same extent",
+          "bios": 4,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              16.388,
+              15.187
+            ],
+            [
+              16.704,
+              15.406
+            ],
+            [
+              16.079,
+              14.624
+            ],
+            [
+              16.111,
+              14.814
+            ],
+            [
+              15.733,
+              22.299
+            ]
+          ],
+          "median_old_ns": 16.111,
+          "median_new_ns": 15.187,
+          "paired_median_ratio": 0.9223
+        },
+        {
+          "mode": 6,
+          "label": "eight duplicate same extent",
+          "bios": 8,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              26.9,
+              26.314
+            ],
+            [
+              27.569,
+              26.033
+            ],
+            [
+              27.494,
+              26.337
+            ],
+            [
+              26.845,
+              26.943
+            ],
+            [
+              27.22,
+              25.89
+            ]
+          ],
+          "median_old_ns": 27.22,
+          "median_new_ns": 26.314,
+          "paired_median_ratio": 0.9579
+        },
+        {
+          "mode": 7,
+          "label": "sparse 64 duplicate/far",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              180.854,
+              175.512
+            ],
+            [
+              178.157,
+              174.994
+            ],
+            [
+              175.209,
+              172.808
+            ],
+            [
+              175.052,
+              313.596
+            ],
+            [
+              195.581,
+              189.405
+            ]
+          ],
+          "median_old_ns": 178.157,
+          "median_new_ns": 175.512,
+          "paired_median_ratio": 0.9822
+        },
+        {
+          "mode": 8,
+          "label": "mixed 64",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 21271875,
+          "pairs_ns": [
+            [
+              204.457,
+              172.974
+            ],
+            [
+              214.238,
+              172.844
+            ],
+            [
+              205.095,
+              173.737
+            ],
+            [
+              205.117,
+              174.872
+            ],
+            [
+              203.432,
+              172.52
+            ]
+          ],
+          "median_old_ns": 205.095,
+          "median_new_ns": 172.974,
+          "paired_median_ratio": 0.8471
+        }
+      ],
+      "gcc_cpu1": [
+        {
+          "mode": 0,
+          "label": "one BIO synthetic",
+          "bios": 1,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              6.116,
+              3.346
+            ],
+            [
+              6.541,
+              3.199
+            ],
+            [
+              6.249,
+              3.023
+            ],
+            [
+              6.675,
+              3.048
+            ],
+            [
+              6.094,
+              3.061
+            ]
+          ],
+          "median_old_ns": 6.249,
+          "median_new_ns": 3.061,
+          "paired_median_ratio": 0.4891
+        },
+        {
+          "mode": 1,
+          "label": "two BIO mixed",
+          "bios": 2,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 99406250,
+          "pairs_ns": [
+            [
+              15.456,
+              13.275
+            ],
+            [
+              15.754,
+              13.484
+            ],
+            [
+              16.384,
+              14.66
+            ],
+            [
+              18.423,
+              13.274
+            ],
+            [
+              15.326,
+              21.108
+            ]
+          ],
+          "median_old_ns": 15.754,
+          "median_new_ns": 13.484,
+          "paired_median_ratio": 0.8589
+        },
+        {
+          "mode": 2,
+          "label": "four BIO mixed",
+          "bios": 4,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 100234375,
+          "pairs_ns": [
+            [
+              30.458,
+              21.602
+            ],
+            [
+              34.768,
+              22.371
+            ],
+            [
+              29.735,
+              22.009
+            ],
+            [
+              29.072,
+              21.652
+            ],
+            [
+              32.454,
+              21.149
+            ]
+          ],
+          "median_old_ns": 30.458,
+          "median_new_ns": 21.652,
+          "paired_median_ratio": 0.7092
+        },
+        {
+          "mode": 3,
+          "label": "eight BIO mixed",
+          "bios": 8,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 101921875,
+          "pairs_ns": [
+            [
+              54.232,
+              38.622
+            ],
+            [
+              57.777,
+              34.296
+            ],
+            [
+              52.102,
+              34.655
+            ],
+            [
+              53.113,
+              33.79
+            ],
+            [
+              55.906,
+              34.627
+            ]
+          ],
+          "median_old_ns": 54.232,
+          "median_new_ns": 34.627,
+          "paired_median_ratio": 0.6362
+        },
+        {
+          "mode": 4,
+          "label": "dense 64 across 15 starts",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 41000000,
+          "pairs_ns": [
+            [
+              475.468,
+              214.644
+            ],
+            [
+              469.513,
+              213.857
+            ],
+            [
+              471.192,
+              215.745
+            ],
+            [
+              473.016,
+              226.058
+            ],
+            [
+              463.926,
+              219.103
+            ]
+          ],
+          "median_old_ns": 471.192,
+          "median_new_ns": 215.745,
+          "paired_median_ratio": 0.4579
+        },
+        {
+          "mode": 5,
+          "label": "four duplicate same extent",
+          "bios": 4,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              16.486,
+              14.766
+            ],
+            [
+              15.89,
+              14.698
+            ],
+            [
+              15.824,
+              15.22
+            ],
+            [
+              15.693,
+              14.807
+            ],
+            [
+              15.707,
+              15.139
+            ]
+          ],
+          "median_old_ns": 15.824,
+          "median_new_ns": 14.807,
+          "paired_median_ratio": 0.9435
+        },
+        {
+          "mode": 6,
+          "label": "eight duplicate same extent",
+          "bios": 8,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              27.19,
+              26.546
+            ],
+            [
+              26.558,
+              25.793
+            ],
+            [
+              28.16,
+              26.272
+            ],
+            [
+              29.383,
+              25.797
+            ],
+            [
+              27.441,
+              26.947
+            ]
+          ],
+          "median_old_ns": 27.441,
+          "median_new_ns": 26.272,
+          "paired_median_ratio": 0.9712
+        },
+        {
+          "mode": 7,
+          "label": "sparse 64 duplicate/far",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              176.003,
+              176.638
+            ],
+            [
+              184.052,
+              176.198
+            ],
+            [
+              183.523,
+              176.245
+            ],
+            [
+              178.159,
+              172.35
+            ],
+            [
+              180.856,
+              227.213
+            ]
+          ],
+          "median_old_ns": 180.856,
+          "median_new_ns": 176.245,
+          "paired_median_ratio": 0.9674
+        },
+        {
+          "mode": 8,
+          "label": "mixed 64",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 21271875,
+          "pairs_ns": [
+            [
+              215.224,
+              175.341
+            ],
+            [
+              214.58,
+              175.127
+            ],
+            [
+              215.242,
+              174.014
+            ],
+            [
+              212.966,
+              172.925
+            ],
+            [
+              209.93,
+              175.261
+            ]
+          ],
+          "median_old_ns": 214.58,
+          "median_new_ns": 175.127,
+          "paired_median_ratio": 0.8147
+        }
+      ],
+      "clang_cpu0": [
+        {
+          "mode": 0,
+          "label": "one BIO synthetic",
+          "bios": 1,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              5.503,
+              3.317
+            ],
+            [
+              5.285,
+              3.45
+            ],
+            [
+              5.281,
+              3.455
+            ],
+            [
+              5.61,
+              3.276
+            ],
+            [
+              5.241,
+              3.422
+            ]
+          ],
+          "median_old_ns": 5.285,
+          "median_new_ns": 3.422,
+          "paired_median_ratio": 0.6528
+        },
+        {
+          "mode": 1,
+          "label": "two BIO mixed",
+          "bios": 2,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 99406250,
+          "pairs_ns": [
+            [
+              12.969,
+              12.662
+            ],
+            [
+              13.234,
+              12.786
+            ],
+            [
+              12.889,
+              12.558
+            ],
+            [
+              13.078,
+              13.076
+            ],
+            [
+              12.862,
+              12.608
+            ]
+          ],
+          "median_old_ns": 12.969,
+          "median_new_ns": 12.662,
+          "paired_median_ratio": 0.9763
+        },
+        {
+          "mode": 2,
+          "label": "four BIO mixed",
+          "bios": 4,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 100234375,
+          "pairs_ns": [
+            [
+              24.291,
+              20.209
+            ],
+            [
+              23.98,
+              20.317
+            ],
+            [
+              28.126,
+              20.105
+            ],
+            [
+              24.697,
+              20.5
+            ],
+            [
+              24.255,
+              20.611
+            ]
+          ],
+          "median_old_ns": 24.291,
+          "median_new_ns": 20.317,
+          "paired_median_ratio": 0.832
+        },
+        {
+          "mode": 3,
+          "label": "eight BIO mixed",
+          "bios": 8,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 101921875,
+          "pairs_ns": [
+            [
+              41.757,
+              32.069
+            ],
+            [
+              42.119,
+              32.359
+            ],
+            [
+              40.997,
+              31.14
+            ],
+            [
+              41.168,
+              31.112
+            ],
+            [
+              42.536,
+              31.475
+            ]
+          ],
+          "median_old_ns": 41.757,
+          "median_new_ns": 31.475,
+          "paired_median_ratio": 0.7596
+        },
+        {
+          "mode": 4,
+          "label": "dense 64 across 15 starts",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 41000000,
+          "pairs_ns": [
+            [
+              414.978,
+              190.474
+            ],
+            [
+              417.648,
+              194.727
+            ],
+            [
+              412.466,
+              193.208
+            ],
+            [
+              411.737,
+              190.661
+            ],
+            [
+              427.078,
+              193.602
+            ]
+          ],
+          "median_old_ns": 414.978,
+          "median_new_ns": 193.208,
+          "paired_median_ratio": 0.4631
+        },
+        {
+          "mode": 5,
+          "label": "four duplicate same extent",
+          "bios": 4,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              14.657,
+              14.932
+            ],
+            [
+              14.463,
+              14.463
+            ],
+            [
+              14.161,
+              14.872
+            ],
+            [
+              14.228,
+              14.461
+            ],
+            [
+              18.747,
+              17.278
+            ]
+          ],
+          "median_old_ns": 14.463,
+          "median_new_ns": 14.872,
+          "paired_median_ratio": 1.0164
+        },
+        {
+          "mode": 6,
+          "label": "eight duplicate same extent",
+          "bios": 8,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              25.351,
+              23.634
+            ],
+            [
+              26.398,
+              23.924
+            ],
+            [
+              25.711,
+              23.847
+            ],
+            [
+              25.768,
+              24.21
+            ],
+            [
+              25.384,
+              25.626
+            ]
+          ],
+          "median_old_ns": 25.711,
+          "median_new_ns": 23.924,
+          "paired_median_ratio": 0.9323
+        },
+        {
+          "mode": 7,
+          "label": "sparse 64 duplicate/far",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              167.779,
+              157.299
+            ],
+            [
+              162.717,
+              153.106
+            ],
+            [
+              166.545,
+              156.221
+            ],
+            [
+              165.602,
+              153.501
+            ],
+            [
+              163.765,
+              152.487
+            ]
+          ],
+          "median_old_ns": 165.602,
+          "median_new_ns": 153.501,
+          "paired_median_ratio": 0.9375
+        },
+        {
+          "mode": 8,
+          "label": "mixed 64",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 21271875,
+          "pairs_ns": [
+            [
+              179.277,
+              151.897
+            ],
+            [
+              176.925,
+              164.59
+            ],
+            [
+              182.184,
+              154.597
+            ],
+            [
+              177.702,
+              159.536
+            ],
+            [
+              176.821,
+              156.077
+            ]
+          ],
+          "median_old_ns": 177.702,
+          "median_new_ns": 156.077,
+          "paired_median_ratio": 0.8827
+        }
+      ],
+      "clang_cpu1": [
+        {
+          "mode": 0,
+          "label": "one BIO synthetic",
+          "bios": 1,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              5.346,
+              3.067
+            ],
+            [
+              5.597,
+              3.005
+            ],
+            [
+              5.326,
+              3.001
+            ],
+            [
+              5.433,
+              3.426
+            ],
+            [
+              5.283,
+              3.384
+            ]
+          ],
+          "median_old_ns": 5.346,
+          "median_new_ns": 3.067,
+          "paired_median_ratio": 0.5737
+        },
+        {
+          "mode": 1,
+          "label": "two BIO mixed",
+          "bios": 2,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 99406250,
+          "pairs_ns": [
+            [
+              13.339,
+              12.451
+            ],
+            [
+              12.706,
+              12.623
+            ],
+            [
+              12.651,
+              14.458
+            ],
+            [
+              12.939,
+              12.99
+            ],
+            [
+              14.597,
+              12.935
+            ]
+          ],
+          "median_old_ns": 12.939,
+          "median_new_ns": 12.935,
+          "paired_median_ratio": 0.9935
+        },
+        {
+          "mode": 2,
+          "label": "four BIO mixed",
+          "bios": 4,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 100234375,
+          "pairs_ns": [
+            [
+              24.3,
+              20.114
+            ],
+            [
+              24.096,
+              20.526
+            ],
+            [
+              23.969,
+              20.498
+            ],
+            [
+              24.317,
+              20.963
+            ],
+            [
+              24.004,
+              20.417
+            ]
+          ],
+          "median_old_ns": 24.096,
+          "median_new_ns": 20.498,
+          "paired_median_ratio": 0.8518
+        },
+        {
+          "mode": 3,
+          "label": "eight BIO mixed",
+          "bios": 8,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 101921875,
+          "pairs_ns": [
+            [
+              41.607,
+              32.121
+            ],
+            [
+              42.801,
+              31.596
+            ],
+            [
+              42.102,
+              31.554
+            ],
+            [
+              42.103,
+              34.091
+            ],
+            [
+              41.682,
+              32.442
+            ]
+          ],
+          "median_old_ns": 42.102,
+          "median_new_ns": 32.121,
+          "paired_median_ratio": 0.772
+        },
+        {
+          "mode": 4,
+          "label": "dense 64 across 15 starts",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 41000000,
+          "pairs_ns": [
+            [
+              424.486,
+              202.47
+            ],
+            [
+              424.841,
+              196.931
+            ],
+            [
+              435.693,
+              195.686
+            ],
+            [
+              561.521,
+              195.303
+            ],
+            [
+              667.024,
+              219.426
+            ]
+          ],
+          "median_old_ns": 435.693,
+          "median_new_ns": 196.931,
+          "paired_median_ratio": 0.4491
+        },
+        {
+          "mode": 5,
+          "label": "four duplicate same extent",
+          "bios": 4,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              23.108,
+              16.759
+            ],
+            [
+              15.048,
+              15.936
+            ],
+            [
+              15.466,
+              16.087
+            ],
+            [
+              15.304,
+              16.217
+            ],
+            [
+              14.714,
+              15.651
+            ]
+          ],
+          "median_old_ns": 15.304,
+          "median_new_ns": 16.087,
+          "paired_median_ratio": 1.059
+        },
+        {
+          "mode": 6,
+          "label": "eight duplicate same extent",
+          "bios": 8,
+          "calls_per_arm_per_trial": 500000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              25.469,
+              25.897
+            ],
+            [
+              26.518,
+              24.824
+            ],
+            [
+              28.644,
+              25.965
+            ],
+            [
+              26.685,
+              24.58
+            ],
+            [
+              25.92,
+              27.17
+            ]
+          ],
+          "median_old_ns": 26.518,
+          "median_new_ns": 25.897,
+          "paired_median_ratio": 0.9361
+        },
+        {
+          "mode": 7,
+          "label": "sparse 64 duplicate/far",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 0,
+          "pairs_ns": [
+            [
+              179.466,
+              164.843
+            ],
+            [
+              174.549,
+              171.565
+            ],
+            [
+              220.176,
+              176.979
+            ],
+            [
+              183.322,
+              169.693
+            ],
+            [
+              174.855,
+              163.877
+            ]
+          ],
+          "median_old_ns": 179.466,
+          "median_new_ns": 169.693,
+          "paired_median_ratio": 0.9257
+        },
+        {
+          "mode": 8,
+          "label": "mixed 64",
+          "bios": 64,
+          "calls_per_arm_per_trial": 100000,
+          "checksum": 21271875,
+          "pairs_ns": [
+            [
+              195.111,
+              162.268
+            ],
+            [
+              189.225,
+              159.909
+            ],
+            [
+              189.048,
+              161.784
+            ],
+            [
+              188.034,
+              165.8
+            ],
+            [
+              199.035,
+              160.115
+            ]
+          ],
+          "median_old_ns": 189.225,
+          "median_new_ns": 161.784,
+          "paired_median_ratio": 0.8451
+        }
+      ]
+    }
+  },
+  "kernel": {
+    "command": "make -C src/kernel KDIR=/usr/src/linux-headers-6.12.107+deb13-amd64 CC=x86_64-linux-gnu-gcc-14 W=1 -j4",
+    "baseline_exit": 0,
+    "candidate_exit": 0,
+    "compiler_command_sha256": "24fb62188814d1e94ec15c36e7ebaa6ee091d29303da852e3fd1d9b9a62c6802",
+    "dm_object": {
+      "before": [
+        107547,
+        1052,
+        16
+      ],
+      "after": [
+        106963,
+        1044,
+        16
+      ],
+      "text_data_delta": -592
+    },
+    "linked_module": {
+      "before": [
+        206205,
+        3796,
+        16
+      ],
+      "after": [
+        205343,
+        3788,
+        16
+      ],
+      "text_data_delta": -870
+    },
+    "host_stack_bytes": {
+      "gcc": [
+        464,
+        56
+      ],
+      "clang": [
+        296,
+        48
+      ]
+    },
+    "kernel_visible_nested_stack_bytes": [
+      896,
+      424
+    ],
+    "not_total_runtime_stack": true
+  },
+  "recovered_failures": [
+    {
+      "stage": "streaming execution",
+      "error": "StreamingExecNotEnabledContainerError",
+      "recovery": "synchronous build"
+    },
+    {
+      "stage": "first fixture ordinary compile",
+      "exit": 1,
+      "error": "SWAPZ_MAP_ORIGINAL undeclared",
+      "recovery": "guard original flag in selected profile"
+    },
+    {
+      "stage": "initial typed fixture compile GCC and Clang",
+      "exit": 1,
+      "error": "shared original profile requires frozen import spec",
+      "recovery": "add SWAPZ_ROUND066_IMPORT_DISK_TEST prerequisite"
+    },
+    {
+      "stage": "unpublished local commit policy enforce",
+      "commit": "7bcb8668c8e80c76e4e27b52dc52a12e7507b260",
+      "exit": 1,
+      "error": "missing applicable same-commit canonical standards update",
+      "recovery": "append testing standards, amend unpublished local commit only, repeat policy and fsck"
+    }
+  ],
+  "limitations": [
+    "Host projection not live BIO/cache/worker/authority scheduling, no loaded latency or performance.",
+    "No-regression failed: four-BIO duplicates Clang paired medians 1.0164 and 1.0590; no source integration recommendation.",
+    "Later task-doc tree not tested; full source-contract not rerun by this supplemental agent.",
+    "Prior A3 immutable rejected evidence preserved."
+  ],
+  "hosted": {
+    "dispatched": false,
+    "run": null,
+    "job": null,
+    "status": "NOT_RUN"
+  },
+  "native_runtime": false,
+  "physical_io": false,
+  "owner_make_test": false
+}
