@@ -1,0 +1,53 @@
+{
+  "round": 137,
+  "source": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+  "source_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+  "integrated": "899afb4bb49c9db4fb0a3c12f3db006325d06fab",
+  "tree": "0756e12aa642873975e9c80114874db0848e0ecf",
+  "local_tested_commit": "3ea43a76807c899be18c8da0ce8e893d01431a5e",
+  "local_remote_tree_equal": true,
+  "exact_remote_commit_local": false,
+  "source_transport": {
+    "run": 46560480336,
+    "chunk_count": 16,
+    "verified": true,
+    "fsck": "PASS"
+  },
+  "worker_dispositions": {
+    "agent2": "HOST_FOCUSED_PASS_BROAD_TIMEOUT_PRODUCTION_REJECT_ARCHIVE",
+    "agent3": "MODEL_REPORTED_PASS_ARCHIVE",
+    "agent4": "INDEPENDENT_PASS_C_FIXTURE_INTEGRATED"
+  },
+  "a1_tests": {
+    "gcc": "PASS",
+    "clang": "PASS",
+    "assertions_per_compiler": 73009,
+    "cooperative_per_compiler": 16333,
+    "credit_lane_body": "PASS",
+    "repository_policy": "18/18",
+    "policy_enforce": "PASS",
+    "diff_check": "PASS",
+    "full_integrated_source_contract": "NOT_RUN",
+    "hosted_credit": {
+      "run": 46577585622,
+      "status": "IN_PROGRESS"
+    },
+    "native": "NOT_RUN",
+    "physical": "NOT_RUN"
+  },
+  "r136": {
+    "source": "be4097456a499bdedb8c491a7e073ce4702f0f40",
+    "success": 21,
+    "failed": 0,
+    "pending": 0
+  },
+  "production_files_changed": 0,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "provenance": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}
