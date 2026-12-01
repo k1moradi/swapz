@@ -1,4 +1,5 @@
 # R134 A1: refresh exact integrated source transport; no build or runtime.
+# R136 A1: refresh the verified frozen main for exact integration; source-only.
 name: Round130 A2 product source transport AUTH0
 on:
   push:
