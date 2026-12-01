@@ -79,7 +79,7 @@ No physical media, module load, swap activation or memory-pressure experiment. P
 
 ## Agent 4 — original compressed zswap transfer ownership and failure atomicity
 
-Own the typed original-compressed transfer boundary. Use the pinned Linux source and Round143 preliminary finding; do not wait for Agent 4's final report. No production kernel C/H changes, no module activation, no device I/O.
+Own the typed original-compressed transfer boundary. Use the pinned Linux source and the archived Round143 preliminary finding; independently finish the source audit without waiting for the outstanding Round143 closeout artifact. No production kernel C/H changes, no module activation, no device I/O.
 
 1. Complete the source chain from zswap store/admission and pool/codec ownership through LRU selection, `zswap_writeback_entry`, xarray retirement, `zs_free`, lower swap BIO completion, swap slot reuse, swapin and decoder destruction.
 2. Identify the earliest safe point to retain exact original compressed bytes and a decoder/pool-independent lease before zswap retires the entry.
@@ -89,7 +89,7 @@ Own the typed original-compressed transfer boundary. Use the pinned Linux source
 6. Include every original codec profile that can actually occur (including exact metadata/codec profile and version compatibility) and cross-ABI constraints.
 7. Build a state machine, lifetime/ownership table, and race/failure matrix. Identify which invariants need real native evidence and which can be tested offline.
 
-Preserve SWAPSPACE2 header/UUID and payload-only extent layout. No actual allocator-release credit from object counters or `zs_free()`. Publish `agent6-evidence.md` and `agent6-results.json`.
+Preserve SWAPSPACE2 header/UUID and payload-only extent layout. No actual allocator-release credit from object counters or `zs_free()`. Publish `agent4-evidence.md` and `agent4-results.json`.
 
 ## Agent 5 — safe physical M/N admission and allocator-capacity gate
 
@@ -124,7 +124,7 @@ Evaluate two clearly separated hypotheses:
 - Account for group-level metadata, page-to-group mapping, partial group admission, independent readback, overwrite/GC, and failure atomicity.
 - This is a new group codec, not a mere page permutation. Do not assign it the existing per-page codec ID and do not write it to production media.
 
-For both, compare payload bytes with actual 4KiB block allocations and RAW baseline. Report `N`, `M`, extent classes, segment-tail waste, allocator cursor consumption, lower WRITE bytes/requests, read amplification/locality, encode/decode CPU and peak scratch RAM. A better ratio with unchanged physical block count is not a storage win. Publish `agent4-evidence.md`, `agent4-results.json` and any offline harness.
+For both, compare payload bytes with actual 4KiB block allocations and RAW baseline. Report `N`, `M`, extent classes, segment-tail waste, allocator cursor consumption, lower WRITE bytes/requests, read amplification/locality, encode/decode CPU and peak scratch RAM. A better ratio with unchanged physical block count is not a storage win. Publish `agent6-evidence.md`, `agent6-results.json` and any offline harness.
 
 ## Agent 7 — non-competing zswap↔swapz scheduling policy, including tmpfs
 
