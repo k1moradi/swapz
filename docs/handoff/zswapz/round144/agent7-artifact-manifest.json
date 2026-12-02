@@ -1,0 +1,37 @@
+{
+  "round": 144,
+  "agent": 7,
+  "kind": "outstanding_supporting_artifact_publication",
+  "status": "REPORT_READY",
+  "parent_commit": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "parent_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "previous_evidence_candidate": "e2da74c3c2b0a1eaabe76a9441377ce4c4a79e36",
+  "artifact": {
+    "path": "docs/handoff/zswapz/round144/agent7-supplement-raw.json",
+    "bytes": 277895,
+    "lines": 14165,
+    "sha256": "5fd9e096f1b18de53e6ebdeed4e951bbe5647078554a018b7a591e25fd5ec09c",
+    "git_blob": "13e416ab487409c3bc8638210bf614a8321180b9",
+    "local_sha256_verified": true,
+    "local_git_hash_matches_uploaded_blob": true,
+    "provenance": "Original Round 144 continuation raw trace retained from prior execution; not reconstructed from summary or rerun."
+  },
+  "reproduction": {
+    "script": "docs/handoff/zswapz/round144/agent7-scheduler-supplement.py",
+    "script_blob": "a92841d1b05646f7089f2975f2df09299e42d8a7",
+    "command": "timeout 90 /opt/pyvenv/bin/python3 agent7-scheduler-supplement.py > agent7-supplement-raw.json",
+    "historical_exit": 0,
+    "reexecuted_in_preparation": false,
+    "scope": "Synthetic model only; no measured native/physical outcome."
+  },
+  "supersedes_only": "Prior evidence/result publication statement that the supplement raw trace was local-only. Existing reports and source unchanged.",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "mode": "ORDINARY",
+  "production_experiments": "OFF",
+  "native_physical": "NO_GO",
+  "round145_implementation": "NOT_STARTED",
+  "remote_ref_updates": 0
+}

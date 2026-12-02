@@ -1,7 +1,7 @@
 {
   "base": "b14957f8974c1a18c0fb43b73d3281bd0da69083",
-  "verified_candidate_files": 51,
-  "verification": "commit changed-path and blob identity audit; manifest read; independent raw SHA256 of all files NOT_RUN",
+  "verified_candidate_files": 53,
+  "verification": "commit changed-path and blob identity audit; manifest read; independent raw SHA256 of all files NOT_RUN; A7 original blob IDs checked, A5 base64 decode round-trip Git blob identity verified",
   "files": [
     {
       "agent": 2,
@@ -247,9 +247,14 @@
       "agent": 5,
       "candidate": "ff19640055bdf554e72f16b28c9172305b6d9ca7",
       "original_path": "docs/handoff/zswapz/round144/agent5-supplemental.patch.txt",
-      "archived_path": "docs/handoff/zswapz/round144/agent5-supplemental.patch.txt",
+      "archived_path": "docs/handoff/zswapz/round144/agent5-supplemental.patch.base64.txt",
       "blob": "ee68240aa9bfbfba92466a62ae07b7b78bf85142",
-      "original_mode": "100644"
+      "original_mode": "100644",
+      "archive_encoding": "base64",
+      "archived_blob": "975696df682a82613fd7df4a4075b5c12401d86b",
+      "decoded_bytes": 47883,
+      "decoded_sha256": "54bf1ebf905d5b82794ebc0d0542b0415f0f5e9a695b860b21d241458da582dd",
+      "reconstruct": "base64 -d docs/handoff/zswapz/round144/agent5-supplemental.patch.base64.txt > /tmp/agent5-supplemental.patch"
     },
     {
       "agent": 5,
@@ -409,6 +414,22 @@
       "original_path": "docs/handoff/zswapz/round145/agent6-preparation.md",
       "archived_path": "docs/handoff/zswapz/round145/agent6-preparation.md",
       "blob": "cf0dd27dbd548735b10d08db05fa8d85bf89177c",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 7,
+      "candidate": "7b423c633cef3cb976efe829f98d550683abe578",
+      "original_path": "docs/handoff/zswapz/round144/agent7-artifact-manifest.json",
+      "archived_path": "docs/handoff/zswapz/round144/agent7-artifact-manifest.json",
+      "blob": "e2371eaf52752e47e3fcc757f05d2eb4a6b777c5",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 7,
+      "candidate": "7b423c633cef3cb976efe829f98d550683abe578",
+      "original_path": "docs/handoff/zswapz/round144/agent7-supplement-raw.json",
+      "archived_path": "docs/handoff/zswapz/round144/agent7-supplement-raw.json",
+      "blob": "13e416ab487409c3bc8638210bf614a8321180b9",
       "original_mode": "100644"
     }
   ]
