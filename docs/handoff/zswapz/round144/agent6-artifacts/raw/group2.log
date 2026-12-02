@@ -1,0 +1,2 @@
+LZ4=1.10.0 predictor=avx512 group_workmem=16416 explicit_group_scratch=82096
+wall=0.29 rss_kib=2696 exit=0

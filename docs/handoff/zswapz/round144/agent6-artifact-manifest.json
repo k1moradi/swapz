@@ -1,0 +1,253 @@
+{
+  "round": 144,
+  "agent": 6,
+  "status": "PARTIAL_PUBLICATION_RAW_CSV_TRANSPORT_BLOCKED",
+  "original_archive": {
+    "name": "agent6-round144-extended.zip",
+    "bytes": 1184483,
+    "sha256": "33125e5fc82c8dcd647c6636d52e582f4dea821928400606bc0bf2948c0ec94a",
+    "zip_crc": "PASS"
+  },
+  "source_candidate": "95cdb907c6aaa59bd91e6e304dc99cfe096667c6",
+  "candidate_parent": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "files": [
+    {
+      "archive_member": "docs/handoff/zswapz/round144/agent6-evidence.md",
+      "bytes": 25331,
+      "sha256": "5f12b0deaa36b60834e256f386a000df7e009832def03b1eced43aeebec714ce",
+      "git_blob": "0ad55b606db4257ecc1f8bba5ec14f6c3e717192",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-evidence.md",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "docs/handoff/zswapz/round144/agent6-results.json",
+      "bytes": 426385,
+      "sha256": "25360d8672167ec72637c1dd1f95d6fba17a40404f55771b229dd926b20c5951",
+      "git_blob": "f81fc28853d28dc14b3859a5051dae4c5256f201",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-results.json",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "tests/runtime/native/round144-agent6/agent6-group.c",
+      "bytes": 8962,
+      "sha256": "97e2c72cab6f8c9a88d68d363bf8fec50d961d99aa0f0c7be23d779bc17f7b26",
+      "git_blob": "5b6fa23496a088710fe16e2f2843dedf4ae6252c",
+      "publication": "VERIFIED",
+      "path": "tests/runtime/native/round144-agent6/agent6-group.c",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "tests/runtime/native/round144-agent6/agent6-native-input.py",
+      "bytes": 1459,
+      "sha256": "192ea762f9b86cc25b576f3c3b9eed26f178cff8f1913bab9998b6c6dfcd575c",
+      "git_blob": "9b5aaaf7bcb31607bf6f7624d69e8a514e9c1f69",
+      "publication": "VERIFIED",
+      "path": "tests/runtime/native/round144-agent6/agent6-native-input.py",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "tests/runtime/native/round144-agent6/agent6-native.c",
+      "bytes": 14295,
+      "sha256": "c69f4ed530a1d3d05571bedd7f5b36411fa6dda0acf5320f12716636e701b7d7",
+      "git_blob": "de165d1402f008574d7a9ad29efba0046afb0767",
+      "publication": "VERIFIED",
+      "path": "tests/runtime/native/round144-agent6/agent6-native.c",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "tests/runtime/native/round144-agent6/agent6-offline.py",
+      "bytes": 14690,
+      "sha256": "6f66bf47949a4065e2dfd9a38cfe14e8a64184a47efae100b1195a32826472a4",
+      "git_blob": "0a10d07bf2ab10fb73a37fe80e2869077a935b96",
+      "publication": "VERIFIED",
+      "path": "tests/runtime/native/round144-agent6/agent6-offline.py",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "tests/runtime/native/round144-agent6/agent6-run.sh",
+      "bytes": 2674,
+      "sha256": "e5e117d5175eab4caa54a0c1a343923076c7500a3be1597e4012b05d9caf1a47",
+      "git_blob": "0ffae31e6908d2e7f4f9cdae731c1b89a82ce2b4",
+      "publication": "VERIFIED",
+      "path": "tests/runtime/native/round144-agent6/agent6-run.sh",
+      "mode": "100755"
+    },
+    {
+      "archive_member": "raw/fsck-after.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/fsck-after.log",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/group-san.csv",
+      "bytes": 38769,
+      "sha256": "ebd78f4a14f3fcb720bf093e51b35402873e88106039ef1f2f83c3300628e9aa",
+      "git_blob": "9f0f82b9f5f9716e6fa39864f6a2419dcb3e4f4d",
+      "publication": "BLOCKED",
+      "path": null,
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/group-san.log",
+      "bytes": 107,
+      "sha256": "19a8b33d0e296e85adb029c7f89ed808d994c8c977d0629354ddff7246c7091d",
+      "git_blob": "6e11c74b00dce05f5edb1fab183e46e6531c8cce",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group-san.log",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/group1.csv",
+      "bytes": 38269,
+      "sha256": "feb56b216e49f69bdfd5cb0fe9a177aab48391d73c2547e1bb619bfb8960e43f",
+      "git_blob": "14b227f56fde51d0ae0bcf91a4dd9eeca3b3a0b9",
+      "publication": "BLOCKED",
+      "path": null,
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/group1.log",
+      "bytes": 107,
+      "sha256": "4fd6bae22d70ae791c1c6fe2cc7e34b6fc195d54db3af88cab8250415de6e103",
+      "git_blob": "85e9fb0b0625fde3cbbed7b35694230a900a69a0",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group1.log",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/group2.csv",
+      "bytes": 38253,
+      "sha256": "69527cc5270dd3e88261c7fb7d9a034358edb0210a2d1af55bb1c100fc4c1a45",
+      "git_blob": "aec091ae405515aea0f6451bc0cafe302ab917dc",
+      "publication": "BLOCKED",
+      "path": null,
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/group2.log",
+      "bytes": 107,
+      "sha256": "4fd6bae22d70ae791c1c6fe2cc7e34b6fc195d54db3af88cab8250415de6e103",
+      "git_blob": "85e9fb0b0625fde3cbbed7b35694230a900a69a0",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group2.log",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/group3.csv",
+      "bytes": 38244,
+      "sha256": "e62a08bc6fbfb13cebf3121a4b60ad6407fec09f8f2b3b749c9ae8c990f83da6",
+      "git_blob": "b37c8cdce07e296aba4954704af60850a0199c73",
+      "publication": "BLOCKED",
+      "path": null,
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/group3.log",
+      "bytes": 107,
+      "sha256": "1537e7790f83029be189207bbe58f603bfa5012b0298a01bdbec835a5e8338ea",
+      "git_blob": "a081d4019ddc389b15dff62b935336092b1f2f26",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group3.log",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/trial-san.csv",
+      "bytes": 854614,
+      "sha256": "6e285c87503bdff58d1c6001935034b8e29c91179e8d2f53a81fcdc3db045685",
+      "git_blob": "20d53c829c40e32cebc1cb26e7042b4e2b3c08d1",
+      "publication": "BLOCKED",
+      "path": null,
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/trial-san.log",
+      "bytes": 77,
+      "sha256": "7c8bab62f3690f729b9405cd4ef9ea98500dd0f70409f239ba799f890642b577",
+      "git_blob": "1befd041b6fcfef59061f9e68a65c583c8de2589",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial-san.log",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/trial1.csv",
+      "bytes": 853316,
+      "sha256": "89abd1616c65846856990d14e3610d76ee1c55f005c9506191915f1a20f44b85",
+      "git_blob": "2a4c2a053670d47c447ad5d8aebd9b2bc6052102",
+      "publication": "BLOCKED",
+      "path": null,
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/trial1.log",
+      "bytes": 76,
+      "sha256": "9f0407e25bdc4f723d7d0e33408f784646848afc39b23bbf6abddcafccc954bb",
+      "git_blob": "223ff72f80b5b552a28946238dab1ba8c583a62f",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial1.log",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/trial2.csv",
+      "bytes": 853391,
+      "sha256": "2e51d73680d1b62356009f6dc414a1fa3973bd5e404254185ccd85d5be6741e0",
+      "git_blob": "0c1df7c8a83f6dcda353074a0f528f8f08d90958",
+      "publication": "BLOCKED",
+      "path": null,
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/trial2.log",
+      "bytes": 76,
+      "sha256": "d75829959008cc5a1ef6390a4a202d5e6a1bc94e0e5c849faf10e32db4d9a1ea",
+      "git_blob": "03625ff72c7988082fe970c71f7f27f95b230057",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial2.log",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/trial3.csv",
+      "bytes": 853469,
+      "sha256": "01bfb2cc204437573ba5a690c319b1297ea3eee888c399b5a8e759ab433e30c2",
+      "git_blob": "40bf1edbdeb6622826950c0634e8a05045c2045e",
+      "publication": "BLOCKED",
+      "path": null,
+      "mode": "100644"
+    },
+    {
+      "archive_member": "raw/trial3.log",
+      "bytes": 76,
+      "sha256": "eb007689133eb36c3f3021747b4659f444c5bf745d9c79e2c6cbfbcd922580d7",
+      "git_blob": "d88f9195796703f53cf7c76105486f396bb69a7a",
+      "publication": "VERIFIED",
+      "path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial3.log",
+      "mode": "100644"
+    },
+    {
+      "archive_member": "agent6-round144-evidence.patch",
+      "bytes": 511285,
+      "sha256": "c786d385752ef00c8f7302ad8de3a37f4cd84f65a0f0804e0893a90ea04198a6",
+      "git_blob": "12092ff591ee26342473fcdd9744b854ee57ab9d",
+      "publication": "BLOCKED",
+      "path": null,
+      "mode": "100644"
+    },
+    {
+      "archive_member": "agent6-round144-local.bundle",
+      "bytes": 53727,
+      "sha256": "568c1cfb1d365c3bceeb50db24ae471381cb497b420e54102c4bc24714e0dad7",
+      "git_blob": "6e1ebfbd157c9f6dcc54b28dff66aca2250aef0e",
+      "publication": "BLOCKED",
+      "path": null,
+      "mode": "100644"
+    }
+  ],
+  "verification": "Original archived file bytes, SHA256 and Git blob IDs computed locally; all published GitHub blob IDs matched. Existing evidence and results preserved byte-for-byte. No experimental rerun or replacement data.",
+  "blocker": "Eight original CSVs and two redundant patch/bundle members remain in verified local ZIP; direct Git DNS failed exit 128, connector cannot read original ZIP, bundle or patch bytes or consume local file paths. No reconstructed timing data.",
+  "permissions": "No remote refs moved. AUTH=0. Production experiments OFF. Native/physical NO_GO.",
+  "note": "Executable harnesses remain in tests/runtime/native/round144-agent6/ to satisfy source placement policy; this manifest indexes them. Results JSON contains the original aggregate measurements and raw log hashes; it is not a substitute for raw CSVs."
+}

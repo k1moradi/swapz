@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Offline source-scoped reproduction only; no source checkout changes or devices.
+set -euo pipefail
+source_directory=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+repo=$(cd -- "${1:?provide local swapz main checkout}" && pwd)
+out=${2:?provide an output directory outside the source tree}
+mkdir -p -- "$out"
+out=$(cd -- "$out" && pwd)
+[[ "$out" != "$repo" && "$out" != "$repo/"* ]]
+cd "$repo"
+[[ $(git branch --show-current) == main ]]
+[[ $(git rev-parse HEAD:src/kernel) == c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f ]]
+git diff --quiet HEAD -- src/kernel
+[[ -z $(git ls-files --others --exclude-standard -- src/kernel) ]]
+git fsck --full --strict > "$out/fsck.log" 2>&1
+[[ $(uname -m) == x86_64 ]]
+compiler=${CC:-gcc}
+cpu=${CPU:-0}
+python3 -B "$source_directory/agent6-native-input.py" > "$out/input.txt"
+python3 -B "$source_directory/agent6-native-input.py" --group-corpus > "$out/group-corpus.bin"
+printf '%s  %s\n' 355bf55d2a98d43f26847b0c3fdb5de06bfb127f0f05dcc6a1ed3130425ac8eb "$out/input.txt" eee0b0819dd6ee6162d908f11d8bc4a9ff193a77d0e4108b1d72c4cff399c6bf "$out/group-corpus.bin" | sha256sum -c -
+common=(-std=c11 -g -Wall -Wextra -Werror -I src/kernel)
+production=(src/kernel/engine.c src/kernel/authority.c src/kernel/codec.c)
+for configuration in plain san; do
+    flags=(-O2); suffix=''
+    if [[ "$configuration" == san ]]; then
+        flags=(-O1 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+        suffix=-san
+    fi
+    "$compiler" "${common[@]}" "${flags[@]}" "$source_directory/agent6-native.c" "${production[@]}" -o "$out/agent6-native$suffix"
+    for pair in sse2:-msse2 avx2:-mavx2 avx512:-mavx512f; do
+        "$compiler" "${common[@]}" "${flags[@]}" "${pair#*:}" -c "src/kernel/predictor-${pair%:*}.c" -o "$out/predictor-${pair%:*}$suffix.o"
+    done
+    "$compiler" "${common[@]}" "${flags[@]}" "$source_directory/agent6-group.c" "${production[@]}" src/kernel/predictor.c "$out/predictor-sse2$suffix.o" "$out/predictor-avx2$suffix.o" "$out/predictor-avx512$suffix.o" -llz4 -o "$out/agent6-group$suffix"
+    trials=(1 2 3)
+    if [[ "$configuration" == san ]]; then trials=(-san); fi
+    export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1
+    for trial in "${trials[@]}"; do
+        /usr/bin/time -f 'wall=%e rss_kib=%M exit=%x' timeout 90s taskset -c "$cpu" "$out/agent6-native$suffix" < "$out/input.txt" > "$out/trial$trial.csv" 2> "$out/trial$trial.log"
+        /usr/bin/time -f 'wall=%e rss_kib=%M exit=%x' timeout 90s taskset -c "$cpu" "$out/agent6-group$suffix" < "$out/group-corpus.bin" > "$out/group$trial.csv" 2> "$out/group$trial.log"
+    done
+done

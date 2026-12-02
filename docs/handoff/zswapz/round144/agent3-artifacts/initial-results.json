@@ -1,0 +1,595 @@
+{
+  "agent": 3,
+  "benchmark": {
+    "backend_count": 4,
+    "backends": [
+      {
+        "name": "scalar",
+        "ops": [
+          {
+            "cold_ns_per_page_median": 2959,
+            "cold_ns_per_page_p10": 2701,
+            "cold_ns_per_page_p90": 3698,
+            "name": "shuffle_forward",
+            "warm_ns_per_page_median": 2186,
+            "warm_ns_per_page_p10": 2067,
+            "warm_ns_per_page_p90": 2325
+          },
+          {
+            "cold_ns_per_page_median": 2512,
+            "cold_ns_per_page_p10": 2400,
+            "cold_ns_per_page_p90": 3048,
+            "name": "shuffle_inverse",
+            "warm_ns_per_page_median": 2210,
+            "warm_ns_per_page_p10": 2087,
+            "warm_ns_per_page_p90": 2477
+          },
+          {
+            "cold_ns_per_page_median": 3579,
+            "cold_ns_per_page_p10": 3320,
+            "cold_ns_per_page_p90": 4007,
+            "name": "delta64_shuffle_forward",
+            "warm_ns_per_page_median": 2448,
+            "warm_ns_per_page_p10": 2275,
+            "warm_ns_per_page_p90": 2636
+          },
+          {
+            "cold_ns_per_page_median": 3143,
+            "cold_ns_per_page_p10": 2914,
+            "cold_ns_per_page_p90": 3864,
+            "name": "delta64_shuffle_inverse",
+            "warm_ns_per_page_median": 2450,
+            "warm_ns_per_page_p10": 2260,
+            "warm_ns_per_page_p90": 2604
+          },
+          {
+            "cold_ns_per_page_median": 3611,
+            "cold_ns_per_page_p10": 3397,
+            "cold_ns_per_page_p90": 4280,
+            "name": "lz4_encode",
+            "warm_ns_per_page_median": 3660,
+            "warm_ns_per_page_p10": 3408,
+            "warm_ns_per_page_p90": 3766
+          },
+          {
+            "cold_ns_per_page_median": 1601,
+            "cold_ns_per_page_p10": 1387,
+            "cold_ns_per_page_p90": 2011,
+            "name": "lz4_decode",
+            "warm_ns_per_page_median": 1256,
+            "warm_ns_per_page_p10": 1115,
+            "warm_ns_per_page_p90": 1348
+          },
+          {
+            "cold_ns_per_page_median": 7597,
+            "cold_ns_per_page_p10": 6916,
+            "cold_ns_per_page_p90": 8744,
+            "name": "full_encode",
+            "warm_ns_per_page_median": 6122,
+            "warm_ns_per_page_p10": 6022,
+            "warm_ns_per_page_p90": 6384
+          },
+          {
+            "cold_ns_per_page_median": 4239,
+            "cold_ns_per_page_p10": 3864,
+            "cold_ns_per_page_p90": 4989,
+            "name": "full_decode",
+            "warm_ns_per_page_median": 3708,
+            "warm_ns_per_page_p10": 3540,
+            "warm_ns_per_page_p90": 3803
+          }
+        ]
+      },
+      {
+        "name": "sse2",
+        "ops": [
+          {
+            "cold_ns_per_page_median": 784,
+            "cold_ns_per_page_p10": 722,
+            "cold_ns_per_page_p90": 1145,
+            "name": "shuffle_forward",
+            "warm_ns_per_page_median": 332,
+            "warm_ns_per_page_p10": 307,
+            "warm_ns_per_page_p90": 347
+          },
+          {
+            "cold_ns_per_page_median": 712,
+            "cold_ns_per_page_p10": 656,
+            "cold_ns_per_page_p90": 815,
+            "name": "shuffle_inverse",
+            "warm_ns_per_page_median": 337,
+            "warm_ns_per_page_p10": 311,
+            "warm_ns_per_page_p90": 420
+          },
+          {
+            "cold_ns_per_page_median": 1334,
+            "cold_ns_per_page_p10": 1281,
+            "cold_ns_per_page_p90": 1728,
+            "name": "delta64_shuffle_forward",
+            "warm_ns_per_page_median": 591,
+            "warm_ns_per_page_p10": 541,
+            "warm_ns_per_page_p90": 637
+          },
+          {
+            "cold_ns_per_page_median": 1089,
+            "cold_ns_per_page_p10": 1023,
+            "cold_ns_per_page_p90": 1292,
+            "name": "delta64_shuffle_inverse",
+            "warm_ns_per_page_median": 522,
+            "warm_ns_per_page_p10": 488,
+            "warm_ns_per_page_p90": 607
+          },
+          {
+            "cold_ns_per_page_median": 3712,
+            "cold_ns_per_page_p10": 3448,
+            "cold_ns_per_page_p90": 4085,
+            "name": "lz4_encode",
+            "warm_ns_per_page_median": 3614,
+            "warm_ns_per_page_p10": 3531,
+            "warm_ns_per_page_p90": 3807
+          },
+          {
+            "cold_ns_per_page_median": 1445,
+            "cold_ns_per_page_p10": 1371,
+            "cold_ns_per_page_p90": 1771,
+            "name": "lz4_decode",
+            "warm_ns_per_page_median": 1284,
+            "warm_ns_per_page_p10": 1206,
+            "warm_ns_per_page_p90": 1382
+          },
+          {
+            "cold_ns_per_page_median": 5193,
+            "cold_ns_per_page_p10": 4777,
+            "cold_ns_per_page_p90": 5628,
+            "name": "full_encode",
+            "warm_ns_per_page_median": 4253,
+            "warm_ns_per_page_p10": 4033,
+            "warm_ns_per_page_p90": 4578
+          },
+          {
+            "cold_ns_per_page_median": 2404,
+            "cold_ns_per_page_p10": 2262,
+            "cold_ns_per_page_p90": 3596,
+            "name": "full_decode",
+            "warm_ns_per_page_median": 1660,
+            "warm_ns_per_page_p10": 1561,
+            "warm_ns_per_page_p90": 1770
+          }
+        ]
+      },
+      {
+        "name": "avx2",
+        "ops": [
+          {
+            "cold_ns_per_page_median": 772,
+            "cold_ns_per_page_p10": 718,
+            "cold_ns_per_page_p90": 865,
+            "name": "shuffle_forward",
+            "warm_ns_per_page_median": 355,
+            "warm_ns_per_page_p10": 315,
+            "warm_ns_per_page_p90": 385
+          },
+          {
+            "cold_ns_per_page_median": 740,
+            "cold_ns_per_page_p10": 658,
+            "cold_ns_per_page_p90": 877,
+            "name": "shuffle_inverse",
+            "warm_ns_per_page_median": 334,
+            "warm_ns_per_page_p10": 311,
+            "warm_ns_per_page_p90": 403
+          },
+          {
+            "cold_ns_per_page_median": 1526,
+            "cold_ns_per_page_p10": 1344,
+            "cold_ns_per_page_p90": 1881,
+            "name": "delta64_shuffle_forward",
+            "warm_ns_per_page_median": 647,
+            "warm_ns_per_page_p10": 594,
+            "warm_ns_per_page_p90": 687
+          },
+          {
+            "cold_ns_per_page_median": 1272,
+            "cold_ns_per_page_p10": 1099,
+            "cold_ns_per_page_p90": 1892,
+            "name": "delta64_shuffle_inverse",
+            "warm_ns_per_page_median": 500,
+            "warm_ns_per_page_p10": 475,
+            "warm_ns_per_page_p90": 577
+          },
+          {
+            "cold_ns_per_page_median": 3731,
+            "cold_ns_per_page_p10": 3374,
+            "cold_ns_per_page_p90": 4397,
+            "name": "lz4_encode",
+            "warm_ns_per_page_median": 3535,
+            "warm_ns_per_page_p10": 3430,
+            "warm_ns_per_page_p90": 3812
+          },
+          {
+            "cold_ns_per_page_median": 1504,
+            "cold_ns_per_page_p10": 1348,
+            "cold_ns_per_page_p90": 2067,
+            "name": "lz4_decode",
+            "warm_ns_per_page_median": 1235,
+            "warm_ns_per_page_p10": 1155,
+            "warm_ns_per_page_p90": 1301
+          },
+          {
+            "cold_ns_per_page_median": 5192,
+            "cold_ns_per_page_p10": 4936,
+            "cold_ns_per_page_p90": 5440,
+            "name": "full_encode",
+            "warm_ns_per_page_median": 4380,
+            "warm_ns_per_page_p10": 4092,
+            "warm_ns_per_page_p90": 4580
+          },
+          {
+            "cold_ns_per_page_median": 2396,
+            "cold_ns_per_page_p10": 2307,
+            "cold_ns_per_page_p90": 2828,
+            "name": "full_decode",
+            "warm_ns_per_page_median": 1704,
+            "warm_ns_per_page_p10": 1552,
+            "warm_ns_per_page_p90": 1787
+          }
+        ]
+      },
+      {
+        "name": "avx512",
+        "ops": [
+          {
+            "cold_ns_per_page_median": 736,
+            "cold_ns_per_page_p10": 715,
+            "cold_ns_per_page_p90": 1100,
+            "name": "shuffle_forward",
+            "warm_ns_per_page_median": 333,
+            "warm_ns_per_page_p10": 310,
+            "warm_ns_per_page_p90": 386
+          },
+          {
+            "cold_ns_per_page_median": 716,
+            "cold_ns_per_page_p10": 675,
+            "cold_ns_per_page_p90": 991,
+            "name": "shuffle_inverse",
+            "warm_ns_per_page_median": 327,
+            "warm_ns_per_page_p10": 315,
+            "warm_ns_per_page_p90": 429
+          },
+          {
+            "cold_ns_per_page_median": 1443,
+            "cold_ns_per_page_p10": 1372,
+            "cold_ns_per_page_p90": 1961,
+            "name": "delta64_shuffle_forward",
+            "warm_ns_per_page_median": 641,
+            "warm_ns_per_page_p10": 571,
+            "warm_ns_per_page_p90": 692
+          },
+          {
+            "cold_ns_per_page_median": 1134,
+            "cold_ns_per_page_p10": 1067,
+            "cold_ns_per_page_p90": 1491,
+            "name": "delta64_shuffle_inverse",
+            "warm_ns_per_page_median": 546,
+            "warm_ns_per_page_p10": 474,
+            "warm_ns_per_page_p90": 597
+          },
+          {
+            "cold_ns_per_page_median": 3648,
+            "cold_ns_per_page_p10": 3380,
+            "cold_ns_per_page_p90": 4205,
+            "name": "lz4_encode",
+            "warm_ns_per_page_median": 3631,
+            "warm_ns_per_page_p10": 3491,
+            "warm_ns_per_page_p90": 3803
+          },
+          {
+            "cold_ns_per_page_median": 1507,
+            "cold_ns_per_page_p10": 1368,
+            "cold_ns_per_page_p90": 2037,
+            "name": "lz4_decode",
+            "warm_ns_per_page_median": 1233,
+            "warm_ns_per_page_p10": 1177,
+            "warm_ns_per_page_p90": 1348
+          },
+          {
+            "cold_ns_per_page_median": 5509,
+            "cold_ns_per_page_p10": 5072,
+            "cold_ns_per_page_p90": 6372,
+            "name": "full_encode",
+            "warm_ns_per_page_median": 4302,
+            "warm_ns_per_page_p10": 4197,
+            "warm_ns_per_page_p90": 4537
+          },
+          {
+            "cold_ns_per_page_median": 2555,
+            "cold_ns_per_page_p10": 2369,
+            "cold_ns_per_page_p90": 2985,
+            "name": "full_decode",
+            "warm_ns_per_page_median": 1683,
+            "warm_ns_per_page_p10": 1631,
+            "warm_ns_per_page_p90": 1912
+          }
+        ]
+      }
+    ],
+    "compression_lengths": {
+      "baseline_lz4": {
+        "max": 2644,
+        "min": 0,
+        "no_fit": 205,
+        "p50": 2123,
+        "p90": 2624,
+        "p99": 2639
+      },
+      "delta64_shuf8_lz4": {
+        "max": 2992,
+        "min": 476,
+        "no_fit": 0,
+        "p50": 1089,
+        "p90": 2194,
+        "p99": 2986
+      }
+    },
+    "length_hash_fnv1a64": "6fbd7d396260a370",
+    "matched_alternating_order": true,
+    "pages": 512,
+    "planner": {
+      "M_candidate_planner_blocks": 187,
+      "N_raw_blocks": 512,
+      "backend_planner_decisions_identical": true,
+      "baseline_class_counts_1_2_4": [
+        215,
+        99,
+        0
+      ],
+      "baseline_lz4_fallback_extents": 314,
+      "baseline_lz4_fallback_planner_blocks": 413,
+      "candidate_class_counts_1_2_4": [
+        71,
+        36,
+        11
+      ],
+      "candidate_extents": 118,
+      "physical_capacity_credit": false,
+      "raw_baseline_minus_candidate_blocks": 325,
+      "scope": "source_equivalent_64_page_batches_no_live_allocator_cursor",
+      "strict_M_lt_N": true
+    },
+    "scope": "OFFLINE_NATIVE_SOURCE_DERIVED_NO_KERNEL_FPU",
+    "seed": 1779033703,
+    "trials": 21
+  },
+  "commands": [
+    {
+      "command": "gcc -O2 -std=gnu11 -Wall -Wextra -Werror -msse2 -c predictor-sse2.c -o predictor-sse2.o",
+      "exit_code": 0
+    },
+    {
+      "command": "gcc -O2 -std=gnu11 -Wall -Wextra -Werror -mavx2 -c predictor-avx2.c -o predictor-avx2.o",
+      "exit_code": 0
+    },
+    {
+      "command": "gcc -O2 -std=gnu11 -Wall -Wextra -Werror -mavx512f -c predictor-avx512.c -o predictor-avx512.o",
+      "exit_code": 0
+    },
+    {
+      "command": "gcc -O2 -std=gnu11 -Wall -Wextra -Werror -c scalar.c -o scalar.o",
+      "exit_code": 0
+    },
+    {
+      "command": "gcc -O2 -std=gnu11 -Wall -Wextra -Werror shuffle-bench.c scalar.o predictor-sse2.o predictor-avx2.o predictor-avx512.o -llz4 -o shuffle-bench",
+      "exit_code": 0
+    },
+    {
+      "command": "SWAPZ_SHUF8_DUMP_CORPUS=1 taskset -c 0 ./shuffle-bench",
+      "exit_code": 0
+    },
+    {
+      "command": "GCC ASan+UBSan build and run; ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 UBSAN_OPTIONS=halt_on_error=1 taskset -c 0 ./shuffle-bench-san",
+      "exit_code": 0
+    },
+    {
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+      "exit_code": 128,
+      "first_error": "Could not resolve host: github.com"
+    }
+  ],
+  "environment": {
+    "aarch64_cross_gcc": "not installed",
+    "architecture": "x86_64",
+    "clang_available_but_not_used": "clang 17.0.0",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "compiler_flags": "-O2 -std=gnu11 -Wall -Wextra -Werror; per-TU -msse2 / -mavx2 / -mavx512f",
+    "cpu_affinity": "taskset -c 0",
+    "cpu_features_observed": [
+      "SSE2",
+      "AVX2",
+      "AVX512F",
+      "CLFLUSH"
+    ],
+    "cpu_mhz_procfs_sample": 2299.998,
+    "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpufreq_policy": "not exposed/readable in this environment",
+    "cycles_per_byte": "NOT_REPORTED; KVM guest scheduling/TSC does not provide reliable core-cycle attribution",
+    "host_kernel": "Linux 35b1ac3058fb 6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026 x86_64 GNU/Linux",
+    "hypervisor": "KVM",
+    "lz4_version": "1.10.0",
+    "online_cpus": "0-4 (5 CPUs)",
+    "sanitizer_flags": "-O1 -g -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer",
+    "virtualization_type": "full"
+  },
+  "qualification": {
+    "aligned_buffers": "PASS",
+    "anonymized_page_corpus": "NOT_RUN_NOT_AVAILABLE",
+    "asan_ubsan_leak_check": "PASS",
+    "cycles_per_byte": "NOT_RELIABLE_ON_KVM_NOT_REPORTED",
+    "delta64_shuffle8_forward_inverse": "PASS",
+    "forward_inverse_shuffle8": "PASS",
+    "guard_byte_preservation": "PASS",
+    "kernel_build_or_module_load": false,
+    "kernel_fpu_entry_exit_timing": "NOT_RUN",
+    "kernel_fpu_unavailable_fallback": "SOURCE_AUDIT_ONLY",
+    "kernel_in_task_fallback": "SOURCE_AUDIT_ONLY",
+    "kernel_static_call_dispatch_timing": "NOT_RUN",
+    "lz4_compressed_lengths_identical_across_backends": "PASS",
+    "make_test_or_fast_test": false,
+    "neon_runtime": "NOT_RUN_NO_ARM64_HARDWARE",
+    "non_overlapping_input_scratch_output_buffers": "PASS",
+    "offline_x86_64_byte_exact_scalar_oracle": "PASS",
+    "on_media_format_changes": false,
+    "physical_capacity_credit": false,
+    "physical_io_or_swap_activation": false,
+    "production_source_changes": false,
+    "source_equivalent_planner_decisions_identical_across_backends": "PASS",
+    "unaligned_full_transform_buffers": "PASS",
+    "unaligned_shuffle_buffers": "PASS"
+  },
+  "raw_data_sha256": {
+    "benchmark_harness_c": "3b36ddfb9e8bff0ef341aeb74d974908f94c0f078c9c6d3196f4d25d887ce04f",
+    "benchmark_output_txt": "1db6cb4c658c0ce63f4d072d2cfb97a8815a3325f68028a89b3029ce50d72162",
+    "delta64_shuf8_corpus_bin": "4445a01c4c895c33cd5d4e670785ff0e43f68b06db93fae24725e587fd323ecc",
+    "sanitizer_output_txt": "bf403e62d34f4e9878a1a2e653e4fb9719a8b7f0ba11001f973b117cbbf9bfb7",
+    "synthetic_corpus_bin": "10e83dcdbd4d4e042fc47b97d4f9908e32894acedcbd9f5d75df681af9ded21e"
+  },
+  "reason_blocked": [
+    "No local repository checkout was available; git ls-remote failed with DNS resolution error for github.com (exit 128).",
+    "The full 69-postimage frozen source pack was not materialized or fully fsck-verified in this workspace.",
+    "Kernel kernel_fpu_begin/end cost, kernel static-call dispatch and runtime FPU-unavailable fallback were not executed.",
+    "No ARM64/NEON hardware or anonymized page corpus was available."
+  ],
+  "round": 144,
+  "safety": {
+    "AUTH": 0,
+    "native_physical": "NO_GO",
+    "no_branches_prs_forks_or_force_pushes": true,
+    "no_remote_ref_updates": true,
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "phase_a": "BLOCKED",
+    "production_experiments": "OFF",
+    "route": "ORDINARY"
+  },
+  "schema_version": 1,
+  "scope_status": "OFFLINE_X86_64_NATIVE_PASS",
+  "source_identity": {
+    "authoritative_round_readme_commit": "7d4b0700ef967cfc6b5ed689c922fdacd2f1f3f1",
+    "engineering_commit": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+    "engineering_parent": "518a892f4571a4572466c393a80c050fb508c316",
+    "engineering_to_latest_main_compare": {
+      "ahead_by": 10,
+      "behind_by": 0,
+      "changed_file_count": 14,
+      "changed_paths": [
+        "docs/AGENT_CONTEXT.md",
+        "docs/handoff/zswapz/round143/README.md",
+        "docs/handoff/zswapz/round143/agent1-evidence.md",
+        "docs/handoff/zswapz/round143/agent1-results.json",
+        "docs/handoff/zswapz/round143/agent2-evidence.md",
+        "docs/handoff/zswapz/round143/agent2-results.json",
+        "docs/handoff/zswapz/round143/agent3-evidence.md",
+        "docs/handoff/zswapz/round143/agent3-results.json",
+        "docs/handoff/zswapz/round143/agent4-preliminary-evidence.md",
+        "docs/handoff/zswapz/round143/agent4-preliminary-results.json",
+        "docs/handoff/zswapz/round143/integrated-source-manifest.json",
+        "docs/handoff/zswapz/round144/README.md",
+        "docs/testing_standards.md",
+        "tests/runtime/native/round143-physical-blocks-test.c"
+      ],
+      "production_source_paths_changed": 0,
+      "status": "ahead"
+    },
+    "engineering_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
+    "latest_remote_main_observed": "b43adbca69ce3d4c5419504599c159604e60dc73",
+    "latest_remote_main_parent": "2ef961143e88dbe9809123c9f3fedb42bad523cf",
+    "latest_remote_main_tree": "8f109091ca757fbb0f570f28519117ccbad61bb0",
+    "local_materialization": {
+      "exact_local_git_blob_verified_count": 4,
+      "exact_local_git_blob_verified_paths": [
+        "src/kernel/predictor-shuffle.h",
+        "src/kernel/predictor-sse2.c",
+        "src/kernel/predictor-avx2.c",
+        "src/kernel/predictor-avx512.c"
+      ],
+      "full_69_postimage_pack_materialized": false,
+      "git_ls_remote_command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+      "git_ls_remote_exit": 128,
+      "git_ls_remote_stderr": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com",
+      "local_main_checkout": false,
+      "source_files_fetched_individually_at_engineering_commit": true
+    },
+    "round_readme_reported_prepublication_main": "d5df2f9d2d5276f23ba6e47548dc59742abd4b27",
+    "source_blobs": [
+      {
+        "blob_sha": "b1ce85ef0fb6a20d720dfba562d3a9a3588f127c",
+        "locally_copied": false,
+        "path": "src/kernel/predictor.c",
+        "role": "scalar oracle, dispatch and kernel FPU wrappers"
+      },
+      {
+        "blob_sha": "d0ebd77af875c6d34757eb9b14080934af32b08a",
+        "local_git_hash_object": "d0ebd77af875c6d34757eb9b14080934af32b08a",
+        "locally_copied": true,
+        "path": "src/kernel/predictor-shuffle.h",
+        "role": "exact 16-byte vector shuffle/unshuffle helper"
+      },
+      {
+        "blob_sha": "0993632a2e5f6ff7fe66cd828e7cd88ff8c577d6",
+        "local_git_hash_object": "0993632a2e5f6ff7fe66cd828e7cd88ff8c577d6",
+        "locally_copied": true,
+        "path": "src/kernel/predictor-sse2.c",
+        "role": "exact SSE2 translation unit"
+      },
+      {
+        "blob_sha": "0fa5746f187b2fa017782448e052f7a2c39bfc8f",
+        "local_git_hash_object": "0fa5746f187b2fa017782448e052f7a2c39bfc8f",
+        "locally_copied": true,
+        "path": "src/kernel/predictor-avx2.c",
+        "role": "exact AVX2 translation unit"
+      },
+      {
+        "blob_sha": "a9892552f516ec47157c4aacdd4f3aca994192b2",
+        "local_git_hash_object": "a9892552f516ec47157c4aacdd4f3aca994192b2",
+        "locally_copied": true,
+        "path": "src/kernel/predictor-avx512.c",
+        "role": "exact AVX-512 translation unit"
+      },
+      {
+        "blob_sha": "98554e4c601ee542973bc680a7549c6ad45f073e",
+        "locally_copied": false,
+        "path": "src/kernel/predictor-neon.c",
+        "role": "NEON source audit only; no ARM64 hardware"
+      },
+      {
+        "blob_sha": "6b49267dac50d92e58a950ca80541d2928de6d23",
+        "locally_copied": false,
+        "path": "src/kernel/predictor-internal.h",
+        "role": "production internal declarations; benchmark used a documented minimal ABI shim"
+      },
+      {
+        "blob_sha": "54cce4ad8bcb63ee724001fff4831948ec8e8de5",
+        "locally_copied": false,
+        "path": "src/kernel/predictor.h",
+        "role": "production predictor declarations; benchmark used a documented minimal ABI shim"
+      },
+      {
+        "blob_sha": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+        "locally_copied": false,
+        "path": "src/kernel/codec.h",
+        "role": "production codec constants; benchmark shim preserves 4KiB/8-byte geometry"
+      },
+      {
+        "blob_sha": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
+        "locally_copied": false,
+        "path": "src/kernel/Makefile",
+        "role": "per-ISA Kbuild flags and inclusion conditions"
+      },
+      {
+        "blob_sha": "b995b9c5bf1437b891bbfdf379a8b04af3592e27",
+        "locally_copied": false,
+        "path": "tests/runtime/native/codec/predictor-qualification.c",
+        "role": "existing shuffle correctness and delta64 benchmark qualification"
+      }
+    ]
+  },
+  "status": "BLOCKED"
+}

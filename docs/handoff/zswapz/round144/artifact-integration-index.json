@@ -1,0 +1,415 @@
+{
+  "base": "b14957f8974c1a18c0fb43b73d3281bd0da69083",
+  "verified_candidate_files": 51,
+  "verification": "commit changed-path and blob identity audit; manifest read; independent raw SHA256 of all files NOT_RUN",
+  "files": [
+    {
+      "agent": 2,
+      "candidate": "1f40bd0075c225531e8be003a4f51f2bc9019b98",
+      "original_path": "docs/handoff/zswapz/round144/agent2-artifact-manifest.json",
+      "archived_path": "docs/handoff/zswapz/round144/agent2-artifact-manifest.json",
+      "blob": "9094ad67487186b073de6a56444aaa2b57f0790f",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 2,
+      "candidate": "1f40bd0075c225531e8be003a4f51f2bc9019b98",
+      "original_path": "docs/handoff/zswapz/round144/agent2-recovered-blobs-stored.pack",
+      "archived_path": "docs/handoff/zswapz/round144/agent2-recovered-blobs-stored.pack",
+      "blob": "91405447b7e4604fbb4e4406cfc9ae61c367dcfc",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 2,
+      "candidate": "1f40bd0075c225531e8be003a4f51f2bc9019b98",
+      "original_path": "docs/handoff/zswapz/round144/agent2-remaining-postimage-shas.txt",
+      "archived_path": "docs/handoff/zswapz/round144/agent2-remaining-postimage-shas.txt",
+      "blob": "c1b6e192ec3f70331690b6117cf1e07a9d586b2d",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/CONTINUATION-README.md",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/CONTINUATION-README.md",
+      "blob": "7d2111d5676b748798d33a92f3a94566079ad8c2",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/README.md",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/README.md",
+      "blob": "14c8b0798a908d949c79d58e510c0e1dc44b19fb",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/dispatch-model.c.txt",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/dispatch-model.c.txt",
+      "blob": "a0a29ce6ec628747a0cb4c35a6ef7fd6554c2373",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/dispatch-model.txt",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/dispatch-model.txt",
+      "blob": "bdb2ccaa0033bc9ef8ae41e41f7ef6ef87048e08",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/initial-evidence.md",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/initial-evidence.md",
+      "blob": "612a5dc46f0ce4ab0fd0d4796381f318b5685aec",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/initial-results.json",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/initial-results.json",
+      "blob": "837a6e03f8f283f742f0ad4cdff5d684ce438426",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/publication-manifest.json",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/publication-manifest.json",
+      "blob": "445fa399f432233065853b1cc8716e875fd6f5f0",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-00.xzpart",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-00.xzpart",
+      "blob": "82517bc6e6cc60cc7830cdcfbc423a6d58a69c00",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-01.xzpart",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-01.xzpart",
+      "blob": "5aea658e398d61de34897c667c6af1c4c3825aa2",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-02.xzpart",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-02.xzpart",
+      "blob": "7f436fb727941d1556a9a5b437021eac8d8440a5",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-03.xzpart",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-03.xzpart",
+      "blob": "08a6a5fc5be82c9215365b7f54b626ecd831a380",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-04.xzpart",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-04.xzpart",
+      "blob": "060fe57ff18bf9971435997a122dc14416825b62",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-05.xzpart",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-05.xzpart",
+      "blob": "b6cef86ef57c7852fdcf0de0ab7d9b69a3d1ee7a",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-06.xzpart",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-06.xzpart",
+      "blob": "b242fbfad399db00b89694ec7619338d3ea7f7ae",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-07.xzpart",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-07.xzpart",
+      "blob": "2e3cc1b7fbbf2b2bbdda38121ad798f4bb589b4a",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-08.xzpart",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/source-parts/part-08.xzpart",
+      "blob": "0a8dacc923bbbbf2b637cb04339ad08eff18f03b",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-artifacts/verify-pack.py.txt",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-artifacts/verify-pack.py.txt",
+      "blob": "247b74c4d7cc5c3748ecb49bf846da0be92df74b",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-evidence.md",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-evidence.md",
+      "blob": "19149370ef8b819ab1ac1346f57a17da5991cc9d",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round144/agent3-results.json",
+      "archived_path": "docs/handoff/zswapz/round144/agent3-results.json",
+      "blob": "1d904b06c0efe4b29e27039817ebea66dd391f24",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round145/agent3-dependency-smoke.c.txt",
+      "archived_path": "docs/handoff/zswapz/round145/agent3-dependency-smoke.c.txt",
+      "blob": "946ddb914f10ac869f8305c84a4e08e00e3f7b4b",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round145/agent3-preparation-results.json",
+      "archived_path": "docs/handoff/zswapz/round145/agent3-preparation-results.json",
+      "blob": "7648239845f4da810636d62d9490f2b665b8afb9",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round145/agent3-preparation.md",
+      "archived_path": "docs/handoff/zswapz/round145/agent3-preparation.md",
+      "blob": "879151671aad233217ec534ddf9e576ac829b406",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 3,
+      "candidate": "dc0d336c3ca660f1995a18af1f935c045f6c793b",
+      "original_path": "docs/handoff/zswapz/round145/agent3-transport-verification.txt",
+      "archived_path": "docs/handoff/zswapz/round145/agent3-transport-verification.txt",
+      "blob": "6b4695f0ed9e709b6f3674132b064a448dbc8422",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 4,
+      "candidate": "6edc4c2c2b6ab2fc9063a229479e1bd40b0350bd",
+      "original_path": "docs/handoff/zswapz/round145/agent4-preparation-results.json",
+      "archived_path": "docs/handoff/zswapz/round145/agent4-preparation-results.json",
+      "blob": "ec9989fbfa2dfb5a0e2c9398fe41972b66ff5393",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 4,
+      "candidate": "6edc4c2c2b6ab2fc9063a229479e1bd40b0350bd",
+      "original_path": "docs/handoff/zswapz/round145/agent4-preparation.md",
+      "archived_path": "docs/handoff/zswapz/round145/agent4-preparation.md",
+      "blob": "742ffe8816093b0d53369da957784413267afb4e",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 5,
+      "candidate": "ff19640055bdf554e72f16b28c9172305b6d9ca7",
+      "original_path": "docs/handoff/zswapz/round144/agent5-fallback.log",
+      "archived_path": "docs/handoff/zswapz/round144/agent5-fallback.log",
+      "blob": "dab6cd2487d081215b1e2400eb710df5d8e3d66d",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 5,
+      "candidate": "ff19640055bdf554e72f16b28c9172305b6d9ca7",
+      "original_path": "docs/handoff/zswapz/round144/agent5-original.patch.txt",
+      "archived_path": "docs/handoff/zswapz/round144/agent5-original.patch.txt",
+      "blob": "e8669e17d50a5a40d50b351b844f5f0465b5dc7c",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 5,
+      "candidate": "ff19640055bdf554e72f16b28c9172305b6d9ca7",
+      "original_path": "docs/handoff/zswapz/round144/agent5-supplemental.patch.txt",
+      "archived_path": "docs/handoff/zswapz/round144/agent5-supplemental.patch.txt",
+      "blob": "ee68240aa9bfbfba92466a62ae07b7b78bf85142",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 5,
+      "candidate": "ff19640055bdf554e72f16b28c9172305b6d9ca7",
+      "original_path": "docs/handoff/zswapz/round144/agent5-supporting-artifacts.json",
+      "archived_path": "docs/handoff/zswapz/round144/agent5-supporting-artifacts.json",
+      "blob": "0737eb31aacb3644e4e47c4077825e081edc25bc",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-artifact-manifest.json",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifact-manifest.json",
+      "blob": "5cfff1a32ec8e561e1360475aa3308f67b10d728",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/fsck-after.log",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/fsck-after.log",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group-san.log",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group-san.log",
+      "blob": "6e11c74b00dce05f5edb1fab183e46e6531c8cce",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group1.log",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group1.log",
+      "blob": "85e9fb0b0625fde3cbbed7b35694230a900a69a0",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group2.log",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group2.log",
+      "blob": "85e9fb0b0625fde3cbbed7b35694230a900a69a0",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group3.log",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/group3.log",
+      "blob": "a081d4019ddc389b15dff62b935336092b1f2f26",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial-san.log",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial-san.log",
+      "blob": "1befd041b6fcfef59061f9e68a65c583c8de2589",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial1.log",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial1.log",
+      "blob": "223ff72f80b5b552a28946238dab1ba8c583a62f",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial2.log",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial2.log",
+      "blob": "03625ff72c7988082fe970c71f7f27f95b230057",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial3.log",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/raw/trial3.log",
+      "blob": "d88f9195796703f53cf7c76105486f396bb69a7a",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-evidence.md",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-evidence.md",
+      "blob": "0ad55b606db4257ecc1f8bba5ec14f6c3e717192",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "docs/handoff/zswapz/round144/agent6-results.json",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-results.json",
+      "blob": "f81fc28853d28dc14b3859a5051dae4c5256f201",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "tests/runtime/native/round144-agent6/agent6-group.c",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/harness/agent6-group.c.txt",
+      "blob": "5b6fa23496a088710fe16e2f2843dedf4ae6252c",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "tests/runtime/native/round144-agent6/agent6-native-input.py",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/harness/agent6-native-input.py.txt",
+      "blob": "9b5aaaf7bcb31607bf6f7624d69e8a514e9c1f69",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "tests/runtime/native/round144-agent6/agent6-native.c",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/harness/agent6-native.c.txt",
+      "blob": "de165d1402f008574d7a9ad29efba0046afb0767",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "tests/runtime/native/round144-agent6/agent6-offline.py",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/harness/agent6-offline.py.txt",
+      "blob": "0a10d07bf2ab10fb73a37fe80e2869077a935b96",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+      "original_path": "tests/runtime/native/round144-agent6/agent6-run.sh",
+      "archived_path": "docs/handoff/zswapz/round144/agent6-artifacts/harness/agent6-run.sh.txt",
+      "blob": "0ffae31e6908d2e7f4f9cdae731c1b89a82ce2b4",
+      "original_mode": "100755"
+    },
+    {
+      "agent": 6,
+      "candidate": "aa5acf36f5b6d7641542e9a036ad41a96c45a013",
+      "original_path": "docs/handoff/zswapz/round145/agent6-preparation-results.json",
+      "archived_path": "docs/handoff/zswapz/round145/agent6-preparation-results.json",
+      "blob": "b987a9d2bc503a1aaa72f4d8482a44c380ebdf13",
+      "original_mode": "100644"
+    },
+    {
+      "agent": 6,
+      "candidate": "aa5acf36f5b6d7641542e9a036ad41a96c45a013",
+      "original_path": "docs/handoff/zswapz/round145/agent6-preparation.md",
+      "archived_path": "docs/handoff/zswapz/round145/agent6-preparation.md",
+      "blob": "cf0dd27dbd548735b10d08db05fa8d85bf89177c",
+      "original_mode": "100644"
+    }
+  ]
+}

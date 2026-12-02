@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Offline NEW group codec experiment only. No existing encoding ID assigned.
+ * Host LZ4 + exact product predictor/route/planner; no kernel BIO or group
+ * authority implementation. All hot buffers are preallocated, single owner.
+ */
+#define _POSIX_C_SOURCE 200809L
+#include <inttypes.h>
+#include <lz4.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include "predictor-route.h"
+#define CHECK(x) do { if (!(x)) { fprintf(stderr,"line=%d FAIL %s\n",__LINE__,#x); exit(EXIT_FAILURE); } } while (0)
+#define COHORTS 5U
+#define PAGES 96U
+#define GROUP 4U
+#define REPETITIONS 32U
+#define GUARD 16U
+static swapz_u8 corpus[COHORTS][PAGES][SWAPZ_BLOCK_BYTES];
+static swapz_u8 transformed[GROUP * SWAPZ_BLOCK_BYTES];
+static swapz_u8 decoded[GROUP * SWAPZ_BLOCK_BYTES + 2 * GUARD];
+static swapz_u8 restored[GROUP * SWAPZ_BLOCK_BYTES + 2 * GUARD];
+static char compressed[LZ4_COMPRESSBOUND(GROUP * SWAPZ_BLOCK_BYTES)];
+static swapz_u8 page_scratch[SWAPZ_BLOCK_BYTES], page_transformed[SWAPZ_BLOCK_BYTES];
+static char baseline_payload[SWAPZ_MAX_COMPRESSED], candidate_payload[SWAPZ_MAX_COMPRESSED];
+static void *workspace;
+static uint64_t now_ns(void) {
+ struct timespec t; CHECK(clock_gettime(CLOCK_PROCESS_CPUTIME_ID,&t)==0);
+ return (uint64_t)t.tv_sec*UINT64_C(1000000000)+(uint64_t)t.tv_nsec;
+}
+static int compress(const void *source, char *destination, int source_size, int capacity, int acceleration) {
+ return LZ4_compress_fast_extState(workspace,source,destination,source_size,capacity,acceleration);
+}
+/* Source-derived default route, exact native predictor and shared policy.
+ * Offline comparison only; eager zero check, no kernel FPU or timing stats. */
+static unsigned encode_page(const swapz_u8 *page, int rescue) {
+ if (swapz_page_is_zero(page)) return 0;
+ const char *chosen = baseline_payload;
+ int candidate = 0, baseline = 0, use_candidate = 0;
+ const unsigned score = rescue ? swapz_predict_delta64_sample_score(page) : 0;
+ const int high = score >= SWAPZ_PREDICTOR_PRODUCTION_THRESHOLD;
+ struct swapz_delta64_route route;
+ if (high) {
+  CHECK(swapz_predict_delta64_shuf8(page,page_scratch,page_transformed)==0);
+  candidate=compress(page_transformed,candidate_payload,SWAPZ_BLOCK_BYTES,SWAPZ_MAX_COMPRESSED,SWAPZ_LZ4_DELTA64_ACCELERATION_DEFAULT);
+  use_candidate=candidate>0 && candidate <= (int)SWAPZ_PREDICTOR_RESCUE_MIN_LENGTH;
+ }
+ if (!use_candidate) {
+  baseline=compress(page,baseline_payload,SWAPZ_BLOCK_BYTES,SWAPZ_MAX_COMPRESSED,SWAPZ_LZ4_ORDINARY_ACCELERATION_DEFAULT);
+  if (high && swapz_delta64_route_init(baseline,&route)) use_candidate=swapz_delta64_candidate_adoptable(&route,baseline,candidate);
+  else if (rescue && !high && score>=SWAPZ_PREDICTOR_PACK_THRESHOLD && baseline>0 && baseline<=(int)SWAPZ_PREDICTOR_RESCUE_MIN_LENGTH && swapz_delta64_route_init(baseline,&route) && score>=route.threshold) {
+   CHECK(swapz_predict_delta64_shuf8(page,page_scratch,page_transformed)==0);
+   candidate=compress(page_transformed,candidate_payload,SWAPZ_BLOCK_BYTES,SWAPZ_MAX_COMPRESSED,SWAPZ_LZ4_DELTA64_ACCELERATION_DEFAULT);
+   use_candidate=swapz_delta64_candidate_adoptable(&route,baseline,candidate);
+  }
+ }
+ const int size=use_candidate?candidate:baseline;
+ if (!size) return SWAPZ_BLOCK_BYTES;
+ if (use_candidate) chosen=candidate_payload;
+ CHECK(LZ4_decompress_safe(chosen,(char *)decoded,size,SWAPZ_BLOCK_BYTES)==SWAPZ_BLOCK_BYTES);
+ if (use_candidate) {
+  swapz_unpredict_delta64_shuf8(decoded,page_scratch,restored);
+  CHECK(memcmp(page,restored,SWAPZ_BLOCK_BYTES)==0);
+ } else CHECK(memcmp(page,decoded,SWAPZ_BLOCK_BYTES)==0);
+ return (unsigned)size;
+}
+static void permute(const swapz_u8 *source,swapz_u8 *destination,unsigned count,unsigned lane,int inverse)
+{
+ if (!lane) { memcpy(destination,source,count*SWAPZ_BLOCK_BYTES); return; }
+ /* Fixed-width copies avoid a runtime-sized memcpy for every byte/word. */
+ if (lane == 1U) {
+  if (inverse) {
+   for (unsigned member=0;member<count;++member)
+    for (unsigned offset=0;offset<SWAPZ_BLOCK_BYTES;++offset)
+     destination[member*SWAPZ_BLOCK_BYTES+offset]=source[offset*count+member];
+  } else {
+   for (unsigned offset=0;offset<SWAPZ_BLOCK_BYTES;++offset)
+    for (unsigned member=0;member<count;++member)
+     destination[offset*count+member]=source[member*SWAPZ_BLOCK_BYTES+offset];
+  }
+  return;
+ }
+ CHECK(lane == 8U);
+ if (inverse) {
+  for (unsigned member=0;member<count;++member)
+   for (unsigned offset=0;offset<SWAPZ_BLOCK_BYTES;offset+=8U)
+    memcpy(destination+member*SWAPZ_BLOCK_BYTES+offset,source+offset*count+member*8U,8U);
+ } else {
+  for (unsigned offset=0;offset<SWAPZ_BLOCK_BYTES;offset+=8U)
+   for (unsigned member=0;member<count;++member)
+    memcpy(destination+offset*count+member*8U,source+member*SWAPZ_BLOCK_BYTES+offset,8U);
+ }
+}
+static unsigned class_for(unsigned size) {
+ for(unsigned blocks=1;blocks<=4;blocks*=2) if(size<=blocks*SWAPZ_BLOCK_BYTES)return blocks;
+ return 0;
+}
+static unsigned baseline_blocks(const unsigned *lengths,unsigned count,unsigned *zero,unsigned *payload,unsigned *raw) {
+ struct swapz_compressed_page pages[GROUP], sorted[GROUP];
+ unsigned pending=0,used[GROUP]={0},position=0;
+ *zero=*payload=*raw=0;
+ for(unsigned i=0;i<count;++i) {
+  if(!lengths[i]){++*zero;continue;}
+  *payload+=lengths[i];
+  if(lengths[i]==SWAPZ_BLOCK_BYTES){++*raw;continue;}
+  pages[pending++]=(struct swapz_compressed_page){.logical_page=i,.payload=page_scratch,.length=(swapz_u16)lengths[i]};
+ }
+ /* Match foreground stable largest + complementary partner ordering. */
+ while(position<pending) {
+  int largest=-1,partner=-1;
+  for(unsigned i=0;i<pending;++i)if(!used[i]&&(largest<0||pages[i].length>pages[largest].length))largest=(int)i;
+  CHECK(largest>=0);used[largest]=1;sorted[position++]=pages[largest];
+  for(unsigned i=0;i<pending;++i)if(!used[i]&&pages[i].length+pages[largest].length<=SWAPZ_BLOCK_BYTES&&(partner<0||pages[i].length>pages[partner].length))partner=(int)i;
+  if(partner>=0){used[partner]=1;sorted[position++]=pages[partner];}
+ }
+ unsigned blocks=*raw;
+ if(pending) {
+  swapz_u8 classes[GROUP],takes[GROUP],extents=0;
+  CHECK(swapz_engine_plan_bounded(sorted,(swapz_u8)pending,3,classes,takes,&extents)==0);
+  for(unsigned i=0;i<extents;++i)blocks+=classes[i];
+ }
+ return blocks;
+}
+int main(void) {
+ CHECK(fread(corpus,1,sizeof(corpus),stdin)==sizeof(corpus)&&fgetc(stdin)==EOF);
+ CHECK(swapz_predictor_init()==0);
+ workspace=malloc((size_t)LZ4_sizeofState());CHECK(workspace);
+ fprintf(stderr,"LZ4=%s predictor=%s group_workmem=%d explicit_group_scratch=%zu\n",LZ4_versionString(),swapz_predictor_transform_backend_name(),LZ4_sizeofState(),sizeof(transformed)+sizeof(decoded)+sizeof(restored)+sizeof(compressed)+(size_t)LZ4_sizeofState());
+ puts("cohort,group,offset,lane,ordinary_M,rescue_M,zero,ordinary_payload,rescue_payload,candidate_payload,candidate_class,roundtrips,encode_cpu_ns,decode_cpu_ns");
+ for(unsigned cohort=0;cohort<COHORTS;++cohort) {
+  unsigned lengths[2][PAGES];
+  for(unsigned rescue=0;rescue<2;++rescue)for(unsigned i=0;i<PAGES;++i)lengths[rescue][i]=encode_page(corpus[cohort][i],(int)rescue);
+  for(unsigned group=2;group<=4;group*=2)for(unsigned offset=0;offset<PAGES;offset+=group) {
+   unsigned zero[2],payload[2],raw[2],baseline[2];
+   for(unsigned rescue=0;rescue<2;++rescue)baseline[rescue]=baseline_blocks(lengths[rescue]+offset,group,&zero[rescue],&payload[rescue],&raw[rescue]);
+   CHECK(zero[0]==zero[1]);
+   if(zero[0])continue; /* never consume zero-elided pages to improve group ratio */
+   const unsigned bytes=group*SWAPZ_BLOCK_BYTES;
+   const swapz_u8 *source=(const swapz_u8 *)&corpus[cohort]+(size_t)offset*SWAPZ_BLOCK_BYTES;
+   const unsigned lanes[3]={0,1,8};
+   for(unsigned mode=0;mode<3;++mode) {
+    const unsigned lane=lanes[(offset/group)%2?2-mode:mode];
+    uint64_t encode_ns=0,decode_ns=0;int size=0;
+    for(unsigned repetition=0;repetition<REPETITIONS;++repetition) {
+     memset(decoded,0xa5,sizeof(decoded));memset(restored,0xa5,sizeof(restored));
+     uint64_t start=now_ns();
+     permute(source,transformed,group,lane,0);
+     const int result=compress(transformed,compressed,(int)bytes,LZ4_COMPRESSBOUND((int)bytes),1);
+     encode_ns+=now_ns()-start;
+     CHECK(result>0&&(!repetition||size==result));size=result;
+     start=now_ns();
+     CHECK(LZ4_decompress_safe(compressed,(char *)decoded+GUARD,size,(int)bytes)==(int)bytes);
+     permute(decoded+GUARD,restored+GUARD,group,lane,1);
+     decode_ns+=now_ns()-start;
+     CHECK(memcmp(source,restored+GUARD,bytes)==0);
+     for(unsigned i=0;i<GUARD;++i)CHECK(decoded[i]==0xa5&&restored[i]==0xa5&&decoded[bytes+GUARD+i]==0xa5&&restored[bytes+GUARD+i]==0xa5);
+    }
+    printf("%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%u,%u,%"PRIu64",%"PRIu64"\n",cohort,group,offset,lane,baseline[0],baseline[1],zero[0],payload[0],payload[1],size,class_for((unsigned)size),REPETITIONS,encode_ns,decode_ns);
+   }
+  }
+ }
+ free(workspace);
+ return EXIT_SUCCESS;
+}

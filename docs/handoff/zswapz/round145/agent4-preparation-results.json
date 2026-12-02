@@ -1,0 +1,364 @@
+{
+  "round": 145,
+  "agent": 4,
+  "status": "PREPARATION_READY_NOT_ROUND_OPEN",
+  "implementation": "NOT_STARTED",
+  "task_source": {
+    "commit": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+    "tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+    "engineering_commit": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+    "engineering_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
+    "ancestor_exit": 0,
+    "source_diff_exit": 0,
+    "engineering_manifest_postimages_verified": 69,
+    "tracked": 2770,
+    "packed_objects": 58912,
+    "local_branch": "main",
+    "clean": true
+  },
+  "linux": {
+    "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "manifest_shallow_boundary": true,
+    "local_branch": "main",
+    "full_worktree": true,
+    "tracked": 97310,
+    "packed_objects": 102990,
+    "file_digests_verified": 12,
+    "clean": true
+  },
+  "transport": {
+    "swapz": {
+      "run": 46790522710,
+      "job": 143151502054,
+      "manifest_artifact": 15561468006,
+      "manifest_zip_bytes": 3460,
+      "manifest_zip_sha256": "167669d631e2ee9726386cb63bd9447c7b0edc5275ef7d644c21dfd079f6ee2e",
+      "chunks_verified": 16,
+      "pack_bytes": 254864321,
+      "pack_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+      "index_pack_exit": 0,
+      "fsck_exit": 0,
+      "artifacts": [
+        {
+          "id": 15561333408,
+          "name": "round130-product-source-chunk-00",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:21Z",
+          "expired": false
+        },
+        {
+          "id": 15561458166,
+          "name": "round130-product-source-chunk-01",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:24Z",
+          "expired": false
+        },
+        {
+          "id": 15561597952,
+          "name": "round130-product-source-chunk-02",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:26Z",
+          "expired": false
+        },
+        {
+          "id": 15561971403,
+          "name": "round130-product-source-chunk-03",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:29Z",
+          "expired": false
+        },
+        {
+          "id": 15561796607,
+          "name": "round130-product-source-chunk-04",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:31Z",
+          "expired": false
+        },
+        {
+          "id": 15561796616,
+          "name": "round130-product-source-chunk-05",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:34Z",
+          "expired": false
+        },
+        {
+          "id": 15562136101,
+          "name": "round130-product-source-chunk-06",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:36Z",
+          "expired": false
+        },
+        {
+          "id": 15561498090,
+          "name": "round130-product-source-chunk-07",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:39Z",
+          "expired": false
+        },
+        {
+          "id": 15561333488,
+          "name": "round130-product-source-chunk-08",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:41Z",
+          "expired": false
+        },
+        {
+          "id": 15561691661,
+          "name": "round130-product-source-chunk-09",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:44Z",
+          "expired": false
+        },
+        {
+          "id": 15562141089,
+          "name": "round130-product-source-chunk-10",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:46Z",
+          "expired": false
+        },
+        {
+          "id": 15561946426,
+          "name": "round130-product-source-chunk-11",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:48Z",
+          "expired": false
+        },
+        {
+          "id": 15561506907,
+          "name": "round130-product-source-chunk-12",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:51Z",
+          "expired": false
+        },
+        {
+          "id": 15561408355,
+          "name": "round130-product-source-chunk-13",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:54Z",
+          "expired": false
+        },
+        {
+          "id": 15561916480,
+          "name": "round130-product-source-chunk-14",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-16T01:52:56Z",
+          "expired": false
+        },
+        {
+          "id": 15561613073,
+          "name": "round130-product-source-chunk-15",
+          "zip_bytes": 3206229,
+          "expires_at": "2026-12-16T01:52:59Z",
+          "expired": false
+        },
+        {
+          "id": 15561468006,
+          "name": "round130-product-source-manifest",
+          "zip_bytes": 3460,
+          "expires_at": "2026-12-16T01:52:20Z",
+          "expired": false
+        }
+      ]
+    },
+    "linux": {
+      "run": 46170807374,
+      "manifest_artifact": 15272669102,
+      "manifest_zip_bytes": 5194,
+      "manifest_zip_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+      "chunks_verified": 18,
+      "pack_bytes": 300837789,
+      "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+      "index_pack_exit": 0,
+      "fsck_exit": 0,
+      "artifacts": [
+        {
+          "id": 15272699164,
+          "name": "round119-source-chunk-00",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:26Z",
+          "expired": false
+        },
+        {
+          "id": 15272754136,
+          "name": "round119-source-chunk-01",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:28Z",
+          "expired": false
+        },
+        {
+          "id": 15273502320,
+          "name": "round119-source-chunk-02",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:31Z",
+          "expired": false
+        },
+        {
+          "id": 15272694186,
+          "name": "round119-source-chunk-03",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:33Z",
+          "expired": false
+        },
+        {
+          "id": 15272514888,
+          "name": "round119-source-chunk-04",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:36Z",
+          "expired": false
+        },
+        {
+          "id": 15272654258,
+          "name": "round119-source-chunk-05",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:38Z",
+          "expired": false
+        },
+        {
+          "id": 15272908735,
+          "name": "round119-source-chunk-06",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:40Z",
+          "expired": false
+        },
+        {
+          "id": 15272998431,
+          "name": "round119-source-chunk-07",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:43Z",
+          "expired": false
+        },
+        {
+          "id": 15272833825,
+          "name": "round119-source-chunk-08",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:45Z",
+          "expired": false
+        },
+        {
+          "id": 15273302847,
+          "name": "round119-source-chunk-09",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:47Z",
+          "expired": false
+        },
+        {
+          "id": 15272868653,
+          "name": "round119-source-chunk-10",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:50Z",
+          "expired": false
+        },
+        {
+          "id": 15272903733,
+          "name": "round119-source-chunk-11",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:52Z",
+          "expired": false
+        },
+        {
+          "id": 15273267941,
+          "name": "round119-source-chunk-12",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:55Z",
+          "expired": false
+        },
+        {
+          "id": 15272714069,
+          "name": "round119-source-chunk-13",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:57Z",
+          "expired": false
+        },
+        {
+          "id": 15272689254,
+          "name": "round119-source-chunk-14",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:31:59Z",
+          "expired": false
+        },
+        {
+          "id": 15272854087,
+          "name": "round119-source-chunk-15",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:32:02Z",
+          "expired": false
+        },
+        {
+          "id": 15272793957,
+          "name": "round119-source-chunk-16",
+          "zip_bytes": 16777364,
+          "expires_at": "2026-12-12T17:32:04Z",
+          "expired": false
+        },
+        {
+          "id": 15272813967,
+          "name": "round119-source-chunk-17",
+          "zip_bytes": 15625265,
+          "expires_at": "2026-12-12T17:32:06Z",
+          "expired": false
+        },
+        {
+          "id": 15272669102,
+          "name": "round119-source-manifest",
+          "zip_bytes": 5194,
+          "expires_at": "2026-12-12T17:31:24Z",
+          "expired": false
+        }
+      ]
+    }
+  },
+  "environment": {
+    "uid": 1000,
+    "arch": "x86_64",
+    "git": "2.47.3",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "affinity": "0-4",
+    "cpu_max": "400000 100000",
+    "liblz4": "1.10.0",
+    "openssl": "3.5.7",
+    "dependency_smoke": {
+      "gcc_exit": 0,
+      "clang_exit": 0,
+      "flags": "-std=c17 -Wall -Wextra -Werror -fsanitize=address,undefined",
+      "production_test": false
+    }
+  },
+  "source_blobs": {
+    "docs/testing_standards.md": "cbf6b32b1c3c7d4cf25c1aaccf5424c696346d18",
+    "docs/coding_standards.md": "e3e6dd11d8924d666691462cda99a01c8c14565b",
+    "src/kernel/zswap-original-storage.c": "cea91dda9c7810858292bd82e11f87354c79872a",
+    "src/kernel/zswap-original-decoder-bridge.c": "9324a581e27bad62d4e2d9c90192f6ad8b96faca",
+    "src/kernel/zswap-import-decoder-owner.c": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
+    "tests/tools/round129-packed-authority-verify.py": "aba6fef44ff40c1fd1d8447fef593d8742365d39"
+  },
+  "round144": {
+    "integrated": true,
+    "evidence_blob": "4737662febe31488f6b744e9cff59c7c840471a6",
+    "results_blob": "59c39201b5dd08836f48f9b12fce10b05278c8bf",
+    "superseding_candidate": "18b815d3c6f7655f268a7c307dbe56b0851354ea",
+    "historical_raw_logs_accessible": false,
+    "packed_mutants": "INCOMPLETE_HISTORICAL",
+    "recreated_logs": false
+  },
+  "qualification": {
+    "new_product_tests": "NOT_RUN",
+    "watchdog_seconds": 90,
+    "production_changes": 0,
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "experiments": "OFF"
+  },
+  "limitations": [
+    "No authoritative ROUND_OPEN notice observed; no implementation or product test run.",
+    "Historical R144 temporary raw logs not found in current runtime; preserve existing hashes and receipts; do not reconstruct from memory.",
+    "Source verification is for the preparation marker; revalidate against Agent 1's eventual opening source pin."
+  ]
+}

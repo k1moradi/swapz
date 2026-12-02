@@ -1,0 +1,89 @@
+{
+  "round": 144,
+  "agent": 2,
+  "scope": "outstanding supporting artifact publication only; Round145 not opened",
+  "report_candidate": "4aa543c12f4d3b46002a05e57becc812ba799014",
+  "engineering_commit": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+  "engineering_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
+  "original_local_pack": {
+    "size": 48857,
+    "sha256": "d1b1f32181fa9767a1e5c1b7bafc78b098a279ae843d8750c1bb0173c7807203",
+    "pack_trailer": "953493aa6a191545b025408b6f8dad360cd45a3f",
+    "reverified_strict_index_pack_exit": 0,
+    "reverified_strict_fsck_exit": 0,
+    "publication": "original binary not directly transferable through available connector; identical Git object payloads published in independently verified stored-deflate pack"
+  },
+  "published_pack": {
+    "path": "docs/handoff/zswapz/round144/agent2-recovered-blobs-stored.pack",
+    "size": 142907,
+    "sha256": "acbd4b4a0e3e74d90606a3df1dc064847c0feabc55961c840d18fccc8f306308",
+    "git_blob_sha": "91405447b7e4604fbb4e4406cfc9ae61c367dcfc",
+    "pack_trailer": "968be0ce5c2b112d8eab03d33cc44ee97cee5478",
+    "format": "Git pack v2, eight full blob entries, deterministic zlib stored blocks, no deltas",
+    "local_index_pack_strict_exit": 0,
+    "local_fsck_full_strict_exit": 0,
+    "local_verify_pack_exit": 0,
+    "expected_dangling_blobs": 8,
+    "objects": [
+      {
+        "path": "docs/handoff/zswapz/round139/agent2-evidence.md",
+        "sha": "7eb7d56c03d9263beebb5f50ad82b05b9e321ac5",
+        "size": 9463,
+        "mode": "100644"
+      },
+      {
+        "path": "docs/handoff/zswapz/round139/agent2-results.json",
+        "sha": "4e19f4c7a8571360b14b9ff2cf3313deb5685a95",
+        "size": 36682,
+        "mode": "100644"
+      },
+      {
+        "path": "docs/handoff/zswapz/round140/agent2-evidence.md",
+        "sha": "432dc372c01a5e70107bab85d5a74878c1935537",
+        "size": 7507,
+        "mode": "100644"
+      },
+      {
+        "path": "docs/handoff/zswapz/round140/agent2-results.json",
+        "sha": "d6c9ec44e3d9e0e7f8fa30f9c8d61d63cc8626a2",
+        "size": 42597,
+        "mode": "100644"
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent2-evidence.md",
+        "sha": "5f80d7122480327a27cad1d0771b69c40c927c5a",
+        "size": 6423,
+        "mode": "100644"
+      },
+      {
+        "path": "docs/handoff/zswapz/round141/agent2-results.json",
+        "sha": "ab310246df321d875d08233ef479f5839c30eee9",
+        "size": 15870,
+        "mode": "100644"
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/agent2-evidence.md",
+        "sha": "cd79127002a8a65980783cb7bc50f18bb8ad3397",
+        "size": 5893,
+        "mode": "100644"
+      },
+      {
+        "path": "docs/handoff/zswapz/round142/agent2-results.json",
+        "sha": "16234712b28a656cd4572761e85a223d4b5d3ab5",
+        "size": 18328,
+        "mode": "100644"
+      }
+    ]
+  },
+  "remaining": {
+    "path": "docs/handoff/zswapz/round144/agent2-remaining-postimage-shas.txt",
+    "count": 61,
+    "bytes": 4256934,
+    "list_size": 2501,
+    "list_sha256": "2b214c5091475fbe367438f595e33943f63dad0c249b098dfe89a95c004cc8fb",
+    "git_blob_sha": "c1b6e192ec3f70331690b6117cf1e07a9d586b2d",
+    "correction": "Regenerated from canonical manifest and independently compared with corrected local list. Supersedes prior standalone list with two transcription errors at lines 29 and 38."
+  },
+  "qualification": "BLOCKED; full target restore and replay NOT_RUN in R144",
+  "remote_ref_updates": 0
+}

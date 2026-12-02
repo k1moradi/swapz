@@ -1,0 +1,241 @@
+{
+  "round": 145,
+  "agent": 3,
+  "status": "PREFLIGHT_BLOCKED_HISTORICAL_ARTIFACT_PUBLICATION_ONLY",
+  "source_preflight": "PASS",
+  "dependency_preflight": "PASS",
+  "opening": "NOT_ROUND_OPEN",
+  "implementation": "NOT_STARTED",
+  "assignment": "detached foreground RAW fallback and exactly-once completion",
+  "exclusive_scope": [
+    "src/kernel/dm-target.c",
+    "related tests"
+  ],
+  "source_commit": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "source_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "instruction_commit": "b14957f8974c1a18c0fb43b73d3281bd0da69083",
+  "engineering_ancestor": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+  "engineering_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
+  "transport": {
+    "run": 46790522710,
+    "job": 143151502054,
+    "manifest_artifact": 15561468006,
+    "manifest_zip_sha256": "167669d631e2ee9726386cb63bd9447c7b0edc5275ef7d644c21dfd079f6ee2e",
+    "manifest_members": [
+      "manifest.json",
+      "restore.json",
+      "export.json",
+      "toolchain.txt"
+    ],
+    "manifest_json_identity": "PASS",
+    "chunks": [
+      {
+        "index": 0,
+        "artifact_id": 15561333408,
+        "name": "chunk-00.packpart",
+        "bytes": 16777216,
+        "sha256": "ef0a93c140d76f7277afafd33abe7a882c2c93376dbf8055a1e9187e5aa1a32e",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 1,
+        "artifact_id": 15561458166,
+        "name": "chunk-01.packpart",
+        "bytes": 16777216,
+        "sha256": "1300b110c96bf0aee9911535f28af245dbc9df4dcb61a620050227a2b168cbc7",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 2,
+        "artifact_id": 15561597952,
+        "name": "chunk-02.packpart",
+        "bytes": 16777216,
+        "sha256": "5b234017203abb0d45b50c09f93be76d854ae174041e1768ff2cccfa2a9b57b0",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 3,
+        "artifact_id": 15561971403,
+        "name": "chunk-03.packpart",
+        "bytes": 16777216,
+        "sha256": "9e8b7dfa20559e4d3dce17e49250e78a1fcf7bd9871a24f5262199a6076593cd",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 4,
+        "artifact_id": 15561796607,
+        "name": "chunk-04.packpart",
+        "bytes": 16777216,
+        "sha256": "02a90282cfc6d6003cab27050232a6289faa70be0b4e4a852e1ff0379d318ad9",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 5,
+        "artifact_id": 15561796616,
+        "name": "chunk-05.packpart",
+        "bytes": 16777216,
+        "sha256": "6158abb049927ae76352dcbe6476ed6dac6687788a63edfef8a0788fdeb6adad",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 6,
+        "artifact_id": 15562136101,
+        "name": "chunk-06.packpart",
+        "bytes": 16777216,
+        "sha256": "bb3e06d552ac8194ed7334d4479562429a824e08337cece7b1be17f32a6fd9aa",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 7,
+        "artifact_id": 15561498090,
+        "name": "chunk-07.packpart",
+        "bytes": 16777216,
+        "sha256": "f688f4627db9811832ad7f5ebc37477d16f3207fcc884b0947d9b92a9b711576",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 8,
+        "artifact_id": 15561333488,
+        "name": "chunk-08.packpart",
+        "bytes": 16777216,
+        "sha256": "4e23dd802e25c74913000e3037f37d2e963cb399b72b5a4991282a22208fabf8",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 9,
+        "artifact_id": 15561691661,
+        "name": "chunk-09.packpart",
+        "bytes": 16777216,
+        "sha256": "ac37ea647b23917226678f70f9e49f0a17d6f7d3c607448b4907f2af3c4a979f",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 10,
+        "artifact_id": 15562141089,
+        "name": "chunk-10.packpart",
+        "bytes": 16777216,
+        "sha256": "e77babbd9da783aec2f5dcaae56dbcd23f77c9b8c706582af4fb3b7664d62240",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 11,
+        "artifact_id": 15561946426,
+        "name": "chunk-11.packpart",
+        "bytes": 16777216,
+        "sha256": "f7ed636ff2a4a13fc761f5b680c91db0af49ef0ddab41557ca4046b6e495449f",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 12,
+        "artifact_id": 15561506907,
+        "name": "chunk-12.packpart",
+        "bytes": 16777216,
+        "sha256": "ec2c3d958bf935628d9fd95bba1aba9e72c776f8ffcf3822b00c78060b398615",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 13,
+        "artifact_id": 15561408355,
+        "name": "chunk-13.packpart",
+        "bytes": 16777216,
+        "sha256": "47a67b3bfd715ffd7293b9b3ac7b55dac14143f2f9cd9555c774805139e5a91b",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 14,
+        "artifact_id": 15561916480,
+        "name": "chunk-14.packpart",
+        "bytes": 16777216,
+        "sha256": "3e80d65bf1c845fcccc67baf6ffe0120a346897f3719ea6633d05e5b3d5d29ab",
+        "zip_crc_member_size_hash": "PASS"
+      },
+      {
+        "index": 15,
+        "artifact_id": 15561613073,
+        "name": "chunk-15.packpart",
+        "bytes": 3206081,
+        "sha256": "52afb2bc8cafb9464151332ce78f73ba0f0e5bd8a959e918e9eb088f10692b74",
+        "zip_crc_member_size_hash": "PASS"
+      }
+    ],
+    "pack_bytes": 254864321,
+    "pack_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "pack_git_id": "a062efd820e35ad198ce7ecfead4aca600eab7a7",
+    "objects": 58912
+  },
+  "git": {
+    "local_branch": "main",
+    "index_pack": {
+      "command": "git index-pack --strict --stdin < ../frozen.pack",
+      "exit": 0,
+      "wall_seconds": 5.43
+    },
+    "fsck": {
+      "command": "git fsck --full --strict",
+      "exit": 0,
+      "wall_seconds": 9.51
+    },
+    "ancestor_verified": true,
+    "source_diff_empty": true,
+    "clean_checkout": true,
+    "round143_postimages_verified": 69,
+    "round143_postimages_expected": 69,
+    "mode_size_git_sha_tree_and_diff_set": "PASS",
+    "dm_target_blob": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d",
+    "agent5_fallback_blob": "e01fb8e4a696433f8a500fbda293f41909462168"
+  },
+  "host": {
+    "uid": 1000,
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "cpu_max": "400000 100000",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "liblz4": "1.10.0",
+    "make": "4.4.1",
+    "dependency_smoke": {
+      "source": "agent3-dependency-smoke.c.txt",
+      "sha256": "f5089d4c7e3a3b20e98a7dc95444dede5bec3f9f6257e7277bf46adbf92431aa",
+      "compile_flags": "-std=c11 -Wall -Wextra -Werror -pedantic -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread -llz4",
+      "run_environment": "ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1",
+      "gcc_compile_exit": 0,
+      "gcc_run_exit": 0,
+      "clang_compile_exit": 0,
+      "clang_run_exit": 0,
+      "scope": "isolated host pthread and LZ4 4096-byte roundtrip; not product test"
+    }
+  },
+  "prior_artifacts": {
+    "status": "PARTIAL_PUBLICATION",
+    "manifest": "../round144/agent3-artifacts/publication-manifest.json",
+    "raw_samples": "../round144/agent3-results.json",
+    "source_archive_members": 66,
+    "original_continuation_archive_members": 129,
+    "unpublished": "Remaining separate raw logs/disassembly and binary corpus files; original full archives not uploaded",
+    "local_log_archive": {
+      "members": 52,
+      "bytes": 53996,
+      "sha256": "99d5e9fd4aa34ff63fa118628ed8305d858a77f05f96a3379e54be55a7c66e0f"
+    }
+  },
+  "raw_pack_verification": {
+    "path": "agent3-transport-verification.txt",
+    "sha256": "2ce826b316fa17944ccd7a2d0682eab87914f7c9b796c706ea974dfb63eea9bb"
+  },
+  "first_error": "Initial container streaming exec unavailable; reissued without streaming and succeeded. A root-owned inspection git status later refused dubious ownership; rerun as uid 1000 succeeded. Direct Git DNS and full binary archive transfer remain blocked.",
+  "product_tests": "NOT_RUN",
+  "linux_build": "NOT_RUN",
+  "native_physical": "NO_GO",
+  "phase_a": "BLOCKED",
+  "auth": 0,
+  "production_experiments": "OFF",
+  "watchdog_seconds": 90,
+  "watchdog_changed": false,
+  "remote_ref_updates": 0
+}

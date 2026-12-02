@@ -1,0 +1,120 @@
+/* Offline source-derived dispatch/control-flow model. Not a kernel build. */
+#include "predictor-internal.h"
+#include <stdbool.h>
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+/* Model platform queries and count synthetic FPU boundaries. */
+static bool task_context, fpu_available;
+static unsigned cpu_features, xfeatures, enters, exits, fpu_depth;
+#define X86_FEATURE_XMM2 1U
+#define X86_FEATURE_AVX2 2U
+#define X86_FEATURE_AVX512F 4U
+#define XFEATURE_MASK_SSE 1U
+#define XFEATURE_MASK_YMM 2U
+#define XFEATURE_MASK_AVX512 4U
+static bool in_task(void) { return task_context; }
+static bool kernel_fpu_available(void) { return fpu_available; }
+static bool boot_cpu_has(unsigned feature) { return (cpu_features & feature) == feature; }
+static bool cpu_has_xfeatures(unsigned mask, void *unused) { (void)unused; return (xfeatures & mask) == mask; }
+static void kernel_fpu_begin(void) { assert(task_context && fpu_available && fpu_depth == 0); ++enters; ++fpu_depth; }
+static void kernel_fpu_end(void) { assert(fpu_depth == 1); --fpu_depth; ++exits; }
+/* The exact pinned scalar combined functions and x86 SHUF8 wrapper macro. */
+swapz_u32 swapz_predict_delta64_shuf8_scalar(const swapz_u8 *input,
+                                             swapz_u8 *scratch, swapz_u8 *output)
+{
+    swapz_u32 result = swapz_predict_delta64_scalar(input, scratch);
+    if (!result)
+        swapz_shuffle8_scalar(scratch, output);
+    return result;
+}
+void swapz_unpredict_delta64_shuf8_scalar(const swapz_u8 *input,
+                                          swapz_u8 *scratch, swapz_u8 *output)
+{
+    swapz_unshuffle8_scalar(input, scratch);
+    swapz_unpredict_delta64_scalar(scratch, output);
+}
+/* Stub SIMD functions deliberately assert FPU section ownership; the real SIMD
+ * output and memory accesses are tested separately by shuffle-bench-wide. */
+static unsigned simd_calls;
+#define MODEL_BACKEND(suffix) \
+ static swapz_u32 model_delta_##suffix(const swapz_u8 *a, swapz_u8 *b) { assert(fpu_depth == 1); ++simd_calls; return swapz_predict_delta64_scalar(a,b); } \
+ static void model_inverse_##suffix(const swapz_u8 *a, swapz_u8 *b) { assert(fpu_depth == 1); ++simd_calls; swapz_unpredict_delta64_scalar(a,b); } \
+ static void model_shuffle_##suffix(const swapz_u8 *a, swapz_u8 *b) { assert(fpu_depth == 1); ++simd_calls; swapz_shuffle8_scalar(a,b); } \
+ static void model_unshuffle_##suffix(const swapz_u8 *a, swapz_u8 *b) { assert(fpu_depth == 1); ++simd_calls; swapz_unshuffle8_scalar(a,b); }
+MODEL_BACKEND(sse2)
+MODEL_BACKEND(avx2)
+MODEL_BACKEND(avx512)
+#define swapz_predict_delta64_sse2 model_delta_sse2
+#define swapz_predict_delta64_avx2 model_delta_avx2
+#define swapz_predict_delta64_avx512 model_delta_avx512
+#define swapz_unpredict_delta64_sse2 model_inverse_sse2
+#define swapz_unpredict_delta64_avx2 model_inverse_avx2
+#define swapz_unpredict_delta64_avx512 model_inverse_avx512
+#define swapz_shuffle8_sse2 model_shuffle_sse2
+#define swapz_shuffle8_avx2 model_shuffle_avx2
+#define swapz_shuffle8_avx512 model_shuffle_avx512
+#define swapz_unshuffle8_sse2 model_unshuffle_sse2
+#define swapz_unshuffle8_avx2 model_unshuffle_avx2
+#define swapz_unshuffle8_avx512 model_unshuffle_avx512
+/* DELTA64_SHUF8: both stages inside one FPU section per page. */
+#define SWAPZ_X86_SHUF8_WRAPPERS(suffix) static swapz_u32 swapz_predict_shuf8_##suffix(const swapz_u8 *input, swapz_u8 *scratch, swapz_u8 *output) { swapz_u32 result; if (!in_task()) return swapz_predict_delta64_shuf8_scalar(input, scratch, output); kernel_fpu_begin(); result = swapz_predict_delta64_##suffix(input, scratch); if (!result) swapz_shuffle8_##suffix(scratch, output); kernel_fpu_end(); return result; } \
+	static void swapz_unpredict_shuf8_##suffix(const swapz_u8 *input, swapz_u8 *scratch, swapz_u8 *output) { if (!in_task()) { swapz_unpredict_delta64_shuf8_scalar(input, scratch, output); return; } kernel_fpu_begin(); swapz_unshuffle8_##suffix(input, scratch); swapz_unpredict_delta64_##suffix(scratch, output); kernel_fpu_end(); }
+SWAPZ_X86_SHUF8_WRAPPERS(sse2)
+SWAPZ_X86_SHUF8_WRAPPERS(avx2)
+SWAPZ_X86_SHUF8_WRAPPERS(avx512)
+#undef SWAPZ_X86_SHUF8_WRAPPERS
+/* Model only the SHUF8 selection clauses of swapz_predictor_init().
+ * Static calls are modeled as ordinary function pointers, reset for each
+ * independent initialization scenario. No timing claim about kernel calls. */
+typedef swapz_u32 (*forward_fn)(const swapz_u8 *, swapz_u8 *, swapz_u8 *);
+typedef void (*inverse_fn)(const swapz_u8 *, swapz_u8 *, swapz_u8 *);
+static forward_fn forward;
+static inverse_fn inverse;
+static unsigned model_init(void)
+{
+    forward = swapz_predict_delta64_shuf8_scalar;
+    inverse = swapz_unpredict_delta64_shuf8_scalar;
+    if (kernel_fpu_available() && boot_cpu_has(X86_FEATURE_AVX512F) &&
+        cpu_has_xfeatures(XFEATURE_MASK_SSE | XFEATURE_MASK_YMM | XFEATURE_MASK_AVX512, NULL)) {
+        forward = swapz_predict_shuf8_avx512; inverse = swapz_unpredict_shuf8_avx512; return 3;
+    } else if (kernel_fpu_available() && boot_cpu_has(X86_FEATURE_AVX2) &&
+        cpu_has_xfeatures(XFEATURE_MASK_SSE | XFEATURE_MASK_YMM, NULL)) {
+        forward = swapz_predict_shuf8_avx2; inverse = swapz_unpredict_shuf8_avx2; return 2;
+    } else if (kernel_fpu_available() && boot_cpu_has(X86_FEATURE_XMM2) &&
+        cpu_has_xfeatures(XFEATURE_MASK_SSE, NULL)) {
+        forward = swapz_predict_shuf8_sse2; inverse = swapz_unpredict_shuf8_sse2; return 1;
+    }
+    return 0;
+}
+int main(void)
+{
+    swapz_u8 page[4096], scratch[4096], output[4096], oracle[4096], recovered[4096];
+    unsigned checked=0, fallback=0, simd=0;
+    for (unsigned i=0;i<4096;++i) page[i]=(swapz_u8)(i ^ (i >> 8));
+    assert(!swapz_predict_delta64_shuf8_scalar(page,scratch,oracle));
+    for (unsigned fpu=0;fpu<2;++fpu) for (unsigned cpu=0;cpu<8;++cpu) for(unsigned state=0;state<8;++state) {
+        fpu_available=fpu; cpu_features=cpu; xfeatures=state;
+        unsigned expected=0;
+        /* Independent descending capability table for the oracle. */
+        if (fpu) {
+            const unsigned required[] = {0,1,3,7};
+            for (unsigned k=1;k<=3;++k) if ((cpu & (1U << (k-1))) && (state & required[k])==required[k]) expected=k;
+        }
+        assert(model_init()==expected);
+        for (unsigned context=0;context<2;++context) {
+            task_context=context;
+            enters=exits=simd_calls=0;
+            assert(!forward(page,scratch,output));
+            assert(!memcmp(output,oracle,4096));
+            inverse(output,scratch,recovered);
+            assert(!memcmp(page,recovered,4096));
+            assert(fpu_depth==0);
+            if (context && expected) { assert(enters==2 && exits==2 && simd_calls==4); ++simd; }
+            else { assert(enters==0 && exits==0 && simd_calls==0); ++fallback; }
+            ++checked;
+        }
+    }
+    printf("PASS: %u mocked init/context combinations (%u scalar fallback, %u modeled SIMD)\n",checked,fallback,simd);
+    return 0;
+}

@@ -1,0 +1,157 @@
+{
+  "round": 145,
+  "agent": 6,
+  "kind": "preflight_only",
+  "status": "PREFLIGHT_BLOCKED_OUTSTANDING_RAW_CSV_PUBLICATION",
+  "source_toolchain_preflight": "PASS",
+  "implementation": "NOT_STARTED",
+  "round_open": false,
+  "task_notice": "https://github.com/k1moradi/swapz/issues/263#issuecomment-7332431204",
+  "source_commit": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "source_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "engineering_ancestor": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+  "engineering_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
+  "kernel_subtree": "c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f",
+  "remote_main_observed": "b14957f8974c1a18c0fb43b73d3281bd0da69083",
+  "transport": {
+    "run_id": 46790522710,
+    "job_id": 143151502054,
+    "manifest_artifact_id": 15561468006,
+    "manifest_zip_sha256": "167669d631e2ee9726386cb63bd9447c7b0edc5275ef7d644c21dfd079f6ee2e",
+    "pack_bytes": 254864321,
+    "pack_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "chunks": [
+      {
+        "artifact_id": 15561333408,
+        "member": "chunk-00.packpart"
+      },
+      {
+        "artifact_id": 15561458166,
+        "member": "chunk-01.packpart"
+      },
+      {
+        "artifact_id": 15561597952,
+        "member": "chunk-02.packpart"
+      },
+      {
+        "artifact_id": 15561971403,
+        "member": "chunk-03.packpart"
+      },
+      {
+        "artifact_id": 15561796607,
+        "member": "chunk-04.packpart"
+      },
+      {
+        "artifact_id": 15561796616,
+        "member": "chunk-05.packpart"
+      },
+      {
+        "artifact_id": 15562136101,
+        "member": "chunk-06.packpart"
+      },
+      {
+        "artifact_id": 15561498090,
+        "member": "chunk-07.packpart"
+      },
+      {
+        "artifact_id": 15561333488,
+        "member": "chunk-08.packpart"
+      },
+      {
+        "artifact_id": 15561691661,
+        "member": "chunk-09.packpart"
+      },
+      {
+        "artifact_id": 15562141089,
+        "member": "chunk-10.packpart"
+      },
+      {
+        "artifact_id": 15561946426,
+        "member": "chunk-11.packpart"
+      },
+      {
+        "artifact_id": 15561506907,
+        "member": "chunk-12.packpart"
+      },
+      {
+        "artifact_id": 15561408355,
+        "member": "chunk-13.packpart"
+      },
+      {
+        "artifact_id": 15561916480,
+        "member": "chunk-14.packpart"
+      },
+      {
+        "artifact_id": 15561613073,
+        "member": "chunk-15.packpart"
+      }
+    ],
+    "zip_crc": "PASS",
+    "manifest_member_names": "PASS",
+    "chunk_order_size_sha256": "16/16 PASS",
+    "pack_index_strict_exit": 0,
+    "pack_index_id": "a062efd820e35ad198ce7ecfead4aca600eab7a7",
+    "fsck_full_strict_exit": 0,
+    "fsck_log_bytes": 0,
+    "local_main_clean": true,
+    "engineering_ancestor_check_exit": 0,
+    "src_diff_exit": 0,
+    "engineering_postimages": "69/69 PASS",
+    "later_changed_manifest_paths": [
+      "docs/AGENT_CONTEXT.md",
+      "docs/testing_standards.md"
+    ]
+  },
+  "environment": {
+    "git": "2.47.3",
+    "gcc": "14.2.0 (Debian 14.2.0-19)",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "liblz4": "1.10.0",
+    "architecture": "x86_64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "affinity": "0-4",
+    "cpu_quota": "400000 100000"
+  },
+  "dependency_smoke": {
+    "scope": "Host-only synthetic 4096-byte LZ4 roundtrip, not product qualification",
+    "flags": "-std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
+    "link": "-llz4",
+    "watchdog_seconds": 90,
+    "gcc_compile_link_run_exit": 0,
+    "clang_compile_link_run_exit": 0,
+    "asan": "detect_leaks=1:halt_on_error=1",
+    "ubsan": "halt_on_error=1"
+  },
+  "first_failure": {
+    "publication": "git ls-remote: Could not resolve host: github.com; exit 128. Connector reads exact text attachments but cannot read original ZIP or raw local files by path.",
+    "historical_manifest_check": "Initial comparison of Round143 manifest against newer HEAD failed on docs/AGENT_CONTEXT.md; corrected to verify historical engineering ancestor, 69/69 exact bytes/modes/sizes/SHA; both differing HEAD paths are documentation. Not a product or transport failure."
+  },
+  "prior_artifacts": {
+    "candidate_commit": "f627625b760f1e0d584e050d09c5f1988ffbe52f",
+    "manifest": "https://github.com/k1moradi/swapz/blob/f627625b760f1e0d584e050d09c5f1988ffbe52f/docs/handoff/zswapz/round144/agent6-artifact-manifest.json",
+    "issue_comment": "https://github.com/k1moradi/swapz/issues/262#issuecomment-7332483998",
+    "original_files_published": 16,
+    "changed_paths": 17,
+    "raw_csvs_missing": 8,
+    "original_zip_crc": "PASS",
+    "original_zip_sha256": "33125e5fc82c8dcd647c6636d52e582f4dea821928400606bc0bf2948c0ec94a",
+    "original_zip_bytes": 1184483,
+    "raw_csvs_locally_accessible": true,
+    "original_reports_harness_logs": "byte-exact verified",
+    "publication": "PARTIAL; raw CSVs and redundant historical patch/bundle not published"
+  },
+  "owned_scope": "predictor/codec files and corresponding native codec tests only; existing engine/planner/authority read-only",
+  "product_qualification": "NOT_RUN",
+  "production_source_changes": 0,
+  "remote_ref_updates": 0,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "routing": "ORDINARY",
+  "production_experiments": "OFF",
+  "native_physical": "NO_GO",
+  "actual_physical_io": false,
+  "watchdog_seconds": 90
+}

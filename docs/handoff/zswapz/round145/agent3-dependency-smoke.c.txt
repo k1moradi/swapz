@@ -1,0 +1,21 @@
+#include <assert.h>
+#include <string.h>
+#include <pthread.h>
+#include <lz4.h>
+static unsigned char input[4096], output[4096];
+static void *roundtrip(void *unused) {
+    (void)unused;
+    char compressed[LZ4_COMPRESSBOUND(4096)];
+    int size = LZ4_compress_default((const char *)input, compressed, 4096, (int)sizeof compressed);
+    assert(size > 0);
+    assert(LZ4_decompress_safe(compressed, (char *)output, size, 4096) == 4096);
+    return NULL;
+}
+int main(void) {
+    pthread_t thread;
+    memset(input, 0x5a, sizeof input);
+    assert(pthread_create(&thread, NULL, roundtrip, NULL) == 0);
+    assert(pthread_join(thread, NULL) == 0);
+    assert(memcmp(input, output, sizeof input) == 0);
+    return 0;
+}

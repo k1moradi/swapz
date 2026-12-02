@@ -1,0 +1,155 @@
+{
+  "round": 144,
+  "agent": 3,
+  "publication_phase": "Round145 preparation (NOT ROUND_OPEN)",
+  "status": "PARTIAL_PUBLICATION",
+  "qualification_status": "BLOCKED_FULL_QUALIFICATION_OFFLINE_PASS",
+  "parent_commit": "b14957f8974c1a18c0fb43b73d3281bd0da69083",
+  "parent_tree": "1cfaf37936f788b7f437319e95eb7466c6dd4bf9",
+  "engineering_commit": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+  "engineering_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
+  "files": [
+    {
+      "path": "docs/handoff/zswapz/round144/agent3-evidence.md",
+      "sha": "19149370ef8b819ab1ac1346f57a17da5991cc9d",
+      "sha256": "ca64af4f41e0cb55f454da6a8d2e33a0040f85c308f2219d7128957ffa8a5daa",
+      "bytes": 9114
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent3-results.json",
+      "sha": "1d904b06c0efe4b29e27039817ebea66dd391f24",
+      "sha256": "1f01dd05b061b184f182ef370df7cfdff04dcb82c1d6f019ab1a888008c34c66",
+      "bytes": 210797
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent3-artifacts/initial-evidence.md",
+      "sha": "612a5dc46f0ce4ab0fd0d4796381f318b5685aec",
+      "sha256": "ab3b1af33edda3eb0e8751510c72edc76078bc85528d18f8bb6278424e6b1e11",
+      "bytes": 13000
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent3-artifacts/initial-results.json",
+      "sha": "837a6e03f8f283f742f0ad4cdff5d684ce438426",
+      "sha256": "b58d657f51c0f4f2488b3faa0e5df1db447782a39899696fb6729e222cb41bf2",
+      "bytes": 21901
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent3-artifacts/CONTINUATION-README.md",
+      "sha": "7d2111d5676b748798d33a92f3a94566079ad8c2",
+      "sha256": "96efd8dd48e64bffd896024c195ebe709bc7627a6b28454ac98e3419775f0521",
+      "bytes": 1416
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent3-artifacts/dispatch-model.c.txt",
+      "sha": "a0a29ce6ec628747a0cb4c35a6ef7fd6554c2373",
+      "sha256": "72d4a3b1ea346e1144f311f587f12ffdeb394e494e4af77c59c9028d92e3f42e",
+      "bytes": 6945
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent3-artifacts/dispatch-model.txt",
+      "sha": "bdb2ccaa0033bc9ef8ae41e41f7ef6ef87048e08",
+      "sha256": "f5aa9bdf38083522d5442e87f30f5c40f8730be92f28fd4d00114030cd465d7c",
+      "bytes": 82
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent3-artifacts/verify-pack.py.txt",
+      "sha": "247b74c4d7cc5c3748ecb49bf846da0be92df74b",
+      "sha256": "319d61fad2c60db6028a536671fbd7bb5cc9eab70f47ac1ecc013f5e966b614f",
+      "bytes": 1616
+    }
+  ],
+  "source_archive": {
+    "format": "tar.xz",
+    "members": 66,
+    "bytes": 25408,
+    "sha256": "de5c07b34146cafd3d1debe17ad4cc7f970f9cd075f59b66201ca6a4de3a13c9",
+    "git_blob_sha_if_assembled": "11f818f67a209e195c653971422d91b9880987c2",
+    "chunks": [
+      {
+        "path": "source-parts/part-00.xzpart",
+        "bytes": 3072,
+        "git_blob_sha": "82517bc6e6cc60cc7830cdcfbc423a6d58a69c00",
+        "sha256": "cf5b43ca9f401e38844e9fc7fe312f91fbf2d3915e7aa5a16270ab9f5ea9bee3"
+      },
+      {
+        "path": "source-parts/part-01.xzpart",
+        "bytes": 3072,
+        "git_blob_sha": "5aea658e398d61de34897c667c6af1c4c3825aa2",
+        "sha256": "542d4c7492dc6997ffa4affd01b0859a1d4e129e413cae277c1b457c177fa9d4"
+      },
+      {
+        "path": "source-parts/part-02.xzpart",
+        "bytes": 3072,
+        "git_blob_sha": "7f436fb727941d1556a9a5b437021eac8d8440a5",
+        "sha256": "530103eb52880bbec50ebb33a972c841ab69a59fbed1f35324cceeaeba0588e2"
+      },
+      {
+        "path": "source-parts/part-03.xzpart",
+        "bytes": 3072,
+        "git_blob_sha": "08a6a5fc5be82c9215365b7f54b626ecd831a380",
+        "sha256": "312bbaaced2f98ac4bda0a28b8611ec6c14be842bea6a2a8f176b64a8abb9b5d"
+      },
+      {
+        "path": "source-parts/part-04.xzpart",
+        "bytes": 3072,
+        "git_blob_sha": "060fe57ff18bf9971435997a122dc14416825b62",
+        "sha256": "98b7a7c960652e2c039bbda40d43f5626930557702b3050d7849caef09c78f0b"
+      },
+      {
+        "path": "source-parts/part-05.xzpart",
+        "bytes": 3072,
+        "git_blob_sha": "b6cef86ef57c7852fdcf0de0ab7d9b69a3d1ee7a",
+        "sha256": "887e2da5df0b8c0d52ce7cbab2f1126adc8ddc95d6c4b812aba4b74ea5f9be43"
+      },
+      {
+        "path": "source-parts/part-06.xzpart",
+        "bytes": 3072,
+        "git_blob_sha": "b242fbfad399db00b89694ec7619338d3ea7f7ae",
+        "sha256": "979704d149468925b789a2ad87f7d0ee11940c9dfcf3e23f9e697f38f857aae3"
+      },
+      {
+        "path": "source-parts/part-07.xzpart",
+        "bytes": 3072,
+        "git_blob_sha": "2e3cc1b7fbbf2b2bbdda38121ad798f4bb589b4a",
+        "sha256": "c8eeebb35ca94845455db71d4465243e97fa87000068bc12330fcc8b539b52ca"
+      },
+      {
+        "path": "source-parts/part-08.xzpart",
+        "bytes": 832,
+        "git_blob_sha": "0a8dacc923bbbbf2b637cb04339ad08eff18f03b",
+        "sha256": "8cbff12ef8dc6034363d343a03d3af5ac242a219270ced9e11e483c85710b29d"
+      }
+    ],
+    "verification": "Local xz -t passed; all 9 published binary chunks returned Git blob SHA exactly equal to locally calculated SHA. Ordered concat. Connector binary readback rejected HTTP 400; no claim of remote concat verification.",
+    "coverage": "All archived C/H/Python/shell sources, README files and source-blob-shas.txt from the continuation archive, including generated variants, original harnesses, sanitizer harnesses, and exact-dispatch/production-planner harnesses."
+  },
+  "original_archives": [
+    {
+      "name": "round144-agent3-bundle.tar.gz",
+      "bytes": 1472041,
+      "sha256": "e9d540e12df9f1463b82c933a8bd03a72ef706125a2ff1582d0b9cafe432d2ae",
+      "publication": "not uploaded as full original archive"
+    },
+    {
+      "name": "round144-agent3-continued-bundle.tar.gz",
+      "bytes": 3605261,
+      "sha256": "32a68d075740a16db6db634d3bddbe948e249e31978d41ec640e7633c4e6d07e",
+      "members": 129,
+      "publication": "original full archive not uploaded; 66 source members published in source archive; four report members byte-exact as standalone blobs; raw logs other than dispatch-model.txt and seven binary corpus members not yet all published"
+    }
+  ],
+  "remaining": "Complete byte-identical raw log files/disassembly and seven binary corpus files. Results JSON includes raw numerical timing samples and 93 artifact hashes. No new benchmark or qualification claim; deterministic corpus sources and generators preserved. Direct DNS unavailable; connector has no local file upload endpoint and binary readback is rejected. No GitHub Actions workflow changed or run by Agent3.",
+  "round145": {
+    "status": "PREFLIGHT_BLOCKED_HISTORICAL_ARTIFACT_PUBLICATION_ONLY_NOT_ROUND_OPEN",
+    "source_transport_run": 46790522710,
+    "workflow_status": "completed/success; independent exact-source preflight PASS",
+    "manifest_artifact": 15561468006,
+    "assignment": "detached foreground RAW fallback and exactly-once completion; dm-target.c and related tests only",
+    "implementation": "NOT_STARTED",
+    "preflight_receipt": "../round145/agent3-preparation.md"
+  },
+  "remote_ref_updates": 0,
+  "production_changes": 0,
+  "auth": 0,
+  "supersedes_candidate": "e8fcc93dfff2e79ec8faa4be79db2591ae9881fe"
+}

@@ -1,0 +1,339 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Offline RAM-lower ordering qualification; no devices or kernel activation.
+ * Compile only with the verified, unchanged production engine/authority/codec.
+ * One serialized caller owns all buffers. Synthetic payloads are not LZ4 streams.
+ */
+#define _POSIX_C_SOURCE 200809L
+#include <errno.h>
+#include <inttypes.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include "engine.h"
+
+#define PHYSICAL 2048U
+#define LOGICAL 512U
+#define SEGMENTS (PHYSICAL / SWAPZ_SEGMENT_BLOCKS)
+#define FIRST_SLOT 256U
+#define CHECK(condition) do { if (!(condition)) { \
+ fprintf(stderr, "case=%u mode=%u cap=%u cursor=%u line=%d FAIL %s\n", \
+ case_id, mode, cap, cursor, __LINE__, #condition); exit(EXIT_FAILURE); } } while (0)
+
+static unsigned case_id, mode, cap, cursor;
+static struct swapz_authority authority, saved_authority;
+static struct swapz_map maps[LOGICAL], saved_maps[LOGICAL];
+static swapz_u16 live[PHYSICAL], saved_live[PHYSICAL];
+static swapz_u8 classes[PHYSICAL], saved_classes[PHYSICAL];
+static swapz_u8 sequence_delta[PHYSICAL], saved_delta[PHYSICAL];
+static swapz_u32 sequence_base[SEGMENTS], saved_base[SEGMENTS];
+static swapz_u8 roles[SEGMENTS], saved_roles[SEGMENTS];
+static struct swapz_engine engine;
+static swapz_u8 disk[PHYSICAL * SWAPZ_BLOCK_BYTES];
+static swapz_u8 write_scratch[SWAPZ_MAX_EXTENT_BYTES], read_scratch[SWAPZ_MAX_EXTENT_BYTES];
+static swapz_u8 bulk_scratch[SWAPZ_BULK_BLOCKS * SWAPZ_BLOCK_BYTES];
+static struct swapz_tx bulk_transactions[SWAPZ_MAX_RECORDS];
+static swapz_u8 payloads[SWAPZ_MAX_RECORDS][SWAPZ_BLOCK_BYTES];
+static swapz_u8 prefix_page[SWAPZ_BLOCK_BYTES], readback[SWAPZ_BLOCK_BYTES];
+static struct swapz_compressed_page pages[SWAPZ_MAX_RECORDS];
+static unsigned write_blocks, write_requests, read_blocks, read_requests;
+static unsigned fail_next_write;
+
+static uint64_t cpu_ns(void)
+{
+ struct timespec now;
+ CHECK(clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &now) == 0);
+ return (uint64_t)now.tv_sec * UINT64_C(1000000000) + (uint64_t)now.tv_nsec;
+}
+
+static int write_run(void *opaque, swapz_u32 start, swapz_u16 blocks,
+                     const swapz_u8 *bytes, swapz_u16 *completed)
+{
+ (void)opaque;
+ *completed = 0;
+ if (!blocks || start >= PHYSICAL || blocks > PHYSICAL - start ||
+     start / SWAPZ_SEGMENT_BLOCKS != (start + blocks - 1U) / SWAPZ_SEGMENT_BLOCKS)
+  return -ERANGE;
+ ++write_requests;
+ if (fail_next_write) {
+  fail_next_write = 0;
+  return -EIO;
+ }
+ memcpy(disk + (size_t)start * SWAPZ_BLOCK_BYTES, bytes, (size_t)blocks * SWAPZ_BLOCK_BYTES);
+ write_blocks += blocks;
+ *completed = blocks;
+ return 0;
+}
+
+static int write_extent(void *opaque, swapz_u32 start, swapz_u8 blocks,
+                        const swapz_u8 *bytes, swapz_u8 *completed)
+{
+ swapz_u16 count = 0;
+ int error = write_run(opaque, start, blocks, bytes, &count);
+ *completed = (swapz_u8)count;
+ return error;
+}
+
+static int read_lower(void *opaque, swapz_u32 start, swapz_u8 blocks, swapz_u8 *bytes)
+{
+ (void)opaque;
+ if (!blocks || start >= PHYSICAL || blocks > PHYSICAL - start) return -ERANGE;
+ memcpy(bytes, disk + (size_t)start * SWAPZ_BLOCK_BYTES, (size_t)blocks * SWAPZ_BLOCK_BYTES);
+ ++read_requests;
+ read_blocks += blocks;
+ return 0;
+}
+
+static void setup_engine(void)
+{
+ memset(&engine, 0, sizeof(engine));
+ engine.authority = &authority;
+ engine.io.write_extent = write_extent;
+ engine.io.write_run = write_run;
+ engine.io.read_blocks = read_lower;
+ engine.write_scratch = write_scratch;
+ engine.read_scratch = read_scratch;
+ engine.bulk_scratch = bulk_scratch;
+ engine.bulk_txs = bulk_transactions;
+ engine.bulk_enabled = 1; /* adjacent-only, no added lower-write padding */
+ write_blocks = write_requests = read_blocks = read_requests = 0;
+ fail_next_write = 0;
+}
+
+static void write_pages(struct swapz_compressed_page *records, unsigned count)
+{
+ swapz_u8 committed = 0;
+ if (!count) return;
+ CHECK(count <= SWAPZ_MAX_RECORDS);
+ swapz_engine_invalidate_read_cache(&engine);
+ const int error = swapz_engine_write_window_batched_read_cap(&engine, records,
+                                      (swapz_u8)count, &committed, (swapz_u8)cap);
+ if (error) fprintf(stderr, "writer error=%d committed=%u\n", error, committed);
+ CHECK(error == 0 && committed == count);
+ CHECK(!authority.in_flight && !authority.batch_pending);
+}
+
+static void fill_raw(unsigned first, unsigned count)
+{
+ struct swapz_compressed_page raw[SWAPZ_MAX_RECORDS];
+ memset(prefix_page, 0x91, sizeof(prefix_page));
+ while (count) {
+  const unsigned take = count > SWAPZ_MAX_RECORDS ? SWAPZ_MAX_RECORDS : count;
+  for (unsigned i = 0; i < take; ++i)
+   raw[i] = (struct swapz_compressed_page){.logical_page = first + i,
+      .payload = prefix_page, .length = SWAPZ_BLOCK_BYTES, .raw = 1};
+  write_pages(raw, take);
+  first += take;
+  count -= take;
+ }
+}
+
+static void fresh(void)
+{
+ CHECK(swapz_authority_init(&authority, maps, live, classes, LOGICAL, PHYSICAL) == 0);
+ CHECK(swapz_enable_extent_sequence_index(&authority, sequence_delta, sequence_base, SEGMENTS) == 0);
+ authority.reuse_dead_segments = 1;
+ CHECK(swapz_enable_segment_rotation(&authority, roles, SEGMENTS) == 0);
+ setup_engine();
+}
+
+/* Actual prefix writes once per cursor; snapshot only quiescent RAM state.
+ * Test windows use disjoint logical slots and never wrap into the prefix.
+ */
+static void save_prefix(void)
+{
+ fresh();
+ fill_raw(0, cursor);
+ CHECK(authority.next_block == cursor);
+ saved_authority = authority;
+ memcpy(saved_maps, maps, sizeof(maps));
+ memcpy(saved_live, live, sizeof(live));
+ memcpy(saved_classes, classes, sizeof(classes));
+ memcpy(saved_delta, sequence_delta, sizeof(sequence_delta));
+ memcpy(saved_base, sequence_base, sizeof(sequence_base));
+ memcpy(saved_roles, roles, sizeof(roles));
+}
+
+static void restore_prefix(void)
+{
+ authority = saved_authority;
+ memcpy(maps, saved_maps, sizeof(maps));
+ memcpy(live, saved_live, sizeof(live));
+ memcpy(classes, saved_classes, sizeof(classes));
+ memcpy(sequence_delta, saved_delta, sizeof(sequence_delta));
+ memcpy(sequence_base, saved_base, sizeof(sequence_base));
+ memcpy(roles, saved_roles, sizeof(roles));
+ setup_engine();
+}
+
+static void make_payload(unsigned index, unsigned slot, unsigned length)
+{
+ uint32_t state = UINT32_C(0x144a6006) ^ (case_id * UINT32_C(0x9e3779b9)) ^ slot;
+ if (!state) state = 1;
+ for (unsigned i = 0; i < length; ++i) {
+  state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+  payloads[index][i] = (swapz_u8)state;
+ }
+}
+
+static void verify_record(const struct swapz_compressed_page *record, unsigned generation)
+{
+ const struct swapz_map *map = &maps[record->logical_page];
+ CHECK(map->valid && map->generation == generation && map->raw == record->raw);
+ CHECK(map->payload_length == record->length);
+ if (record->raw) {
+  CHECK(read_lower(NULL, map->start_block, 1, readback) == 0);
+  CHECK(swapz_verify_raw(&authority, record->logical_page, readback) == 0);
+ } else {
+  swapz_u16 length = 0;
+  CHECK(swapz_engine_read_page(&engine, record->logical_page, readback, sizeof(readback), &length) == 0);
+  CHECK(length == record->length && swapz_map_encoding(map) == record->encoding);
+ }
+ CHECK(memcmp(readback, record->payload, record->length) == 0);
+}
+
+static void run_case(unsigned count, unsigned zero_count)
+{
+ unsigned compressed = 0, raw = 0, bytes = 0, extent_count[5] = {0};
+ unsigned seen[PHYSICAL] = {0}, slot_index[SWAPZ_MAX_RECORDS];
+ unsigned cold_blocks, cold_requests, write_count, write_calls, holes, used, physical = 0;
+ uint64_t write_cpu, cold_cpu, scan_cpu, start_time;
+ CHECK(count + zero_count <= SWAPZ_MAX_RECORDS);
+ for (unsigned i = 0; i < SWAPZ_MAX_RECORDS; ++i) slot_index[i] = UINT32_MAX;
+ for (unsigned i = 0; i < count; ++i) {
+  unsigned rank, length;
+  CHECK(scanf("%u %u", &rank, &length) == 2);
+  CHECK(rank < count + zero_count && slot_index[rank] == UINT32_MAX);
+  CHECK(length && (length <= SWAPZ_MAX_COMPRESSED || length == SWAPZ_BLOCK_BYTES));
+  slot_index[rank] = i;
+  make_payload(i, FIRST_SLOT + rank, length);
+  pages[i] = (struct swapz_compressed_page){.logical_page = FIRST_SLOT + rank,
+   .payload = payloads[i], .length = (swapz_u16)length, .raw = length == SWAPZ_BLOCK_BYTES};
+  if (pages[i].raw) ++raw;
+  else { CHECK(!raw); ++compressed; bytes += length; }
+ }
+ for (unsigned i = 0; i < zero_count; ++i) {
+  unsigned rank;
+  CHECK(scanf("%u", &rank) == 1);
+  CHECK(rank < count + zero_count && slot_index[rank] == UINT32_MAX);
+  CHECK(swapz_discard_page(&authority, FIRST_SLOT + rank) == 0);
+  CHECK(!maps[FIRST_SLOT + rank].valid && maps[FIRST_SLOT + rank].generation == 1);
+  slot_index[rank] = UINT32_MAX - 1;
+ }
+ start_time = cpu_ns();
+ write_pages(pages, count);
+ write_cpu = cpu_ns() - start_time;
+ write_count = write_blocks; write_calls = write_requests;
+ CHECK(engine.submitted_blocks == write_count && engine.completed_blocks == write_count);
+ for (unsigned i = 0; i < count; ++i) {
+  const struct swapz_map *map = &maps[pages[i].logical_page];
+  CHECK(map->valid && map->start_block >= cursor && map->start_block < PHYSICAL);
+  CHECK(map->extent_blocks == 1 || map->extent_blocks == 2 || map->extent_blocks == 4);
+  CHECK(map->start_block % SWAPZ_SEGMENT_BLOCKS + map->extent_blocks <= SWAPZ_SEGMENT_BLOCKS);
+  if (!seen[map->start_block]++) {
+   ++extent_count[map->extent_blocks];
+   physical += map->extent_blocks;
+  }
+ }
+ for (unsigned i = cursor; i < PHYSICAL; ++i) if (seen[i]) CHECK(seen[i] == live[i]);
+ holes = (unsigned)authority.alignment_hole_blocks_foreground;
+ used = authority.next_block - cursor;
+ CHECK(physical == write_count && used == physical + holes);
+ CHECK(physical >= raw && physical - raw <= compressed);
+ start_time = cpu_ns();
+ for (unsigned i = 0; i < count; ++i) {
+  swapz_engine_invalidate_read_cache(&engine);
+  verify_record(&pages[i], 1);
+ }
+ cold_cpu = cpu_ns() - start_time;
+ cold_blocks = read_blocks; cold_requests = read_requests;
+ read_blocks = read_requests = 0;
+ swapz_engine_invalidate_read_cache(&engine);
+ start_time = cpu_ns();
+ for (unsigned rank = 0; rank < count + zero_count; ++rank) {
+  CHECK(slot_index[rank] != UINT32_MAX);
+  if (slot_index[rank] < count) verify_record(&pages[slot_index[rank]], 1);
+ }
+ scan_cpu = cpu_ns() - start_time;
+ printf("%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
+  case_id, mode, cap, cursor, compressed, physical - raw, raw, zero_count, bytes,
+  holes, used, write_count, write_calls, cold_blocks, cold_requests, read_blocks, read_requests,
+  extent_count[1], extent_count[2], write_cpu, cold_cpu, scan_cpu);
+ /* Class4 included via identity: physical = c1 + 2*c2 + 4*c4. */
+ CHECK(physical == extent_count[1] + 2 * extent_count[2] + 4 * extent_count[4]);
+}
+
+/* Real lifecycle smoke: old RAW authority, compressed COW, failed overwrite,
+ * zero invalidation, authenticated survivor relocation into a GC reserve.
+ * This tests engine/authority calls, not dm-target's BIO scheduling. */
+static void lifecycle(void)
+{
+ const unsigned lengths[] = {3500, 1000, 2500, 1500, 3500, 500, 2000, 1800};
+ const unsigned orders[6][8] = {{0,1,2,3,4,5,6,7},{0,5,4,2,3,6,7,1},
+ {0,1,2,3,4,5,6,7},{5,1,3,7,6,2,0,4},{4,0,2,6,1,3,5,7},{7,0,5,3,2,4,6,1}};
+ cap = 3; cursor = 0; case_id = 9999;
+ for (mode = 0; mode < 6; ++mode) {
+  fresh();
+  fill_raw(FIRST_SLOT, 8);
+  for (unsigned i = 0; i < 8; ++i) {
+   unsigned rank = orders[mode][i];
+   make_payload(rank, FIRST_SLOT + rank, lengths[rank]);
+   pages[i] = (struct swapz_compressed_page){.logical_page = FIRST_SLOT + rank,
+     .payload = payloads[rank], .length = (swapz_u16)lengths[rank]};
+  }
+  write_pages(pages, 8);
+  for (unsigned i = 0; i < 8; ++i) verify_record(&pages[i], 2);
+  struct swapz_map before[8];
+  memcpy(before, maps + FIRST_SLOT, sizeof(before));
+  swapz_u8 committed = 99;
+  fail_next_write = 1;
+  CHECK(swapz_engine_write_window_batched_read_cap(&engine, pages, 8, &committed, 3) == -EIO);
+  CHECK(committed == 0 && !authority.in_flight && !authority.batch_pending);
+  CHECK(memcmp(before, maps + FIRST_SLOT, sizeof(before)) == 0);
+  swapz_engine_invalidate_read_cache(&engine);
+  for (unsigned i = 0; i < 8; ++i) verify_record(&pages[i], 2);
+  CHECK(swapz_discard_page(&authority, FIRST_SLOT + 3) == 0);
+  CHECK(!maps[FIRST_SLOT + 3].valid && maps[FIRST_SLOT + 3].generation == 3);
+  /* Fill using distinct unused RAW pages until allocator opens segment1. */
+  while (authority.open_segment == 0) fill_raw(0, 64);
+  CHECK(authority.open_segment == 1);
+  /* Prefix filler writes leave old copies dead, but some live slots may still
+   * be in the victim. Discard those test filler slots, never a survivor. */
+  for (unsigned i = 0; i < 64; ++i) CHECK(swapz_discard_page(&authority, i) == 0);
+  CHECK(swapz_gc_begin_rotation(&authority, 0) == 0);
+  struct swapz_compressed_page survivors[7];
+  unsigned count = 0;
+  for (unsigned i = 0; i < 8; ++i) {
+   if (pages[i].logical_page == FIRST_SLOT + 3) continue;
+   verify_record(&pages[i], 2);
+   /* Store authenticated readback in a distinct caller-owned slot. */
+   memcpy(payloads[8 + count], readback, pages[i].length);
+   survivors[count] = pages[i];
+   survivors[count].payload = payloads[8 + count];
+   ++count;
+  }
+  CHECK(count == 7);
+  write_pages(survivors, count);
+  CHECK(swapz_gc_commit_rotation(&authority, 0) == 0);
+  for (unsigned i = 0; i < count; ++i) verify_record(&survivors[i], 3);
+  for (unsigned i = 0; i < SWAPZ_SEGMENT_BLOCKS; ++i) CHECK(live[i] == 0);
+  CHECK(!maps[FIRST_SLOT + 3].valid && maps[FIRST_SLOT + 3].generation == 3);
+ }
+ fprintf(stderr, "lifecycle: 6 orders COW/failure/zero/GC PASS\n");
+}
+
+int main(void)
+{
+ unsigned count, zero_count, previous_cursor = UINT32_MAX, rows = 0;
+ puts("case,mode,cap,cursor_start,N,M,raw,zero,payload_bytes,tail,cursor,write_blocks,write_requests,cold_read_blocks,cold_read_requests,scan_read_blocks,scan_read_requests,extent1,extent2,write_cpu_ns,cold_cpu_ns,scan_cpu_ns");
+ while (scanf("%u %u %u %u %u %u", &case_id, &mode, &cap, &cursor, &count, &zero_count) == 6) {
+  CHECK(mode < 6 && cap >= 1 && cap <= 3 && cursor < SWAPZ_SEGMENT_BLOCKS);
+  if (cursor != previous_cursor) { save_prefix(); previous_cursor = cursor; }
+  restore_prefix();
+  run_case(count, zero_count);
+  ++rows;
+ }
+ CHECK(feof(stdin) && rows == 12024);
+ lifecycle();
+ return EXIT_SUCCESS;
+}

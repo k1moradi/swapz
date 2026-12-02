@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "round": 144,
+  "agent": 5,
+  "status": "AVAILABLE_SUPPORTING_ARTIFACTS_PUBLISHED",
+  "source_task_pin": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "original_candidate": "1f2ccae1def656b1c973d10f0fd88c287996f578",
+  "supplemental_candidate": "b877e5e409705843d684b8262a0f87b29724a277",
+  "artifacts": [
+    {
+      "path": "docs/handoff/zswapz/round144/agent5-fallback.log",
+      "bytes": 566,
+      "sha256": "4a5011db5ee2796bf9a0d5ece123a0a3b4bd9b67a1f2c85a834244549abba491",
+      "blob": "dab6cd2487d081215b1e2400eb710df5d8e3d66d",
+      "provenance": "Recovered original supplemental execution log; SHA-256 matches archived results."
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent5-original.patch.txt",
+      "bytes": 30490,
+      "sha256": "808e88a9dfc4d7eabe42e948698281f3a7119e20fd8522b7a7522d1f45b26d5e",
+      "blob": "e8669e17d50a5a40d50b351b844f5f0465b5dc7c",
+      "provenance": "Original local historical patch; evidence only, not for blind application to current main."
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent5-supplemental.patch.txt",
+      "bytes": 47883,
+      "sha256": "54bf1ebf905d5b82794ebc0d0542b0415f0f5e9a695b860b21d241458da582dd",
+      "blob": "ee68240aa9bfbfba92466a62ae07b7b78bf85142",
+      "provenance": "Original local supplemental patch; evidence only, not for blind application to current main."
+    }
+  ],
+  "already_archived_at_pin": [
+    {
+      "path": "docs/handoff/zswapz/round144/agent5-evidence.md",
+      "blob": "8bebf723eb1e17f93c68539269236b8af332947d"
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent5-results.json",
+      "blob": "160246ec2c5ce3d6326696c9e06293a2b2662f75"
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent5-supplemental-evidence.md",
+      "blob": "01e48294d1b1791a59efdb491d19cefceea5443b"
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent5-supplemental-results.json",
+      "blob": "6eedebc8b5673d762140e7561b288e706cf1a6b3"
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent5-admission-original.c.txt",
+      "blob": "254bac168b28abf0d07806c6cfb2f46ce0a41333"
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent5-admission-supplement.c.txt",
+      "blob": "012f3b06063abb6553db334391340a29294b53f0"
+    },
+    {
+      "path": "docs/handoff/zswapz/round144/agent5-fallback.c.txt",
+      "blob": "e01fb8e4a696433f8a500fbda293f41909462168"
+    }
+  ],
+  "unavailable_original_logs": [
+    {
+      "name": "admission and regression rerun",
+      "sha256": "04034a19017e4f031349d5732946ab28c0b0620161df9cb015dc05c76340d460"
+    },
+    {
+      "name": "test-gc",
+      "sha256": "493b81e0a0bcbff76aeb60cf46be9cb6ca30f11e405c61793257933ceda79bec"
+    },
+    {
+      "name": "test-lower-io",
+      "sha256": "114a6a4c268b7e6dd52e36f8ad59ad4aa4499dcd7798cc6bdeb72fcb9e3cec25"
+    }
+  ],
+  "unavailable_log_policy": "Historical report records hashes and exit status; raw bytes not recovered from available files. No fabrication or rerun represented as original.",
+  "verification": "Local sha256sum and git hash-object; connector-created blobs match local hashes exactly.",
+  "round145_implementation": "NOT_STARTED",
+  "auth": 0,
+  "production_experiments": "OFF",
+  "native_physical": "NO_GO",
+  "remote_ref_updated": false
+}

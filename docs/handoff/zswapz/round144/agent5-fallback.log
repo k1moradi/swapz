@@ -1,0 +1,7 @@
+quote_both: PASS (same OPEN, RAW suffix, duplicate, generation, sequence)
+source_recopy_failure: PASS (bounded source-provider model, no staging)
+detached_raw_singleton: PASS (success and full-write/failed-fence result)
+gc_decode_relocate: PASS (15 cases: 3 codecs x success, CRC corruption, short decode, lower failure/retry, no GC headroom)
+worker_raw_verify: PASS (success, readback corruption, production FUA helper with failed callback)
+raw_prefix_ENOSPC: PASS (actual allocator exhaustion, GC exchange, suffix-only retry)
+ROUND144_AGENT5_FALLBACK_OFFLINE_PASS

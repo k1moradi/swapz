@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Round144 A6: offline source-derived geometry model; NOT production engine."""
+import ctypes as C
+import hashlib, json, os, platform, random, statistics, sys, time, tracemalloc
+from collections import Counter
+from pathlib import Path
+import numpy as np
+
+BLOCK, SEGMENT, MAX_COMPRESSED, SEED = 4096, 256, 3568, 0x144A6006
+lib = C.CDLL('liblz4.so.1')
+lib.LZ4_compressBound.argtypes = [C.c_int]
+lib.LZ4_compressBound.restype = C.c_int
+lib.LZ4_compress_default.argtypes = [C.c_void_p,C.c_void_p,C.c_int,C.c_int]
+lib.LZ4_decompress_safe.argtypes = [C.c_void_p,C.c_void_p,C.c_int,C.c_int]
+lib.LZ4_versionString.restype = C.c_char_p
+
+def encode(data):
+    target = C.create_string_buffer(lib.LZ4_compressBound(len(data)))
+    size = lib.LZ4_compress_default(data,target,len(data),len(target))
+    assert size > 0
+    return target.raw[:size]
+
+def decode(data, size):
+    target = C.create_string_buffer(size)
+    assert lib.LZ4_decompress_safe(data,target,len(data),size) == size
+    return target.raw
+
+def page_encode(page):
+    if not any(page): return ('zero', b'')
+    words = np.frombuffer(page,dtype='<u8')
+    delta = np.empty_like(words); delta[0]=words[0]; np.subtract(words[1:],words[:-1],out=delta[1:])
+    raw_delta=delta.tobytes(); shuffled=delta.view(np.uint8).reshape(-1,8).T.copy().tobytes()
+    candidates=[(name,encode(data)) for name,data in [('lz4',page),('delta64',raw_delta),('delta64_shuf8',shuffled)]]
+    name,payload=min(candidates,key=lambda item:len(item[1]))
+    if len(payload)>MAX_COMPRESSED: return ('raw',page)
+    assert page_decode(name,payload)==page
+    return name,payload
+
+def page_decode(name,payload):
+    if name=='zero': return bytes(BLOCK)
+    if name=='raw': return payload
+    data=decode(payload,BLOCK)
+    if name=='lz4': return data
+    if name=='delta64_shuf8': data=np.frombuffer(data,dtype=np.uint8).reshape(8,-1).T.copy().tobytes()
+    return np.cumsum(np.frombuffer(data,dtype='<u8'),dtype='<u8').tobytes()
+
+# Records: (logical page, generation, heat, encoding, payload).
+def plan(records,cap,cursor):
+    # Source-derived maximal-prefix DP, exact lexicographic objectives;
+    # assume unique logical slots, emulate larger-class ties + edge tie repair.
+    n=len(records); objectives=[None]*n+[(0,0,0)]; options=[None]*n
+    def fits(start,blocks):
+        remaining=blocks*BLOCK; reads=0; take=0
+        for record in records[start:]:
+            length=len(record[4]); offset=remaining-length
+            if offset<0: break
+            count=(remaining-1)//BLOCK-offset//BLOCK+1
+            if cap and count>cap: break
+            remaining=offset; reads+=count; take+=1
+        return take,reads
+    for i in range(n-1,-1,-1):
+        candidates=[]; previous=0
+        for blocks in (1,2,4):
+            take,reads=fits(i,blocks)
+            if not take: previous=0; continue
+            if blocks>1 and take==previous: continue
+            previous=take
+            tail=objectives[i+take]; score=(blocks+tail[0],reads+tail[1],1+tail[2])
+            candidates.append((score,blocks,take))
+            if i+take==n: break
+        assert candidates
+        objectives[i]=min(c[0] for c in candidates)
+        options[i]=max((c for c in candidates if c[0]==objectives[i]),key=lambda c:c[1])
+    extents=[]; i=0
+    while i<n:
+        _,blocks,take=options[i]
+        if cursor%SEGMENT+blocks>SEGMENT:
+            ties=[]
+            for b in (1,2,4):
+                t,r=fits(i,b)
+                if not t: continue
+                tail=objectives[i+t]
+                if (b+tail[0],r+tail[1],1+tail[2])==objectives[i]:
+                    hole=SEGMENT-cursor%SEGMENT if cursor%SEGMENT+b>SEGMENT else 0
+                    ties.append((hole,-b,t))
+            _,negative,take=min(ties); blocks=-negative
+        if cursor%SEGMENT+blocks>SEGMENT: cursor+=SEGMENT-cursor%SEGMENT
+        extents.append((blocks,records[i:i+take])); cursor+=blocks; i+=take
+    return extents
+
+def order(records,mode,seed):
+    compressed=[r for r in records if r[3] not in ('raw','zero')]; raw=[r for r in records if r[3]=='raw']
+    if mode=='logical': compressed.sort(key=lambda r:r[0])
+    elif mode=='buckets': compressed.sort(key=lambda r:(len(r[4])//512,r[0]))
+    elif mode=='heat': compressed.sort(key=lambda r:(r[2],r[0]))
+    elif mode=='random': random.Random(seed).shuffle(compressed)
+    elif mode=='greedy':
+        remaining=compressed; compressed=[]
+        while remaining:
+            largest=max(range(len(remaining)),key=lambda i:len(remaining[i][4])); item=remaining.pop(largest); compressed.append(item)
+            eligible=[i for i,r in enumerate(remaining) if len(r[4])+len(item[4])<=BLOCK]
+            if eligible: compressed.append(remaining.pop(max(eligible,key=lambda i:len(remaining[i][4]))))
+    return compressed,raw
+
+def measure(records,mode,cap,start,seed):
+    begin=time.process_time_ns(); compressed,raw=order(records,mode,seed)
+    assert sorted((r[0],r[1],r[3],hashlib.sha256(r[4]).digest()) for r in compressed+raw)==sorted((r[0],r[1],r[3],hashlib.sha256(r[4]).digest()) for r in records if r[3]!='zero')
+    extents=plan(compressed,cap,start)+[(1,[r]) for r in raw]
+    planning=time.process_time_ns()-begin
+    cursor=start; classes=Counter(); mappings={}; requests=0; previous_end=None; previous_segment=None; read_blocks=0; holes=0
+    for blocks,items in extents:
+        if cursor%SEGMENT+blocks>SEGMENT:
+            gap=SEGMENT-cursor%SEGMENT; holes+=gap; cursor+=gap
+        if previous_end!=cursor or previous_segment!=cursor//SEGMENT: requests+=1
+        previous_end=cursor+blocks; previous_segment=cursor//SEGMENT
+        classes[blocks]+=1; remaining=blocks*BLOCK
+        for r in items:
+            offset=remaining-len(r[4]); first=cursor+offset//BLOCK; last=cursor+(remaining-1)//BLOCK
+            mappings[r[0]]=(r[1],first,last); read_blocks+=last-first+1; remaining=offset
+        cursor+=blocks
+    assert len(mappings)==len(compressed)+len(raw)
+    assert all(mappings[r[0]][0]==r[1] for r in compressed+raw)
+    m=sum(b for b,_ in extents)-len(raw); n=len(compressed)
+    assert m<=n and cursor-start==m+len(raw)+holes
+    # Adjacent logical-page scans: coalesce overlapping/forward-contiguous block ranges only.
+    intervals=[mappings[k][1:] for k in sorted(mappings)]; coalesced=0; end=None; run_start=None
+    for first,last in intervals:
+        if end is None or first>end+1 or first<run_start: coalesced+=1; run_start=first; end=last
+        else: end=max(end,last)
+    return dict(N=n,M=m,raw=len(raw),zero=len(records)-n-len(raw),payload_bytes=sum(len(r[4]) for r in compressed),tail=holes,cursor=cursor-start,lower_write_bytes=(m+len(raw))*BLOCK,modeled_lower_runs=requests,cold_read_blocks=read_blocks,logical_scan_runs=coalesced,extent1=classes[1],extent2=classes[2],extent4=classes[4],metadata_records=len(mappings),cpu_ns=planning,strict_capacity=int(m+holes<n),neutral_capacity=int(m+holes==n),negative_capacity=int(m+holes>n))
+
+def make_windows():
+    rng=random.Random(SEED); windows=[]
+    def records(lengths,generation=1):
+        slots=rng.sample(range(100000),len(lengths))
+        return [(slot,generation,rng.randrange(4),'zero' if length==0 else 'raw' if length==BLOCK else 'synthetic',rng.randbytes(length)) for slot,length in zip(slots,lengths)]
+    for lengths in ([2000],[1800,1800],[2500]*3,[3500]*3,[3500,3500,1000,1000],[2000,2000,1000,1000],[0,3500,4096,500,0,2500,1500]):
+        windows.append(('boundary',records(lengths)))
+    for i in range(128):
+        r=records([rng.choice([0,BLOCK,rng.randint(1,MAX_COMPRESSED),rng.randint(1,MAX_COMPRESSED)]) for _ in range(rng.randint(1,64))]); windows.append(('random',r))
+        if i<16:
+            updated=[(x[0],x[1]+1,x[2],x[3],x[4]) for x in r[::2]]; windows.append(('overwrite',updated))
+            survivors=[x for x in r if x[3] not in ('zero','raw')][::2]; windows.append(('gc_survivors',survivors))
+    return windows
+
+def interleave(data,lane):
+    return np.frombuffer(data,dtype=np.uint8).reshape(-1,BLOCK//lane,lane).transpose(1,0,2).copy().tobytes()
+
+def inverse(data,group,lane):
+    return np.frombuffer(data,dtype=np.uint8).reshape(BLOCK//lane,group,lane).transpose(1,0,2).copy().tobytes()
+
+def group_corpus():
+    rng=random.Random(SEED^0xB); out={name:[] for name in ('shared_random','shared_words','independent_random','mixed','zero_repetitive')}
+    for i in range(24):
+        base=rng.randbytes(BLOCK)
+        for j in range(4):
+            copy=bytearray(base)
+            for _ in range(24): copy[rng.randrange(BLOCK)]=rng.randrange(256)
+            out['shared_random'].append(bytes(copy))
+            out['shared_words'].append(np.array([((rng.getrandbits(24)<<40)|(i<<8)|j) for _ in range(512)],dtype='<u8').tobytes())
+            out['independent_random'].append(rng.randbytes(BLOCK))
+            out['mixed'].append(bytes(copy) if j%2 else (bytes(BLOCK) if j==0 else rng.randbytes(BLOCK)))
+            out['zero_repetitive'].append(bytes(BLOCK) if j==0 else bytes([i+1])*BLOCK)
+    return out
+
+def group_measure(pages,individual,group,lane,cursor):
+    totals=Counter(); times=[]; dec_times=[]; max_scratch=0
+    for i in range(0,len(pages),group):
+        original=b''.join(pages[i:i+group]); records=individual[i:i+group]
+        baseline=measure(records,'greedy',3,cursor,SEED); n=group-baseline['zero']; m=baseline['M']+baseline['raw']
+        totals.update(N_nonzero=n,baseline_M=m,baseline_payload=baseline['payload_bytes']+baseline['raw']*BLOCK,baseline_zero=baseline['zero'],baseline_tail=baseline['tail'],baseline_cursor=baseline['cursor'],baseline_read_blocks=baseline['cold_read_blocks'],baseline_requests=baseline['modeled_lower_runs'],groups=1)
+        # Zero elision stays outside group admission; mixed zero group falls back.
+        if n!=group:
+            totals.update(zero_excluded_groups=1,selected_M=m,selected_read_blocks=baseline['cold_read_blocks'],selected_requests=baseline['modeled_lower_runs'],selected_tail=baseline['tail'],selected_cursor=baseline['cursor']); continue
+        start=time.process_time_ns(); data=interleave(original,lane) if lane else original; payload=encode(data); times.append(time.process_time_ns()-start)
+        start=time.process_time_ns(); restored=decode(payload,len(original)); restored=inverse(restored,group,lane) if lane else restored; dec_times.append(time.process_time_ns()-start)
+        assert restored==original
+        possible=next((b for b in (1,2,4) if len(payload)<=b*BLOCK),0)
+        totals.update(candidate_payload=len(payload),roundtrips=1)
+        if not possible: totals['oversize']+=1
+        if possible and possible<n: totals['raw_strict_candidates']+=1
+        # A 32-byte header and 16 bytes/member in RAM, illustrative only; none on disk.
+        # Admit only if better than existing page-packing AND RAW, at cursor 0.
+        hole=SEGMENT-cursor%SEGMENT if possible and cursor%SEGMENT+possible>SEGMENT else 0
+        if possible: totals[f'candidate_extent{possible}']+=1
+        if possible and possible<m and possible<n and possible+hole<min(n,baseline['cursor']):
+            totals.update(admitted=1,selected_M=possible,selected_read_blocks=possible*group,selected_requests=1,selected_tail=hole,selected_cursor=possible+hole,group_metadata_ram_bytes=32+16*group)
+            totals[f'admitted_extent{possible}']+=1
+        else:
+            totals.update(selected_M=m,selected_read_blocks=baseline['cold_read_blocks'],selected_requests=baseline['modeled_lower_runs'],selected_tail=baseline['tail'],selected_cursor=baseline['cursor'])
+        # Explicit upper estimate of harness data buffers, excluding Python/lib workspace and corpus.
+        max_scratch=max(max_scratch,4*len(original)+lib.LZ4_compressBound(len(original))+len(payload))
+    totals.update(encode_cpu_ns=sum(times),decode_cpu_ns=sum(dec_times),data_buffer_budget_bytes=max_scratch)
+    totals['selected_lower_write_bytes']=totals['selected_M']*BLOCK
+    totals['baseline_lower_write_bytes']=totals['baseline_M']*BLOCK
+    return dict(totals)
+
+def main():
+    windows=make_windows(); corpus=group_corpus(); out={'seed':SEED,'environment':{'python':sys.executable,'version':sys.version,'numpy':np.__version__,'lz4':lib.LZ4_versionString().decode(),'platform':platform.platform(),'affinity':sorted(os.sched_getaffinity(0)),'cpu_quota':Path('/sys/fs/cgroup/cpu.max').read_text().strip()},'A':{},'B':{}}
+    digest=hashlib.sha256()
+    for _,records in windows:
+        for r in records: digest.update(repr(r[:4]).encode()+r[4])
+    out['A_corpus_sha256']=digest.hexdigest(); out['A_windows']=len(windows)
+    modes=['arrival','greedy','logical','buckets','heat','random']
+    for cap in (1,2,3):
+        for start in (0,253,254,255):
+            row={mode:Counter() for mode in modes}; per_case={mode:Counter() for mode in modes}
+            for index,(kind,records) in enumerate(windows):
+                results={mode:measure(records,mode,cap,start,SEED+index) for mode in (modes if index%2==0 else modes[::-1])}
+                assert len({(r['N'],r['raw'],r['zero'],r['payload_bytes']) for r in results.values()})==1
+                for mode,r in results.items():
+                    row[mode].update(r); reference=results['greedy']; per_case[mode].update(better_M=int(r['M']<reference['M']),worse_M=int(r['M']>reference['M']),better_cursor=int(r['cursor']<reference['cursor']),worse_cursor=int(r['cursor']>reference['cursor']))
+            out['A'][f'cap{cap}_cursor{start}']={mode:dict(row[mode]+per_case[mode]) for mode in modes}
+    out['A_boundary_2500']={str(start):measure(windows[2][1],'greedy',3,start,SEED) for start in (0,255)}
+    out['B_corpus_sha256']=hashlib.sha256(b''.join(p for pages in corpus.values() for p in pages)).hexdigest()
+    for name,pages in corpus.items():
+        individual=[]; t=time.process_time_ns()
+        for i,page in enumerate(pages):
+            codec,payload=page_encode(page); individual.append((i,1,0,codec,payload))
+        encode_ns=time.process_time_ns()-t; t=time.process_time_ns()
+        for r,page in zip(individual,pages): assert page_decode(r[3],r[4])==page
+        decode_ns=time.process_time_ns()-t
+        result={'per_page_encode_cpu_ns':encode_ns,'per_page_decode_cpu_ns':decode_ns,'per_page_encodings':dict(Counter(r[3] for r in individual))}
+        for group in (2,4):
+            for lane in (0,1,8):
+                for cursor in (0,255): result[f'g{group}_lane{lane}_cursor{cursor}']=group_measure(pages,individual,group,lane,cursor)
+        out['B'][name]=result
+    out['process_peak_rss_kib']=__import__('resource').getrusage(__import__('resource').RUSAGE_SELF).ru_maxrss
+    print(json.dumps(out,indent=2))
+if __name__=='__main__': main()

@@ -1,0 +1,354 @@
+diff --git a/docs/handoff/zswapz/round144/agent5-evidence.md b/docs/handoff/zswapz/round144/agent5-evidence.md
+new file mode 100644
+index 00000000..8bebf723
+--- /dev/null
++++ b/docs/handoff/zswapz/round144/agent5-evidence.md
+@@ -0,0 +1,51 @@
++# Round 144 — Agent 5: physical M/N and allocator capacity
++
++## Disposition
++
++**BLOCKED** for production admission and full engineering-tree reconstruction. New exact-source-scope rootless C/RAM tests PASS. No production code, on-media format, watchdog, or remote ref was changed. No native/physical/production experiment.
++
++Read complete pinned Round144 README at `7d4b0700ef967cfc6b5ed689c922fdacd2f1f3f1` (blob `b0231b8f996676e36491836d0110de49f27a866b`), R143 Agent3 evidence/results and harness (blob `6b62da0ff5d7d0f6d0db3ecc114b4b25d156f326`). R143 harness used 128 deterministic batches with 110 strict extent savings, 18 neutral. These are historical, not this round's results. The new harness reuses its seed/palette and extends it over cursor/read-cap combinations; it reuses the existing online-packing RAM fixture rather than copying that harness.
++
++## Source identity and first blocker
++
++- Engineering target `e5c724e63b53c69ca877535eef9344edc0a0e4dd`, tree `d438708bd2bdba6a2a228baba00cd9a51c31800c`.
++- Local main restored from frozen pack base `d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05`, tree `8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6`.
++- First failure: `git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main` exit 128, DNS resolution failure. Authorized artifact download: manifest 15445801444 and all 16 chunks, in R143 listed order; manifest ZIP SHA256 `3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f`; matching manifest/restore/export JSON; all chunk member names, lengths, CRC and SHA256 verified. Pack 254101159 bytes SHA256 `479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11`; `git index-pack --strict --stdin` exit 0, `git reset --hard` base exit 0, `git fsck --full --strict` exit 0. `git cat-file -t e5c724...` exit 128: target commit absent. Exact 69 postimages not reconstructed; no full target-tree PASS. Target testing_standards file fetch returned empty content; base standards and exact prompt used; no general qualification claim.
++- GitHub compare base..target lists 69 changed paths, none in src/kernel or the executed fixture sets. Independently compared local `git hash-object` with pinned GitHub target blob SHAs: engine.c c3d28ea6fbb9459e91f34cafc01e10e2982e2380; authority.c 7f70fb2467b6ed1f0ee684ecd29451af6cc01799; dm-target.c b7f2d43b4eca2df61bc180d50f3b6080ead62d6d; codec.c 5797ed182bd2db4a24c525de7b58df431caa8c6d; codec.h da2bd466b5fdc30cf280e3426c754ca43e8dadda; engine.h 8fd95277f77c309a51b7b54b15eff059a75c6bf6; authority.h 57cdc2b26052bbdeef6871aa1a71c3644f0d564a; online-packing.c 1327af0263d70b0122ee89f64315fccb31b136d4; tests/suites/Makefile 34f89100d839b0833389bb1ab5052ccc23f912af. All nine equal. Remaining dependencies covered by compare, not individually hash-verified. Agent2 owns full restore.
++
++## New executable evidence
++
++Harness `tests/runtime/native/round144-agent5-admission.c` (Git blob 254bac168b28abf0d07806c6cfb2f46ce0a41333, SHA256 6483782591c7eb81d988e909c63170db2e75a487f58608882cab92b7e85822b7). Includes exact engine.c to expose its private planner; existing online-packing fixture supplies real authority/engine setup; lower writes into bounded 8 MiB host RAM. Synthetic compressed lengths, not valid compressor output or native DM execution. Seed xorshift32 `0x143c0ffe`, palette 1,64,256,512,900,1024,1500,1800,2000,2500,3000,3276,3277,3400,3500,3568; 128 batches, 1–16 records, read caps 0/1/2/3, cursor prefixes 1/252/253/254/255 plus explicit 3x2500 at 255. No hypothetical extent sizes. CPU x86_64 AMD EPYC 9V74, affinity 0–4 allowed, not pinned; GCC 14.2.0; no timing/perf claim or ISA dispatch test.
++
++```
++gcc -std=c11 -O1 -g -Wall -Wextra -Werror -I src/kernel -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer tests/runtime/native/round144-agent5-admission.c src/kernel/authority.c src/kernel/codec.c -o /tmp/agent5-admission
++ASAN_OPTIONS=detect_leaks=1 timeout 90 /tmp/agent5-admission
++```
++Both exit 0; output SHA256 `04034a19017e4f031349d5732946ab28c0b0620161df9cb015dc05c76340d460`:
++```
++cases=2561 neutral=370 tail_erased=7 strict_capacity=2184 unknown_placement=1363 replan_diff=0
++ROUND144_AGENT5_OFFLINE_PASS
++```
++
++Per test compare production selected classes, distinct published map extents, committed authority blocks and actual RAM lower-write blocks. Quote struct unchanged after read-only call (not a comprehensive sidecar checksum). No expansion or planner/observed block+hole disagreement in tested cases. Unknown placement is overlapping, not an additional result category. Arithmetic capacity savings are not final admission and not a NAND measure. Matched edge RAW baseline: 255 prefix then three RAW pages placed at 255/256/257, cursor 258, three lower/committed blocks, zero holes. Compressed 3x2500: two lower/extent blocks, one hole, capacity cost three. No net allocator capacity win. GC case at reserve-destination cursor 255: quote M=2, one estimated tail, actual allocator returns -ENOSPC, zero pages published. GC cannot claim a second reserve simply because arithmetic fits. Mixed two 1000-byte candidates plus one existing RAW: N=2 M=1, plus RAW separately; discard/zero logical transition outside group. Torn mixed run completed one block of two: all two reservations abandoned, generations remain 1, cursor consumed 2, no pending authority. Nonbulk and verify mixed RAW paths return -EOPNOTSUPP before cursor movement.
++
++Additional unchanged suites: `timeout 90 make -C tests/suites CC=gcc test-gc` exit 0; 5 forbidden, 9 cost, 14 recovery, 9 rotation, 15 engine rotation, 8 high occupancy, scale fixture PASS; log SHA256 `493b81e0a0bcbff76aeb60cf46be9cb6ca30f11e405c61793257933ceda79bec`. `timeout 90 make -C tests/suites CC=gcc test-lower-io` exit 0; flush 13, bulk 42, window 39, prep slots 10, prep codec 6, prep lifetime 6, lane gap 59049 grids; log SHA256 `114a6a4c268b7e6dd52e36f8ad59ad4aa4499dcd7798cc6bdeb72fcb9e3cec25`. These are existing baseline tests, not qualification of a new gate. No failing executable tests; no whole-tree or official make test/fast_test run.
++
++## Minimal design/diff proposal (not applied)
++
++The test-only diff introduces `quote_compressed` in the harness; it calls the real `swapz_engine_plan_bounded_policy` with actual cursor/read cap/tie policy and private output arrays. It computes M and predicted tail charge without staging, allocating, incrementing generations, or invoking recycle. `placement_known` certifies only the compressed geometry in an already-OPEN role-compatible segment without pending transactions. It is deliberately not a universal placement proof. It does not prove RAW comparison feasibility, generation/sequence preconditions, lower I/O, dead-segment claims, or later plans after GC. Treat any unknown as BLOCKED, not RAW automatically. Minimal future diff direction: move this pure quote behind an engine.h result struct and reusable engine.c entry point; add validated unique candidate identity/expected generations and sequence headroom; return exact classes/takes and both RAW and compressed placement quotes, epoch and role; require both known with a strict saving, no allocation or telemetry mutation. For crossing, extend only after a pure shared allocator preview with exact segment eligibility, liveness/probe and hook-uncertainty handling; do not simulate numeric jumps as actual capacity. Use same plan token for staging or revalidate under ordered owner; never silently switch after staging. Keep all production call sites unchanged for R144. Test diff is executable, production diff intentionally withheld: no safe complete gate.
++
++Accounting: N=count of compressed candidate 4096B pages; M=sum unique selected 1/2/4 classes. Zero-elided and existing RAW excluded from both comparisons. Require M<N AND Ccmp<Craw for same role and starting snapshot, where C is incremental reservations plus tail holes (and separate in-run padding if ever allocated), no double counting identical counters. Actual lower WRITE blocks including padding, credible completed blocks, committed reservations, abandoned reservations, GC relocation debt and reclaimed victim credit, and non-overlapping retained RAM are distinct counters. A numerical next_block delta across circular recycle is not capacity; account each reservation/abandon/tail event separately. RAM bytes are not physical block savings. GC source already compressed: compare incremental relocation cost and verify victim retirement/net free capacity as a separate invariant. Never force RAW if it consumes GC reserve/progress headroom or if decoder/source not proved. Failure/unknown: keep current production policy until approved redesign; do not silently degrade to an unqualified route.
++
++## Ownership/error-path proof boundary
++
++- engine.c 116–390: physical block DP precedes cold-read and extent tie-breaking; alignment tie reconstruction only among equal objectives. 1550–1680 stages real reservations and may stop immutable prefix at run boundary. 1939–2025 replans remaining input. Quote must be revalidated after any published prefix/GC, not reuse stale full-window classes.
++- authority.c 1262–1448: dead segment eligibility, full-map proof and optional recycle hook; hook may fail. 1888–2045 consumes reservations before lower I/O; holes recorded only after successful claim. GC roles forbid victim/paused OPEN/second reserve until explicit recovery advance. Pure quote cannot call these mutating paths. Full exact crossing preview BLOCKED.
++- dm-target.c 9668–9702 keeps planned_to_batch identity; 10720 onward sorts then drains older in-flight, may detach. A future fallback must retain planned-to-BIO mapping and never modify immutable run or detached scratch. 10955+ retries only suffix after ENOSPC/GC; 110xx ACK only committed prefix. Retained source BIO must survive completion and speculative RAW preparation join. 8795 copy can partially overwrite destination before -EINVAL; preflight every source, then materialize in existing slots; if any copy fails, fail entire unstaged suffix and don't read destroyed compressed bytes or submit RAW. No retry from damaged slots. Do not claim that recopy is infallible.
++- First unresolved actual representation path: `swapz_flush_window` submitter-owned ->map must detach (ID175), cannot synchronously wait for lower I/O queued behind its own map return. A fallback must preserve that eligibility and sealed prefix. Nonbulk/verify engine path rejects RAW, although standalone `swapz_raw_write` (11179+) exists and has explicit ENOSPC/GC recopy and FUA scope. It cannot be blindly called from the submitter route or reorder BIO completion. A shared RAW-capable planned writer and async preflight are needed, not just a flush check.
++- FUA: lower adapters 4256/4338 call write_flush_before_publish before completion credit; foreground scope 10955 clears before GC. Preserve no ACK on uncertain/failed lower or FUA; do not move fence after authority publication. In batched completion 1850+ failure aborts whole reserved run even when completed blocks nonzero; replay error after successful lower run may expose only authenticated committed prefix. Preserve first error; unresolved authority state terminal. Existing tests PASS, proposed fallback FUA path NOT_RUN.
++- GC dm-target.c 9934–10001 reads validated compressed bytes to gc_bytes_store, bio=NULL; sort 9708+ and flush 9787 use compressed-only writer, raw survivors moved separately. Existing ordinary read 12465–12512 verifies payload CRC and exact LZ4 decode length, inverse DELTA64/SHUF8 with scratch; need verified decoder-to-existing GC slot without source/destination alias, matching map incarnation and CRC, no typed-original confusion. Real decoder failure/GC RAW repacking not tested; never reinterpret zswap bytes as swapz codec. GC recovery 10005–10422 must preserve source maps, victim/destination, monotonic cursor and uncertain reservation debt; reclaim credit only after full dead proof and role rotation. No recursive GC; no competing shrinker; no cold-page selection changes.
++
++Adversarial test disposition: strict/neutral, mixed/zero logical transition, cursor/tail edges, torn lower run, GC ENOSPC role, baseline GC rotation/recovery and baseline FUA helper PASS; new fallback failed recopy, submitter async, actual new FUA/verify, new ENOSPC suffix conversion/recovery and verified decode-to-RAW GC survivor relocation NOT_RUN/BLOCKED. No speculative universal gate. No production changes, remote-main update, branch, fork, PR or force push. Agent1 retains integration authority.
++
++AUTH=0; Phase A BLOCKED; observation UNKNOWN; persistence UNPROVEN; ORDINARY; production experiments OFF; native/physical NO_GO; 90s watchdog unchanged.
+diff --git a/docs/handoff/zswapz/round144/agent5-results.json b/docs/handoff/zswapz/round144/agent5-results.json
+new file mode 100644
+index 00000000..160246ec
+--- /dev/null
++++ b/docs/handoff/zswapz/round144/agent5-results.json
+@@ -0,0 +1,16 @@
++{
++  "schema_version": 1, "round": 144, "agent": 5, "status": "BLOCKED",
++  "scope_status": "SOURCE_BOUND_OFFLINE_RAM_PASS",
++  "prompt_commit": "7d4b0700ef967cfc6b5ed689c922fdacd2f1f3f1",
++  "engineering_commit": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
++  "engineering_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
++  "local_restore": {"branch":"main","base":"d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05","tree":"8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6","manifest_artifact":15445801444,"manifest_zip_sha256":"3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f","ordered_chunks_verified":16,"pack_bytes":254101159,"pack_sha256":"479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11","index_pack_strict_exit":0,"reset_base_exit":0,"fsck_full_strict_exit":0,"first_failure":"git ls-remote: DNS resolution failed","first_failure_exit":128,"target_commit_cat_file_exit":128,"target_postimages_materialized":false,"full_target_tree_status":"BLOCKED","compare_changed_paths":69,"testing_standards_target_content":"EMPTY_RESPONSE; BASE_STANDARDS_USED"},
++  "verified_target_blobs": {"src/kernel/engine.c":"c3d28ea6fbb9459e91f34cafc01e10e2982e2380","src/kernel/authority.c":"7f70fb2467b6ed1f0ee684ecd29451af6cc01799","src/kernel/dm-target.c":"b7f2d43b4eca2df61bc180d50f3b6080ead62d6d","src/kernel/codec.c":"5797ed182bd2db4a24c525de7b58df431caa8c6d","src/kernel/codec.h":"da2bd466b5fdc30cf280e3426c754ca43e8dadda","src/kernel/engine.h":"8fd95277f77c309a51b7b54b15eff059a75c6bf6","src/kernel/authority.h":"57cdc2b26052bbdeef6871aa1a71c3644f0d564a","tests/runtime/native/mapping/online-packing.c":"1327af0263d70b0122ee89f64315fccb31b136d4","tests/suites/Makefile":"34f89100d839b0833389bb1ab5052ccc23f912af"},
++  "environment":{"compiler":"GCC 14.2.0","arch":"x86_64","cpu":"AMD EPYC 9V74 80-Core Processor","allowed_affinity":"0-4","pinned":false,"lower":"bounded RAM 8 MiB","sanitizers":["ASan","UBSan"],"watchdog_seconds":90},
++  "harness":{"path":"tests/runtime/native/round144-agent5-admission.c","blob_sha":"254bac168b28abf0d07806c6cfb2f46ce0a41333","sha256":"6483782591c7eb81d988e909c63170db2e75a487f58608882cab92b7e85822b7","compile_command":"gcc -std=c11 -O1 -g -Wall -Wextra -Werror -I src/kernel -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer tests/runtime/native/round144-agent5-admission.c src/kernel/authority.c src/kernel/codec.c -o /tmp/agent5-admission","run_command":"ASAN_OPTIONS=detect_leaks=1 timeout 90 /tmp/agent5-admission","compile_exit":0,"run_exit":0,"run_log_sha256":"04034a19017e4f031349d5732946ab28c0b0620161df9cb015dc05c76340d460","status":"PASS","synthetic_lengths":true,"compressor_invoked":false,"seed_hex":"0x143c0ffe","prng":"xorshift32","palette":[1,64,256,512,900,1024,1500,1800,2000,2500,3000,3276,3277,3400,3500,3568],"batches":128,"page_count_range":[1,16],"prefixes":[1,252,253,254,255],"read_caps":[0,1,2,3],"explicit_edge_cases":1,"allocation_cases":2561,"extent_neutral":370,"tail_erased":7,"strict_capacity":2184,"unknown_placement_overlapping":1363,"replan_diff":0,"extent_expansion":0},
++  "accounting":{"block_bytes":4096,"segment_blocks":256,"extent_classes":[1,2,4],"N":"compressed candidate pages only","M":"sum distinct compressed extent blocks","strict_gate":"M<N and Ccmp<Craw with both placements known","zero_and_existing_raw_excluded":true,"edge":{"prefix":255,"N":3,"M":2,"compressed_lower":2,"raw_lower":3,"compressed_tail":1,"raw_tail":0,"compressed_capacity":3,"raw_capacity":3,"net_capacity_saved":0},"mixed_torn":{"reserved":2,"credible_lower_completed":1,"abandoned":2,"published_pages":0,"old_generation":1},"gc_destination_edge":{"M":2,"N":3,"estimated_tail":1,"actual_result":"ENOSPC","published":0}},
++  "baseline_tests":[{"command":"timeout 90 make -C tests/suites CC=gcc test-gc","exit":0,"status":"PASS","log_sha256":"493b81e0a0bcbff76aeb60cf46be9cb6ca30f11e405c61793257933ceda79bec"},{"command":"timeout 90 make -C tests/suites CC=gcc test-lower-io","exit":0,"status":"PASS","log_sha256":"114a6a4c268b7e6dd52e36f8ad59ad4aa4499dcd7798cc6bdeb72fcb9e3cec25"}],
++  "adversarial":{"M_lt_N":"PASS","M_eq_N":"PASS","mixed_raw_zero_logical":"PASS","tail_edge":"PASS","lower_partial_rollback":"PASS","nonbulk_verify_raw_rejection":"PASS","gc_destination_ENOSPC":"PASS","baseline_recovery_rotation":"PASS","baseline_FUA_helper":"PASS","new_failed_source_recopy":"NOT_RUN","new_async_submitter_detach":"NOT_RUN","new_FUA_verify_fallback":"NOT_RUN","new_ENOSPC_suffix_conversion":"NOT_RUN","new_GC_decoder_to_RAW":"NOT_RUN"},
++  "proposal":{"pure_quote":"TEST_ONLY_OPEN_SEGMENT_COMPRESSED_GEOMETRY","crossing_placement":"BLOCKED","raw_feasibility":"NOT_PROVEN","first_unresolved_path":"submitter-owned map must detach; synchronous fallback can self-deadlock; nonbulk/verify planned writer rejects RAW","gc_raw_decode":"BLOCKED","production_diff":"WITHHELD; test-only diff and design proposal","production_gate_enabled":false},
++  "readiness":{"auth":0,"phase_a":"BLOCKED","observation":"UNKNOWN","persistence":"UNPROVEN","route":"ORDINARY","production_experiments":"OFF","native_physical":"NO_GO","production_source_changed":false,"on_media_changed":false,"remote_ref_moved":false,"branch_created":false,"pull_request_created":false,"physical_device_io":false,"module_load":false,"swap_activation":false,"ci_run":"NOT_RUN","whole_tree_qualification":"NOT_RUN"}
++}
+diff --git a/tests/runtime/native/round144-agent5-admission.c b/tests/runtime/native/round144-agent5-admission.c
+new file mode 100644
+index 00000000..254bac16
+--- /dev/null
++++ b/tests/runtime/native/round144-agent5-admission.c
+@@ -0,0 +1,269 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Offline only: expose the exact private planner in this test translation unit.
++ * Reuse the existing native RAM fixture. No production translation unit changes.
++ */
++#define main round143_existing_engine_tests
++#include "mapping/online-packing.c"
++#undef main
++#include "../../../src/kernel/engine.c"
++
++struct quote {
++    swapz_u32 extent_blocks, tail_blocks, capacity_blocks;
++    int placement_known;
++};
++
++/* Only certify a placement inside an already OPEN role-compatible segment.
++ * A boundary needs actual dead-segment proof/recycle, not a numerical jump.
++ * The estimated tail charge is still useful for rejecting neutral plans.
++ * Caller holds the ordered owner and supplies only compressed candidates.
++ */
++static int quote_compressed(const struct swapz_authority *a,
++    const struct swapz_compressed_page *pages, swapz_u8 count,
++    swapz_u8 cap, int bulk, struct quote *out)
++{
++    swapz_u8 selected[SWAPZ_MAX_RECORDS], takes[SWAPZ_MAX_RECORDS], groups, i;
++    swapz_u32 offset;
++    int error;
++    if (!a || !out || !pages || !count || count > SWAPZ_MAX_RECORDS)
++        return -EINVAL;
++    memset(out, 0, sizeof(*out));
++    error = swapz_engine_plan_bounded_policy(pages, count, cap, selected,
++        takes, &groups, bulk, 0, a->next_block);
++    if (error)
++        return error;
++    offset = a->next_block % SWAPZ_SEGMENT_BLOCKS;
++    out->placement_known = !a->in_flight && !a->batch_pending &&
++        a->segment_foreground && a->open_segment < a->segment_count &&
++        a->next_block < a->physical_blocks &&
++        a->next_block / SWAPZ_SEGMENT_BLOCKS == a->open_segment &&
++        (a->gc_allocation ? (!a->segment_foreground[a->open_segment] &&
++         a->open_segment == a->gc_destination &&
++         a->open_segment != a->gc_forbidden_open &&
++         a->open_segment != a->gc_forbidden_victim) :
++         a->segment_foreground[a->open_segment]);
++    for (i = 0; i < groups; ++i) {
++        if (offset + selected[i] > SWAPZ_SEGMENT_BLOCKS) {
++            out->tail_blocks += SWAPZ_SEGMENT_BLOCKS - offset;
++            out->placement_known = 0;
++            offset = 0;
++        } else if (offset == SWAPZ_SEGMENT_BLOCKS) {
++            out->placement_known = 0;
++            offset = 0;
++        }
++        out->extent_blocks += selected[i];
++        offset += selected[i];
++    }
++    out->capacity_blocks = out->extent_blocks + out->tail_blocks;
++    return 0;
++}
++
++static swapz_u8 admission_payload[16][SWAPZ_MAX_COMPRESSED];
++static int admission_write_run(void *opaque, swapz_u32 start, swapz_u16 blocks,
++    const swapz_u8 *bytes, swapz_u16 *completed)
++{
++    struct memory_disk *m = opaque;
++    swapz_u16 allowed = blocks;
++    *completed = 0;
++    if (start >= PHYSICAL_BLOCKS || blocks > PHYSICAL_BLOCKS - start)
++        return -ERANGE;
++    if (++m->write_calls == m->fail_write_on_call)
++        allowed = blocks > 1 ? 1 : 0;
++    memcpy(m->storage + (size_t)start * SWAPZ_BLOCK_BYTES, bytes,
++           (size_t)allowed * SWAPZ_BLOCK_BYTES);
++    m->write_blocks += allowed;
++    *completed = allowed;
++    return allowed == blocks ? 0 : -EIO;
++}
++
++static int admission_setup(swapz_u32 prefix)
++{
++    swapz_u32 index, logical = LOGICAL_PAGES - 1U;
++    struct swapz_tx tx;
++    swapz_u8 done;
++    CHECK(setup() == 0);
++    authority.reuse_dead_segments = 1;
++    CHECK(swapz_enable_segment_rotation(&authority, padding_segment_roles,
++        PHYSICAL_BLOCKS / SWAPZ_SEGMENT_BLOCKS) == 0);
++    engine.bulk_enabled = 2;
++    engine.bulk_scratch = padding_run_bytes;
++    engine.bulk_txs = padding_run_transactions;
++    engine.io.write_run = admission_write_run;
++    memset(padding_raw_page, 0x7a, sizeof(padding_raw_page));
++    for (index = 0; index < prefix; ++index) {
++        CHECK(swapz_stage(&authority, &logical, 1, 1, &tx) == 0);
++        CHECK(lower_write(&disk, tx.start_block, 1, padding_raw_page, &done) == 0);
++        CHECK(swapz_finish_raw(&authority, &tx, padding_raw_page, done, 0) == 0);
++    }
++    CHECK(authority.next_block == prefix);
++    return 0;
++}
++
++static void admission_pages(struct swapz_compressed_page *pages,
++    const swapz_u16 *lengths, swapz_u8 count)
++{
++    for (swapz_u8 i = 0; i < count; ++i) {
++        memset(admission_payload[i], i + 1, sizeof(admission_payload[i]));
++        pages[i] = (struct swapz_compressed_page){.logical_page = i,
++            .payload = admission_payload[i], .length = lengths[i],
++            .encoding = SWAPZ_ENCODING_LZ4};
++    }
++}
++
++static int compare_case(const swapz_u16 *lengths, swapz_u8 count,
++    swapz_u8 cap, swapz_u32 prefix, unsigned *neutral,
++    unsigned *tail_neutral, unsigned *strict, unsigned *unknown,
++    unsigned *replan_diff)
++{
++    struct swapz_compressed_page pages[16];
++    struct quote q;
++    struct swapz_authority before;
++    swapz_u8 done = 0;
++    swapz_u32 writes, committed, extents = 0;
++    unsigned long long holes;
++    CHECK(admission_setup(prefix) == 0);
++    admission_pages(pages, lengths, count);
++    memcpy(&before, &authority, sizeof(before));
++    CHECK(quote_compressed(&authority, pages, count, cap, 1, &q) == 0);
++    CHECK(memcmp(&before, &authority, sizeof(before)) == 0);
++    writes = disk.write_blocks;
++    committed = authority.committed_blocks;
++    holes = authority.alignment_hole_blocks_foreground;
++    CHECK(swapz_engine_write_window_batched_read_cap(&engine, pages, count,
++        &done, cap) == 0 && done == count);
++    for (swapz_u8 i = 0; i < count; ++i) {
++        int seen = 0;
++        CHECK(maps[i].valid && !maps[i].raw);
++        for (swapz_u8 j = 0; j < i; ++j)
++            seen |= maps[j].start_block == maps[i].start_block;
++        if (!seen) extents += maps[i].extent_blocks;
++    }
++    CHECK(extents == authority.committed_blocks - committed);
++    CHECK(extents == disk.write_blocks - writes);
++    CHECK(extents <= count);
++    if (q.extent_blocks != extents || q.tail_blocks !=
++        authority.alignment_hole_blocks_foreground - holes) ++*replan_diff;
++    if (q.placement_known) {
++        CHECK(q.extent_blocks == extents);
++        CHECK(q.tail_blocks == authority.alignment_hole_blocks_foreground - holes);
++    } else ++*unknown;
++    if (extents == count) ++*neutral;
++    else if (extents + authority.alignment_hole_blocks_foreground - holes >= count)
++        ++*tail_neutral;
++    else ++*strict;
++    return 0;
++}
++
++static int raw_edge_baseline(void)
++{
++    struct swapz_compressed_page pages[3];
++    swapz_u8 done;
++    swapz_u32 writes, committed;
++    CHECK(admission_setup(255)==0);
++    writes=disk.write_blocks; committed=authority.committed_blocks;
++    for (swapz_u8 i=0;i<3;++i)
++        pages[i]=(struct swapz_compressed_page){.logical_page=i,
++            .payload=padding_raw_page,.length=SWAPZ_BLOCK_BYTES,.raw=1};
++    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==0 && done==3);
++    CHECK(authority.next_block==258 && disk.write_blocks-writes==3);
++    CHECK(authority.committed_blocks-committed==3);
++    CHECK(!authority.alignment_hole_blocks_foreground);
++    for (swapz_u8 i=0;i<3;++i) CHECK(maps[i].raw && maps[i].start_block==255U+i);
++    return 0;
++}
++
++static int mixed_and_failure(void)
++{
++    const swapz_u16 lengths[] = {1000, 1000};
++    struct swapz_compressed_page pages[3];
++    swapz_u8 done = 0;
++    struct quote q;
++    swapz_u32 abandoned, cursor;
++    CHECK(admission_setup(1) == 0);
++    admission_pages(pages, lengths, 2);
++    pages[2] = (struct swapz_compressed_page){.logical_page=2,
++        .payload=padding_raw_page,.length=SWAPZ_BLOCK_BYTES,.raw=1};
++    CHECK(quote_compressed(&authority,pages,2,0,1,&q)==0);
++    CHECK(q.extent_blocks==1 && q.placement_known);
++    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==0 && done==3);
++    CHECK(maps[0].valid && maps[1].valid && maps[2].raw);
++    /* Zero-elided page never enters the comparison. */
++    CHECK(swapz_discard_page(&authority,3)==0 && !maps[3].valid);
++    abandoned=authority.abandoned_blocks; cursor=authority.next_block;
++    disk.fail_write_on_call=disk.write_calls+1;
++    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==-EIO && !done);
++    CHECK(maps[0].generation==1 && maps[1].generation==1 && maps[2].generation==1);
++    CHECK(authority.abandoned_blocks-abandoned==2 && authority.next_block-cursor==2);
++    CHECK(!authority.in_flight && !authority.batch_pending);
++    engine.bulk_enabled=0;
++    cursor=authority.next_block;
++    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==-EOPNOTSUPP && !done);
++    CHECK(authority.next_block==cursor);
++    engine.bulk_enabled=2; engine.verify_after_write=1;
++    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==-EOPNOTSUPP && !done);
++    CHECK(authority.next_block==cursor);
++    return 0;
++}
++
++static int gc_role_and_capacity(void)
++{
++    const swapz_u16 lengths[]={2500,2500,2500};
++    struct swapz_compressed_page pages[3];
++    struct quote q;
++    swapz_u8 done;
++    swapz_u32 logical=LOGICAL_PAGES-1U;
++    struct swapz_tx tx;
++    CHECK(admission_setup(257)==0);
++    CHECK(swapz_gc_begin_rotation(&authority,0)==0);
++    CHECK(authority.gc_allocation && authority.gc_destination==authority.open_segment);
++    for (unsigned i=0;i<255;++i) {
++        CHECK(swapz_stage(&authority,&logical,1,1,&tx)==0);
++        CHECK(lower_write(&disk,tx.start_block,1,padding_raw_page,&done)==0);
++        CHECK(swapz_finish_raw(&authority,&tx,padding_raw_page,done,0)==0);
++    }
++    admission_pages(pages,lengths,3);
++    CHECK(quote_compressed(&authority,pages,3,0,1,&q)==0);
++    CHECK(q.extent_blocks==2 && q.tail_blocks==1 && !q.placement_known);
++    /* GC cannot claim a second reserve merely because the arithmetic fits. */
++    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==-ENOSPC && !done);
++    CHECK(authority.gc_allocation && !authority.in_flight && !authority.batch_pending);
++    return 0;
++}
++
++static uint32_t admission_random=0x143c0ffeU;
++static uint32_t admission_next(void)
++{
++    admission_random^=admission_random<<13;
++    admission_random^=admission_random>>17;
++    admission_random^=admission_random<<5;
++    return admission_random;
++}
++
++int main(void)
++{
++    static const swapz_u16 palette[]={1,64,256,512,900,1024,1500,1800,
++        2000,2500,3000,3276,3277,3400,3500,3568};
++    static const swapz_u32 prefixes[]={1,252,253,254,255};
++    unsigned neutral=0,tail_neutral=0,strict=0,unknown=0,replan_diff=0;
++    const swapz_u16 edge[]={2500,2500,2500};
++    disk.storage=calloc(PHYSICAL_BLOCKS,SWAPZ_BLOCK_BYTES);
++    CHECK(disk.storage);
++    CHECK(compare_case(edge,3,0,255,&neutral,&tail_neutral,&strict,&unknown,&replan_diff)==0);
++    CHECK(tail_neutral==1);
++    CHECK(raw_edge_baseline()==0);
++    CHECK(mixed_and_failure()==0);
++    CHECK(gc_role_and_capacity()==0);
++    for (unsigned batch=0;batch<128;++batch) {
++        swapz_u16 lengths[16];
++        swapz_u8 count=1+admission_next()%16;
++        for (swapz_u8 i=0;i<count;++i) lengths[i]=palette[admission_next()%16];
++        for (swapz_u8 cap=0;cap<=3;++cap)
++            for (unsigned p=0;p<sizeof(prefixes)/sizeof(prefixes[0]);++p)
++                CHECK(compare_case(lengths,count,cap,prefixes[p],&neutral,
++                    &tail_neutral,&strict,&unknown,&replan_diff)==0);
++    }
++    printf("cases=%u neutral=%u tail_erased=%u strict_capacity=%u unknown_placement=%u replan_diff=%u\n",
++        neutral+tail_neutral+strict,neutral,tail_neutral,strict,unknown,replan_diff);
++    free(disk.storage);
++    puts("ROUND144_AGENT5_OFFLINE_PASS");
++    return 0;
++}

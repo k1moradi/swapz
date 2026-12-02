@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+import hashlib,json,zipfile,pathlib
+root=pathlib.Path('/mnt/data'); d=pathlib.Path(__file__).parent
+manifest_zip=root/'round144-swapz-frozen-manifest.zip'
+assert hashlib.sha256(manifest_zip.read_bytes()).hexdigest()=='3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f'
+with zipfile.ZipFile(manifest_zip) as z:
+    assert set(z.namelist())=={'manifest.json','restore.json','export.json','toolchain.txt'} and len(z.namelist())==4
+    assert z.testzip() is None
+    m=json.loads(z.read('manifest.json')); assert m==json.loads(z.read('restore.json'))==json.loads(z.read('export.json'))
+    (d/'frozen-manifest.json').write_text(json.dumps(m,indent=2)+'\n')
+assert len(m['chunks'])==16 and m['pack_bytes']==254101159 and m['pack_sha256']=='479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11'
+sha=hashlib.sha256(); total=0
+with (d/'frozen.pack').open('wb') as out:
+    for i,c in enumerate(m['chunks']):
+        assert c['name']==f'chunk-{i:02d}.packpart'
+        filename=root/f'round144-swapz-chunk-{i:02d}.zip'
+        with zipfile.ZipFile(filename) as z:
+            assert z.namelist()==[c['name']], (filename,z.namelist())
+            assert z.testzip() is None
+            data=z.read(c['name']); assert len(data)==c['bytes'] and hashlib.sha256(data).hexdigest()==c['sha256']
+            out.write(data);sha.update(data);total+=len(data)
+            print(f'PASS {i:02d} member={c["name"]} bytes={len(data)} sha256={c["sha256"]}')
+assert total==m['pack_bytes'] and sha.hexdigest()==m['pack_sha256']
+print(f'PASS full pack bytes={total} sha256={sha.hexdigest()}')
