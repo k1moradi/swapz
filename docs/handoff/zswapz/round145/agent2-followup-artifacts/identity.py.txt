@@ -1,0 +1,22 @@
+import hashlib,json,os,pathlib,subprocess,resource,platform,sys
+root=pathlib.Path(__file__).resolve().parent; repo=root/'repo'
+def git(*args):return subprocess.check_output(['git',*args],cwd=repo)
+def tree(commit):
+ d={}
+ for row in git('ls-tree','-r','-z','-l',commit).split(b'\0'):
+  if not row:continue
+  meta,path=row.split(b'\t',1); mode,kind,sha,size=meta.split();d[path.decode()]={'mode':mode.decode(),'type':kind.decode(),'sha':sha.decode(),'size':int(size) if size.isdigit() else None}
+ return d
+m=json.loads((repo/'docs/handoff/zswapz/round143/integrated-source-manifest.json').read_bytes());base=tree(m['base_commit']);target=tree(m['target_commit']); frozen=tree('HEAD')
+assert len(base)==m['base_leaf_entries'] and len(target)==m['target_leaf_entries']
+assert {p for p in base.keys()|target.keys() if base.get(p)!=target.get(p)}=={p['path'] for p in m['changed_paths']}
+for entry in m['changed_paths']:
+ assert target[entry['path']]=={k:entry[k] for k in ('mode','type','sha','size')}
+ blob=git('cat-file','blob',entry['sha']); assert len(blob)==entry['size'] and hashlib.sha1(b'blob '+str(len(blob)).encode()+b'\0'+blob).hexdigest()==entry['sha']
+assert git('rev-parse','HEAD^{tree}').decode().strip()=='8d47f22566686f83de186d39dca83cdcacd7a709'
+assert git('rev-parse',m['target_commit']+'^{tree}').decode().strip()==m['target_tree']
+assert git('rev-parse','HEAD:src')==git('rev-parse',m['target_commit']+':src')
+assert not git('status','--porcelain','--untracked-files=no')
+files=['tests/runtime/native/source-contract-test.py','tests/runtime/benchmark/io-replay-test.py']
+result={'commit':git('rev-parse','HEAD').decode().strip(),'tree':git('rev-parse','HEAD^{tree}').decode().strip(),'src_tree':git('rev-parse','HEAD:src').decode().strip(),'ancestor':m['target_commit'],'ancestor_tree':m['target_tree'],'leaf_counts':{'base':len(base),'ancestor':len(target),'frozen':len(frozen)},'postimages_verified':len(m['changed_paths']),'script_hashes':{f:{'sha256':hashlib.sha256((repo/f).read_bytes()).hexdigest(),'git_blob':frozen[f]['sha']} for f in files},'uid':os.geteuid(),'platform':platform.platform(),'cpu_max':pathlib.Path('/sys/fs/cgroup/cpu.max').read_text().strip(),'memory_max':pathlib.Path('/sys/fs/cgroup/memory.max').read_text().strip(),'memlock_bytes':resource.getrlimit(resource.RLIMIT_MEMLOCK),'available_affinity':sorted(os.sched_getaffinity(0)),'toolchain':{e:subprocess.check_output(c,text=True).splitlines()[0] for e,c in {'git':['git','--version'],'gcc':['gcc','-dumpfullversion'],'clang':['clang','--version'],'make':['make','--version'],'lz4':['pkg-config','--modversion','liblz4']}.items()},'interpreter_versions':{p:subprocess.check_output([p,'--version'],text=True).strip() for p in ('/opt/pyvenv/bin/python3','/usr/bin/python3')}}
+(root/'identity.json').write_text(json.dumps(result,indent=2)+'\n'); print(json.dumps(result,indent=2))

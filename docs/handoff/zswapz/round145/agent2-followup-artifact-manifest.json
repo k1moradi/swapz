@@ -1,0 +1,282 @@
+{
+  "round": 145,
+  "agent": 2,
+  "scope": "Six exact raw qualification logs, all five original reproduction scripts (byte-identical), numeric receipts and 80 startup observations published. Full 34-member original archive inventoried; original auxiliary timing/restore/cleanup receipts and verbose diagnostic import/module logs not all byte-transferred.",
+  "qualification_archive": {
+    "name": "qualification-logs.tar.xz",
+    "bytes": 6400,
+    "sha256": "0ecab7f6829b60cd68b78e8499119815f8aad7e97f4a8e664589676987eacafc",
+    "git_blob": "dc6cf7877a55a03b0e9cbe45b8ec17b278d83d8d",
+    "encoding": "concatenate ordered ASCII base64 parts, then base64 -d; all six returned blob hashes equal local expected hashes",
+    "parts": [
+      {
+        "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/qual-00.b64",
+        "sha": "228813fce2c8fe85e03f9a6cdd0a95c88e912c09",
+        "bytes": 1501
+      },
+      {
+        "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/qual-01.b64",
+        "sha": "dedbd7e268a2cebd2e7209c03aec6852809126ae",
+        "bytes": 1501
+      },
+      {
+        "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/qual-02.b64",
+        "sha": "bb3ae2d9b90efde07d1e1361aee4088ce5574a6a",
+        "bytes": 1501
+      },
+      {
+        "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/qual-03.b64",
+        "sha": "5d6e88fc3af7e147742e5b0e05aa4b57ef9cedcd",
+        "bytes": 1501
+      },
+      {
+        "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/qual-04.b64",
+        "sha": "ead7af403e9355b730523bb77f289e68a2ea9f2a",
+        "bytes": 1501
+      },
+      {
+        "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/qual-05.b64",
+        "sha": "3759f86b059fbcfbfb10c94edaa803290b265204",
+        "bytes": 1037
+      }
+    ],
+    "members": [
+      {
+        "name": "logs/full-system.log",
+        "bytes": 32212,
+        "sha256": "e2bf693edb910e4e43183071ac2c7149f5f43a60420cd77ce7a49b7bab781b81"
+      },
+      {
+        "name": "logs/full-venv.log",
+        "bytes": 33219,
+        "sha256": "bf8f5c7c32580f938aa461ce3b6fc5ef82b5dc955507e9ad3d2025aa832aba60"
+      },
+      {
+        "name": "logs/nested-system-1.log",
+        "bytes": 233,
+        "sha256": "e0f87ff5dec8dd8956b0d0d4b58bcdcc16375d02909a9c76c43536d6197dd3d4"
+      },
+      {
+        "name": "logs/nested-system-2.log",
+        "bytes": 233,
+        "sha256": "85e91b95c610aec14dd0a4397d09e10335733f04da7f0eaeaa3277a85a864519"
+      },
+      {
+        "name": "logs/nested-venv-1.log",
+        "bytes": 1244,
+        "sha256": "983464ae1bf256387405d24073a964111dc3e24027ff9e58b61b2f2b6f8c5640"
+      },
+      {
+        "name": "logs/nested-venv-2.log",
+        "bytes": 1239,
+        "sha256": "ff82bd23024af61bca497e3788458542cd620ff433ef003d5ab6c41d911b502b"
+      }
+    ]
+  },
+  "full_local_archive": {
+    "name": "agent2-followup-raw.tar.xz",
+    "bytes": 28736,
+    "sha256": "4ca810c7fe73a71d765080dfbd9c9468b036f4cd29435eaa197de4e34acc1c2c",
+    "git_blob": "962084f16d17907b9f59bbe251d18e8327be7763",
+    "members": [
+      {
+        "name": "logs/full-system.log",
+        "bytes": 32212,
+        "sha256": "e2bf693edb910e4e43183071ac2c7149f5f43a60420cd77ce7a49b7bab781b81"
+      },
+      {
+        "name": "logs/full-venv.log",
+        "bytes": 33219,
+        "sha256": "bf8f5c7c32580f938aa461ce3b6fc5ef82b5dc955507e9ad3d2025aa832aba60"
+      },
+      {
+        "name": "logs/nested-system-1.log",
+        "bytes": 233,
+        "sha256": "e0f87ff5dec8dd8956b0d0d4b58bcdcc16375d02909a9c76c43536d6197dd3d4"
+      },
+      {
+        "name": "logs/nested-system-2.log",
+        "bytes": 233,
+        "sha256": "85e91b95c610aec14dd0a4397d09e10335733f04da7f0eaeaa3277a85a864519"
+      },
+      {
+        "name": "logs/nested-venv-1.log",
+        "bytes": 1244,
+        "sha256": "983464ae1bf256387405d24073a964111dc3e24027ff9e58b61b2f2b6f8c5640"
+      },
+      {
+        "name": "logs/nested-venv-2.log",
+        "bytes": 1239,
+        "sha256": "ff82bd23024af61bca497e3788458542cd620ff433ef003d5ab6c41d911b502b"
+      },
+      {
+        "name": "restore.py.txt",
+        "bytes": 1969,
+        "sha256": "cb8f7f80ce8fa4a8b8edc034be089178c6e42b013ae37227c08b366382f42741"
+      },
+      {
+        "name": "restore.log",
+        "bytes": 1752,
+        "sha256": "59a695935cc1bd81ec7651b8b61bb7abd9c96d671fd8d7235d5cb35acd2cc617"
+      },
+      {
+        "name": "identity.py.txt",
+        "bytes": 2873,
+        "sha256": "31f4eeebc19be12332fefbb5c5730c2544f3dc37d86ab040285b3e9d05fce69d"
+      },
+      {
+        "name": "identity.json",
+        "bytes": 1455,
+        "sha256": "bf82e23d900b79f48f187f91de909411fda202a717a9abd25026ea7a324e6d36"
+      },
+      {
+        "name": "observe.py.txt",
+        "bytes": 3191,
+        "sha256": "df9e9ed792c0e9375ff2edf39fe234ba119ed3bf0e328ab606496bcff6839c97"
+      },
+      {
+        "name": "execution.log",
+        "bytes": 7617,
+        "sha256": "965fb8a8f71e59f2972b76ca555a2d5f2d1029d0dc192890228e82af5c06ff94"
+      },
+      {
+        "name": "startup_probe.py.txt",
+        "bytes": 2841,
+        "sha256": "26f48b014137b0ac495c308850e4e7d6de47c985d258185224d41efe9a91a4f6"
+      },
+      {
+        "name": "cleanup.py.txt",
+        "bytes": 1667,
+        "sha256": "ab619d15ac8b7bbc0b3ca9e9112a135f359e717c98236791b87570ef5aecced7"
+      },
+      {
+        "name": "cleanup.json",
+        "bytes": 1106,
+        "sha256": "5b43719fc5028c059df45d696aa2fc22295d73c4e00082f0d572dddf39cec358"
+      },
+      {
+        "name": "logs/full-system.json",
+        "bytes": 1095,
+        "sha256": "f4738dbf497fdf10091e9aecb212df06502e24403ef92ff27a40ceca39d8c69c"
+      },
+      {
+        "name": "logs/full-system.time",
+        "bytes": 819,
+        "sha256": "64d9ae162a5a2da36f9b7f638af5eae391563aaadc3e6f3f7379b1cf8e564a79"
+      },
+      {
+        "name": "logs/full-venv.json",
+        "bytes": 1098,
+        "sha256": "f53c0467228b8a32eba6a79148400d99eb324c93450c52388cd4f8c0b68a4bb3"
+      },
+      {
+        "name": "logs/full-venv.time",
+        "bytes": 867,
+        "sha256": "f90ac1638f795a48a22f08ebade81ad636c73a3c03aee79e5b094e2ca9f91890"
+      },
+      {
+        "name": "logs/nested-system-1.json",
+        "bytes": 1189,
+        "sha256": "28b5012ac0b06f45ff6b6b9d651cecab39bcaf98950f467e9b3a838e85bac4f3"
+      },
+      {
+        "name": "logs/nested-system-1.time",
+        "bytes": 893,
+        "sha256": "a7c51d60a406f7c7b03b53212fb110312f0b1e79da48f1c81a4d0eb3769e14d6"
+      },
+      {
+        "name": "logs/nested-system-2.json",
+        "bytes": 1187,
+        "sha256": "08f9b364be024216fbc8aa8a3dd130e7e77dabc8cad6112ec0719f9bc5ccb522"
+      },
+      {
+        "name": "logs/nested-system-2.time",
+        "bytes": 892,
+        "sha256": "79e5500fe080a5202ddd466220ecb7e79a3fb63dc04f876ef93b18ad7a5b15b6"
+      },
+      {
+        "name": "logs/nested-venv-1.json",
+        "bytes": 1189,
+        "sha256": "b6aa5dff6c1214e65fe09de8f76f7f2e917fb9096968c26ef485fddcae909036"
+      },
+      {
+        "name": "logs/nested-venv-1.time",
+        "bytes": 941,
+        "sha256": "485016ba4fcdc05c8986f8e4df99c9552afe6ef57f67a7d025d07d4d773f0282"
+      },
+      {
+        "name": "logs/nested-venv-2.json",
+        "bytes": 1192,
+        "sha256": "c816b3f4e0ab69dc7574eaf3c34aecc6589259c68d6a567619a9cf073b04d5af"
+      },
+      {
+        "name": "logs/nested-venv-2.time",
+        "bytes": 941,
+        "sha256": "1b5d3b4b2ee938671795706b3eff7f877ca3c080ac74bb035626bb2a6d312c9d"
+      },
+      {
+        "name": "logs/startup-probe.json",
+        "bytes": 27882,
+        "sha256": "4e8716d0f88f03e18272db8b55f957b51c8a26ec1ec97f2ed5196bddae5a6173"
+      },
+      {
+        "name": "logs/system-no-site-modules.json",
+        "bytes": 803,
+        "sha256": "c461f9956f82a78d0fcf36b61409e58f6f0e791c92116cdd7e7b817809ba09f6"
+      },
+      {
+        "name": "logs/system-normal-modules.json",
+        "bytes": 915,
+        "sha256": "329abc4c05a167ff45c89da094c68dd009979de3beab46a36510c9b213f0cbf5"
+      },
+      {
+        "name": "logs/system-startup-importtime.log",
+        "bytes": 1457,
+        "sha256": "f1fc9c39c4da100292f8d4816453665b7d2d0eeab4f15ae0229d3e7d87f68110"
+      },
+      {
+        "name": "logs/venv-no-site-modules.json",
+        "bytes": 810,
+        "sha256": "5c6e106f2df25e0943b21978b286ffb6cc325108c8627bf0742e806022d06018"
+      },
+      {
+        "name": "logs/venv-normal-modules.json",
+        "bytes": 24290,
+        "sha256": "35790d694ad3d1cce8ead4edbdece53c61a03c3c53d03472cc2639a3a763ca9f"
+      },
+      {
+        "name": "logs/venv-startup-importtime.log",
+        "bytes": 62148,
+        "sha256": "aae50cc7d4620085c2d2d9716b20b453acd89124b1c669cabfb1f70ddbd81d00"
+      }
+    ],
+    "publication": "Partial full archive transport: six raw logs and five original scripts published separately, measured fields and 80 samples published; remaining original auxiliary files indexed, not claimed byte-published."
+  },
+  "published_scripts": [
+    {
+      "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/restore.py.txt",
+      "sha": "be9e20542abe95d63f7c9d707839603ea2ba450f",
+      "bytes": 1969
+    },
+    {
+      "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/identity.py.txt",
+      "sha": "9340ac8e549de2adc03073dcb7a7b461e7026992",
+      "bytes": 2873
+    },
+    {
+      "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/observe.py.txt",
+      "sha": "314bc685667e4a648478eb6c862cf977900826d0",
+      "bytes": 3191
+    },
+    {
+      "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/startup_probe.py.txt",
+      "sha": "3d33292f37462251f3b6804616ba091bd90e2ab6",
+      "bytes": 2841
+    },
+    {
+      "path": "docs/handoff/zswapz/round145/agent2-followup-artifacts/cleanup.py.txt",
+      "sha": "b071683388e3c7786a3989da9e7e0beb0f91bb24",
+      "bytes": 1667
+    }
+  ]
+}

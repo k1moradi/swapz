@@ -1,0 +1,19 @@
+import hashlib,json,zipfile,pathlib,subprocess
+root=pathlib.Path('/mnt/data'); ids=[15561333408,15561458166,15561597952,15561971403,15561796607,15561796616,15562136101,15561498090,15561333488,15561691661,15562141089,15561946426,15561506907,15561408355,15561916480,15561613073]
+sha=lambda x:hashlib.sha256(x).hexdigest()
+f=root/'github-actions-artifact-15561468006.zip'; assert sha(f.read_bytes())=='167669d631e2ee9726386cb63bd9447c7b0edc5275ef7d644c21dfd079f6ee2e'
+with zipfile.ZipFile(f) as z:
+ assert z.testzip() is None
+ m=json.loads(z.read('manifest.json')); assert m==json.loads(z.read('restore.json'))==json.loads(z.read('export.json'))
+h=hashlib.sha256(); total=0
+with open('source.pack','wb') as out:
+ for i,(aid,c) in enumerate(zip(ids,m['chunks'],strict=True)):
+  with zipfile.ZipFile(root/f'github-actions-artifact-{aid}.zip') as z:
+   assert z.namelist()==[c['name']] and z.testzip() is None
+   b=z.read(c['name']); assert len(b)==c['bytes'] and sha(b)==c['sha256']; out.write(b); h.update(b); total+=len(b); print(i,aid,len(b),sha(b),flush=True)
+assert total==m['pack_bytes']==254864321 and h.hexdigest()==m['pack_sha256']=='962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8'
+print('Pack PASS',total,h.hexdigest(),flush=True)
+repo=pathlib.Path('repo'); subprocess.run(['git','init','-b','main',str(repo)],check=True)
+def run(*args,**kw): return subprocess.run(['git','-C',str(repo),*args],check=True,**kw)
+with open('source.pack','rb') as f: run('index-pack','--strict','--stdin',stdin=f)
+run('reset','--hard',m['commit']); run('fsck','--full','--strict'); run('merge-base','--is-ancestor','e5c724e63b53c69ca877535eef9344edc0a0e4dd','HEAD'); run('diff','--exit-code','e5c724e63b53c69ca877535eef9344edc0a0e4dd','HEAD','--','src/'); assert run('rev-parse','HEAD^{tree}',capture_output=True,text=True).stdout.strip()==m['tree']; assert not run('status','--porcelain',capture_output=True,text=True).stdout; print('Exact source PASS',flush=True)

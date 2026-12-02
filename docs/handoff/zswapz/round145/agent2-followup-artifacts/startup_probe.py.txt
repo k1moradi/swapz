@@ -1,0 +1,33 @@
+"""Diagnostic only: no project qualification is executed with site disabled."""
+import hashlib, json, os, pathlib, statistics, subprocess, time
+root=pathlib.Path(__file__).resolve().parent
+repo=root/'repo'; logs=root/'logs'; logs.mkdir(exist_ok=True)
+assert os.geteuid()!=0
+interpreters={'venv':'/opt/pyvenv/bin/python3','system':'/usr/bin/python3'}
+payloads={'normal-start':['-B','-c','pass'], 'no-site-start':['-B','-S','-c','pass'], 'standard-imports':['-B','-c','import argparse,ctypes,hashlib,json,pathlib,random,subprocess,unittest'], 'replay-help':['-B','tests/runtime/benchmark/io-replay.py','--help']}
+rows=[]
+for kind,executable in interpreters.items():
+    command=['taskset','-c','0,1',executable,'-B','-X','importtime','-c','pass']
+    p=subprocess.run(command,cwd=repo,capture_output=True,check=True)
+    (logs/f'{kind}-startup-importtime.log').write_bytes(p.stderr)
+    for label in ('normal','no-site'):
+        flags=['-S'] if label=='no-site' else []
+        code='import sys, json; print(json.dumps({"version":sys.version,"executable":sys.executable,"prefix":sys.prefix,"base_prefix":sys.base_prefix,"modules":sorted(sys.modules),"sitecustomize_loaded":"sitecustomize" in sys.modules}))'
+        p=subprocess.run(['taskset','-c','0,1',executable,'-B',*flags,'-c',code],cwd=repo,capture_output=True,check=True)
+        (logs/f'{kind}-{label}-modules.json').write_bytes(p.stdout)
+for label,args in payloads.items():
+    for block in range(5):
+        for kind in ('venv','system','system','venv'):
+            cmd=['taskset','-c','0,1',interpreters[kind],*args]
+            start=time.monotonic_ns(); p=subprocess.run(cmd,cwd=repo,capture_output=True); seconds=(time.monotonic_ns()-start)/1e9
+            rows.append({'mode':label,'block':block,'interpreter':kind,'exit':p.returncode,'seconds':seconds,'stdout_sha256':hashlib.sha256(p.stdout).hexdigest(),'stderr_sha256':hashlib.sha256(p.stderr).hexdigest()})
+            if p.returncode: raise RuntimeError(f'{label} {kind}: {p.returncode}')
+summary={}
+for label in payloads:
+    summary[label]={}
+    for kind in interpreters:
+        values=[r['seconds'] for r in rows if r['mode']==label and r['interpreter']==kind]
+        summary[label][kind]={'n':len(values),'median_s':statistics.median(values),'mean_s':statistics.mean(values),'min_s':min(values),'max_s':max(values),'sample_sd_s':statistics.stdev(values)}
+result={'scope':'diagnostic only; no-site microbenchmark runs pass, not product tests; does not substitute interpreters or alter qualification','affinity':[0,1],'order':'5 sequential ABBA blocks per mode','executable_sha256':{k:hashlib.sha256(pathlib.Path(v).read_bytes()).hexdigest() for k,v in interpreters.items()},'rows':rows,'summary':summary}
+(logs/'startup-probe.json').write_text(json.dumps(result,indent=2)+'\n')
+print(json.dumps(summary,indent=2))

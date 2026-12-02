@@ -1,0 +1,47 @@
+"""External qualification observer; does not change repository tests or environment."""
+import json, os, pathlib, subprocess, sys, time, hashlib
+root=pathlib.Path(__file__).resolve().parent
+repo=root/'repo'; logs=root/'logs'; logs.mkdir(exist_ok=True)
+source='tests/runtime/native/source-contract-test.py'
+replay='tests/runtime/benchmark/io-replay-test.py'
+method='SwapzProductionSourceQualification.test_identical_off_swapz_replay_contract'
+interpreters={'venv':'/opt/pyvenv/bin/python3','system':'/usr/bin/python3'}
+assert os.geteuid()!=0
+assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip()=='9402f9cf359bc52d85caf10be183abadb5bf148b'
+assert not subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=repo,text=True)
+assert {0,1} <= os.sched_getaffinity(0)
+def stats():
+ try:return pathlib.Path('/sys/fs/cgroup/cpu.stat').read_text().strip()
+ except OSError:return None
+def sample(session):
+ count=0; rss=0; nested=False
+ for entry in pathlib.Path('/proc').iterdir():
+  if not entry.name.isdigit():continue
+  try:
+   stat=(entry/'stat').read_text(); fields=stat[stat.rfind(')')+2:].split()
+   if int(fields[3])!=session:continue
+   count+=1; rss+=max(0,int(fields[21]))*os.sysconf('SC_PAGE_SIZE')
+   if fields[0]=='Z':continue
+   args=(entry/'cmdline').read_bytes().split(b'\0')
+   if any(a.endswith(b'/'+replay.encode()) or a==replay.encode() for a in args):nested=True
+  except (OSError,ValueError,IndexError):continue
+ return count,rss,nested
+for spec in sys.argv[1:]:
+ label,kind,mode=spec.split(':'); path=logs/f'{label}.log'; timepath=logs/f'{label}.time'
+ cmd=['taskset','-c','0,1',interpreters[kind],'-B',source if mode!='standalone' else replay,'-v']
+ if mode=='nested':cmd.append(method)
+ print('START',label,cmd,flush=True); start=time.monotonic(); cpu_before=stats(); peak_count=peak_rss=0; first=last=None; samples=0
+ with path.open('wb') as f:
+  p=subprocess.Popen(['/usr/bin/time','-v','-o',str(timepath),*cmd],cwd=repo,stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
+  while p.poll() is None:
+   count,rss,nested=sample(p.pid); elapsed=time.monotonic()-start; samples+=1
+   peak_count=max(peak_count,count);peak_rss=max(peak_rss,rss)
+   if nested:
+    if first is None:first=elapsed
+    last=elapsed
+   time.sleep(.5)
+  status=p.wait()
+ elapsed=time.monotonic()-start; residual=sample(p.pid)
+ result={'label':label,'mode':mode,'interpreter':kind,'cmd':cmd,'exit':status,'elapsed_s':round(elapsed,3),'peak_sampled_session_processes':peak_count,'peak_sampled_sum_rss_bytes':peak_rss,'samples':samples,'sample_interval_s':.5,'nested_first_sample_s':first,'nested_last_sample_s':last,'nested_sample_span_s':None if first is None else last-first,'residual_session_count':residual[0],'cpu_before':cpu_before,'cpu_after':stats(),'log_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'log_bytes':path.stat().st_size,'time_sha256':hashlib.sha256(timepath.read_bytes()).hexdigest()}
+ (logs/f'{label}.json').write_text(json.dumps(result,indent=2)+'\n'); print('DONE',json.dumps(result),flush=True)
+ assert not subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=repo,text=True)

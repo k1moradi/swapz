@@ -1,0 +1,20 @@
+"""Receipt for explicitly observed private fixture roots from the failed trials."""
+import json,os,pathlib,shutil,stat,subprocess
+root=pathlib.Path(__file__).resolve().parent
+assert os.geteuid()==1000
+# These three roots were observed during the three failed invocations, not a glob deletion.
+owned={'nested-venv-1':'swapz-replay-contract-llu_3k58','nested-venv-2':'swapz-replay-contract-di8039u3','full-venv':'swapz-replay-contract-n59uz4h0'}
+rows=[]
+for label,name in owned.items():
+ p=pathlib.Path('/tmp')/name;s=p.lstat();assert stat.S_ISDIR(s.st_mode) and s.st_uid==os.geteuid() and stat.S_IMODE(s.st_mode)==0o700
+ count=total=0
+ for directory,dirs,files in os.walk(p,followlinks=False):
+  for f in files:
+   st=(pathlib.Path(directory)/f).lstat()
+   if stat.S_ISREG(st.st_mode):count+=1;total+=st.st_size
+ rows.append({'trial':label,'private_mode':'0700','uid':s.st_uid,'directory':name,'regular_files':count,'regular_file_bytes':total})
+ shutil.rmtree(p); assert not p.exists(); rows[-1]['manual_cleanup']='PASS'
+assert not list(pathlib.Path('/tmp').glob('swapz-replay-contract-*'))
+assert not subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=root/'repo')
+(root/'cleanup.json').write_text(json.dumps({'leftover_fixture_roots':rows,'remaining_replay_roots':0,'tracked_status':'clean','note':'Manual removal only after observer completion; automatic timeout cleanup did not pass. Two isolated failures had one sampled residual session process at exit; subsequent process census found no such surviving session. No inference about identity of transient residual process.'},indent=2)+'\n')
+print((root/'cleanup.json').read_text())

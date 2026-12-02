@@ -1,0 +1,254 @@
+{
+  "round": 145,
+  "agent": 3,
+  "kind": "exact-source-composed-host-test-only",
+  "conclusion": "REPORT_READY_TEST_ONLY",
+  "production_integration": "BLOCKED_UNPROVEN",
+  "source_pin": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "source_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "engineering_ancestor": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+  "dm_target_blob": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d",
+  "local_test_commit": "c6978b55db567a772de794c8fa4075db21e97da2",
+  "tested_commit": "175d7bc43ed4a272773e29fa7c38b74274ae38bd",
+  "tested_tree": "16d7618fb61fc3eb8eff75689d6a5de162315997",
+  "test_path": "tests/runtime/native/round145-detached-raw-test.py",
+  "test_blob": "406a883f249019023a6842d4b9b4b6fda03d35ae",
+  "test_sha256": "0f47fb344f26ed5a9a170250fd9c43e5d0fdb6d48b3804ab0532c41660d98617",
+  "source_changed_paths": [
+    "tests/runtime/native/round145-detached-raw-test.py"
+  ],
+  "evidence_changed_paths": [
+    "docs/handoff/zswapz/round145/agent3-evidence.md",
+    "docs/handoff/zswapz/round145/agent3-results.json",
+    "docs/handoff/zswapz/round145/agent3-raw-logs.tar.gz.base64.txt"
+  ],
+  "source_transport": {
+    "run_id": 46790522710,
+    "job_id": 143151502054,
+    "manifest_artifact_id": 15561468006,
+    "manifest_zip_sha256": "167669d631e2ee9726386cb63bd9447c7b0edc5275ef7d644c21dfd079f6ee2e",
+    "pack_bytes": 254864321,
+    "pack_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "chunk_verified": 16,
+    "strict_index_pack": "PASS",
+    "strict_fsck": "PASS",
+    "ancestry": "PASS",
+    "kernel_diff_from_engineering_pin": "EMPTY"
+  },
+  "environment": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "liblz4": "1.10.0",
+    "arch": "x86_64",
+    "allowed_cpus": "0-4",
+    "watchdog_seconds": 90
+  },
+  "tests": [
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/round145-detached-raw-test.py",
+      "gcc_cases": 9,
+      "clang_cases": 9,
+      "exit": 0,
+      "result": "PASS",
+      "log": "new.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/tools/round038-dm-async-read-verify.py host-test",
+      "result": "PASS",
+      "exit": 0,
+      "gcc_clang": "ASan/UBSan",
+      "wall_seconds": 10.418,
+      "log": "async.log"
+    },
+    {
+      "command": "timeout 90s make -C tests/suites -j4 CC=gcc OUT=/mnt/data/agent3/gcc SANITIZE=1 test-gc test-lower-io",
+      "exit": 0,
+      "result": "PASS",
+      "log": "gcc-suite.log"
+    },
+    {
+      "command": "timeout 90s make -C tests/suites -j4 CC=clang OUT=/mnt/data/agent3/clang SANITIZE=1 test-gc test-lower-io",
+      "exit": 0,
+      "result": "PASS",
+      "log": "clang-suite.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/source-contract-test.py SwapzProductionSourceQualification.test_idle_lane_submitter_dispatch_never_waits_inside_map",
+      "exit": 0,
+      "result": "PASS",
+      "log": "map-contract.log"
+    },
+    {
+      "command": "archived Agent5 fallback C GCC and Clang compile and 90s run; see report and logs",
+      "exit": 0,
+      "result": "PASS",
+      "logs": [
+        "gcc-archive.log",
+        "clang-archive.log"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": 0,
+      "result": "PASS",
+      "kind": "detached RAW success, delayed fake lower callback, exactly one mocked deferred ACK, original bytes/CRC and new generation"
+    },
+    {
+      "id": 1,
+      "result": "PASS",
+      "kind": "partial recopy refused before staging; old map intact"
+    },
+    {
+      "id": 2,
+      "result": "PASS",
+      "kind": "definitive lower error -EIO"
+    },
+    {
+      "id": 3,
+      "result": "PASS",
+      "kind": "full bytes copied then callback error -EIO; uncertain completion, old generation retained"
+    },
+    {
+      "id": 4,
+      "result": "PASS",
+      "kind": "missing callback timestamp -EUCLEAN"
+    },
+    {
+      "id": 5,
+      "result": "PASS",
+      "kind": "late RAW preparation error -EINVAL; authority already published; no success ACK"
+    },
+    {
+      "id": 6,
+      "result": "PASS",
+      "kind": "prior target failure -ENOSPC before finalization; old authority preserved"
+    },
+    {
+      "id": 7,
+      "result": "PASS",
+      "kind": "unsupported-only callback -EOPNOTSUPP"
+    },
+    {
+      "id": "requeue",
+      "result": "PASS",
+      "kind": "exact dispatcher decline, retained RAW bytes unchanged, original FIFO head, no ACK"
+    }
+  ],
+  "first_error": "Direct git ls-remote failed DNS exit 128; recovered by exact GitHub Actions transport. First new harness compile rejected duplicate elapsed/EWMA helper definitions under -Werror, fixed by using actual window-policy.h. Archived replay first compile failed relative include mapping/online-packing.c, fixed with -I tests/runtime/native; both reruns PASS.",
+  "unqualified": [
+    "native Linux ->map and actual bio_endio/locking/workqueue behavior",
+    "kernel-only callback error-election block",
+    "detached FUA is forbidden; real native worker FUA not executed; existing portable flush helper tested",
+    "complete compressed-to-RAW policy integration and genuine physical allocation savings",
+    "native build/module and physical tests NOT_RUN"
+  ],
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "authority": "UNKNOWN_UNPROVEN",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "actual_physical_io": false,
+  "source_mapped_authenticated": false,
+  "watchdog_seconds": 90,
+  "ci_candidate": "NOT_RUN",
+  "remote_ref_updates": 0,
+  "raw_artifact_manifest": {
+    "path": "docs/handoff/zswapz/round145/agent3-raw-logs.tar.gz.base64.txt",
+    "git_blob": "5ff32551ffd210b4ecdb38c749e88fe0056be428",
+    "format": "base64 encoded gzip tar of unmodified command output and exits",
+    "decoded_bytes": 6354,
+    "decoded_sha256": "10e9dcecf4626cffd69f0400b2b336e1b930c5a5e3cda32574a466ccfe55f27f",
+    "encoded_bytes": 8473,
+    "encoded_sha256": "8dde755019f3c470b94831324d32e115609b35824e91b77d40bcedb73e9804b2",
+    "members": {
+      "async.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "async.log": {
+        "bytes": 384,
+        "sha256": "f9876e793543ad48a0c9ee5c96b1381a06858176d1442f6af968b2bd1ff6466d"
+      },
+      "chunks.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "chunks.log": {
+        "bytes": 2004,
+        "sha256": "59355929fc1a280a3693f4984e4aa54f4bb1e3f98d908955f16fa98313f44c1b"
+      },
+      "clang-archive-first-failure.log": {
+        "bytes": 1613,
+        "sha256": "515c114944114f199953f679b069f2b9b8c71a23b19081790e8f53053fec3bd4"
+      },
+      "clang-archive.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "clang-archive.log": {
+        "bytes": 1198,
+        "sha256": "1702f73ed848c9da43273807100d730b68d529d054cb4d64644c2f1fedddfca8"
+      },
+      "clang-suite.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "clang-suite.log": {
+        "bytes": 8385,
+        "sha256": "a2c7d78baa3b2478363ba4a6cb76b88f46206c7432d4e7715eb0a0221664f322"
+      },
+      "gcc-archive-first-failure.log": {
+        "bytes": 1606,
+        "sha256": "4925d3116ee4e747f5161bd7be9a10f98533ad4d234b2aafec479dcfa8d8c034"
+      },
+      "gcc-archive.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "gcc-archive.log": {
+        "bytes": 1186,
+        "sha256": "8d5265127189437db316d4dfea4fdcfb10cf16ddb989a90b18508514334f61ca"
+      },
+      "gcc-suite.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "gcc-suite.log": {
+        "bytes": 8287,
+        "sha256": "edc13da9016e3dbc4ad5107c11f87bfae5d1b3b8d4b1269a6debf384c69cbbf3"
+      },
+      "map-contract.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "map-contract.log": {
+        "bytes": 330,
+        "sha256": "723ec890554dabc7600d79b70e26e5575976e3c84d1e3e185f9d8c24b132568c"
+      },
+      "new-first-failure.log": {
+        "bytes": 2489,
+        "sha256": "0f6e97c46594d80a0226a5b244f18b83ffaa9e5e0693a9918190e07946d82780"
+      },
+      "new.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "new.log": {
+        "bytes": 732,
+        "sha256": "6ca16c38f764fab7644d46cf29c55f792962ec01e63ab173e64804fd0b09de5e"
+      },
+      "restore.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "restore.log": {
+        "bytes": 1453,
+        "sha256": "b8bb1b8c6349b660dc7e0ce058e9ecce5f238e0defa3a8709dec9023347b1cff"
+      }
+    }
+  }
+}

@@ -1,0 +1,525 @@
+{
+  "round": 145,
+  "agent": 2,
+  "conclusion": "BLOCKED",
+  "prior_candidate": "3bfcab500c1cd9e7c2a20de816402664cf7f8e86",
+  "source": {
+    "commit": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+    "tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+    "engineering_ancestor": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+    "engineering_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
+    "src_tree": "1254751ad0bf2829ca2e7cbc98daa04db1a3f957",
+    "task": "f49ac2c19cb7260f97631af464bda8314e985122",
+    "main_observed": "6a21fe7a478584d33ad9b8df140102cdad278fe0",
+    "postimages": 69,
+    "leaf_counts": [
+      2682,
+      2739,
+      2770
+    ],
+    "tracked_clean": true,
+    "source_contract_sha256": "740c4d64eb8b3b6921242df958daa697b226146d642ab1108a48bc7aae07eb31",
+    "replay_sha256": "0c3c5d993971dccec60005156e9145f3e47649a0723e4d3fefb4baf9ad11cdd9"
+  },
+  "transport": {
+    "run": 46790522710,
+    "job": 143151502054,
+    "manifest_artifact": 15561468006,
+    "chunks_verified": 16,
+    "pack_bytes": 254864321,
+    "pack_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "manifest_zip_sha256": "167669d631e2ee9726386cb63bd9447c7b0edc5275ef7d644c21dfd079f6ee2e",
+    "strict_index_pack_exit": 0,
+    "strict_fsck_exit": 0
+  },
+  "environment": {
+    "uid": 1000,
+    "python": "3.13.5 both",
+    "affinity": [
+      0,
+      1
+    ],
+    "cpu_max": "400000 100000",
+    "memory_max": 4294967296,
+    "memlock": 8388608,
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "lz4": "1.10.0",
+    "venv_binary_sha256": "17b78e0a93175e86f9ac03141924fd7a7f0c0c52e66b34bfa0de20ffef989df1",
+    "system_binary_sha256": "e59d0124ff06c248546876e01fcfb1ea3cda63534949f94a9372bfcfe3bfc3f5"
+  },
+  "qualification": {
+    "cases": [
+      {
+        "label": "nested-venv-1",
+        "interpreter": "venv",
+        "command": [
+          "taskset",
+          "-c",
+          "0,1",
+          "/opt/pyvenv/bin/python3",
+          "-B",
+          "tests/runtime/native/source-contract-test.py",
+          "-v",
+          "SwapzProductionSourceQualification.test_identical_off_swapz_replay_contract"
+        ],
+        "exit": 1,
+        "tests": 1,
+        "unittest_seconds": 90.159,
+        "observer_seconds": 91.789,
+        "nested_first_sample_s": 1.0071509830000025,
+        "nested_last_sample_s": 90.78776271799998,
+        "nested_sample_span_s": 89.78061173499998,
+        "peak_processes": 7,
+        "peak_sum_rss_bytes": 731992064,
+        "samples": 183,
+        "residual": 1,
+        "gnu_time": {
+          "user": 112.82,
+          "system": 13.91,
+          "wall": 91.59,
+          "maxrss_kib": 233288,
+          "minor_faults": 4026333,
+          "voluntary_context_switches": 56635,
+          "involuntary_context_switches": 25164
+        },
+        "status": "internal-watchdog-timeout",
+        "first_failed_child_assertion": "unknown",
+        "last_observed": "test_streamed_plan_hashes_match_canonical_images_and_prefill_gate"
+      },
+      {
+        "label": "nested-system-1",
+        "interpreter": "system",
+        "command": [
+          "taskset",
+          "-c",
+          "0,1",
+          "/usr/bin/python3",
+          "-B",
+          "tests/runtime/native/source-contract-test.py",
+          "-v",
+          "SwapzProductionSourceQualification.test_identical_off_swapz_replay_contract"
+        ],
+        "exit": 0,
+        "tests": 1,
+        "unittest_seconds": 36.565,
+        "observer_seconds": 37.097,
+        "nested_first_sample_s": 0.5021009900000308,
+        "nested_last_sample_s": 36.593718291000016,
+        "nested_sample_span_s": 36.091617300999985,
+        "peak_processes": 9,
+        "peak_sum_rss_bytes": 226553856,
+        "samples": 74,
+        "residual": 0,
+        "gnu_time": {
+          "user": 36.85,
+          "system": 5.26,
+          "wall": 36.67,
+          "maxrss_kib": 144684,
+          "minor_faults": 1868127,
+          "voluntary_context_switches": 56537,
+          "involuntary_context_switches": 11998
+        },
+        "status": "PASS",
+        "first_failed_child_assertion": null,
+        "last_observed": null
+      },
+      {
+        "label": "nested-system-2",
+        "interpreter": "system",
+        "command": [
+          "taskset",
+          "-c",
+          "0,1",
+          "/usr/bin/python3",
+          "-B",
+          "tests/runtime/native/source-contract-test.py",
+          "-v",
+          "SwapzProductionSourceQualification.test_identical_off_swapz_replay_contract"
+        ],
+        "exit": 0,
+        "tests": 1,
+        "unittest_seconds": 36.73,
+        "observer_seconds": 37.096,
+        "nested_first_sample_s": 0.5021766560000174,
+        "nested_last_sample_s": 36.59550488299999,
+        "nested_sample_span_s": 36.09332822699997,
+        "peak_processes": 7,
+        "peak_sum_rss_bytes": 219070464,
+        "samples": 74,
+        "residual": 0,
+        "gnu_time": {
+          "user": 37.42,
+          "system": 5.06,
+          "wall": 36.83,
+          "maxrss_kib": 144684,
+          "minor_faults": 1867870,
+          "voluntary_context_switches": 56523,
+          "involuntary_context_switches": 11974
+        },
+        "status": "PASS",
+        "first_failed_child_assertion": null,
+        "last_observed": null
+      },
+      {
+        "label": "nested-venv-2",
+        "interpreter": "venv",
+        "command": [
+          "taskset",
+          "-c",
+          "0,1",
+          "/opt/pyvenv/bin/python3",
+          "-B",
+          "tests/runtime/native/source-contract-test.py",
+          "-v",
+          "SwapzProductionSourceQualification.test_identical_off_swapz_replay_contract"
+        ],
+        "exit": 1,
+        "tests": 1,
+        "unittest_seconds": 90.1,
+        "observer_seconds": 91.231,
+        "nested_first_sample_s": 1.0033246479999889,
+        "nested_last_sample_s": 90.22907078000003,
+        "nested_sample_span_s": 89.22574613200004,
+        "peak_processes": 7,
+        "peak_sum_rss_bytes": 700796928,
+        "samples": 182,
+        "residual": 1,
+        "gnu_time": {
+          "user": 113.76,
+          "system": 13.88,
+          "wall": 91.12,
+          "maxrss_kib": 218052,
+          "minor_faults": 4301302,
+          "voluntary_context_switches": 55630,
+          "involuntary_context_switches": 29960
+        },
+        "status": "internal-watchdog-timeout",
+        "first_failed_child_assertion": "unknown",
+        "last_observed": "test_sustained_replay_rootless_fixed_work_and_failure_record"
+      },
+      {
+        "label": "full-venv",
+        "interpreter": "venv",
+        "command": [
+          "taskset",
+          "-c",
+          "0,1",
+          "/opt/pyvenv/bin/python3",
+          "-B",
+          "tests/runtime/native/source-contract-test.py",
+          "-v"
+        ],
+        "exit": 1,
+        "tests": 185,
+        "unittest_seconds": 121.982,
+        "observer_seconds": 123.331,
+        "nested_first_sample_s": 9.02341294200005,
+        "nested_last_sample_s": 98.260064736,
+        "nested_sample_span_s": 89.23665179399995,
+        "peak_processes": 7,
+        "peak_sum_rss_bytes": 715038720,
+        "samples": 246,
+        "residual": 0,
+        "gnu_time": {
+          "user": 150.34,
+          "system": 17.19,
+          "wall": 122.89,
+          "maxrss_kib": 218004,
+          "minor_faults": 5824601,
+          "voluntary_context_switches": 61547,
+          "involuntary_context_switches": 28521
+        },
+        "status": "internal-watchdog-timeout",
+        "first_failed_child_assertion": "unknown",
+        "last_observed": "test_sustained_replay_rootless_fixed_work_and_failure_record"
+      },
+      {
+        "label": "full-system",
+        "interpreter": "system",
+        "command": [
+          "taskset",
+          "-c",
+          "0,1",
+          "/usr/bin/python3",
+          "-B",
+          "tests/runtime/native/source-contract-test.py",
+          "-v"
+        ],
+        "exit": 0,
+        "tests": 185,
+        "unittest_seconds": 71.761,
+        "observer_seconds": 72.191,
+        "nested_first_sample_s": 8.527460953000059,
+        "nested_last_sample_s": 46.125417986,
+        "nested_sample_span_s": 37.59795703299994,
+        "peak_processes": 8,
+        "peak_sum_rss_bytes": 295739392,
+        "samples": 144,
+        "residual": 0,
+        "gnu_time": {
+          "user": 78.21,
+          "system": 9.31,
+          "wall": 71.86,
+          "maxrss_kib": 144688,
+          "minor_faults": 3401752,
+          "voluntary_context_switches": 58465,
+          "involuntary_context_switches": 15289
+        },
+        "status": "PASS",
+        "first_failed_child_assertion": null,
+        "last_observed": null
+      }
+    ],
+    "sample_interval_s": 0.5,
+    "order": "isolated ABBA, then full AB; sequential; raw logs in archive; RSS sums include shared pages and sampled spans are lower bounds; two isolated venv failures had one residual sampled session process; no sustained residual observed subsequently",
+    "first_error": "source-contract-test.py:2254 test_identical_off_swapz_replay_contract",
+    "watchdog_seconds": 90
+  },
+  "diagnostic": {
+    "scope": "separate startup-only probe; -S never used for project tests; no interpreter/site change",
+    "order": "5 ABBA blocks/mode",
+    "commands": {
+      "normal-start": [
+        "-B",
+        "-c",
+        "pass"
+      ],
+      "no-site-start": [
+        "-B",
+        "-S",
+        "-c",
+        "pass"
+      ],
+      "standard-imports": [
+        "-B",
+        "-c",
+        "import argparse,ctypes,hashlib,json,pathlib,random,subprocess,unittest"
+      ],
+      "replay-help": [
+        "-B",
+        "tests/runtime/benchmark/io-replay.py",
+        "--help"
+      ]
+    },
+    "all_80_exit_zero": true,
+    "raw_samples_s": {
+      "normal-start": {
+        "venv": [
+          0.723792071,
+          0.696839354,
+          0.666673367,
+          0.703985519,
+          0.644064635,
+          0.725472211,
+          0.802312587,
+          0.690632718,
+          0.808982301,
+          0.740005514
+        ],
+        "system": [
+          0.011297683,
+          0.010099674,
+          0.011398551,
+          0.012523199,
+          0.010793411,
+          0.009971822,
+          0.011069676,
+          0.010780822,
+          0.011840273,
+          0.010470026
+        ]
+      },
+      "no-site-start": {
+        "venv": [
+          0.008613266,
+          0.008053626,
+          0.00798357,
+          0.008689722,
+          0.007900767,
+          0.00786918,
+          0.008030466,
+          0.007878188,
+          0.007877827,
+          0.009426868
+        ],
+        "system": [
+          0.010884108,
+          0.009019377,
+          0.007862709,
+          0.008309971,
+          0.007999219,
+          0.016696047,
+          0.009010324,
+          0.009099672,
+          0.010497532,
+          0.008151103
+        ]
+      },
+      "standard-imports": {
+        "venv": [
+          0.659825242,
+          0.69019765,
+          0.625967815,
+          0.7724958,
+          0.761357183,
+          0.72240251,
+          0.69789852,
+          0.722989366,
+          0.70982026,
+          0.686951686
+        ],
+        "system": [
+          0.054652885,
+          0.050030611,
+          0.049745392,
+          0.047050138,
+          0.046260843,
+          0.050114211,
+          0.043388388,
+          0.050892111,
+          0.043054457,
+          0.044976604
+        ]
+      },
+      "replay-help": {
+        "venv": [
+          0.73710788,
+          0.703686845,
+          0.758623832,
+          0.761986567,
+          0.710921107,
+          0.645256787,
+          0.650886297,
+          0.646326354,
+          0.733839537,
+          0.635389755
+        ],
+        "system": [
+          0.057980988,
+          0.059902365,
+          0.06830075,
+          0.061185693,
+          0.05752866,
+          0.056924086,
+          0.06250826,
+          0.062512381,
+          0.056957146,
+          0.071374242
+        ]
+      }
+    },
+    "summary": {
+      "normal-start": {
+        "venv": {
+          "n": 10,
+          "median_s": 0.7138887949999999,
+          "mean_s": 0.7202760277,
+          "min_s": 0.644064635,
+          "max_s": 0.808982301,
+          "sample_sd_s": 0.05312691436005062
+        },
+        "system": {
+          "n": 10,
+          "median_s": 0.0109315435,
+          "mean_s": 0.011024513699999999,
+          "min_s": 0.009971822,
+          "max_s": 0.012523199,
+          "sample_sd_s": 0.0007825758652296985
+        }
+      },
+      "no-site-start": {
+        "venv": {
+          "n": 10,
+          "median_s": 0.008007018000000001,
+          "mean_s": 0.008232348,
+          "min_s": 0.00786918,
+          "max_s": 0.009426868,
+          "sample_sd_s": 0.000517333689681793
+        },
+        "system": {
+          "n": 10,
+          "median_s": 0.009014850500000001,
+          "mean_s": 0.0097530062,
+          "min_s": 0.007862709,
+          "max_s": 0.016696047,
+          "sample_sd_s": 0.0026426753537381097
+        }
+      },
+      "standard-imports": {
+        "venv": {
+          "n": 10,
+          "median_s": 0.70385939,
+          "mean_s": 0.7049906032,
+          "min_s": 0.625967815,
+          "max_s": 0.7724958,
+          "sample_sd_s": 0.0437970585115471
+        },
+        "system": {
+          "n": 10,
+          "median_s": 0.048397764999999995,
+          "mean_s": 0.048016564,
+          "min_s": 0.043054457,
+          "max_s": 0.054652885,
+          "sample_sd_s": 0.003697676337677698
+        }
+      },
+      "replay-help": {
+        "venv": {
+          "n": 10,
+          "median_s": 0.707303976,
+          "mean_s": 0.6984024961,
+          "min_s": 0.635389755,
+          "max_s": 0.761986567,
+          "sample_sd_s": 0.049858532794923034
+        },
+        "system": {
+          "n": 10,
+          "median_s": 0.060544029,
+          "mean_s": 0.06151745709999999,
+          "min_s": 0.056924086,
+          "max_s": 0.071374242,
+          "sample_sd_s": 0.0049235492661555864
+        }
+      }
+    },
+    "site_importtime_cumulative_us": {
+      "venv": 582187,
+      "system": 2553
+    },
+    "loaded_module_counts": {
+      "venv_normal": 1014,
+      "system_normal": 59,
+      "venv_no_site": 49,
+      "system_no_site": 49
+    }
+  },
+  "cleanup": {
+    "automatic_timeout_cleanup": "FAIL",
+    "failed_runs": 3,
+    "private_mode": "0700",
+    "regular_files_per_root": 13,
+    "bytes_per_root": 814065,
+    "manual_owned_root_removal": "PASS",
+    "remaining_replay_roots": 0,
+    "remaining_active_test_sessions": 0,
+    "tracked_clean": true
+  },
+  "limitations": [
+    "No production or test changes authorized; environment initialization overhead strongly implicated but exact causal share of full replay duration not measured.",
+    "Original auxiliary receipts and complete diagnostic importtime/module inventories remain indexed but full archive transfer failed; six exact qualification logs, five exact original scripts and all numeric observations published.",
+    "No representative-memory protection bypass; historical standalone skip remains."
+  ],
+  "safety": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native_physical": "NO_GO",
+    "watchdog_seconds": 90,
+    "source_changes": 0,
+    "remote_ref_updates": 0
+  }
+}

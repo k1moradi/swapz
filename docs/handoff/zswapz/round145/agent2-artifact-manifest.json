@@ -1,0 +1,205 @@
+{
+  "round": 145,
+  "agent": 2,
+  "archive": "execution.tar.xz",
+  "archive_bytes": 13176,
+  "archive_sha256": "7bb3c680ad033c37fbec68f311293c2d7b7065e6d2fddad98a4b105a6f9a27f8",
+  "archive_git_blob_sha": "fe7bedcc0c2690c7d0b4a1be0aa532002015e691",
+  "encoding": "Eight raw binary slices, concatenate in ascending part order. Each remote created blob matched the independently computed local Git blob SHA. Local archive extraction verified every member SHA256. No data regenerated.",
+  "chunks": [
+    {
+      "path": "agent2-artifacts/execution.tar.xz.part-00",
+      "git_blob_sha": "06975143b4e6c77c1425d56a594c72871f285f04",
+      "sha256": "441f422089fc66f0e33ae1386478d69dc5566bfc8ed2a8ccd20c970052112171",
+      "bytes": 1800
+    },
+    {
+      "path": "agent2-artifacts/execution.tar.xz.part-01",
+      "git_blob_sha": "3c691a9175ebc19885796be85d8490839cd099ce",
+      "sha256": "e5fe6aa119d7cb6b6c7a2f061b99e21000b64ff14dad6bd44207aa6f1cf33382",
+      "bytes": 1800
+    },
+    {
+      "path": "agent2-artifacts/execution.tar.xz.part-02",
+      "git_blob_sha": "73bbbbeb120ab734360155a0c85281ca57a03730",
+      "sha256": "fc970ec24365090a5293ac5f2cf9736cce818d324c5b1bf72bf93eec2e691ade",
+      "bytes": 1800
+    },
+    {
+      "path": "agent2-artifacts/execution.tar.xz.part-03",
+      "git_blob_sha": "3b73224c26a05494738d790ae6f0d5d0997c3eef",
+      "sha256": "196b3ec3c8c5fa7f8bcda424d1e6e7e3ae1278bae310efda28d24a21a4799ada",
+      "bytes": 1800
+    },
+    {
+      "path": "agent2-artifacts/execution.tar.xz.part-04",
+      "git_blob_sha": "b075982b6d39ab8bc8781f91e55c75ff77303163",
+      "sha256": "fb3f551be2124ec4a2cb962291d887f3e20c538bcf529187d3ec2d358c17ce44",
+      "bytes": 1800
+    },
+    {
+      "path": "agent2-artifacts/execution.tar.xz.part-05",
+      "git_blob_sha": "b4e0989a0adc13225eef5d0b8b2b7a94adf0d0cb",
+      "sha256": "dfbf31d1afb9a8c74e3e72109cc7c60d9de4c3723d48463fedad4e6cfa0e6d85",
+      "bytes": 1800
+    },
+    {
+      "path": "agent2-artifacts/execution.tar.xz.part-06",
+      "git_blob_sha": "afbc895385924a6bd2f74683fcd3a488b8b023ec",
+      "sha256": "61fe9bdb1125d0ddb81495ba93f25eb7e655991bb6956ea656d84940887876b0",
+      "bytes": 1800
+    },
+    {
+      "path": "agent2-artifacts/execution.tar.xz.part-07",
+      "git_blob_sha": "ce16c4e90d20de722fd3eef8cb3be57e1ecdd47e",
+      "sha256": "16b67d607eab0e2cad94a6d3a37dfc1d3cb99366351993f37803e2e7adb62a3e",
+      "bytes": 576
+    }
+  ],
+  "members": [
+    {
+      "path": "deps.log",
+      "size": 406,
+      "sha256": "ef1c9ce08e09b4ef01e2d7602e1e8906eacec9d9d90487dd0f25ff522b22d130"
+    },
+    {
+      "path": "matched-matrix.runner",
+      "size": 51,
+      "sha256": "443ea5591769cc25c0d3459b0f0d672b30e478b4e05533642a4f3fdb1fda713a"
+    },
+    {
+      "path": "measure.py.txt",
+      "size": 2984,
+      "sha256": "651272bceec89531a24c033961e3108f0ee8da6e0f9d459ab91aff68f7f33f6e"
+    },
+    {
+      "path": "preflight.log",
+      "size": 2631,
+      "sha256": "033bcbe36ccaf91a3f23ac17766db1ca146dbeb668b22d2d852065ccf887f834"
+    },
+    {
+      "path": "replay-system-2cpu-1.json",
+      "size": 548,
+      "sha256": "3293eb901ba1a338e1cf1390a4e94b54de04c7e456b45b067405ebe8cc626b86"
+    },
+    {
+      "path": "replay-system-2cpu-1.log",
+      "size": 13253,
+      "sha256": "5f68792c4866f7d08d7091b7d7108bf73535a7c17f21a55ec4fc4c7a680e1199"
+    },
+    {
+      "path": "replay-system-2cpu-1.runner",
+      "size": 1715,
+      "sha256": "3f161fa9901806ddff399c7e8b33bfe23efcc31ac6d663006b5e52ae3df596e8"
+    },
+    {
+      "path": "replay-system-2cpu-2.json",
+      "size": 549,
+      "sha256": "b3f2ff731d6d4726ec1d147878bbb1e373f400720b2c0de6c88aecdfb2a02a53"
+    },
+    {
+      "path": "replay-system-2cpu-2.log",
+      "size": 13253,
+      "sha256": "ac71db17cc25d7c0ead60ced410d94ac3a08cc552b3b6036f17527c5e0a3fd37"
+    },
+    {
+      "path": "replay-system-2cpu-2.runner",
+      "size": 1716,
+      "sha256": "71f364ac01dcad618180986cbf99bd7dab62987e42f56b3c236f0f3dc767f339"
+    },
+    {
+      "path": "replay-venv-2cpu-1.json",
+      "size": 552,
+      "sha256": "4404138b448a08ec7b027bcc6867f86fbedd832b5b1ce98a17e9ab892092707f"
+    },
+    {
+      "path": "replay-venv-2cpu-1.log",
+      "size": 13253,
+      "sha256": "04a1f0350eba2bf3ce8d268711414f087c1f9a32289e2f891e09c7eef5d599a5"
+    },
+    {
+      "path": "replay-venv-2cpu-1.runner",
+      "size": 1719,
+      "sha256": "eb2f1e317e7ca8fc7a86d2fd644050530a08b48edb2ce89d4b5a517817d7c43c"
+    },
+    {
+      "path": "replay-venv-2cpu-2.json",
+      "size": 553,
+      "sha256": "0f772b993debb5d6fb9c197dafc64f40f6346fd61b3cf45a1bfc11d321f96643"
+    },
+    {
+      "path": "replay-venv-2cpu-2.log",
+      "size": 13253,
+      "sha256": "31584a2c386e72fdab16c0f45bcaf3a95be0701de27d5ae97895687af0087032"
+    },
+    {
+      "path": "replay-venv-2cpu-2.runner",
+      "size": 1720,
+      "sha256": "94f604ae9ae693da44e575c2b6190200854cbaad27c910e6f1697eff03096872"
+    },
+    {
+      "path": "restore.py.txt",
+      "size": 2634,
+      "sha256": "56ffd77aee56dc39d26b771b308bfdf526fbcfc6737259c90471fda64dc5b610"
+    },
+    {
+      "path": "source-system-2cpu.json",
+      "size": 594,
+      "sha256": "b0e85f1a7f3fbc5cf9638953b02b409eebb1b44168b018db696a34a2845235fd"
+    },
+    {
+      "path": "source-system-2cpu.log",
+      "size": 32212,
+      "sha256": "9504d0bce236f09ce21272300ac63d2e50fa53fee60a1a366ef29613e6ac0ee1"
+    },
+    {
+      "path": "source-system-2cpu.runner",
+      "size": 1802,
+      "sha256": "fb9a07501c7f8838e2dda9d28cab5fd0b0b21275a5a52931859ebb4bd00d26c0"
+    },
+    {
+      "path": "source-venv-all.log",
+      "size": 33208,
+      "sha256": "9d28fa2f16d89173bca825f3ec348029ddd049ef0ba25a34b07ae32ddce81b86"
+    },
+    {
+      "path": "transport-manifest.json",
+      "size": 2535,
+      "sha256": "7a72c0bcf253e05b6b8d4d92fb0c5a993ad6a78a24d5067791b8eb9cd15d720a"
+    }
+  ],
+  "reconstruction": "From round145 directory: cat agent2-artifacts/execution.tar.xz.part-* > /tmp/agent2-execution.tar.xz; sha256sum /tmp/agent2-execution.tar.xz; tar -tJf /tmp/agent2-execution.tar.xz; extract into a new private owned directory and check member SHA256 values. No source files or binaries executed from archive unless explicitly reproducing the rootless harness.",
+  "source_transport": {
+    "run_id": 46790522710,
+    "job_id": 143151502054,
+    "manifest_artifact": 15561468006,
+    "chunk_artifacts": [
+      15561333408,
+      15561458166,
+      15561597952,
+      15561971403,
+      15561796607,
+      15561796616,
+      15562136101,
+      15561498090,
+      15561333488,
+      15561691661,
+      15562141089,
+      15561946426,
+      15561506907,
+      15561408355,
+      15561916480,
+      15561613073
+    ],
+    "manifest_zip_sha256": "167669d631e2ee9726386cb63bd9447c7b0edc5275ef7d644c21dfd079f6ee2e",
+    "pack_bytes": 254864321,
+    "pack_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "zip_crc_names_size_hash_order": "PASS 16/16",
+    "index_pack_exit": 0,
+    "pack_id": "a062efd820e35ad198ce7ecfead4aca600eab7a7",
+    "fsck_exit": 0,
+    "exact_head_tree": "PASS",
+    "ancestor_exit": 0,
+    "src_diff_exit": 0
+  }
+}
