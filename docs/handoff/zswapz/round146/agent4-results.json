@@ -1,0 +1,202 @@
+{
+  "round": 146,
+  "agent": 4,
+  "status": "REPORT_READY",
+  "qualification": "HOST_ONLY",
+  "gates": {
+    "AUTH": 0,
+    "phaseA": "BLOCKED",
+    "ordinary": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90
+  },
+  "provenance": {
+    "base": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+    "base_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+    "overlay_source": "79c005b477963543eca8decf8378a729142a4282",
+    "overlay_source_tree": "ea0a33525c2bc4b0356ce6a6e8fdb2ad222f72c6",
+    "overlay_verified_files": 10,
+    "baseline_local_commit": "3c644efee4dfd0c06e81b58a52c8ad15d3dc457e",
+    "baseline_tree": "e1267374a3a1cece11863bbf8e4c828e5655f128",
+    "first_test_commit": "209ef90046131911441ad54f1c96d8fb272fbc58",
+    "failed_test_commit": "55e51f62a784b239066ac721bc94cf685d7e3c2c",
+    "final_test_commit": "c03bd9d7b320254230ec3c5cca255fc343eec2e7",
+    "final_local_commit": "4358bbffc3b439204bef35dcea1376fc18ca7c36",
+    "final_local_tree": "dd9b431ab7c5528975983143df6b9f9aee4422a2",
+    "kernel_tree": "f28420910dd783b4a9098d288be430dcd446f2fa",
+    "linux_commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "linux_manifest_digests_verified": 12,
+    "transport": [
+      {
+        "name": "swapz",
+        "chunks": 16,
+        "bytes": 254864321,
+        "sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8"
+      },
+      {
+        "name": "linux",
+        "chunks": 18,
+        "bytes": 300837789,
+        "sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5"
+      },
+      {
+        "name": "already completed overlay pack",
+        "run_id": 46875860605,
+        "manifest_artifact": 15600103795,
+        "chunks": 16,
+        "bytes": 259002939,
+        "sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476"
+      }
+    ]
+  },
+  "environment": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "git": "2.47.3",
+    "uid": 1000,
+    "cpus": "0-4",
+    "cpu_max": "400000 100000"
+  },
+  "tests": [
+    {
+      "name": "bridge_initial",
+      "exit": 0,
+      "cases_per_compiler": 10,
+      "checks_per_compiler": 20852,
+      "mutants_per_compiler": 3
+    },
+    {
+      "name": "r090",
+      "exit": 0,
+      "checks_per_compiler": 118930
+    },
+    {
+      "name": "r095",
+      "exit": 0,
+      "checks_per_compiler": 81,
+      "mutants_per_compiler": 5
+    },
+    {
+      "name": "typed",
+      "exit": 0,
+      "lz4_checks_per_compiler": 17203,
+      "lzo_checks_per_compiler": 21321,
+      "mutants_per_compiler": 3
+    },
+    {
+      "name": "r085",
+      "exit": 0,
+      "mutants_per_compiler": 19
+    },
+    {
+      "name": "r129",
+      "exit": 0,
+      "checks_per_compiler": [
+        8549,
+        66,
+        132
+      ],
+      "mutants_per_compiler": 7
+    },
+    {
+      "name": "bridge_cancel_first",
+      "exit": 1,
+      "cause": "Fixture source_swap_slot=0 invalid in dedicated-import contract; corrected to 33"
+    },
+    {
+      "name": "bridge_final",
+      "exit": 0,
+      "cases_per_compiler": 12,
+      "checks_per_compiler": 20895,
+      "mutants_per_compiler": 7
+    },
+    {
+      "name": "binding_regression",
+      "exit": 0,
+      "tests": 2
+    }
+  ],
+  "memory": {
+    "old_bridge_bytes": 1816,
+    "new_bridge_bytes": 2840,
+    "delta_bytes": 1024,
+    "token_bytes": 24,
+    "lease_bytes": 16,
+    "reader_slots": 64,
+    "per_read_heap_allocation": false
+  },
+  "changes": [
+    {
+      "path": "docs/coding_standards.md",
+      "mode": "100644",
+      "old_blob": "e3e6dd11d8924d666691462cda99a01c8c14565b",
+      "new_blob": "df268b03f15d31b46cb8498bb5bea469d4ada19d"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "mode": "100644",
+      "old_blob": "cbf6b32b1c3c7d4cf25c1aaccf5424c696346d18",
+      "new_blob": "df485f787b80eb74f2cee3df27345034af746adc"
+    },
+    {
+      "path": "src/kernel/zswap-original-decoder-bridge.c",
+      "mode": "100644",
+      "old_blob": "9324a581e27bad62d4e2d9c90192f6ad8b96faca",
+      "new_blob": "ddb6621e50075e24a0155060e570772e3cc48f96"
+    },
+    {
+      "path": "src/kernel/zswap-original-decoder-bridge.h",
+      "mode": "100644",
+      "old_blob": "507b25debe0ca7b30b57ed6a350dab4868dced51",
+      "new_blob": "02cb1952bcdbe4b88dd77af5a65d7382f6db2966"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round145-decoder-bridge-drain.c",
+      "mode": "100644",
+      "old_blob": "eba28357555a0dacdc1d0ed268c4650e20edff58",
+      "new_blob": "9081ec8ce93b019e2d2fccf5da0c3ac461beecb9"
+    },
+    {
+      "path": "tests/tools/round090-original-decoder-bridge-verify.py",
+      "mode": "100644",
+      "old_blob": "791971f8abf619b6808486b3cfc33959a1fb1b18",
+      "new_blob": "f4c3886121a691ea8824d44fb8f3a105018dfbf9"
+    },
+    {
+      "path": "tests/tools/round095-decoder-shared-lifetime-verify.py",
+      "mode": "100644",
+      "old_blob": "4953d293c9518311b5fea618dd9caa5c9f3046fd",
+      "new_blob": "3e9c6ea12299c749fe4b2f22c7e5dcc7d687ff6d"
+    },
+    {
+      "path": "tests/tools/round145-decoder-bridge-drain-verify.py",
+      "mode": "100644",
+      "old_blob": "773c8cac79d7e2cd07dbb927e166a2e8363d346b",
+      "new_blob": "ec2372d23e3ff78212c5d99bb66a8c92a0d91fa3"
+    },
+    {
+      "path": "tests/tools/round145-typed-transfer-owner-verify.py",
+      "mode": "100644",
+      "old_blob": "f2706fce99cbb03cf6bd338d24a60442283b2972",
+      "new_blob": "175cd843bc0f12d3b8591fe446fa89ecb727e978"
+    }
+  ],
+  "artifacts": {
+    "manifest_blob": "d0dabfe09148bacc74c0bc2ae2f4d9bec8b63c10",
+    "archive_blob": "35c334cc8913899c6969a4f8d3867623ee184454",
+    "members": 43,
+    "patch_sha256": "c86a00e42c6b21bcd8b522cae4d0b65c89d1185fb9e5e1deb8eb4ff4dc5a7b5b"
+  },
+  "limits": [
+    "Shared-provider implementation outside ownership retains separate quarantine-only behavior",
+    "Versioned LZO preacceptance rejection not implemented; existing decoder refusal preserved",
+    "Bridge-lock acquisition failure during final release cannot safely clear live slot; partial primitive teardown is not recovered",
+    "No new TSan, native, physical, or integrated-peer run; no physical-block savings claim",
+    "Agent 1 must review workflow/current-runner pin updates and merge standards append-only"
+  ],
+  "remote_refs_changed": false
+}

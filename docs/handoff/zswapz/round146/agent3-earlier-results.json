@@ -1,0 +1,271 @@
+{
+  "round": 146,
+  "agent": 3,
+  "status": "REPORT_READY",
+  "qualification": "source-composed deterministic host and kernel-object compile only",
+  "started_comment": 7345720506,
+  "source_pin": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "source_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "kernel_subtree": "c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f",
+  "source_transport": {
+    "run": 46790522710,
+    "manifest": 15561468006,
+    "bytes": 254864321,
+    "sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "chunks_verified": 16,
+    "strict_index": "a062efd820e35ad198ce7ecfead4aca600eab7a7",
+    "strict_fsck_exit": 0
+  },
+  "overlay": {
+    "ref": "79c005b477963543eca8decf8378a729142a4282",
+    "verified_files": 10,
+    "tree": "e1267374a3a1cece11863bbf8e4c828e5655f128",
+    "local_commit": "cdf08234613cd22c7e9c04ffbc68c12c4523a60f",
+    "transport": {
+      "run": 46875860605,
+      "manifest": 15600103795,
+      "ref": "ec33541235cb12acdfe48af6241fb227ba9e2ecc",
+      "sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476",
+      "strict_index": "06f32d0c1ae13f2eb2f2c62aa9ea928fcfacb7c7",
+      "chunks_verified": 16,
+      "strict_fsck_exit": 0
+    }
+  },
+  "local_candidate": "6aa01e750c0f0f61a1c9599546ec9e50af931de6",
+  "local_candidate_tree": "778b52540a8d9c7e636749d013765d0a42f535f4",
+  "publication_parent": "79c005b477963543eca8decf8378a729142a4282",
+  "source_candidate": "430ff54bbab6380c2427e73ee87ccbfa6783e7af",
+  "publication_tree": "a53586cf0d4c7bdcb462427c4d93a802b7a4bf23",
+  "changed_files": [
+    {
+      "path": "src/kernel/dm-target.c",
+      "old_blob": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d",
+      "new_blob": "bbca9fcabc2aeac76748105298c013b13ce7b25e"
+    },
+    {
+      "path": "tests/runtime/native/round145-detached-raw-test.py",
+      "old_blob": "406a883f249019023a6842d4b9b4b6fda03d35ae",
+      "new_blob": "beb007a0ba303b9018ce4add572d5412334c337c"
+    },
+    {
+      "path": "docs/coding_standards.md",
+      "old_blob": "e3e6dd11d8924d666691462cda99a01c8c14565b",
+      "new_blob": "630152f99c408ae17ec6bf95ff4d51f0913c6b8e"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "old_blob": "cbf6b32b1c3c7d4cf25c1aaccf5424c696346d18",
+      "new_blob": "f7aa8401403d85d7c1f7a39385fb77f01264010c"
+    }
+  ],
+  "toolchain": {
+    "gcc": "14.2.0",
+    "clang": "17",
+    "python": "3.13.5",
+    "liblz4": "1.10.0",
+    "arch": "x86_64",
+    "running_kernel": "6.18.64",
+    "compile_headers": "6.12.107+deb13-amd64"
+  },
+  "results": {
+    "frozen_baseline_regression": {
+      "exit": 1,
+      "expected": true,
+      "assertion": "swapz_finalize_inflight_write(&ctx,false)==expected"
+    },
+    "negative_async": {
+      "exit": 1,
+      "expected": true,
+      "assertion": "swapz_finalize_inflight_write(&ctx,false)==expected"
+    },
+    "negative_sync": {
+      "exit": 1,
+      "expected": true,
+      "assertion": "commit_done_region(&ctx,1,committed,false,NULL,false,0)==-EINVAL"
+    },
+    "final_regression": {
+      "exit": 0,
+      "gcc_pass": 17,
+      "clang_pass": 17,
+      "wall_s": 10.93,
+      "maxrss_kib": 257432
+    },
+    "kernel_object": {
+      "exit": 0,
+      "wall_s": 4.4,
+      "maxrss_kib": 186112,
+      "source_sha256": "e7567af9d3e819e09dcc511154087bf4380fe35234cd643cf080ca2291bded1f",
+      "object_sha256": "caf289b57a4a10d0a0879506ca547e581162e582b66037f8ffe0993c899c96ed"
+    },
+    "existing_async": {
+      "exit": 0,
+      "wall_s": 10.82,
+      "maxrss_kib": 106384
+    },
+    "gcc_gc_lower": {
+      "exit": 0,
+      "wall_s": 20.98,
+      "maxrss_kib": 1039104
+    },
+    "clang_gc_lower": {
+      "exit": 0,
+      "wall_s": 19.11,
+      "maxrss_kib": 1039132
+    },
+    "focused_contracts": {
+      "exit": 0,
+      "pass": 6,
+      "wall_s": 4.01,
+      "maxrss_kib": 126112
+    },
+    "policy": {
+      "exit": 0
+    },
+    "diff_check": {
+      "exit": 0
+    }
+  },
+  "archives": [
+    {
+      "path": "docs/handoff/zswapz/round146/agent3-verification.tar.gz.base64.txt",
+      "git_blob": "9eb71af224c0886a558202a26301dde3f2b54a03",
+      "decoded_bytes": 5345,
+      "decoded_sha256": "c441f85099dc81b7ebdd651ae27600c368b131bc487fd21752e5c5410348ba81",
+      "encoded_bytes": 7129,
+      "encoded_sha256": "0132ebb264f69e181afd217b93aab05c7d12d8beb349c0133ad50cf22bc72feb",
+      "members": [
+        {
+          "path": "restore.log",
+          "size": 1907,
+          "sha256": "6e906760b515b77def07d71a06e62b4fe4613ed11058f2da04bb0ddf2c855915"
+        },
+        {
+          "path": "fsck.log",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "overlay-transport.log",
+          "size": 1940,
+          "sha256": "eeeec633bdbafb8bc3f9b9f5ade8346a4481bc789cb1329787f04edb8eb15179"
+        },
+        {
+          "path": "overlay-fsck.log",
+          "size": 57,
+          "sha256": "d38a5ed76dd09eb6e1644bc889bf0dddffa4c8b4dff3ea99d1082a1f881e00a8"
+        },
+        {
+          "path": "overlay.log",
+          "size": 1096,
+          "sha256": "a840634daa3218e2552377f2d4e0ff47a06b30657acb92ad49ec5cd0aa3585cb"
+        },
+        {
+          "path": "baseline-first.log",
+          "size": 1991,
+          "sha256": "063fb9e19288eb4a540a55c192b737b5c6ecb7116cd76979c7573617b9211ea3"
+        },
+        {
+          "path": "candidate-first.log",
+          "size": 2208,
+          "sha256": "497333336a6a8b01d7833fe882c17aba3d79f96eb511eb6f914cb1ca8c7c9598"
+        },
+        {
+          "path": "dispatch-first.log",
+          "size": 1943,
+          "sha256": "535dbbd2731f11bb9e936137dd413a12cad0739391123dafe6acb07e50a7914a"
+        },
+        {
+          "path": "dispatch-second.log",
+          "size": 4100,
+          "sha256": "562d566d6222336fab01ca2fd86b55529d3508f0f4c26850ffa0f253061b6955"
+        },
+        {
+          "path": "negative-async.log",
+          "size": 1928,
+          "sha256": "10c665b88db36d73af19ae3d56736470ccda6eabcf5415365e6bada907ee65a4"
+        },
+        {
+          "path": "negative-sync.log",
+          "size": 2751,
+          "sha256": "e24e33d266a47c879f6cc89f7fc7cb5558b76d6b7c5a79afbd98bb06f78a41fa"
+        },
+        {
+          "path": "negative.py.txt",
+          "size": 768,
+          "sha256": "de9d3fd5ad62bd77916c40902a277e309d7ee972a1ec3fc72e7fcecdc4d4b990"
+        },
+        {
+          "path": "kernel-compile.log",
+          "size": 528,
+          "sha256": "4a07070b417b6fb9db5962489d4e1b8344531f7a6fe243a9ad4e4da5a04fdf5f"
+        },
+        {
+          "path": "candidate-check.log",
+          "size": 213,
+          "sha256": "eb6b810f1b3103c6bc60f1a1ac02387c82b080d1ec054f46314df92d4cf0d1e8"
+        },
+        {
+          "path": "final-regression.log",
+          "size": 4226,
+          "sha256": "4e76d07290e2ebd6b1713debe42d249f9c47ba4d3954a39ff2fa25e4b3f9732a"
+        }
+      ]
+    },
+    {
+      "path": "docs/handoff/zswapz/round146/agent3-suites.tar.gz.base64.txt",
+      "git_blob": "b94d379fd48e367685ad95bb8da129f477a37270",
+      "decoded_bytes": 3416,
+      "decoded_sha256": "b3bcd0bc8c6d27ce221cfaca7c330ba565b47129479397d5f2955e6b7c5494d8",
+      "encoded_bytes": 4557,
+      "encoded_sha256": "b35b6fb4d40e8948c0cccf680cb9e16cede90e3f27c417235421c8872a9e1710",
+      "members": [
+        {
+          "path": "async.log",
+          "size": 501,
+          "sha256": "8417cecfedc5f3c0fd5e8f8107a0d2960eae93b4fdb20b7f384b613d7e658b47"
+        },
+        {
+          "path": "gcc-suite.log",
+          "size": 8492,
+          "sha256": "09fad6fffd339460d31faff6e9defca5e05e5a0fd24fe15cd383145613e6959d"
+        },
+        {
+          "path": "clang-suite.log",
+          "size": 8593,
+          "sha256": "73ec3081fdd041d6258a4346f434bcb630d0e89224e30d5d73e22b1db38c955c"
+        },
+        {
+          "path": "source-contract.log",
+          "size": 1925,
+          "sha256": "051e231b82bad54cd185755c8824551c7fea80529ebc2c8b76b66459ae7a4116"
+        },
+        {
+          "path": "policy.log",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "run-existing.sh.txt",
+          "size": 1246,
+          "sha256": "5cd780056eff3a84591bab56fd43fdc590bd55514b1c1402abeeee1ffb6d643a"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Actual runtime kernel 6.18.64 has no matching installed headers; compile-only dm-target.o against identified 6.12.107 headers, not native ABI qualification or module link/load.",
+    "Deterministic source composition uses fake synchronization, BIO, lower transport, and ancillary scheduler adapters; RAW singleton only, compressed greedy path excluded; not LKMM or real-device evidence.",
+    "Corrected decision-boundary status rechecks are not proof of all possible subsequent concurrent elections; existing delivery-time gate retained.",
+    "No physical allocated-block savings, native execution, original-zswap decoding, or integrated current-main CI claimed."
+  ],
+  "gates": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "ordinary": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90,
+    "remote_ref_updates": 0
+  }
+}

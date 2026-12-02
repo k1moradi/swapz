@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "round": 146,
+  "agent": 5,
+  "status": "REPORT_READY_OWNED_RUNTIME_SOURCE_CORRECTION",
+  "combined_source_binding": "BLOCKED",
+  "production_gate": "BLOCKED",
+  "task": "4c92ac3119320eee2ac8374a4df6c3311543a20c",
+  "frozen_source": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "frozen_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "kernel_tree": "c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f",
+  "overlay_ref": "79c005b477963543eca8decf8378a729142a4282",
+  "overlay_tree": "e1267374a3a1cece11863bbf8e4c828e5655f128",
+  "local_baseline": "dfb0a737939820f8be875faf379394738eb92b12",
+  "tested_commit": "ac0b2be0c75a09490d2b30af058ce672a23f57f0",
+  "tested_tree": "98b6a3681c3cced28212e0e6e338d2589340f70e",
+  "publication_parent": "79c005b477963543eca8decf8378a729142a4282",
+  "preflight": {
+    "base_run": 46790522710,
+    "base_manifest": 15561468006,
+    "base_pack_bytes": 254864321,
+    "base_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "base_index_strict_exit": 0,
+    "base_fsck_exit": 0,
+    "overlay_retrieval_run": 46875860605,
+    "overlay_manifest": 15600103795,
+    "overlay_pack_bytes": 259002939,
+    "overlay_pack_sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476",
+    "overlay_index_strict_exit": 0,
+    "overlay_blobs_verified": 10,
+    "duplicate_pack_fsck": "OUTER_TOOL_INTERRUPTED",
+    "final_full_strict_fsck_exit": 0,
+    "clean_local_main": true
+  },
+  "files": [
+    {
+      "path": "src/kernel/authority.c",
+      "preimage": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+      "postimage": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+      "sha256": "df7a5273c124888f6044b83d41eb6915484d06403515550d7d4af7af0ae6d633",
+      "bytes": 191066
+    },
+    {
+      "path": "tests/runtime/native/mapping/allocator-admission.c",
+      "preimage": "19003a9babf5d1bb8175e8c2b0113679be04f50f",
+      "postimage": "fbf7c78b9422463110a1dd9929cee75e5f7b0fa1",
+      "sha256": "bcc2560d4b2c5b4f8b19a3723d57ec488e5183ba1c711dc219d412ef78de5615",
+      "bytes": 35089
+    },
+    {
+      "path": "tests/runtime/native/mapping/write-verification.c",
+      "preimage": "90340de0367cf11d3cd02b34ed11a7cfe0b4e878",
+      "postimage": "9aa33818cc1e3db4c9063b4dca4fe182e05bbe51",
+      "sha256": "866ee5eeee65d961b90f91fad152562941c4e64bc6498219b8ef20acbe54216b",
+      "bytes": 53146
+    }
+  ],
+  "environment": {
+    "cpu": "Intel Xeon Platinum 8573C",
+    "arch": "x86_64",
+    "cpus_allowed": "0-4",
+    "quota_cpus": 4,
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "liblz4": "1.10.0",
+    "watchdog_seconds": 90
+  },
+  "matched_pairs": {
+    "per_compiler": 3585,
+    "strict_capacity": 3060,
+    "neutral": 518,
+    "tail_erased": 7,
+    "mismatch": 0,
+    "physical_device_measurements": false,
+    "synthetic_lengths": true
+  },
+  "directed": {
+    "proof_claim_cases_per_compiler": 14,
+    "stale_owner": "PASS",
+    "existing_faults": "PASS",
+    "raw_zero_excluded": true,
+    "gc_raw_headroom": "R<F",
+    "callback_unknown": "REFUSE",
+    "ordinary_recovery_independent": true
+  },
+  "executions": {
+    "gcc_mapping_build": {
+      "exit": 0,
+      "seconds": 7.76
+    },
+    "clang_mapping_build": {
+      "exit": 0,
+      "seconds": 7.39
+    },
+    "gcc_mapping_sanitized": {
+      "exit": 0,
+      "seconds": 77.16,
+      "maxrss_kib": 788664
+    },
+    "clang_mapping_sanitized": {
+      "exit": 0,
+      "seconds": 78.65,
+      "maxrss_kib": 788484
+    },
+    "gcc_gc_sanitized": {
+      "exit": 0,
+      "seconds": 30.25
+    },
+    "clang_gc_sanitized": {
+      "exit": 0,
+      "seconds": 29.58
+    },
+    "gcc_lower_io_sanitized": {
+      "exit": 0,
+      "seconds": 5.66
+    },
+    "clang_lower_io_sanitized": {
+      "exit": 0,
+      "seconds": 5.32
+    },
+    "gcc_baseline_unsanitized_compile": {
+      "exit": 2,
+      "failure": "null %s category at write-verification.c:623:33"
+    },
+    "gcc_baseline_sanitized_compile": {
+      "exit": 0
+    },
+    "gcc_corrected_unsanitized_compile": {
+      "exit": 0
+    },
+    "gcc_corrected_unsanitized_run": {
+      "exit": 0,
+      "tests": 17
+    },
+    "alternate_out_mapping": {
+      "gcc_exit": 2,
+      "clang_exit": 2,
+      "failure": "native suite program inventory mismatch",
+      "resolution": "canonical default OUT, no guard changes"
+    },
+    "initial_fixture": "OUTER_TOOL_INTERRUPTED_NO_EXIT_RECEIPT",
+    "typed_single_guard_compile": {
+      "gcc_exit": 1,
+      "clang_exit": 1,
+      "failure": "requires frozen import spec"
+    },
+    "typed_complete_guard_compile": {
+      "gcc_exit": 0,
+      "clang_exit": 0,
+      "runtime": "NOT_RUN"
+    },
+    "targeted_unchanged_source_contract": {
+      "exit": 1,
+      "seconds": 1.1,
+      "failures": 2,
+      "errors": 1,
+      "reason": "old function-body bindings moved to shared helper",
+      "names": [
+        "test_dead_segment_probe_and_trim_lifecycle_are_fail_safe",
+        "test_gc_production_uses_exact_segment_mapping_counts",
+        "test_dead_segment_trim_is_post_deadness_and_advisory"
+      ]
+    },
+    "full_source_contract": "OUTSIDE_LANE_NOT_RUN"
+  },
+  "integration_requirements": [
+    "rebind three exact-body source contracts without removing checks",
+    "review current-only authority pins, preserve historical pins",
+    "Agent1 same-commit canonical standards update",
+    "combined CI",
+    "no production admission integration"
+  ],
+  "safety": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "production_experiments": "OFF",
+    "native_physical": "NO_GO",
+    "watchdog_seconds": 90,
+    "on_media_changed": false,
+    "remote_ref_updated": false,
+    "branch_created": false,
+    "pr_created": false,
+    "production_gate_enabled": false,
+    "actual_authority_source_changed": true
+  }
+}

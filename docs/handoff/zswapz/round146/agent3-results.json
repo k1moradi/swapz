@@ -1,0 +1,296 @@
+{
+  "round": 146,
+  "agent": 3,
+  "status": "REPORT_READY_SOURCE_AND_HOST_ONLY",
+  "production_native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "watchdog_seconds": 90,
+  "exact_source": {
+    "frozen_commit": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+    "frozen_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+    "kernel_tree": "c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f",
+    "overlay_ref": "79c005b477963543eca8decf8378a729142a4282",
+    "overlay_count": 10,
+    "verified_overlay_composite_tree": "e1267374a3a1cece11863bbf8e4c828e5655f128",
+    "base_integration_tree": "ea0a33525c2bc4b0356ce6a6e8fdb2ad222f72c6",
+    "new_complete_pack_run": 46875860605,
+    "manifest_artifact": 15600103795,
+    "pack_bytes": 259002939,
+    "pack_sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476",
+    "verified_chunks": 16,
+    "strict_index_pack": "PASS",
+    "strict_full_fsck": "PASS",
+    "old_frozen_pack_run": 46790522710,
+    "old_pack_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8"
+  },
+  "local_main_commit": "0235abacfbdad1ca0c99ea05ac40bd1d109127ba",
+  "published_immutable_source_commit": "ed14571e2661e36b5f506fcfcffc61ca20e54b95",
+  "source_tree": "80bf926896f644ed8f933cf367595c6dd26e45da",
+  "source_parent": "79c005b477963543eca8decf8378a729142a4282",
+  "source_diff_paths": [
+    {
+      "path": "docs/coding_standards.md",
+      "bytes": 268185,
+      "blob": "95369f826d87bf5c029b7c8e324e1417c50c7de6",
+      "sha256": "2bdf32c578883f720ff1d8241cd525a26fb72174aa2c04c48b17c07e2c43fbea"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "bytes": 2069935,
+      "blob": "2fbdc5caf73fe85bdcb220c930e6747ac0675d32",
+      "sha256": "20ba3e69160d3de85f4e4a7f3a76eac08639e1a43125ed1213102190b866acd7"
+    },
+    {
+      "path": "src/kernel/dm-target.c",
+      "bytes": 777655,
+      "blob": "518493f42f87e516faa6e6aa265e89308ff391a7",
+      "sha256": "a9b0c92f67b3f352df4ba6377b9a3fd264e3c006b1ff872788cc89a6a8b4974f"
+    },
+    {
+      "path": "tests/runtime/native/round145-detached-raw-test.py",
+      "bytes": 18410,
+      "blob": "44762bfb73e41b72701944bd9dfa4d3b999ec4b1",
+      "sha256": "bf29f8d68af3b4a43746e3f0b645d17da455f3c3c6902d8103590cfdfec02da9"
+    },
+    {
+      "path": "tests/runtime/native/round146-detached-dispatch-test.py",
+      "bytes": 15527,
+      "blob": "44d9bff84f208585c81b8b5559e6a90017698058",
+      "sha256": "cfdfc6789f407ad74592872b10453bb561455d1b4c4dfe0b3c356167a084ba6e"
+    }
+  ],
+  "implementation": "Guard ID175 singleton dispatch under ordered owner / queue lock against retained GC recovery, allocator GC ownership, and REQ_FUA / REQ_PREFLUSH before potential synchronous swapz_process GC path. Decline restores FIFO entry and retains original prepared bytes. No finalization/publication timing change, no feature enabled.",
+  "toolchain": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "kernel_headers": "6.12.107+deb13-amd64",
+    "sanitizers": "ASan/UBSan",
+    "strict_flags": "-Wall -Wextra -Wconversion -Wshadow -Werror",
+    "affinity": "not pinned; local allowed CPUs 0-4"
+  },
+  "tests": [
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/round146-detached-dispatch-test.py",
+      "status": "PASS",
+      "exit": 0,
+      "gcc_cases": 9,
+      "clang_cases": 9,
+      "gcc_mutants_detected": 5,
+      "clang_mutants_detected": 5,
+      "wall_seconds": 3.6,
+      "max_rss_kib": 97164,
+      "log": "round146-final.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/round145-detached-raw-test.py",
+      "status": "PASS",
+      "exit": 0,
+      "gcc_scenarios": 9,
+      "clang_scenarios": 9,
+      "wall_seconds": 9.94,
+      "log": "round145-detached-fixed.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/tools/round038-dm-async-read-verify.py host-test",
+      "status": "PASS",
+      "exit": 0,
+      "log": "async-read.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/source-contract-test.py SwapzProductionSourceQualification.test_idle_lane_submitter_dispatch_never_waits_inside_map",
+      "status": "PASS",
+      "exit": 0,
+      "log": "id175-contract.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/source-contract-test.py SwapzProductionSourceQualification.test_completion_handoff_real_bodies_preserve_ownership_and_failure SwapzProductionSourceQualification.test_ack_batch_executes_actual_accounting_helpers",
+      "status": "PASS",
+      "exit": 0,
+      "log": "source-completion.log"
+    },
+    {
+      "command": "timeout 90s make -C tests/suites -j4 CC=gcc OUT=/mnt/data/round146-agent3/gcc SANITIZE=1 test-gc test-lower-io",
+      "status": "PASS",
+      "exit": 0,
+      "wall_seconds": 19.45,
+      "log": "gcc-suite.log"
+    },
+    {
+      "command": "timeout 90s make -C tests/suites -j4 CC=clang OUT=/mnt/data/round146-agent3/clang SANITIZE=1 test-gc test-lower-io",
+      "status": "PASS",
+      "exit": 0,
+      "wall_seconds": 17.7,
+      "log": "clang-suite.log"
+    },
+    {
+      "command": "timeout 90s sh -c 'make -C src/kernel KDIR=/usr/src/linux-headers-6.12.107+deb13-amd64 W=1 clean && make -C src/kernel KDIR=/usr/src/linux-headers-6.12.107+deb13-amd64 W=1 -j2 all'",
+      "status": "PASS",
+      "exit": 0,
+      "wall_seconds": 5.05,
+      "source_only_kernel_module_compiled": true,
+      "module_loaded": false,
+      "log": "kbuild-explicit-all.log"
+    },
+    {
+      "command": "GITHUB_SHA=$(git rev-parse HEAD) GITHUB_EVENT_NAME=push SWAPZ_PUSH_BEFORE_SHA=$(git rev-parse HEAD^) timeout 90s python3 -B tests/runtime/native/repository-policy-test.py --enforce",
+      "status": "PASS",
+      "exit": 0,
+      "wall_seconds": 1.07,
+      "log": "policy.log"
+    }
+  ],
+  "negative_tests": [
+    {
+      "mutant": "gc guard removed",
+      "gcc": "expected assertion ABORT",
+      "clang": "expected assertion ABORT"
+    },
+    {
+      "mutant": "FUA fence removed",
+      "gcc": "expected assertion ABORT",
+      "clang": "expected assertion ABORT"
+    },
+    {
+      "mutant": "FIFO head restored at tail",
+      "gcc": "expected assertion ABORT",
+      "clang": "expected assertion ABORT"
+    },
+    {
+      "mutant": "producer active gate not retired",
+      "gcc": "expected assertion ABORT",
+      "clang": "expected assertion ABORT"
+    },
+    {
+      "mutant": "dispatch active bit absent",
+      "gcc": "expected assertion ABORT",
+      "clang": "expected assertion ABORT"
+    }
+  ],
+  "first_meaningful_failure": "Round145 existing host test compiled old synthetic struct bio and dm fields, failed with missing gc_recovery.active/bi_opf/REQ_PREFLUSH/REQ_FUA under GCC; updated only host ABI and reran GCC/Clang sanitizer PASS. Initial new harness test assigned ZERO compressed marker to RAW, corrected before final commit and reran. No weakening or skipping.",
+  "limitations": [
+    "GC recovery active + open segment placement may be inconsistent under normal serialized behavior; guard is fail-closed redundancy rather than demonstrated routine production bug",
+    "Production Kbuild compiled but not loaded or exercised with Linux ->map or real bio_endio",
+    "Host async lower callbacks and ACK are synthetic; no genuine live interleaving, race model, or actual physical-device I/O",
+    "No change to late preparation failure after already committed prefix: success may be published but error ACK; not a rollback proof",
+    "No physical allocated block saving or original zswap decoding proof from this lane",
+    "No new production policy activation or FUA admission, candidate hosted CI NOT_RUN"
+  ],
+  "raw_artifact": {
+    "path": "docs/handoff/zswapz/round146/agent3-raw-logs.tar.gz.base64.txt",
+    "blob": "80039ca8026f3f61353d0f95f776710fed547d79",
+    "encoding": "base64 UTF-8 of gzip tar",
+    "raw_bytes": 4773,
+    "raw_sha256": "db6a7f93c79785c622b263875ed42a7c619c5a9bd9465a80eff579ac494b56e6",
+    "encoded_bytes": 6365,
+    "encoded_sha256": "fe898415e2cdd3ba811cb5a8e453d5b5a082ed9b5b805c3a6cc3854296b00737",
+    "members": [
+      {
+        "name": "async-read.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "async-read.log",
+        "bytes": 415,
+        "sha256": "88fdad7c11c9076ddc15cb4500a3274da21d6f868040dccc3d184af454e7b049"
+      },
+      {
+        "name": "clang-suite.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "clang-suite.log",
+        "bytes": 9035,
+        "sha256": "2dd9059259284e3e1f0af70506963c07cdeadd5a2a9fd52705aa8d7f6ff1a718"
+      },
+      {
+        "name": "commit.log",
+        "bytes": 234,
+        "sha256": "37375219c28bb806a0deca5991730e8eab078c6d78de6f83c165557227691ec1"
+      },
+      {
+        "name": "gcc-suite.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "gcc-suite.log",
+        "bytes": 8935,
+        "sha256": "9862cf3a19d1184077ddc94f50b9ffca4a212f90ed2a416833fbe089ec03cafa"
+      },
+      {
+        "name": "id175-contract.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "id175-contract.log",
+        "bytes": 362,
+        "sha256": "56b8012dda5f144756f09de37473106e19348b7b54f41a2ec741e7ae6"
+      },
+      {
+        "name": "kbuild-explicit-all.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "kbuild-explicit-all.log",
+        "bytes": 1654,
+        "sha256": "74006ef4c3b1d707db93cb71ffa5a638cdf8434a3eb52b912c70e294f2445d"
+      },
+      {
+        "name": "policy.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "policy.log",
+        "bytes": 27,
+        "sha256": "9d3daf5d0b184c7cbf5bf1da074cd37fe8025eca5fa8b70815d0809d99f9dde8"
+      },
+      {
+        "name": "round145-detached-fixed.log",
+        "bytes": 760,
+        "sha256": "81ab4f6f64ea43f47bb9b8dab658ef736450404861d97ed7877af660e64a8162"
+      },
+      {
+        "name": "round145-detached.log",
+        "bytes": 2364,
+        "sha256": "318fe8b9bceeb0a50c97ec3afb9349d41f4bf77508c7622da1d7442eaccc7bca"
+      },
+      {
+        "name": "round146-final.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "round146-final.log",
+        "bytes": 427,
+        "sha256": "c64fa7aca406b0405871d561080cfcc8c68716d8577ed6f30579f25b73539ab0"
+      },
+      {
+        "name": "source-completion.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "source-completion.log",
+        "bytes": 615,
+        "sha256": "a19893e8a2d4a574549ba9d7c096aafc91591974bd875269c684e7746e3dd2d5"
+      },
+      {
+        "name": "restore-main.log",
+        "bytes": 672,
+        "sha256": "2a8053848a303b1cb191e5d35e92749dfe976040c031e60605c1b72f90a2c43f"
+      }
+    ]
+  },
+  "remote_ref_updates": 0,
+  "branch_pr_fork_force_push": 0
+}

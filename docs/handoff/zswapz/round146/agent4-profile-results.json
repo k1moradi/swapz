@@ -1,0 +1,131 @@
+{
+  "round": 146,
+  "agent": 4,
+  "status": "REPORT_READY",
+  "scope": "ADDITIVE_ORIGINAL_LZO_PREAUTHORITY_PROFILE",
+  "qualification": "SCOPED_DORMANT_HOST_PASS_NOT_NATIVE_OR_PHYSICAL",
+  "previous_candidate": "91eaf4fd28fe3455279980a449fc4dc2c3c2eaf1",
+  "source": {
+    "frozen_commit": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+    "frozen_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+    "overlay_ref": "79c005b477963543eca8decf8378a729142a4282",
+    "overlay_files_verified": 10,
+    "overlay_tree": "e1267374a3a1cece11863bbf8e4c828e5655f128",
+    "overlay_local_baseline": "6f559930b5769a2b54d8578b9fad656d637f816c",
+    "final_local_test_commit": "176540a5593199ddafd680adde710df83acbdacc",
+    "final_local_test_tree": "d45b856b39b2835e231e557a2f2fc3fd24be124c",
+    "clean": true,
+    "git_diff_check_exit": 0,
+    "changed_paths_count": 6,
+    "insertions": 407,
+    "deletions": 0,
+    "production_module_changed": false
+  },
+  "transport": {
+    "frozen_chunk_count": 16,
+    "frozen_bytes": 254864321,
+    "frozen_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "frozen_strict_index_pack": "PASS",
+    "frozen_fsck": "PASS",
+    "overlay_chunk_count": 16,
+    "overlay_bytes": 259002939,
+    "overlay_sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476",
+    "overlay_strict_index_pack": "PASS",
+    "overlay_blob_mode_verification": "10/10",
+    "linux_index_pack_this_turn": "TIMEOUT_NOT_VERIFIED"
+  },
+  "environment": {
+    "uid": 0,
+    "architecture": "x86_64",
+    "compilers": [
+      "gcc 14.2.0",
+      "clang 17.0.0"
+    ],
+    "python": "3.13",
+    "asan": true,
+    "ubsan": true,
+    "leak_detection": true,
+    "product_warnings": "-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror",
+    "watchdog_seconds": 90
+  },
+  "tests": {
+    "legacy_R088_plus_R146": {
+      "gcc_exit": 0,
+      "clang_exit": 0,
+      "baseline_checks_per_compiler": 12991,
+      "extended_checks_per_compiler": 13048
+    },
+    "shared_R091_plus_R146": {
+      "gcc_exit": 0,
+      "clang_exit": 0,
+      "baseline_checks_per_compiler": 3704,
+      "extended_checks_per_compiler": 3751
+    },
+    "semantic_verifier": {
+      "command": "python3 -B tests/tools/round146-original-profile-admission-verify.py --self-test",
+      "exit": 0,
+      "hostile_executions": 10,
+      "hostile_per_compiler": 5,
+      "hostile_expected_exit": 77,
+      "categories": [
+        "frozen_legacy",
+        "frozen_shared",
+        "legacy_guard_bypass",
+        "shared_guard_bypass",
+        "packed_guard_bypass"
+      ],
+      "sanitizer_failures": 0,
+      "baseline_fixture_runs_per_compiler": 2,
+      "strict_warning_builds": "PASS"
+    }
+  },
+  "storage_contract": {
+    "profile_rejection": "length >= 5 and first byte 17 for original LZO codec 2",
+    "error": "-EOPNOTSUPP",
+    "boundaries": [
+      "legacy_write",
+      "shared_write_or_reserve",
+      "packed_member_nonzero_offset"
+    ],
+    "before_decoder_get": true,
+    "before_authority_stage": true,
+    "before_lower_io": true,
+    "ordinary_progress_after_refusal": true,
+    "source_authenticated": false,
+    "original_decoder_page_integrity_proved_this_turn": false,
+    "physical_M_less_than_N": "UNPROVEN"
+  },
+  "source_blobs": {
+    "src/kernel/zswap-original-storage.c": "e96523cec505a6d6e822e832f2dc5a5cea589c32",
+    "tests/runtime/native/fixtures/round146-original-profile-legacy.c": "c86c873ef4171465025056a6837d7f53d14e027e",
+    "tests/runtime/native/fixtures/round146-original-profile-shared.c": "8feca4cbbd2d4169a810ea69f9c3776dbd9157b9",
+    "tests/tools/round146-original-profile-admission-verify.py": "f2397788ef983544fba4707438ccf84c142853f4",
+    "docs/coding_standards.md": "b709b57ff17daf5b522894a2571a79fe99c52bed",
+    "docs/testing_standards.md": "12cea3896eb098a68ce31f69af7e2bb6131f32db"
+  },
+  "artifacts": {
+    "raw_archive": "agent4-profile-raw.tar.xz.b64",
+    "raw_archive_blob": "b823b3e942420ddc31d3a239a99516ed1e328a8f",
+    "raw_archive_sha256": "38a48e6bc2dad6f415b5fb6608bf49260b9b0a79985ac42a178f5ece148f7a58",
+    "raw_members": 14,
+    "manifest": "agent4-profile-artifact-manifest.json",
+    "manifest_blob": "693f172dd9429714e0d76ad51d0efdd966e31769",
+    "patch_sha256": "405229198e703d5cd0085d83b9a08e822f591b406263d8c525069ead97a71038"
+  },
+  "gates": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "ordinary": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90
+  },
+  "limitations": [
+    "Linux full strict index-pack timed out this turn; no new Linux-dependent regression pass.",
+    "Existing R145 binding verification requires reviewed updated combined kernel tree after other changes; not silently relaxed.",
+    "Versioned-LZO rejection is profile syntax only; original selected-driver source authentication remains external.",
+    "Two standards append-only files collide with previous A4 and new current-main standards; A1 should merge appended clauses.",
+    "No production activation or physical savings."
+  ]
+}

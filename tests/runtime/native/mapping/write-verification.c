@@ -1317,6 +1317,7 @@ static int test_engine_prepare_preflight_never_submits(void)
 	struct swapz_compressed_page input = { 0 };
 	struct proof_diagnostic diagnostic = {
 		.phase = "preflight",
+		.category = "setup",
 		.boundary_offset = 0,
 	};
 	swapz_u8 committed = 99;

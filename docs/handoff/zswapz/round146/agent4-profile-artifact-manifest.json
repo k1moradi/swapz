@@ -1,0 +1,85 @@
+{
+  "schema": "agent4-round146-profile-supplement-v1",
+  "members": [
+    {
+      "path": "add_profile_guard.py",
+      "bytes": 2482,
+      "sha256": "821b348eee2809db1c39d3a210cad73e6c99efef9f5f9dd71ad34ae92ed00057"
+    },
+    {
+      "path": "agent4-profile.patch",
+      "bytes": 24011,
+      "sha256": "405229198e703d5cd0085d83b9a08e822f591b406263d8c525069ead97a71038"
+    },
+    {
+      "path": "clang-legacy.log",
+      "bytes": 148,
+      "sha256": "2ba2865929306a030444a87ebbf3beb8b49f68cee1db13382282691a370a79d9"
+    },
+    {
+      "path": "clang-shared.log",
+      "bytes": 165,
+      "sha256": "4069ac0ae06aa803a59b6e7465f6637d8b934541803200a6bde9a1767b76c4bf"
+    },
+    {
+      "path": "gcc-legacy.log",
+      "bytes": 146,
+      "sha256": "d64fbd2b91a1e13bdc3521c318b1ece2639ba0f08e18c46023af86ffdc219ece"
+    },
+    {
+      "path": "gcc-shared.log",
+      "bytes": 163,
+      "sha256": "5935c6202607427e9c656290fb3b30c05b02279ce8c7c7b9714d33df8b1931cb"
+    },
+    {
+      "path": "restore_r146.py",
+      "bytes": 2711,
+      "sha256": "c585c16a64e4031a616eb95d5eb543b9feaeb1b4cded7157b77a791e00cf7610"
+    },
+    {
+      "path": "round146-verify-final.log",
+      "bytes": 27018,
+      "sha256": "7220f2eaf98c9a982bc0e66ebb2d8269e3f0d6c52fabb98f3535730edf994d7b"
+    },
+    {
+      "path": "round146-verify-first.log",
+      "bytes": 6377,
+      "sha256": "b3fbc65e950356f6970b689b24f82ba5a9f26d3ca325928e1849e716926f5030"
+    },
+    {
+      "path": "round146-verify-second.log",
+      "bytes": 6066,
+      "sha256": "0e993927321c8d46a9e2d41a8de4fcd149a77d15ded88eadfb39c37346c68ece"
+    },
+    {
+      "path": "round146-verify-third.log",
+      "bytes": 15834,
+      "sha256": "49521940f192d994c60e73f49baa025d5ddf13324568076d41e3fb5a6801b031"
+    },
+    {
+      "path": "run-profile.sh",
+      "bytes": 1226,
+      "sha256": "32158c7ecc7cdef7cd95d0830273ecb00d68361e65ba9e3233e0b7e0e1049b00"
+    },
+    {
+      "path": "source-postflight.json",
+      "bytes": 1018,
+      "sha256": "0d737e6cfc0c66457d0364af732c007ec114e98cebeeac6650c6c956e2d2abec"
+    },
+    {
+      "path": "stage_overlay.py",
+      "bytes": 2194,
+      "sha256": "1a0aa0664ae83971121e40fec40e414c0bf6730c4a7e7bcdad170581975560f1"
+    }
+  ],
+  "archive": {
+    "compressed_bytes": 12400,
+    "compressed_sha256": "24a4fcf51ca839d92cdb8e4828b9698f148f04025e62c67a9910646a74b2f2cf",
+    "encoded_bytes": 16537,
+    "encoded_sha256": "38a48e6bc2dad6f415b5fb6608bf49260b9b0a79985ac42a178f5ece148f7a58",
+    "tar_bytes": 102400,
+    "tar_sha256": "13198986cdeabbc2d467bb1a4fc53415dfa564876a14d5af366487828ca9d232",
+    "encoding": "base64-of-deterministic-xz-compressed-ustar",
+    "member_count": 14
+  }
+}

@@ -1,0 +1,53 @@
+chunk 00 15561333408: CRC/size/SHA256 PASS
+chunk 01 15561458166: CRC/size/SHA256 PASS
+chunk 02 15561597952: CRC/size/SHA256 PASS
+chunk 03 15561971403: CRC/size/SHA256 PASS
+chunk 04 15561796607: CRC/size/SHA256 PASS
+chunk 05 15561796616: CRC/size/SHA256 PASS
+chunk 06 15562136101: CRC/size/SHA256 PASS
+chunk 07 15561498090: CRC/size/SHA256 PASS
+chunk 08 15561333488: CRC/size/SHA256 PASS
+chunk 09 15561691661: CRC/size/SHA256 PASS
+chunk 10 15562141089: CRC/size/SHA256 PASS
+chunk 11 15561946426: CRC/size/SHA256 PASS
+chunk 12 15561506907: CRC/size/SHA256 PASS
+chunk 13 15561408355: CRC/size/SHA256 PASS
+chunk 14 15561916480: CRC/size/SHA256 PASS
+chunk 15 15561613073: CRC/size/SHA256 PASS
+254864321 962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8
+pack	a062efd820e35ad198ce7ecfead4aca600eab7a7
+HEAD is now at 9402f9cf Round 144 archive verified evidence; prepare Round 145 and request exact source transport AUTH0
+9402f9cf359bc52d85caf10be183abadb5bf148b
+8d47f22566686f83de186d39dca83cdcacd7a709
+c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f
+overlay chunk 00 15599803557: CRC/size/SHA256 PASS
+overlay chunk 01 15599234284: CRC/size/SHA256 PASS
+overlay chunk 02 15600084147: CRC/size/SHA256 PASS
+overlay chunk 03 15600148794: CRC/size/SHA256 PASS
+overlay chunk 04 15598924986: CRC/size/SHA256 PASS
+overlay chunk 05 15600057824: CRC/size/SHA256 PASS
+overlay chunk 06 15600099068: CRC/size/SHA256 PASS
+overlay chunk 07 15600148822: CRC/size/SHA256 PASS
+overlay chunk 08 15599514098: CRC/size/SHA256 PASS
+overlay chunk 09 15600057858: CRC/size/SHA256 PASS
+overlay chunk 10 15599999399: CRC/size/SHA256 PASS
+overlay chunk 11 15600636704: CRC/size/SHA256 PASS
+overlay chunk 12 15600343510: CRC/size/SHA256 PASS
+overlay chunk 13 15598929840: CRC/size/SHA256 PASS
+overlay chunk 14 15600832765: CRC/size/SHA256 PASS
+overlay chunk 15 15599274702: CRC/size/SHA256 PASS
+overlay transport 259002939 6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476 ec33541235cb12acdfe48af6241fb227ba9e2ecc b68b6981358c81d068853f35a33d70822f295efb
+pack	06f32d0c1ae13f2eb2f2c62aa9ea928fcfacb7c7
+100644 406a883f249019023a6842d4b9b4b6fda03d35ae tests/runtime/native/round145-detached-raw-test.py
+100644 7a09af509cca5ff587965519f6a1ecc9704e610d tests/runtime/native/fixtures/round145-typed-transfer-owner.c
+100644 f2706fce99cbb03cf6bd338d24a60442283b2972 tests/tools/round145-typed-transfer-owner-verify.py
+100644 eba28357555a0dacdc1d0ed268c4650e20edff58 tests/runtime/native/fixtures/round145-decoder-bridge-drain.c
+100644 773c8cac79d7e2cd07dbb927e166a2e8363d346b tests/tools/round145-decoder-bridge-drain-verify.py
+100644 19003a9babf5d1bb8175e8c2b0113679be04f50f tests/runtime/native/mapping/allocator-admission.c
+100644 ab0ff231a33d09f24dd311e889304995539fba1c tests/suites/Makefile
+100644 cfdcd741ce8d88156665a29f3213d763ade236ac tests/runtime/native/codec/block-first-selection-summary.py
+100644 ccaf8215406e9416e1c8125b632dc47d3542a7bb tests/runtime/native/codec/block-first-selection.c
+100755 c9b872189b7f5cd67528cd0d6b26fbd6e3b7961c tests/runtime/native/codec/block-first-selection.sh
+overlay tree e1267374a3a1cece11863bbf8e4c828e5655f128
+dfb0a737939820f8be875faf379394738eb92b12
+e1267374a3a1cece11863bbf8e4c828e5655f128
