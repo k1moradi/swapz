@@ -1,0 +1,541 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Offline proposal: exercise the exact RAM engine/authority and ordinary
+ * codecs. No DM/BIO or FUA implementation is executed by this fixture. */
+#define SWAPZ_ROUND144_ADMISSION_NO_MAIN
+#include "round144-agent5-admission.c"
+#undef SWAPZ_ROUND144_ADMISSION_NO_MAIN
+#include "predictor.h"
+#include "flush-qual.h"
+#include <lz4.h>
+
+static swapz_u8 source_pages[4][SWAPZ_BLOCK_BYTES];
+static swapz_u8 fallback_slots[4][SWAPZ_BLOCK_BYTES];
+static swapz_u8 encoded[4][SWAPZ_MAX_COMPRESSED];
+static swapz_u8 transform_page[SWAPZ_BLOCK_BYTES];
+static swapz_u8 transform_scratch[SWAPZ_BLOCK_BYTES];
+static swapz_u8 validated_payload[SWAPZ_BLOCK_BYTES];
+
+/* Deliberately conservative: exact BOTH placements in an existing OPEN
+ * segment, including pre-existing RAW suffix. No recycling, I/O, or GC.
+ * The caller serializes the authority and does not reuse this after staging. */
+static int quote_both(const struct swapz_compressed_page *pages,
+                      swapz_u8 count, swapz_u8 cap, struct quote *result)
+{
+    swapz_u8 compressed_count, raw_count;
+    swapz_u32 available;
+    int error;
+    if (!pages || !count || count > SWAPZ_MAX_RECORDS || !result)
+        return -EINVAL;
+    error = swapz_validate_batched_pages(&engine, pages, count,
+                                        &compressed_count, &raw_count);
+    if (error) return error;
+    if (!compressed_count) return -EINVAL;
+    if (!authority.next_sequence ||
+        count > ~(swapz_u32)0 - authority.next_sequence)
+        return -EOVERFLOW;
+    error = quote_compressed(&authority, pages, compressed_count, cap,
+                            1, result);
+    if (error) return error;
+    available = SWAPZ_SEGMENT_BLOCKS -
+        authority.next_block % SWAPZ_SEGMENT_BLOCKS;
+    if ((!authority.gc_allocation && !swapz_open_segment_fits(&authority, 1)) ||
+        authority.next_block >= authority.physical_blocks ||
+        available > authority.physical_blocks - authority.next_block ||
+        count > available || result->capacity_blocks + raw_count > available)
+        result->placement_known = 0;
+    return 0;
+}
+
+enum representation_selection { SELECTION_UNKNOWN, SELECTION_COMPRESSED, SELECTION_RAW };
+struct selection_plan {
+    struct quote placement;
+    enum representation_selection selection;
+    swapz_u32 cursor, sequence, open_segment, destination, victim;
+    swapz_u32 logical[SWAPZ_MAX_RECORDS], generation[SWAPZ_MAX_RECORDS];
+    swapz_u8 count, candidate_count, read_cap, gc_role, extent_count;
+    swapz_u8 classes[SWAPZ_MAX_RECORDS], takes[SWAPZ_MAX_RECORDS];
+};
+
+/* Test-only complete result for the restricted same-OPEN domain. Inputs
+ * (including payload bytes) remain immutable under the same ordered owner.
+ * An UNKNOWN result cannot authorize either representation. */
+static int select_group(const struct swapz_compressed_page *pages, swapz_u8 count,
+                        swapz_u8 cap, struct selection_plan *plan)
+{
+    int error;
+    if (!plan) return -EINVAL;
+    memset(plan, 0, sizeof(*plan));
+    error = quote_both(pages, count, cap, &plan->placement);
+    if (error) return error;
+    if (!plan->placement.placement_known) return 0;
+    plan->count = count; plan->read_cap = cap;
+    plan->cursor = authority.next_block; plan->sequence = authority.next_sequence;
+    plan->open_segment = authority.open_segment; plan->destination = authority.gc_destination;
+    plan->victim = authority.gc_forbidden_victim; plan->gc_role = authority.gc_allocation;
+    for (swapz_u8 i = 0; i < count; ++i) {
+        plan->candidate_count += !pages[i].raw;
+        plan->logical[i] = pages[i].logical_page;
+        plan->generation[i] = maps[pages[i].logical_page].generation;
+    }
+    error = swapz_engine_plan_bounded_policy(pages, plan->candidate_count, cap,
+        plan->classes, plan->takes, &plan->extent_count, 1, 1, plan->cursor);
+    if (error) return error;
+    plan->selection = plan->placement.extent_blocks < plan->candidate_count &&
+        plan->placement.capacity_blocks < plan->candidate_count ?
+        SELECTION_COMPRESSED : SELECTION_RAW;
+    return 0;
+}
+
+/* The token is valid only while the ordered owner keeps both input and
+ * allocator state unchanged. Recompute on a new owner/GC/committed prefix. */
+static int token_current(const struct selection_plan *plan)
+{
+    if (!plan->selection || authority.in_flight || authority.batch_pending ||
+        plan->cursor != authority.next_block || plan->sequence != authority.next_sequence ||
+        plan->open_segment != authority.open_segment || plan->destination != authority.gc_destination ||
+        plan->victim != authority.gc_forbidden_victim || plan->gc_role != authority.gc_allocation)
+        return 0;
+    for (swapz_u8 i = 0; i < plan->count; ++i)
+        if (maps[plan->logical[i]].generation != plan->generation[i]) return 0;
+    return 1;
+}
+
+/* A deliberately conservative whole-victim bound for ordinary RAW
+ * evacuation: one block per remaining live page, strictly one spare block.
+ * Failed reservations are already consumed in next_block. Caller holds
+ * ordered owner and rejects typed-original survivors separately. */
+static int gc_raw_headroom(void)
+{
+    swapz_u32 remaining = 0, free_blocks;
+    if (!authority.gc_allocation || authority.gc_destination >= authority.segment_count ||
+        authority.gc_forbidden_victim >= authority.segment_count ||
+        authority.open_segment != authority.gc_destination ||
+        authority.next_block / SWAPZ_SEGMENT_BLOCKS != authority.gc_destination ||
+        authority.in_flight || authority.batch_pending || !authority.segment_mapped_pages)
+        return 0;
+    for (swapz_u32 logical = 0; logical < authority.logical_pages; ++logical) {
+        if (!maps[logical].valid) continue;
+        if (maps[logical].start_block >= authority.physical_blocks) return 0;
+        if (maps[logical].start_block / SWAPZ_SEGMENT_BLOCKS == authority.gc_forbidden_victim) {
+            if (maps[logical].generation == ~(swapz_u32)0) return 0;
+            ++remaining;
+        }
+    }
+    free_blocks = SWAPZ_SEGMENT_BLOCKS - authority.next_block % SWAPZ_SEGMENT_BLOCKS;
+    return remaining && remaining == authority.segment_mapped_pages[authority.gc_forbidden_victim] &&
+        remaining < free_blocks && authority.next_sequence &&
+        remaining <= ~(swapz_u32)0 - authority.next_sequence;
+}
+
+/* Test-only source provider: one bounded fixed page per logical record.
+ * On failure the caller MUST discard all unstaged descriptors/slots, even
+ * if a previous slot was overwritten. There is no fallback to old payload. */
+static int reconstruct_raw(struct swapz_compressed_page *pages,
+                           swapz_u8 count, int fail_index)
+{
+    if (!pages || !count || count > 4) return -EINVAL;
+    for (swapz_u8 i = 0; i < count; ++i) {
+        if (pages[i].logical_page >= 4 || pages[i].raw)
+            return -EINVAL;
+    }
+    for (swapz_u8 i = 0; i < count; ++i) {
+        if ((int)i == fail_index) {
+            memcpy(fallback_slots[i], source_pages[pages[i].logical_page], 17);
+            memset(pages, 0, count * sizeof(*pages));
+            return -EIO;
+        }
+        memcpy(fallback_slots[i], source_pages[pages[i].logical_page],
+               SWAPZ_BLOCK_BYTES);
+    }
+    for (swapz_u8 i = 0; i < count; ++i) {
+        swapz_u32 logical = pages[i].logical_page;
+        pages[i] = (struct swapz_compressed_page){.logical_page = logical,
+            .payload = fallback_slots[i], .length = SWAPZ_BLOCK_BYTES, .raw = 1};
+    }
+    return 0;
+}
+
+static void fill_source(void)
+{
+    for (unsigned page = 0; page < 4; ++page)
+        for (unsigned offset = 0; offset < SWAPZ_BLOCK_BYTES; ++offset)
+            source_pages[page][offset] = (swapz_u8)(offset / 16U + page + 1U);
+}
+
+static int encode_page(unsigned logical, swapz_u8 encoding,
+                       struct swapz_compressed_page *page)
+{
+    const swapz_u8 *input;
+    int length;
+    if (logical >= 4 || !page) return -EINVAL;
+    input = source_pages[logical];
+    if (encoding == SWAPZ_ENCODING_DELTA64) {
+        if (swapz_predict_delta64(input, transform_page)) return -EIO;
+        input = transform_page;
+    } else if (encoding == SWAPZ_ENCODING_DELTA64_SHUF8) {
+        if (swapz_predict_delta64_shuf8(input, transform_scratch,
+                                      transform_page)) return -EIO;
+        input = transform_page;
+    } else if (encoding != SWAPZ_ENCODING_LZ4) return -EINVAL;
+    length = LZ4_compress_default((const char *)input, (char *)encoded[logical],
+                                  SWAPZ_BLOCK_BYTES, SWAPZ_MAX_COMPRESSED);
+    if (length <= 0) return -EIO;
+    *page = (struct swapz_compressed_page){.logical_page = logical,
+        .payload = encoded[logical], .length = (swapz_u16)length, .encoding = encoding};
+    return 0;
+}
+
+/* Ordinary codec only. Production engine validates payload CRC and map;
+ * independent scratch holds output until the exact 4096-byte decode succeeds.
+ * No typed-original path is tested or authorized. */
+static int decode_survivor(swapz_u32 logical, const struct swapz_map *expected,
+                           struct swapz_compressed_page *raw)
+{
+    swapz_u16 length = 0;
+    swapz_u8 encoding;
+    int result;
+    if (logical >= 4 || !expected || !raw || !expected->valid || expected->raw)
+        return -EINVAL;
+    if (memcmp(expected, &maps[logical], sizeof(*expected))) return -ESTALE;
+    encoding = swapz_map_encoding(expected);
+    result = swapz_engine_read_page(&engine, logical, validated_payload,
+                                   sizeof(validated_payload), &length);
+    if (result) return result;
+    result = LZ4_decompress_safe((const char *)validated_payload,
+             (char *)(encoding == SWAPZ_ENCODING_LZ4 ? fallback_slots[logical] : transform_page),
+             length, SWAPZ_BLOCK_BYTES);
+    if (result != SWAPZ_BLOCK_BYTES) return -EBADMSG;
+    if (encoding == SWAPZ_ENCODING_DELTA64)
+        swapz_unpredict_delta64(transform_page, fallback_slots[logical]);
+    else if (encoding == SWAPZ_ENCODING_DELTA64_SHUF8)
+        swapz_unpredict_delta64_shuf8(transform_page, transform_scratch,
+                                     fallback_slots[logical]);
+    else if (encoding != SWAPZ_ENCODING_LZ4) return -EUCLEAN;
+    if (memcmp(expected, &maps[logical], sizeof(*expected))) return -ESTALE;
+    *raw = (struct swapz_compressed_page){.logical_page = logical,
+        .payload = fallback_slots[logical], .length = SWAPZ_BLOCK_BYTES, .raw = 1};
+    return 0;
+}
+
+static int quote_tests(void)
+{
+    struct swapz_compressed_page pages[4];
+    struct quote q;
+    struct selection_plan plan;
+    struct swapz_authority before;
+    const swapz_u16 lengths[] = {1000, 1000, 1000};
+    CHECK(admission_setup(253) == 0);
+    admission_pages(pages, lengths, 3);
+    memcpy(&before, &authority, sizeof(before));
+    CHECK(quote_both(pages, 3, 0, &q) == 0 && q.placement_known && q.extent_blocks == 1);
+    CHECK(!memcmp(&before, &authority, sizeof(before)));
+    CHECK(select_group(pages, 3, 0, &plan) == 0 && plan.selection == SELECTION_COMPRESSED);
+    CHECK(plan.candidate_count == 3 && plan.extent_count == 1 && plan.classes[0] == 1 && plan.takes[0] == 3);
+    CHECK(token_current(&plan));
+    pages[3] = (struct swapz_compressed_page){.logical_page = 3,
+        .payload = padding_raw_page, .length = SWAPZ_BLOCK_BYTES, .raw = 1};
+    CHECK(quote_both(pages, 4, 0, &q) == 0 && !q.placement_known);
+    CHECK(select_group(pages, 4, 0, &plan) == 0 && plan.selection == SELECTION_UNKNOWN);
+    CHECK(!token_current(&plan));
+    pages[1].logical_page = pages[0].logical_page;
+    CHECK(quote_both(pages, 3, 0, &q) == -EEXIST);
+    pages[1].logical_page = 1;
+    maps[1].generation = ~(swapz_u32)0;
+    CHECK(quote_both(pages, 3, 0, &q) == -EOVERFLOW);
+    maps[1].generation = 0;
+    authority.next_sequence = ~(swapz_u32)0 - 1U;
+    CHECK(quote_both(pages, 3, 0, &q) == -EOVERFLOW);
+    puts("quote_both: PASS (same OPEN, RAW suffix, duplicate, generation, sequence)");
+    return 0;
+}
+
+static int detached_singleton(int lower_failure)
+{
+    struct swapz_compressed_page page;
+    struct swapz_io_run run = {.bytes = padding_run_bytes, .txs = padding_run_transactions};
+    struct selection_plan plan;
+    swapz_u8 done, published;
+    swapz_u16 completed;
+    swapz_u32 writes, abandoned;
+    CHECK(admission_setup(1) == 0);
+    CHECK(encode_page(0, SWAPZ_ENCODING_LZ4, &page) == 0);
+    CHECK(select_group(&page, 1, 0, &plan) == 0 && plan.selection == SELECTION_RAW);
+    CHECK(token_current(&plan) && plan.placement.extent_blocks == 1);
+    CHECK(reconstruct_raw(&page, 1, -1) == 0);
+    writes = disk.write_calls; abandoned = authority.abandoned_blocks;
+    CHECK(swapz_engine_prepare_batched_run(&engine, &page, 1, &run, &done, 0) == 0);
+    CHECK(done == 1 && run.blocks == 1 && run.raw[0] && disk.write_calls == writes);
+    CHECK(!maps[0].valid && authority.batch_pending && !token_current(&plan));
+    /* Source staging may be reused only after sealing the disjoint run. */
+    memset(fallback_slots[0], 0, SWAPZ_BLOCK_BYTES);
+    CHECK(!memcmp(run.bytes, source_pages[0], SWAPZ_BLOCK_BYTES));
+    CHECK(admission_write_run(&disk, run.start_block, run.blocks, run.bytes, &completed) == 0);
+    CHECK(!maps[0].valid);
+    /* Model a full data write with subsequent failed durability fence.
+     * This is NOT an invocation of the kernel flush/FUA callback. */
+    CHECK(swapz_engine_complete_batched_run(&engine, &run, completed,
+          lower_failure ? -EIO : 0, &published) == (lower_failure ? -EIO : 0));
+    CHECK(!authority.in_flight && !authority.batch_pending);
+    if (lower_failure) {
+        CHECK(!published && !maps[0].valid && authority.abandoned_blocks == abandoned + 1);
+    } else {
+        CHECK(published == 1 && maps[0].valid && maps[0].raw);
+        CHECK(swapz_verify_raw(&authority, 0, disk.storage +
+               (size_t)maps[0].start_block * SWAPZ_BLOCK_BYTES) == 0);
+        CHECK(!memcmp(disk.storage + (size_t)maps[0].start_block * SWAPZ_BLOCK_BYTES,
+                      source_pages[0], SWAPZ_BLOCK_BYTES));
+    }
+    return 0;
+}
+
+static int source_failure(void)
+{
+    struct swapz_compressed_page pages[3];
+    struct swapz_authority before;
+    swapz_u32 writes;
+    CHECK(admission_setup(1) == 0);
+    for (unsigned i = 0; i < 3; ++i) {
+        CHECK(encode_page(i, SWAPZ_ENCODING_LZ4, &pages[i]) == 0);
+        memcpy(fallback_slots[i], pages[i].payload, pages[i].length);
+        pages[i].payload = fallback_slots[i]; /* destructive in-place fallback */
+    }
+    memcpy(&before, &authority, sizeof(before)); writes = disk.write_calls;
+    CHECK(reconstruct_raw(pages, 3, 1) == -EIO);
+    CHECK(!memcmp(&before, &authority, sizeof(before)) && disk.write_calls == writes);
+    for (unsigned i = 0; i < 3; ++i) CHECK(!pages[i].payload && !maps[i].valid);
+    /* Discard the entire tentative batch, reconstruct only from retained source. */
+    memset(pages, 0, sizeof(pages));
+    puts("source_recopy_failure: PASS (bounded source-provider model, no staging)");
+    return 0;
+}
+
+static int gc_case(swapz_u8 encoding, int fault)
+{
+    struct swapz_compressed_page page, raw = {0};
+    struct swapz_map old;
+    struct quote q;
+    swapz_u8 done;
+    swapz_u32 dest, cursor, abandoned;
+    CHECK(admission_setup(1) == 0);
+    CHECK(encode_page(0, encoding, &page) == 0);
+    if (fault == 2) { /* CRC-valid LZ4 that decodes to 16, not 4096 bytes. */
+        int length = LZ4_compress_default((const char *)source_pages[0],
+                       (char *)encoded[0], 16, SWAPZ_MAX_COMPRESSED);
+        CHECK(length > 0); page.length = (swapz_u16)length;
+    }
+    CHECK(swapz_engine_write_window_batched(&engine, &page, 1, &done) == 0 && done == 1);
+    old = maps[0];
+    /* Close the victim, preserving its only live page; the other logical
+     * page is overwritten in a second segment. */
+    while (authority.next_block <= SWAPZ_SEGMENT_BLOCKS) {
+        struct swapz_tx tx;
+        swapz_u32 logical = LOGICAL_PAGES - 1;
+        CHECK(swapz_stage(&authority, &logical, 1, 1, &tx) == 0);
+        CHECK(lower_write(&disk, tx.start_block, 1, padding_raw_page, &done) == 0);
+        CHECK(swapz_finish_raw(&authority, &tx, padding_raw_page, done, 0) == 0);
+    }
+    CHECK(swapz_gc_begin_rotation(&authority, 0) == 0);
+    dest = authority.gc_destination; cursor = authority.next_block;
+    abandoned = authority.abandoned_blocks;
+    CHECK(quote_both(&page, 1, 0, &q) == 0 && q.placement_known && q.extent_blocks == 1);
+    /* Exactly one source survivor and >1 free destination block: raw
+     * relocation cannot consume all evacuation headroom in this fixture. */
+    CHECK(authority.next_block % SWAPZ_SEGMENT_BLOCKS == 0);
+    CHECK(authority.segment_mapped_pages[0] == 1 && authority.segment_mapped_pages[dest] == 0);
+    CHECK(gc_raw_headroom());
+    for (unsigned i = 1; i < LOGICAL_PAGES; ++i)
+        CHECK(!maps[i].valid || maps[i].start_block / SWAPZ_SEGMENT_BLOCKS != 0);
+    if (fault == 4) {
+        /* Consume destination with real completed RAW reservations until
+         * only one block remains. Geometry fits, but progress does not. */
+        for (unsigned i = 0; i < SWAPZ_SEGMENT_BLOCKS - 1U; ++i) {
+            struct swapz_tx tx;
+            swapz_u32 logical = LOGICAL_PAGES - 1U;
+            CHECK(swapz_stage(&authority, &logical, 1, 1, &tx) == 0);
+            CHECK(lower_write(&disk, tx.start_block, 1, padding_raw_page, &done) == 0);
+            CHECK(swapz_finish_raw(&authority, &tx, padding_raw_page, done, 0) == 0);
+        }
+        CHECK(quote_both(&page, 1, 0, &q) == 0 && q.placement_known);
+        CHECK(!gc_raw_headroom());
+        CHECK(!memcmp(&maps[0], &old, sizeof(old)) && authority.gc_allocation);
+        return 0;
+    }
+    if (fault == 1) {
+        disk.storage[(size_t)old.start_block * SWAPZ_BLOCK_BYTES + old.payload_offset] ^= 1;
+        swapz_engine_invalidate_read_cache(&engine);
+    }
+    if (fault == 1 || fault == 2) {
+        CHECK(decode_survivor(0, &old, &raw) < 0 && !raw.raw);
+        CHECK(authority.next_block == cursor && !memcmp(&maps[0], &old, sizeof(old)));
+        CHECK(authority.gc_allocation && authority.gc_destination == dest);
+        return 0;
+    }
+    {
+        struct swapz_map stale = old;
+        stale.generation++;
+        CHECK(decode_survivor(0, &stale, &raw) == -ESTALE && !raw.raw);
+    }
+    CHECK(decode_survivor(0, &old, &raw) == 0);
+    CHECK(!memcmp(raw.payload, source_pages[0], SWAPZ_BLOCK_BYTES));
+    if (fault == 3) {
+        disk.fail_write_on_call = disk.write_calls + 1;
+        CHECK(swapz_engine_write_window_batched(&engine, &raw, 1, &done) == -EIO && !done);
+        CHECK(!memcmp(&maps[0], &old, sizeof(old)) && authority.next_block == cursor + 1);
+        CHECK(authority.abandoned_blocks == abandoned + 1 && authority.gc_allocation);
+        CHECK(authority.gc_destination == dest && !authority.batch_pending && !authority.in_flight);
+        CHECK(gc_raw_headroom());
+        disk.fail_write_on_call = 0;
+        CHECK(decode_survivor(0, &old, &raw) == 0);
+    }
+    CHECK(swapz_engine_write_window_batched(&engine, &raw, 1, &done) == 0 && done == 1);
+    CHECK(maps[0].raw && maps[0].generation == old.generation + 1);
+    CHECK(maps[0].start_block / SWAPZ_SEGMENT_BLOCKS == dest);
+    CHECK(!memcmp(disk.storage + (size_t)maps[0].start_block * SWAPZ_BLOCK_BYTES,
+                  source_pages[0], SWAPZ_BLOCK_BYTES));
+    CHECK(swapz_verify_raw(&authority, 0, source_pages[0]) == 0);
+    CHECK(swapz_gc_commit_rotation(&authority, 0) == 0);
+    CHECK(!authority.gc_allocation && !authority.segment_foreground[0] && authority.segment_foreground[dest]);
+    CHECK(authority.segment_mapped_pages[0] == 0 && authority.segment_mapped_pages[dest] == 1);
+    CHECK(authority.segment_gc_live_bytes[dest] == SWAPZ_BLOCK_BYTES);
+    return 0;
+}
+
+struct fence_control {
+    swapz_u32 logical, generation;
+    int fail, calls;
+};
+
+static int fixture_flush(void *opaque)
+{
+    struct fence_control *fence = opaque;
+    ++fence->calls;
+    if (!authority.in_flight || maps[fence->logical].generation != fence->generation)
+        return -EUCLEAN;
+    return fence->fail ? -EIO : 0;
+}
+
+/* Worker-only proposal, using the exact stage/finish_raw and FUA helper
+ * boundary. The lower fence callback is RAM-only, not a real DM flush. */
+static int worker_raw_write(const struct swapz_compressed_page *raw, int fault)
+{
+    struct swapz_tx tx;
+    swapz_u8 completed;
+    struct fence_control fence;
+    int error;
+    if (!raw || !raw->raw || !raw->payload || raw->length != SWAPZ_BLOCK_BYTES)
+        return -EINVAL;
+    error = swapz_stage(&authority, &raw->logical_page, 1, 1, &tx);
+    if (error) return error;
+    swapz_engine_invalidate_read_cache(&engine);
+    error = lower_write(&disk, tx.start_block, 1, raw->payload, &completed);
+    fence = (struct fence_control){.logical = raw->logical_page,
+        .generation = maps[raw->logical_page].generation, .fail = fault == 2};
+    error = swapz_write_flush_before_publish(error, 1, fixture_flush, &fence);
+    if (error) completed = 0; /* same definitive completion policy as DM adapter */
+    if (fence.calls != 1 && !error) error = -EUCLEAN;
+    if (!error && completed == 1 && engine.verify_after_write) {
+        if (fault == 1) disk.storage[(size_t)tx.start_block * SWAPZ_BLOCK_BYTES] ^= 1;
+        error = lower_read(&disk, tx.start_block, 1, scratch_read);
+        if (!error && memcmp(scratch_read, raw->payload, SWAPZ_BLOCK_BYTES))
+            error = -EBADMSG;
+    }
+    return swapz_preserve_first_error(error,
+        swapz_finish_raw(&authority, &tx, raw->payload, completed, error));
+}
+
+static int worker_verify_case(int fault)
+{
+    struct swapz_compressed_page page;
+    struct swapz_map old;
+    swapz_u8 done;
+    swapz_u32 abandoned;
+    CHECK(admission_setup(1) == 0);
+    CHECK(encode_page(0, SWAPZ_ENCODING_LZ4, &page) == 0);
+    CHECK(swapz_engine_write_window_batched(&engine, &page, 1, &done) == 0);
+    old = maps[0]; abandoned = authority.abandoned_blocks;
+    CHECK(reconstruct_raw(&page, 1, -1) == 0);
+    engine.bulk_enabled = 0; engine.verify_after_write = 1;
+    CHECK(worker_raw_write(&page, fault) == (fault == 1 ? -EBADMSG : fault == 2 ? -EIO : 0));
+    CHECK(!authority.in_flight && !authority.batch_pending);
+    if (fault) {
+        CHECK(!memcmp(&maps[0], &old, sizeof(old)));
+        CHECK(authority.abandoned_blocks == abandoned + 1);
+    } else {
+        CHECK(maps[0].raw && maps[0].generation == old.generation + 1);
+        CHECK(swapz_verify_raw(&authority, 0, source_pages[0]) == 0);
+    }
+    return 0;
+}
+
+/* Make every foreground segment live using real writes. The last segment
+ * has one free block. A two-record RAW suffix must commit exactly its first
+ * record and return ENOSPC, then continue only the second after real GC role
+ * exchange. No fabricated cursor or reserve admission. */
+static int prefix_enospc(void)
+{
+    struct swapz_compressed_page pages[2], survivor;
+    struct swapz_tx tx;
+    swapz_u8 done;
+    swapz_u32 foreground = 0, final_cursor, first_generation, victim_logical;
+    CHECK(admission_setup(1) == 0);
+    for (swapz_u32 i = 0; i < authority.segment_count; ++i)
+        foreground += !!authority.segment_foreground[i];
+    CHECK(foreground >= 2 && foreground < LOGICAL_PAGES - 20);
+    final_cursor = foreground * SWAPZ_SEGMENT_BLOCKS - 1U;
+    while (authority.next_block < final_cursor) {
+        swapz_u32 logical = 20 + authority.next_block / SWAPZ_SEGMENT_BLOCKS;
+        CHECK(swapz_stage(&authority, &logical, 1, 1, &tx) == 0);
+        CHECK(lower_write(&disk, tx.start_block, 1, padding_raw_page, &done) == 0);
+        CHECK(swapz_finish_raw(&authority, &tx, padding_raw_page, done, 0) == 0);
+    }
+    /* Remove the initial prefix's extra old mapping, not the live witness. */
+    CHECK(swapz_discard_page(&authority, LOGICAL_PAGES - 1U) == 0);
+    for (unsigned i = 0; i < 2; ++i) CHECK(encode_page(i, SWAPZ_ENCODING_LZ4, &pages[i]) == 0);
+    CHECK(reconstruct_raw(pages, 2, -1) == 0);
+    CHECK(swapz_engine_write_window_batched(&engine, pages, 2, &done) == -ENOSPC);
+    CHECK(done == 1 && maps[0].raw && !maps[1].valid);
+    first_generation = maps[0].generation;
+    CHECK(!authority.in_flight && !authority.batch_pending);
+    CHECK(swapz_gc_begin_rotation(&authority, 0) == 0);
+    victim_logical = 20;
+    CHECK(maps[victim_logical].raw && maps[victim_logical].start_block < SWAPZ_SEGMENT_BLOCKS);
+    CHECK(lower_read(&disk, maps[victim_logical].start_block, 1, scratch_write) == 0);
+    CHECK(swapz_verify_raw(&authority, victim_logical, scratch_write) == 0);
+    survivor = (struct swapz_compressed_page){.logical_page = victim_logical,
+        .payload = scratch_write, .length = SWAPZ_BLOCK_BYTES, .raw = 1};
+    CHECK(swapz_engine_write_window_batched(&engine, &survivor, 1, &done) == 0 && done == 1);
+    CHECK(swapz_gc_commit_rotation(&authority, 0) == 0);
+    CHECK(swapz_engine_write_window_batched(&engine, pages + 1, 1, &done) == 0 && done == 1);
+    CHECK(maps[0].generation == first_generation && maps[1].generation == 1);
+    for (unsigned i = 0; i < 2; ++i) {
+        CHECK(maps[i].raw && swapz_verify_raw(&authority, i, source_pages[i]) == 0);
+        CHECK(!memcmp(disk.storage + (size_t)maps[i].start_block * SWAPZ_BLOCK_BYTES,
+                      source_pages[i], SWAPZ_BLOCK_BYTES));
+    }
+    return 0;
+}
+
+int main(void)
+{
+    disk.storage = calloc(PHYSICAL_BLOCKS, SWAPZ_BLOCK_BYTES);
+    CHECK(disk.storage);
+    fill_source();
+    admission_enable_sidecars = 1;
+    /* Scalar is the default; no backend timing or ISA qualification claimed. */
+    CHECK(quote_tests() == 0);
+    CHECK(source_failure() == 0);
+    CHECK(detached_singleton(0) == 0);
+    CHECK(detached_singleton(1) == 0);
+    puts("detached_raw_singleton: PASS (success and full-write/failed-fence result)");
+    for (swapz_u8 encoding = SWAPZ_ENCODING_LZ4; encoding <= SWAPZ_ENCODING_DELTA64_SHUF8; ++encoding)
+        for (int fault = 0; fault <= 4; ++fault)
+            CHECK(gc_case(encoding, fault) == 0);
+    puts("gc_decode_relocate: PASS (15 cases: 3 codecs x success, CRC corruption, short decode, lower failure/retry, no GC headroom)");
+    for (int fault = 0; fault <= 2; ++fault) CHECK(worker_verify_case(fault) == 0);
+    puts("worker_raw_verify: PASS (success, readback corruption, production FUA helper with failed callback)");
+    CHECK(prefix_enospc() == 0);
+    puts("raw_prefix_ENOSPC: PASS (actual allocator exhaustion, GC exchange, suffix-only retry)");
+    free(disk.storage);
+    puts("ROUND144_AGENT5_FALLBACK_OFFLINE_PASS");
+    return 0;
+}

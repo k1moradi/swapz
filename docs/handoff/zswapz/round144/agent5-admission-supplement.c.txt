@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Offline only: expose the exact private planner in this test translation unit.
+ * Reuse the existing native RAM fixture. No production translation unit changes.
+ */
+#define main round143_existing_engine_tests
+#include "mapping/online-packing.c"
+#undef main
+#include "../../../src/kernel/engine.c"
+
+struct quote {
+    swapz_u32 extent_blocks, tail_blocks, capacity_blocks;
+    int placement_known;
+};
+
+/* Only certify a placement inside an already OPEN role-compatible segment.
+ * A boundary needs actual dead-segment proof/recycle, not a numerical jump.
+ * The estimated tail charge is still useful for rejecting neutral plans.
+ * Caller holds the ordered owner and supplies only compressed candidates.
+ */
+static int quote_compressed(const struct swapz_authority *a,
+    const struct swapz_compressed_page *pages, swapz_u8 count,
+    swapz_u8 cap, int bulk, struct quote *out)
+{
+    swapz_u8 selected[SWAPZ_MAX_RECORDS], takes[SWAPZ_MAX_RECORDS], groups, i;
+    swapz_u32 offset;
+    int error;
+    if (!a || !out || !pages || !count || count > SWAPZ_MAX_RECORDS)
+        return -EINVAL;
+    memset(out, 0, sizeof(*out));
+    error = swapz_engine_plan_bounded_policy(pages, count, cap, selected,
+        takes, &groups, bulk, 0, a->next_block);
+    if (error)
+        return error;
+    offset = a->next_block % SWAPZ_SEGMENT_BLOCKS;
+    out->placement_known = !a->in_flight && !a->batch_pending &&
+        a->segment_foreground && a->open_segment < a->segment_count &&
+        a->next_block < a->physical_blocks &&
+        a->next_block / SWAPZ_SEGMENT_BLOCKS == a->open_segment &&
+        (a->gc_allocation ? (!a->segment_foreground[a->open_segment] &&
+         a->open_segment == a->gc_destination &&
+         a->open_segment != a->gc_forbidden_open &&
+         a->open_segment != a->gc_forbidden_victim) :
+         a->segment_foreground[a->open_segment]);
+    for (i = 0; i < groups; ++i) {
+        if (offset + selected[i] > SWAPZ_SEGMENT_BLOCKS) {
+            out->tail_blocks += SWAPZ_SEGMENT_BLOCKS - offset;
+            out->placement_known = 0;
+            offset = 0;
+        } else if (offset == SWAPZ_SEGMENT_BLOCKS) {
+            out->placement_known = 0;
+            offset = 0;
+        }
+        out->extent_blocks += selected[i];
+        offset += selected[i];
+    }
+    out->capacity_blocks = out->extent_blocks + out->tail_blocks;
+    return 0;
+}
+
+static swapz_u8 admission_payload[16][SWAPZ_MAX_COMPRESSED];
+#define ADMISSION_SEGMENTS (PHYSICAL_BLOCKS / SWAPZ_SEGMENT_BLOCKS)
+static swapz_u32 admission_mapped[ADMISSION_SEGMENTS];
+static swapz_u32 admission_programs[ADMISSION_SEGMENTS];
+static swapz_u32 admission_first[ADMISSION_SEGMENTS], admission_last[ADMISSION_SEGMENTS];
+static swapz_u32 admission_prev[LOGICAL_PAGES], admission_next_page[LOGICAL_PAGES];
+static swapz_u32 admission_live_bytes[ADMISSION_SEGMENTS], admission_io_cost[ADMISSION_SEGMENTS];
+static swapz_u16 admission_min_blocks[ADMISSION_SEGMENTS];
+static int admission_enable_sidecars;
+static int admission_write_run(void *opaque, swapz_u32 start, swapz_u16 blocks,
+    const swapz_u8 *bytes, swapz_u16 *completed)
+{
+    struct memory_disk *m = opaque;
+    swapz_u16 allowed = blocks;
+    *completed = 0;
+    if (start >= PHYSICAL_BLOCKS || blocks > PHYSICAL_BLOCKS - start)
+        return -ERANGE;
+    if (++m->write_calls == m->fail_write_on_call)
+        allowed = blocks > 1 ? 1 : 0;
+    memcpy(m->storage + (size_t)start * SWAPZ_BLOCK_BYTES, bytes,
+           (size_t)allowed * SWAPZ_BLOCK_BYTES);
+    m->write_blocks += allowed;
+    *completed = allowed;
+    return allowed == blocks ? 0 : -EIO;
+}
+
+static int admission_setup(swapz_u32 prefix)
+{
+    swapz_u32 index, logical = LOGICAL_PAGES - 1U;
+    struct swapz_tx tx;
+    swapz_u8 done;
+    CHECK(setup() == 0);
+    authority.reuse_dead_segments = 1;
+    CHECK(swapz_enable_segment_rotation(&authority, padding_segment_roles,
+        PHYSICAL_BLOCKS / SWAPZ_SEGMENT_BLOCKS) == 0);
+    if (admission_enable_sidecars) {
+        CHECK(swapz_enable_segment_mapping_counts(&authority, admission_mapped, ADMISSION_SEGMENTS) == 0);
+        CHECK(swapz_enable_segment_program_counts(&authority, admission_programs, ADMISSION_SEGMENTS) == 0);
+        CHECK(swapz_enable_segment_page_lists(&authority, admission_first, admission_last,
+            admission_prev, admission_next_page, ADMISSION_SEGMENTS, LOGICAL_PAGES) == 0);
+        CHECK(swapz_enable_segment_gc_accounting(&authority, admission_live_bytes,
+            admission_io_cost, admission_min_blocks, ADMISSION_SEGMENTS) == 0);
+    }
+    engine.bulk_enabled = 2;
+    engine.bulk_scratch = padding_run_bytes;
+    engine.bulk_txs = padding_run_transactions;
+    engine.io.write_run = admission_write_run;
+    memset(padding_raw_page, 0x7a, sizeof(padding_raw_page));
+    for (index = 0; index < prefix; ++index) {
+        CHECK(swapz_stage(&authority, &logical, 1, 1, &tx) == 0);
+        CHECK(lower_write(&disk, tx.start_block, 1, padding_raw_page, &done) == 0);
+        CHECK(swapz_finish_raw(&authority, &tx, padding_raw_page, done, 0) == 0);
+    }
+    CHECK(authority.next_block == prefix);
+    return 0;
+}
+
+static void admission_pages(struct swapz_compressed_page *pages,
+    const swapz_u16 *lengths, swapz_u8 count)
+{
+    for (swapz_u8 i = 0; i < count; ++i) {
+        memset(admission_payload[i], i + 1, sizeof(admission_payload[i]));
+        pages[i] = (struct swapz_compressed_page){.logical_page = i,
+            .payload = admission_payload[i], .length = lengths[i],
+            .encoding = SWAPZ_ENCODING_LZ4};
+    }
+}
+
+static int compare_case(const swapz_u16 *lengths, swapz_u8 count,
+    swapz_u8 cap, swapz_u32 prefix, unsigned *neutral,
+    unsigned *tail_neutral, unsigned *strict, unsigned *unknown,
+    unsigned *replan_diff)
+{
+    struct swapz_compressed_page pages[16];
+    struct quote q;
+    struct swapz_authority before;
+    swapz_u8 done = 0;
+    swapz_u32 writes, committed, extents = 0;
+    unsigned long long holes;
+    CHECK(admission_setup(prefix) == 0);
+    admission_pages(pages, lengths, count);
+    memcpy(&before, &authority, sizeof(before));
+    CHECK(quote_compressed(&authority, pages, count, cap, 1, &q) == 0);
+    CHECK(memcmp(&before, &authority, sizeof(before)) == 0);
+    writes = disk.write_blocks;
+    committed = authority.committed_blocks;
+    holes = authority.alignment_hole_blocks_foreground;
+    CHECK(swapz_engine_write_window_batched_read_cap(&engine, pages, count,
+        &done, cap) == 0 && done == count);
+    for (swapz_u8 i = 0; i < count; ++i) {
+        int seen = 0;
+        CHECK(maps[i].valid && !maps[i].raw);
+        for (swapz_u8 j = 0; j < i; ++j)
+            seen |= maps[j].start_block == maps[i].start_block;
+        if (!seen) extents += maps[i].extent_blocks;
+    }
+    CHECK(extents == authority.committed_blocks - committed);
+    CHECK(extents == disk.write_blocks - writes);
+    CHECK(extents <= count);
+    if (q.extent_blocks != extents || q.tail_blocks !=
+        authority.alignment_hole_blocks_foreground - holes) ++*replan_diff;
+    if (q.placement_known) {
+        CHECK(q.extent_blocks == extents);
+        CHECK(q.tail_blocks == authority.alignment_hole_blocks_foreground - holes);
+    } else ++*unknown;
+    if (extents == count) ++*neutral;
+    else if (extents + authority.alignment_hole_blocks_foreground - holes >= count)
+        ++*tail_neutral;
+    else ++*strict;
+    return 0;
+}
+
+static int raw_edge_baseline(void)
+{
+    struct swapz_compressed_page pages[3];
+    swapz_u8 done;
+    swapz_u32 writes, committed;
+    CHECK(admission_setup(255)==0);
+    writes=disk.write_blocks; committed=authority.committed_blocks;
+    for (swapz_u8 i=0;i<3;++i)
+        pages[i]=(struct swapz_compressed_page){.logical_page=i,
+            .payload=padding_raw_page,.length=SWAPZ_BLOCK_BYTES,.raw=1};
+    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==0 && done==3);
+    CHECK(authority.next_block==258 && disk.write_blocks-writes==3);
+    CHECK(authority.committed_blocks-committed==3);
+    CHECK(!authority.alignment_hole_blocks_foreground);
+    for (swapz_u8 i=0;i<3;++i) CHECK(maps[i].raw && maps[i].start_block==255U+i);
+    return 0;
+}
+
+static int mixed_and_failure(void)
+{
+    const swapz_u16 lengths[] = {1000, 1000};
+    struct swapz_compressed_page pages[3];
+    swapz_u8 done = 0;
+    struct quote q;
+    swapz_u32 abandoned, cursor;
+    CHECK(admission_setup(1) == 0);
+    admission_pages(pages, lengths, 2);
+    pages[2] = (struct swapz_compressed_page){.logical_page=2,
+        .payload=padding_raw_page,.length=SWAPZ_BLOCK_BYTES,.raw=1};
+    CHECK(quote_compressed(&authority,pages,2,0,1,&q)==0);
+    CHECK(q.extent_blocks==1 && q.placement_known);
+    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==0 && done==3);
+    CHECK(maps[0].valid && maps[1].valid && maps[2].raw);
+    /* Zero-elided page never enters the comparison. */
+    CHECK(swapz_discard_page(&authority,3)==0 && !maps[3].valid);
+    abandoned=authority.abandoned_blocks; cursor=authority.next_block;
+    disk.fail_write_on_call=disk.write_calls+1;
+    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==-EIO && !done);
+    CHECK(maps[0].generation==1 && maps[1].generation==1 && maps[2].generation==1);
+    CHECK(authority.abandoned_blocks-abandoned==2 && authority.next_block-cursor==2);
+    CHECK(!authority.in_flight && !authority.batch_pending);
+    engine.bulk_enabled=0;
+    cursor=authority.next_block;
+    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==-EOPNOTSUPP && !done);
+    CHECK(authority.next_block==cursor);
+    engine.bulk_enabled=2; engine.verify_after_write=1;
+    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==-EOPNOTSUPP && !done);
+    CHECK(authority.next_block==cursor);
+    return 0;
+}
+
+static int gc_role_and_capacity(void)
+{
+    const swapz_u16 lengths[]={2500,2500,2500};
+    struct swapz_compressed_page pages[3];
+    struct quote q;
+    swapz_u8 done;
+    swapz_u32 logical=LOGICAL_PAGES-1U;
+    struct swapz_tx tx;
+    CHECK(admission_setup(257)==0);
+    CHECK(swapz_gc_begin_rotation(&authority,0)==0);
+    CHECK(authority.gc_allocation && authority.gc_destination==authority.open_segment);
+    for (unsigned i=0;i<255;++i) {
+        CHECK(swapz_stage(&authority,&logical,1,1,&tx)==0);
+        CHECK(lower_write(&disk,tx.start_block,1,padding_raw_page,&done)==0);
+        CHECK(swapz_finish_raw(&authority,&tx,padding_raw_page,done,0)==0);
+    }
+    admission_pages(pages,lengths,3);
+    CHECK(quote_compressed(&authority,pages,3,0,1,&q)==0);
+    CHECK(q.extent_blocks==2 && q.tail_blocks==1 && !q.placement_known);
+    /* GC cannot claim a second reserve merely because the arithmetic fits. */
+    CHECK(swapz_engine_write_window_batched(&engine,pages,3,&done)==-ENOSPC && !done);
+    CHECK(authority.gc_allocation && !authority.in_flight && !authority.batch_pending);
+    return 0;
+}
+
+static uint32_t admission_random=0x143c0ffeU;
+static uint32_t admission_next(void)
+{
+    admission_random^=admission_random<<13;
+    admission_random^=admission_random>>17;
+    admission_random^=admission_random<<5;
+    return admission_random;
+}
+
+int round144_admission_main(void)
+{
+    static const swapz_u16 palette[]={1,64,256,512,900,1024,1500,1800,
+        2000,2500,3000,3276,3277,3400,3500,3568};
+    static const swapz_u32 prefixes[]={1,252,253,254,255};
+    unsigned neutral=0,tail_neutral=0,strict=0,unknown=0,replan_diff=0;
+    const swapz_u16 edge[]={2500,2500,2500};
+    disk.storage=calloc(PHYSICAL_BLOCKS,SWAPZ_BLOCK_BYTES);
+    CHECK(disk.storage);
+    CHECK(compare_case(edge,3,0,255,&neutral,&tail_neutral,&strict,&unknown,&replan_diff)==0);
+    CHECK(tail_neutral==1);
+    CHECK(raw_edge_baseline()==0);
+    CHECK(mixed_and_failure()==0);
+    CHECK(gc_role_and_capacity()==0);
+    for (unsigned batch=0;batch<128;++batch) {
+        swapz_u16 lengths[16];
+        swapz_u8 count=1+admission_next()%16;
+        for (swapz_u8 i=0;i<count;++i) lengths[i]=palette[admission_next()%16];
+        for (swapz_u8 cap=0;cap<=3;++cap)
+            for (unsigned p=0;p<sizeof(prefixes)/sizeof(prefixes[0]);++p)
+                CHECK(compare_case(lengths,count,cap,prefixes[p],&neutral,
+                    &tail_neutral,&strict,&unknown,&replan_diff)==0);
+    }
+    printf("cases=%u neutral=%u tail_erased=%u strict_capacity=%u unknown_placement=%u replan_diff=%u\n",
+        neutral+tail_neutral+strict,neutral,tail_neutral,strict,unknown,replan_diff);
+    free(disk.storage);
+    puts("ROUND144_AGENT5_OFFLINE_PASS");
+    return 0;
+}
+
+#ifndef SWAPZ_ROUND144_ADMISSION_NO_MAIN
+int main(void) { return round144_admission_main(); }
+#endif

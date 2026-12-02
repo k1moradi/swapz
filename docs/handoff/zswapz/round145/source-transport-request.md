@@ -1,0 +1,3 @@
+# Round 145 Agent 1 source transport request
+
+Request existing AUTH0 source-only workflow phase-a-round130-product-source-transport-noauth.yml for this exact main push. Expected parent b43adbca69ce3d4c5419504599c159604e60dc73, tree 8f109091ca757fbb0f570f28519117ccbad61bb0. Export and independently restore full history, including engineering target e5c724e63b53c69ca877535eef9344edc0a0e4dd. No build, module loading, device I/O, pressure, production activation or gate change. Publish manifest and ordered chunks. Round145 remains PREPARATION; #263 records receipt.

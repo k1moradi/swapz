@@ -1,0 +1,1067 @@
+{
+  "actual_allocator_release_bytes": null,
+  "agent": 7,
+  "artifact_sha256": {
+    "agent7-evidence.md": "59619bfa35525e8efaad8529dbd22c19104a0b3a63ed8412d7a067bf687b4efd",
+    "agent7-raw.json": "ea7ea9c226adffc24d68f71200ccdf203a4abd49a134553bd84d6d6ecc3fb0e6",
+    "agent7-scheduler-supplement.py": "a0e24c62ecab36d42d7d4951a6d83b566f42ceab2b4caa40c294e657a764ab3f",
+    "agent7-scheduler.py": "7b9dc77507a3269d7a2c0054c3f58f77a6d451b0eae396e8a31fce7a67c4f9d3",
+    "agent7-supplement-raw.json": "5fd9e096f1b18de53e6ebdeed4e951bbe5647078554a018b7a591e25fd5ec09c"
+  },
+  "auth": 0,
+  "block_bytes": 4096,
+  "candidate_commit": null,
+  "environment": {
+    "clang": "17.0.0",
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "cpu_max": "400000 100000",
+    "gcc": "14.2.0",
+    "isa": "x86_64",
+    "python": "/opt/pyvenv/bin/python3",
+    "python_version": "3.13.5",
+    "watchdog_seconds": 90
+  },
+  "first_failure": {
+    "command": "timeout 8 git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+    "error": "Could not resolve host: github.com",
+    "exit": 128
+  },
+  "full_swapz_target_restore": "BLOCKED",
+  "full_target_suite": "NOT_RUN",
+  "limitations": [
+    "Full target postimages not locally materialized; target-identical subset only",
+    "Counterfactual deterministic model; distinct completed cohorts, no native performance comparison",
+    "No source-transfer/decoder proof, actual planner, GC relocation, real memory accounting, native latency or physical evidence",
+    "Report files provided locally; remote-main integration reserved for Agent 1",
+    "Permanent uncertainty covered only by synthetic supplement; no native proof"
+  ],
+  "mode": "ORDINARY",
+  "model_runs": [
+    {
+      "counts": {
+        "abandoned_write_blocks": 32,
+        "cold_native_fallback": 103,
+        "committed_extent_blocks": 518,
+        "definitive_aborts": 8,
+        "excluded_native": 41,
+        "native_deferred": 196,
+        "net_after_charging_all_abandoned_write_blocks": 24,
+        "net_model_capacity_blocks_saved": 56,
+        "new_completed": 41,
+        "new_issued": 43,
+        "new_writeback_prohibited": 11,
+        "old_ordinary_completed": 97,
+        "old_ordinary_issued": 103,
+        "pressure_deferred": 194,
+        "raw_baseline_blocks": 584,
+        "refault_protected": 170,
+        "retry_completed": 8,
+        "retry_issued": 8,
+        "second_chance": 54,
+        "stale_or_read_hot": 15,
+        "successful_lower_write_blocks": 518,
+        "tail_blocks": 10,
+        "writeback_prohibited": 27
+      },
+      "ordinary_dispatch_wait": {
+        "count": 154,
+        "max_ticks": 4,
+        "p95_ticks": 4
+      },
+      "peak": {
+        "active_write_cohorts": 4,
+        "inflight_reserved_blocks": 16,
+        "ordinary_caller_queue": 3,
+        "read_queue": 14,
+        "typed_cohorts": 0,
+        "typed_incremental_ram_bytes": 0,
+        "typed_pin_bytes": 0,
+        "typed_staging_bytes": 0,
+        "typed_workspace_bytes": 0,
+        "unresolved_reserved_blocks": 8,
+        "unresolved_write_cohorts": 2
+      },
+      "per_group": [
+        {},
+        {
+          "eligible_offers": 63
+        },
+        {
+          "eligible_offers": 78
+        },
+        {
+          "eligible_offers": 79
+        },
+        {
+          "eligible_offers": 79
+        }
+      ],
+      "read_latency": {
+        "count": 58,
+        "max_ticks": 7,
+        "p95_ticks": 7
+      },
+      "typed_completion_jain_cold_groups": null,
+      "typed_hypothetical": false
+    },
+    {
+      "counts": {
+        "abandoned_write_blocks": 28,
+        "cold_native_fallback": 100,
+        "committed_extent_blocks": 554,
+        "definitive_aborts": 10,
+        "duplicate_or_stale_refused": 24,
+        "excluded_native": 41,
+        "native_deferred": 175,
+        "net_after_charging_all_abandoned_write_blocks": 70,
+        "net_model_capacity_blocks_saved": 98,
+        "new_completed": 41,
+        "new_issued": 43,
+        "new_writeback_prohibited": 11,
+        "old_ordinary_completed": 96,
+        "old_ordinary_issued": 100,
+        "pressure_deferred": 194,
+        "raw_baseline_blocks": 668,
+        "refault_protected": 170,
+        "retry_completed": 10,
+        "retry_issued": 10,
+        "second_chance": 54,
+        "stale_or_read_hot": 15,
+        "successful_lower_write_blocks": 554,
+        "tail_blocks": 16,
+        "typed_anon": 11,
+        "typed_completed": 20,
+        "typed_issued": 24,
+        "typed_shmem": 13,
+        "writeback_prohibited": 27
+      },
+      "ordinary_dispatch_wait": {
+        "count": 153,
+        "max_ticks": 4,
+        "p95_ticks": 4
+      },
+      "peak": {
+        "active_write_cohorts": 4,
+        "inflight_reserved_blocks": 16,
+        "ordinary_caller_queue": 3,
+        "read_queue": 14,
+        "typed_cohorts": 2,
+        "typed_incremental_ram_bytes": 51200,
+        "typed_pin_bytes": 32768,
+        "typed_staging_bytes": 32768,
+        "typed_workspace_bytes": 16384,
+        "unresolved_reserved_blocks": 8,
+        "unresolved_write_cohorts": 2
+      },
+      "per_group": [
+        {},
+        {
+          "eligible_offers": 63,
+          "typed_completed": 3,
+          "typed_issued": 3
+        },
+        {
+          "eligible_offers": 78,
+          "typed_completed": 6,
+          "typed_issued": 8
+        },
+        {
+          "eligible_offers": 79,
+          "typed_completed": 7,
+          "typed_issued": 8
+        },
+        {
+          "eligible_offers": 79,
+          "typed_completed": 4,
+          "typed_issued": 5
+        }
+      ],
+      "read_latency": {
+        "count": 58,
+        "max_ticks": 7,
+        "p95_ticks": 7
+      },
+      "typed_completion_jain_cold_groups": 0.9090909090909091,
+      "typed_hypothetical": true
+    }
+  ],
+  "native": "NO_GO",
+  "observation": "UNKNOWN",
+  "offline_simulation": "PASS",
+  "persistence": "UNPROVEN",
+  "phase_a": "BLOCKED",
+  "physical": "NO_GO",
+  "physical_blocks_saved_measured": null,
+  "production_changes": false,
+  "production_experiments": "OFF",
+  "remote_ref_updates": false,
+  "round": 144,
+  "seed": 144007,
+  "source": {
+    "linux": {
+      "chunks_verified": 18,
+      "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+      "fsck_exit": 0,
+      "index_pack_exit": 0,
+      "manifest_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+      "pack_bytes": 300837789,
+      "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+      "shallow_boundary_declared": true,
+      "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3"
+    },
+    "local_target_commit_present": false,
+    "prompt_commit": "7d4b0700ef967cfc6b5ed689c922fdacd2f1f3f1",
+    "swapz_frozen_base": {
+      "chunks_verified": 16,
+      "commit": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+      "fsck_exit": 0,
+      "index_pack_exit": 0,
+      "manifest_sha256": "3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f",
+      "pack_bytes": 254101159,
+      "pack_sha256": "479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11",
+      "tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6"
+    },
+    "target_commit": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+    "target_leaf_count": 2739,
+    "target_metadata_matches": 69,
+    "target_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c"
+  },
+  "source_slice_tests": "PASS",
+  "status": "BLOCKED",
+  "supplement": {
+    "cmp_exit": 0,
+    "limitations": [
+      "Synthetic geometry and codec outcomes, no measured physical blocks or attributable RAM release",
+      "One cold memcg had no typed opportunity in matched nonfault runs",
+      "Quarantine preserves source and charges; finite-workload progress conditional on surviving lower service",
+      "No actual slot reuse, native concurrency, real GC release or independent segment tail coverage"
+    ],
+    "matched_nonfault": true,
+    "raw_supplement_remote": false,
+    "run_exits": [
+      0,
+      0
+    ],
+    "runs": [
+      {
+        "corpus_sha256": "9445b25e668ce1aef1de2400739b5bc0331d335509acdb338d8b39b3945a1ec4",
+        "matched_nonfault_completed_ids": true,
+        "runs": [
+          {
+            "allocator_cursor_blocks": 263,
+            "cold_jain": null,
+            "conservative_model_net_blocks": 41,
+            "counts": {
+              "abandoned_blocks": 6,
+              "abandoned_holes": 0,
+              "committed": 76,
+              "committed_blocks": 242,
+              "committed_holes": 4,
+              "definitive_abort": 3,
+              "gc_completed": 5,
+              "gc_holes": 1,
+              "gc_lower_blocks": 10,
+              "ordinary_new_committed": 34,
+              "ordinary_stored_committed": 39,
+              "read_completed": 43,
+              "retry_committed": 3
+            },
+            "denied": {
+              "native_hot_not_offered": 15,
+              "native_ineligible_or_writeback_denied": 9
+            },
+            "peaks": {
+              "active_total": 5,
+              "active_write": 3,
+              "gc_pending": 3,
+              "incremental_ram_bytes": 0,
+              "native_pending": 2,
+              "optional": 0,
+              "pin_capacity_bytes": 0,
+              "read_pending": 18,
+              "staging_bytes": 0,
+              "workspace_bytes": 0
+            },
+            "per_group": [
+              {
+                "all_committed": 7
+              },
+              {
+                "all_committed": 16,
+                "native_offers": 8
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 11
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 10
+              },
+              {
+                "all_committed": 19,
+                "native_offers": 11
+              }
+            ],
+            "permanent_uncertainty": false,
+            "raw_baseline_blocks": 304,
+            "read_latency_ticks": {
+              "count": 43,
+              "max": 36,
+              "p95": 34
+            },
+            "retained_uncertain_blocks": 0,
+            "typed": false,
+            "write_wait_ticks": {
+              "count": 79,
+              "max": 5,
+              "p95": 1
+            }
+          },
+          {
+            "allocator_cursor_blocks": 249,
+            "cold_jain": 0.6428571428571429,
+            "conservative_model_net_blocks": 55,
+            "counts": {
+              "abandoned_blocks": 4,
+              "abandoned_holes": 0,
+              "committed": 76,
+              "committed_blocks": 228,
+              "committed_holes": 5,
+              "definitive_abort": 3,
+              "duplicate_refused": 7,
+              "gc_completed": 5,
+              "gc_holes": 2,
+              "gc_lower_blocks": 10,
+              "ordinary_new_committed": 34,
+              "ordinary_stored_committed": 33,
+              "read_completed": 43,
+              "retry_committed": 3,
+              "typed_committed": 6
+            },
+            "denied": {
+              "native_hot_not_offered": 15,
+              "native_ineligible_or_writeback_denied": 9,
+              "optional_preflight_fallback": 33
+            },
+            "peaks": {
+              "active_total": 5,
+              "active_write": 3,
+              "gc_pending": 3,
+              "incremental_ram_bytes": 51200,
+              "native_pending": 2,
+              "optional": 2,
+              "pin_capacity_bytes": 32768,
+              "read_pending": 18,
+              "staging_bytes": 32768,
+              "workspace_bytes": 16384
+            },
+            "per_group": [
+              {
+                "all_committed": 7
+              },
+              {
+                "all_committed": 16,
+                "native_offers": 8,
+                "typed_committed": 1,
+                "typed_considered": 8,
+                "typed_issued": 1,
+                "typed_opportunities": 1
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 11,
+                "typed_committed": 2,
+                "typed_considered": 11,
+                "typed_issued": 2,
+                "typed_opportunities": 2
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 10,
+                "typed_considered": 10
+              },
+              {
+                "all_committed": 19,
+                "native_offers": 11,
+                "typed_committed": 3,
+                "typed_considered": 11,
+                "typed_issued": 4,
+                "typed_opportunities": 4
+              }
+            ],
+            "permanent_uncertainty": false,
+            "raw_baseline_blocks": 304,
+            "read_latency_ticks": {
+              "count": 43,
+              "max": 36,
+              "p95": 34
+            },
+            "retained_uncertain_blocks": 0,
+            "typed": true,
+            "write_wait_ticks": {
+              "count": 79,
+              "max": 5,
+              "p95": 1
+            }
+          },
+          {
+            "allocator_cursor_blocks": 255,
+            "cold_jain": 0.25,
+            "conservative_model_net_blocks": 45,
+            "counts": {
+              "abandoned_blocks": 2,
+              "abandoned_holes": 0,
+              "committed": 75,
+              "committed_blocks": 235,
+              "committed_holes": 5,
+              "definitive_abort": 2,
+              "duplicate_refused": 2,
+              "gc_completed": 5,
+              "gc_holes": 1,
+              "gc_lower_blocks": 10,
+              "ordinary_new_committed": 34,
+              "ordinary_stored_committed": 38,
+              "quarantined": 1,
+              "read_completed": 43,
+              "retry_committed": 2,
+              "typed_committed": 1
+            },
+            "denied": {
+              "native_hot_not_offered": 15,
+              "native_ineligible_or_writeback_denied": 9,
+              "optional_preflight_fallback": 38
+            },
+            "peaks": {
+              "active_total": 5,
+              "active_write": 3,
+              "gc_pending": 3,
+              "incremental_ram_bytes": 51200,
+              "native_pending": 3,
+              "optional": 2,
+              "pin_capacity_bytes": 32768,
+              "read_pending": 18,
+              "staging_bytes": 32768,
+              "workspace_bytes": 16384
+            },
+            "per_group": [
+              {
+                "all_committed": 7
+              },
+              {
+                "all_committed": 16,
+                "native_offers": 8,
+                "typed_committed": 1,
+                "typed_considered": 8,
+                "typed_issued": 1,
+                "typed_opportunities": 1
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 11,
+                "typed_considered": 11
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 10,
+                "typed_considered": 10
+              },
+              {
+                "all_committed": 18,
+                "native_offers": 11,
+                "typed_considered": 11,
+                "typed_issued": 1,
+                "typed_opportunities": 1
+              }
+            ],
+            "permanent_uncertainty": true,
+            "raw_baseline_blocks": 300,
+            "read_latency_ticks": {
+              "count": 43,
+              "max": 36,
+              "p95": 34
+            },
+            "retained_uncertain_blocks": 2,
+            "typed": true,
+            "write_wait_ticks": {
+              "count": 78,
+              "max": 5,
+              "p95": 4
+            }
+          }
+        ],
+        "seed": 144007
+      },
+      {
+        "corpus_sha256": "618e6afb4655b8134ea863314faf09ad3be8443622a86c6a63946028c640f6b6",
+        "matched_nonfault_completed_ids": true,
+        "runs": [
+          {
+            "allocator_cursor_blocks": 261,
+            "cold_jain": null,
+            "conservative_model_net_blocks": 43,
+            "counts": {
+              "abandoned_blocks": 7,
+              "abandoned_holes": 0,
+              "committed": 76,
+              "committed_blocks": 234,
+              "committed_holes": 6,
+              "definitive_abort": 3,
+              "gc_completed": 5,
+              "gc_holes": 4,
+              "gc_lower_blocks": 10,
+              "ordinary_new_committed": 34,
+              "ordinary_stored_committed": 39,
+              "read_completed": 43,
+              "retry_committed": 3
+            },
+            "denied": {
+              "native_hot_not_offered": 15,
+              "native_ineligible_or_writeback_denied": 9
+            },
+            "peaks": {
+              "active_total": 5,
+              "active_write": 3,
+              "gc_pending": 3,
+              "incremental_ram_bytes": 0,
+              "native_pending": 2,
+              "optional": 0,
+              "pin_capacity_bytes": 0,
+              "read_pending": 18,
+              "staging_bytes": 0,
+              "workspace_bytes": 0
+            },
+            "per_group": [
+              {
+                "all_committed": 7
+              },
+              {
+                "all_committed": 16,
+                "native_offers": 8
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 11
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 10
+              },
+              {
+                "all_committed": 19,
+                "native_offers": 11
+              }
+            ],
+            "permanent_uncertainty": false,
+            "raw_baseline_blocks": 304,
+            "read_latency_ticks": {
+              "count": 43,
+              "max": 36,
+              "p95": 34
+            },
+            "retained_uncertain_blocks": 0,
+            "typed": false,
+            "write_wait_ticks": {
+              "count": 79,
+              "max": 5,
+              "p95": 1
+            }
+          },
+          {
+            "allocator_cursor_blocks": 253,
+            "cold_jain": 0.75,
+            "conservative_model_net_blocks": 51,
+            "counts": {
+              "abandoned_blocks": 4,
+              "abandoned_holes": 0,
+              "committed": 76,
+              "committed_blocks": 228,
+              "committed_holes": 7,
+              "definitive_abort": 3,
+              "duplicate_refused": 4,
+              "gc_completed": 5,
+              "gc_holes": 4,
+              "gc_lower_blocks": 10,
+              "ordinary_new_committed": 34,
+              "ordinary_stored_committed": 36,
+              "read_completed": 43,
+              "retry_committed": 3,
+              "typed_committed": 3
+            },
+            "denied": {
+              "native_hot_not_offered": 15,
+              "native_ineligible_or_writeback_denied": 9,
+              "optional_preflight_fallback": 36
+            },
+            "peaks": {
+              "active_total": 5,
+              "active_write": 3,
+              "gc_pending": 3,
+              "incremental_ram_bytes": 25600,
+              "native_pending": 2,
+              "optional": 1,
+              "pin_capacity_bytes": 16384,
+              "read_pending": 18,
+              "staging_bytes": 16384,
+              "workspace_bytes": 8192
+            },
+            "per_group": [
+              {
+                "all_committed": 7
+              },
+              {
+                "all_committed": 16,
+                "native_offers": 8,
+                "typed_committed": 1,
+                "typed_considered": 8,
+                "typed_issued": 1,
+                "typed_opportunities": 1
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 11,
+                "typed_committed": 1,
+                "typed_considered": 11,
+                "typed_issued": 1,
+                "typed_opportunities": 1
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 10,
+                "typed_considered": 10
+              },
+              {
+                "all_committed": 19,
+                "native_offers": 11,
+                "typed_committed": 1,
+                "typed_considered": 11,
+                "typed_issued": 2,
+                "typed_opportunities": 2
+              }
+            ],
+            "permanent_uncertainty": false,
+            "raw_baseline_blocks": 304,
+            "read_latency_ticks": {
+              "count": 43,
+              "max": 36,
+              "p95": 34
+            },
+            "retained_uncertain_blocks": 0,
+            "typed": true,
+            "write_wait_ticks": {
+              "count": 79,
+              "max": 5,
+              "p95": 1
+            }
+          },
+          {
+            "allocator_cursor_blocks": 253,
+            "cold_jain": null,
+            "conservative_model_net_blocks": 47,
+            "counts": {
+              "abandoned_blocks": 3,
+              "abandoned_holes": 0,
+              "committed": 75,
+              "committed_blocks": 230,
+              "committed_holes": 6,
+              "definitive_abort": 2,
+              "duplicate_refused": 1,
+              "gc_completed": 5,
+              "gc_holes": 3,
+              "gc_lower_blocks": 10,
+              "ordinary_new_committed": 34,
+              "ordinary_stored_committed": 39,
+              "quarantined": 1,
+              "read_completed": 43,
+              "retry_committed": 2
+            },
+            "denied": {
+              "native_hot_not_offered": 15,
+              "native_ineligible_or_writeback_denied": 9,
+              "optional_preflight_fallback": 39
+            },
+            "peaks": {
+              "active_total": 5,
+              "active_write": 3,
+              "gc_pending": 3,
+              "incremental_ram_bytes": 25600,
+              "native_pending": 3,
+              "optional": 1,
+              "pin_capacity_bytes": 16384,
+              "read_pending": 18,
+              "staging_bytes": 16384,
+              "workspace_bytes": 8192
+            },
+            "per_group": [
+              {
+                "all_committed": 7
+              },
+              {
+                "all_committed": 16,
+                "native_offers": 8,
+                "typed_considered": 8
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 11,
+                "typed_considered": 11
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 10,
+                "typed_considered": 10
+              },
+              {
+                "all_committed": 18,
+                "native_offers": 11,
+                "typed_considered": 11,
+                "typed_issued": 1,
+                "typed_opportunities": 1
+              }
+            ],
+            "permanent_uncertainty": true,
+            "raw_baseline_blocks": 300,
+            "read_latency_ticks": {
+              "count": 43,
+              "max": 36,
+              "p95": 34
+            },
+            "retained_uncertain_blocks": 1,
+            "typed": true,
+            "write_wait_ticks": {
+              "count": 78,
+              "max": 5,
+              "p95": 4
+            }
+          }
+        ],
+        "seed": 137
+      },
+      {
+        "corpus_sha256": "d75a5a57c2c4ee116319e5bcba9fc2a09cc32a3ddb11d7e8005947aaecd13986",
+        "matched_nonfault_completed_ids": true,
+        "runs": [
+          {
+            "allocator_cursor_blocks": 269,
+            "cold_jain": null,
+            "conservative_model_net_blocks": 35,
+            "counts": {
+              "abandoned_blocks": 8,
+              "abandoned_holes": 0,
+              "committed": 76,
+              "committed_blocks": 247,
+              "committed_holes": 4,
+              "definitive_abort": 3,
+              "gc_completed": 5,
+              "gc_holes": 0,
+              "gc_lower_blocks": 10,
+              "ordinary_new_committed": 34,
+              "ordinary_stored_committed": 39,
+              "read_completed": 43,
+              "retry_committed": 3
+            },
+            "denied": {
+              "native_hot_not_offered": 15,
+              "native_ineligible_or_writeback_denied": 9
+            },
+            "peaks": {
+              "active_total": 5,
+              "active_write": 3,
+              "gc_pending": 3,
+              "incremental_ram_bytes": 0,
+              "native_pending": 2,
+              "optional": 0,
+              "pin_capacity_bytes": 0,
+              "read_pending": 18,
+              "staging_bytes": 0,
+              "workspace_bytes": 0
+            },
+            "per_group": [
+              {
+                "all_committed": 7
+              },
+              {
+                "all_committed": 16,
+                "native_offers": 8
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 11
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 10
+              },
+              {
+                "all_committed": 19,
+                "native_offers": 11
+              }
+            ],
+            "permanent_uncertainty": false,
+            "raw_baseline_blocks": 304,
+            "read_latency_ticks": {
+              "count": 43,
+              "max": 36,
+              "p95": 34
+            },
+            "retained_uncertain_blocks": 0,
+            "typed": false,
+            "write_wait_ticks": {
+              "count": 79,
+              "max": 5,
+              "p95": 1
+            }
+          },
+          {
+            "allocator_cursor_blocks": 253,
+            "cold_jain": 0.7205882352941176,
+            "conservative_model_net_blocks": 51,
+            "counts": {
+              "abandoned_blocks": 5,
+              "abandoned_holes": 0,
+              "committed": 76,
+              "committed_blocks": 233,
+              "committed_holes": 5,
+              "definitive_abort": 3,
+              "duplicate_refused": 8,
+              "gc_completed": 5,
+              "gc_holes": 0,
+              "gc_lower_blocks": 10,
+              "ordinary_new_committed": 34,
+              "ordinary_stored_committed": 32,
+              "read_completed": 43,
+              "retry_committed": 3,
+              "typed_committed": 7
+            },
+            "denied": {
+              "native_hot_not_offered": 15,
+              "native_ineligible_or_writeback_denied": 9,
+              "optional_preflight_fallback": 32
+            },
+            "peaks": {
+              "active_total": 5,
+              "active_write": 3,
+              "gc_pending": 3,
+              "incremental_ram_bytes": 51200,
+              "native_pending": 2,
+              "optional": 2,
+              "pin_capacity_bytes": 32768,
+              "read_pending": 18,
+              "staging_bytes": 32768,
+              "workspace_bytes": 16384
+            },
+            "per_group": [
+              {
+                "all_committed": 7
+              },
+              {
+                "all_committed": 16,
+                "native_offers": 8,
+                "typed_committed": 2,
+                "typed_considered": 8,
+                "typed_issued": 2,
+                "typed_opportunities": 2
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 11,
+                "typed_committed": 2,
+                "typed_considered": 11,
+                "typed_issued": 2,
+                "typed_opportunities": 2
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 10,
+                "typed_considered": 10
+              },
+              {
+                "all_committed": 19,
+                "native_offers": 11,
+                "typed_committed": 3,
+                "typed_considered": 11,
+                "typed_issued": 4,
+                "typed_opportunities": 4
+              }
+            ],
+            "permanent_uncertainty": false,
+            "raw_baseline_blocks": 304,
+            "read_latency_ticks": {
+              "count": 43,
+              "max": 36,
+              "p95": 34
+            },
+            "retained_uncertain_blocks": 0,
+            "typed": true,
+            "write_wait_ticks": {
+              "count": 79,
+              "max": 5,
+              "p95": 1
+            }
+          },
+          {
+            "allocator_cursor_blocks": 265,
+            "cold_jain": 0.25,
+            "conservative_model_net_blocks": 35,
+            "counts": {
+              "abandoned_blocks": 8,
+              "abandoned_holes": 0,
+              "committed": 75,
+              "committed_blocks": 240,
+              "committed_holes": 4,
+              "definitive_abort": 3,
+              "duplicate_refused": 2,
+              "gc_completed": 5,
+              "gc_holes": 0,
+              "gc_lower_blocks": 10,
+              "ordinary_new_committed": 34,
+              "ordinary_stored_committed": 37,
+              "quarantined": 1,
+              "read_completed": 43,
+              "retry_committed": 3,
+              "typed_committed": 1
+            },
+            "denied": {
+              "native_hot_not_offered": 15,
+              "native_ineligible_or_writeback_denied": 9,
+              "optional_preflight_fallback": 38
+            },
+            "peaks": {
+              "active_total": 5,
+              "active_write": 3,
+              "gc_pending": 3,
+              "incremental_ram_bytes": 51200,
+              "native_pending": 3,
+              "optional": 2,
+              "pin_capacity_bytes": 32768,
+              "read_pending": 18,
+              "staging_bytes": 32768,
+              "workspace_bytes": 16384
+            },
+            "per_group": [
+              {
+                "all_committed": 7
+              },
+              {
+                "all_committed": 15,
+                "native_offers": 8,
+                "typed_considered": 8,
+                "typed_issued": 1,
+                "typed_opportunities": 1
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 11,
+                "typed_considered": 11
+              },
+              {
+                "all_committed": 17,
+                "native_offers": 10,
+                "typed_committed": 1,
+                "typed_considered": 10,
+                "typed_issued": 1,
+                "typed_opportunities": 1
+              },
+              {
+                "all_committed": 19,
+                "native_offers": 11,
+                "typed_considered": 11
+              }
+            ],
+            "permanent_uncertainty": true,
+            "raw_baseline_blocks": 300,
+            "read_latency_ticks": {
+              "count": 43,
+              "max": 36,
+              "p95": 34
+            },
+            "retained_uncertain_blocks": 3,
+            "typed": true,
+            "write_wait_ticks": {
+              "count": 79,
+              "max": 5,
+              "p95": 4
+            }
+          }
+        ],
+        "seed": 79780
+      }
+    ],
+    "status": "PASS",
+    "ticks_per_run": 300
+  },
+  "tests": {
+    "cmp_exit": 0,
+    "compile_flags": "-std=c2x -O1 -g -Wall -Wextra -Wconversion -Wshadow -Werror -fsanitize=address,undefined -fno-omit-frame-pointer",
+    "cooperative_fixture": {
+      "blob_sha": "891ef327319cc421a9939fbc1c65a91816802fc9",
+      "bytes": 18311,
+      "checks_per_compiler": 16333,
+      "cmp_exit": 0,
+      "compile_exits": [
+        0,
+        0
+      ],
+      "run_exits": [
+        0,
+        0
+      ],
+      "sha256": "b2ee2abde60c8e474c5c4916683b23f8c0c8b4d2393e8b3ec33068def29dada5",
+      "stderr_bytes": [
+        0,
+        0
+      ],
+      "stdout": [
+        "TRACE seed=137 ranking=0 committed=72 unknown=12 cancelled=12 aborted=12 estimated=49154 released=38904 known_cost=17280 known_net=21624 all_attempt_cost=27648 conservative_net=11256 negative_net=21 reads=96 ordinary=96 debt_proxy=84",
+        "TRACE seed=79780 ranking=0 committed=72 unknown=12 cancelled=12 aborted=12 estimated=50967 released=35204 known_cost=17280 known_net=17924 all_attempt_cost=27648 conservative_net=7556 negative_net=25 reads=96 ordinary=96 debt_proxy=84",
+        "TRACE seed=137 ranking=1 committed=72 unknown=12 cancelled=12 aborted=12 estimated=71094 released=35196 known_cost=17280 known_net=17916 all_attempt_cost=27648 conservative_net=7548 negative_net=22 reads=96 ordinary=96 debt_proxy=84",
+        "TRACE seed=79780 ranking=1 committed=72 unknown=12 cancelled=12 aborted=12 estimated=68468 released=34896 known_cost=17280 known_net=17616 all_attempt_cost=27648 conservative_net=7248 negative_net=27 reads=96 ordinary=96 debt_proxy=84",
+        "PASS cooperative_trace_checks=16333"
+      ],
+      "stdout_sha256": "cc0e23724af0337ee8f9468628c7444c5558b669b2c6deef5090b2d8af2f891c"
+    },
+    "executions": [
+      {
+        "assertions": 52089,
+        "batch_assertions_reported": 446,
+        "compile_exit": 0,
+        "compiler": "gcc",
+        "run_exit": 0,
+        "test": "zswap-reclaim-policy-test"
+      },
+      {
+        "assertions": 4141,
+        "compile_exit": 0,
+        "compiler": "gcc",
+        "run_exit": 0,
+        "test": "zswap-reclaim-credits-test"
+      },
+      {
+        "assertions": 52089,
+        "batch_assertions_reported": 446,
+        "compile_exit": 0,
+        "compiler": "clang",
+        "run_exit": 0,
+        "test": "zswap-reclaim-policy-test"
+      },
+      {
+        "assertions": 4141,
+        "compile_exit": 0,
+        "compiler": "clang",
+        "run_exit": 0,
+        "test": "zswap-reclaim-credits-test"
+      }
+    ],
+    "model_runs_exit": [
+      0,
+      0
+    ],
+    "target_new_cooperative_c_test": "PASS"
+  }
+}

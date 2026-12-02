@@ -1,0 +1,399 @@
+{
+  "round": 144,
+  "agent": 4,
+  "assignment": "Original compressed zswap transfer ownership and failure atomicity",
+  "status": "REPORT_READY",
+  "qualification": "SOURCE_AUDIT_AND_SCOPED_HOST_PASS_FULL_ENGINEERING_CHECKOUT_BLOCKED",
+  "safety": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "production_experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO"
+  },
+  "source_identities": {
+    "round144_readme": {
+      "commit": "7d4b0700ef967cfc6b5ed689c922fdacd2f1f3f1",
+      "blob_sha": "b0231b8f996676e36491836d0110de49f27a866b"
+    },
+    "swapz_engineering_baseline": {
+      "commit": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+      "tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c"
+    },
+    "current_main_parent": {
+      "commit": "b43adbca69ce3d4c5419504599c159604e60dc73",
+      "tree": "8f109091ca757fbb0f570f28519117ccbad61bb0"
+    },
+    "linux": {
+      "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+      "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3"
+    }
+  },
+  "main_vs_engineering_baseline": {
+    "status": "ahead",
+    "ahead_by": 10,
+    "behind_by": 0,
+    "changed_paths": 14,
+    "changed_path_classes": [
+      "documentation",
+      "Round143 RAM-only test harness"
+    ],
+    "production_kernel_source_changes": 0,
+    "media_format_changes": 0
+  },
+  "commands": [
+    {
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git refs/heads/main",
+      "exit_code": 128,
+      "status": "BLOCKED",
+      "first_failure": "Could not resolve host: github.com"
+    },
+    {
+      "command": "for root in /mnt/data /tmp /root; do if [ -d \"$root\" ]; then find \"$root\" -maxdepth 4 -type d -name swapz -print; fi; done",
+      "exit_code": 0,
+      "status": "NO_LOCAL_CHECKOUT_FOUND"
+    }
+  ],
+  "tests": [
+    {
+      "name": "Exact pinned Linux/swapz source review",
+      "status": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "name": "Local full source checkout and strict fsck",
+      "status": "BASE_AND_PINNED_LINUX_PASS_TARGET_BLOCKED",
+      "reason": "Frozen source base restored; exact 69-postimage engineering target not materialized"
+    },
+    {
+      "name": "Local source-contract suite",
+      "status": "NOT_RUN"
+    },
+    {
+      "name": "Host codec/decoder/lifecycle tests",
+      "status": "SCOPED_PASS_SEE_LOCAL_CONTINUATION",
+      "reason": "R085 and R095 passed; old pin and other preflight refusals and packed interruption separately retained"
+    },
+    {
+      "name": "Replay and 90-second watchdog timing",
+      "status": "NOT_RUN"
+    },
+    {
+      "name": "Kernel build/boot/module load",
+      "status": "NOT_RUN",
+      "reason": "No local tree; not authorized in Round144"
+    },
+    {
+      "name": "Native MM/swap/tmpfs experiment",
+      "status": "NOT_RUN",
+      "reason": "Production experiments OFF; native NO_GO"
+    },
+    {
+      "name": "Physical-device/allocator experiment",
+      "status": "NOT_RUN",
+      "reason": "Physical NO_GO"
+    }
+  ],
+  "source_blob_sha": {
+    "linux_mm_zswap_c": "ae19e301fced7e357a4c7587dfdd6abb890b9163",
+    "linux_mm_page_io_c": "c6824fcd483e0aa2c412e14dae0d2a356b17c373",
+    "linux_mm_swapfile_c": "254ce86fa923e6b5f1fefda88c39315c4cc00642",
+    "linux_mm_memcontrol_c": "a05d9a8baa1b6bb9f9d95397543105f781a9f205",
+    "linux_mm_list_lru_c": "d1d256822ccc73af59ee5309da5873a3ec8838ae",
+    "linux_mm_zsmalloc_c": "7ef80e0da6267661cea4d48a4a615444724782e7",
+    "linux_mm_shmem_c": "af21a89abb0f63278171cc1f43c83c764c236b6c",
+    "linux_mm_kconfig": "afff1b25b5438756f15e464f63dabdbd5ec6102c",
+    "linux_crypto_lzo_c": "d43242b24b4e831e7e0d26f38d2f263877d5748e",
+    "linux_crypto_lzo_rle_c": "794e7ec49536b0694838bdf02972ee70ab46756e",
+    "linux_crypto_lz4_c": "57b713516aefac823f2af9481c828027b42490dd",
+    "linux_crypto_lz4hc_c": "bb84f8a68cb58f89e252d3d06237535eedac16cd",
+    "linux_crypto_zstd_c": "76bdaca32733055333adc0a38b296196d6bd55a5",
+    "linux_crypto_842_c": "4007e87bed806d598aec0ce140c1d0487b35cde6",
+    "linux_crypto_deflate_c": "710ebba7ce850f8acb28bbcdde821c22eaf8380e",
+    "linux_crypto_scompress_c": "de54227203ce96a095f4fd2a76c2309a5e00d0b9",
+    "swapz_kernel_makefile": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
+    "swapz_dm_target_c": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d",
+    "swapz_authority_c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "swapz_import_codec_h": "5620e090815943407e863fd8888e390f1cd00c2f",
+    "swapz_import_admission_h": "a411da35437cbf9a43c88083d830dc9280f108e8",
+    "swapz_original_storage_h": "b84f033abf2518399d025c8941302917018892d8",
+    "swapz_original_storage_c": "cea91dda9c7810858292bd82e11f87354c79872a",
+    "swapz_original_decoder_bridge_h": "507b25debe0ca7b30b57ed6a350dab4868dced51",
+    "swapz_original_decoder_bridge_c": "9324a581e27bad62d4e2d9c90192f6ad8b96faca",
+    "swapz_import_decoder_owner_c": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
+    "swapz_direct_handoff_h": "864abf9a12071b98f5c157a44f4ed0c04d4a594c",
+    "swapz_shared_storage_decoder_c": "c59cdf4d4e203a9a40d09e9048d3eba786d2e0cc",
+    "swapz_original_decoder_shared_c": "3b48a4f6f31ef9c45034db7e0509efe92583e404",
+    "linux_mm_vmscan_c": "9959ca158ce8350a1728796142ef98606b80f6d9"
+  },
+  "core_findings": {
+    "ordinary_writeback_retires_compressed_entry_before_lower_completion": true,
+    "lower_failure_retains_decompressed_dirty_swapcache_folio_not_original_entry": true,
+    "earliest_capture": "After locked swapcache folio + exact xarray pointer validation; before zswap_decompress/xa_erase/zswap_entry_free",
+    "independent_decoder_lease_required": true,
+    "counted_swap_slot_and_area_lease_required_for_async_transfer": true,
+    "cross_owner_atomic_commit_exists": false,
+    "production_typed_handoff_live": false,
+    "dm_origin_bit_is_compressed_payload": false,
+    "runtime_codec_set_closed": false,
+    "actual_allocator_release_proven": false,
+    "strict_physical_m_less_than_n_proven": false
+  },
+  "codec_profiles": [
+    {
+      "name": "deflate",
+      "source_profile": "crypto deflate acomp stream",
+      "importer": "unsupported"
+    },
+    {
+      "name": "lzo",
+      "source_profile": "unversioned lzo1x_1 stream",
+      "importer": "tag 2 / import profile version 1 only"
+    },
+    {
+      "name": "lzo-rle",
+      "source_profile": "lzorle1x_1 versioned prefix 17 plus version byte",
+      "importer": "explicitly rejected"
+    },
+    {
+      "name": "842",
+      "source_profile": "sw842 stream",
+      "importer": "unsupported"
+    },
+    {
+      "name": "lz4",
+      "source_profile": "raw LZ4 block",
+      "importer": "tag 1 / version 1"
+    },
+    {
+      "name": "lz4hc",
+      "source_profile": "LZ4HC-compressed raw LZ4 block",
+      "importer": "no distinct source profile; do not silently alias"
+    },
+    {
+      "name": "zstd",
+      "source_profile": "zstd acomp stream",
+      "importer": "unsupported; direct-handoff tag is separate and disabled"
+    },
+    {
+      "name": "other registered crypto_acomp",
+      "source_profile": "runtime selectable if crypto_has_acomp succeeds",
+      "importer": "unsupported unless independently version-qualified"
+    }
+  ],
+  "swapz_path_status": {
+    "import_codec": "DISABLED_ACTIVE_0",
+    "import_admission": "DISABLED_ACTIVE_0_TRY_LIVE_EOPNOTSUPP",
+    "original_storage": "TEST_ONLY_MACRO_GATED",
+    "original_decoder_bridge": "TEST_ONLY_MACRO_GATED",
+    "shared_storage_decoder": "TEST_ONLY_MACRO_GATED",
+    "direct_handoff": "DISABLED_PRODUCTION_ENABLED_0",
+    "production_kbuild": "EXCLUDES_TYPED_ORIGINAL_OBJECTS",
+    "dm_origin_bit": "OPTIONAL_PROVENANCE_ONLY_ON_4096_BYTE_REQ_SWAP"
+  },
+  "allocation_accounting": {
+    "compressed_bytes_are_not_physical_blocks": true,
+    "zs_free_proves_page_release": false,
+    "deferred_zsmalloc_free_possible": true,
+    "physical_blocks_saved": null,
+    "strict_m_less_than_n_proven": false,
+    "physical_experiment": "OFF",
+    "dedicated_original_record_m_equals_n": true,
+    "dedicated_original_storage_savings_blocks": 0
+  },
+  "corpus": {
+    "seed": null,
+    "raw_data_hashes": []
+  },
+  "compiler_isa": "GCC 14.2.0 / Clang 17.0.0; x86_64; host-only",
+  "cpu_affinity": "Observed shell CPUs 0-4; no performance qualification",
+  "limitations": [
+    "Runtime crypto registry/configuration was not available; exact active compressor set is not known.",
+    "No native source-entry transfer pin, counted slot lease, or cross-owner atomic publication protocol exists in the production path.",
+    "No physical allocator release or strict M<N measurement was made.",
+    "Persistence and reboot recovery of volatile typed-original mappings remain unproven.",
+    "Direct Git DNS remains blocked; frozen source base and exact pinned Linux restored, full 69-postimage target not materialized.",
+    "Scoped source/host tests only; complete integrated source-contract and replay NOT_RUN; R129 packed mutation suite incomplete.",
+    "Native codec provider lifetime, pre-try_to_unuse cancellation and one cross-owner linearization point remain unproven."
+  ],
+  "artifacts": {
+    "evidence": "docs/handoff/zswapz/round144/agent4-evidence.md",
+    "results": "docs/handoff/zswapz/round144/agent4-results.json"
+  },
+  "local_continuation": {
+    "supersedes_candidate": "a6125f285bde5cb9c885f66137d24347283d81de",
+    "local_swapz": {
+      "head": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+      "tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+      "kernel_subtree": "c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f",
+      "target_commit_present": false,
+      "manifest_artifact": 15445801444,
+      "manifest_zip_sha256": "3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f",
+      "chunks_verified": 16,
+      "pack_bytes": 254101159,
+      "pack_sha256": "479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11",
+      "index_pack_exit": 0,
+      "strict_fsck_exit": 0,
+      "clean_after_tests": true
+    },
+    "local_linux": {
+      "head": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+      "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+      "manifest_artifact": 15272669102,
+      "manifest_zip_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+      "chunks_verified": 18,
+      "pack_bytes": 300837789,
+      "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+      "initial_index_pack_exit": 128,
+      "initial_missing_parent": "9d3475065167197742b0882aff21cf8e78393277",
+      "manifest_shallow_boundary_applied": true,
+      "index_pack_exit": 0,
+      "strict_fsck_exit": 0,
+      "tracked_entries": 97310,
+      "packed_objects": 102990,
+      "source_manifest_file_digests_verified": 12,
+      "clean_after_tests": true,
+      "sparse_worktree": true
+    },
+    "exact_base_target_compare": {
+      "ahead": 30,
+      "behind": 0,
+      "changed_paths": 69,
+      "kernel_changed": 0,
+      "non_doc_changes": [
+        ".github/workflows/phase-a-round131-integrated-fixtures-noauth.yml",
+        ".github/workflows/phase-a-zswap-dm-original-table-gc-lifetime-noauth.yml",
+        "src/userspace/swapz-primary.c",
+        "src/userspace/swapz-primary.h",
+        "tests/runtime/benchmark/io-replay-test.py",
+        "tests/runtime/native/primary-lifecycle-nullblk-qualifier-test.py",
+        "tests/runtime/native/round093-native-evidence-collector-test.py",
+        "tests/runtime/native/source-contract-test.py",
+        "tests/tools/fast-test.py",
+        "tests/tools/round093-native-evidence-collector.py",
+        "tests/tools/round141-original-reclaim-accounting-audit.py",
+        "tests/tools/zswap-cooperative-schedule-test.c"
+      ]
+    },
+    "environment": {
+      "uid": 1000,
+      "gcc": "14.2.0",
+      "clang": "17.0.0",
+      "python": "3.13.5",
+      "isa": "x86_64",
+      "observed_shell_affinity": "0-4",
+      "cpu_max": "400000 100000",
+      "benchmark": false
+    },
+    "tests": [
+      {
+        "name": "R047",
+        "command": "python3 -B tests/tools/round047-original-slot-incarnation-source-audit.py --linux-root ../linux --self-test",
+        "exit": 0,
+        "status": "PASS_SOURCE_ONLY",
+        "tests": 2,
+        "hostile_mutations": 18
+      },
+      {
+        "name": "R048",
+        "command": "python3 -B tests/tools/round048-dm-live-table-source-audit.py --kernel-root ../linux",
+        "exit": 0,
+        "status": "PASS_SOURCE_ONLY",
+        "hostile_mutations": 18,
+        "fake_export_rejected": true
+      },
+      {
+        "name": "R049",
+        "command": "python3 -B tests/tools/round049-dm-target-owned-intake-audit.py --kernel-root ../linux",
+        "exit": 0,
+        "status": "PASS_SOURCE_ONLY",
+        "hostile_mutations": 26
+      },
+      {
+        "name": "R080",
+        "command": "python3 -B tests/tools/round080-original-lzo1x-independent-decoder-verify.py --linux-root ../linux --json ../round080-results.json",
+        "exit": 1,
+        "status": "BLOCKED_STALE_HISTORICAL_PIN",
+        "expected_blob": "0d888fe4c74115ab2388f1df1dc0b86ae4b9b6c6",
+        "actual_blob": "5620e090815943407e863fd8888e390f1cd00c2f"
+      },
+      {
+        "name": "R095",
+        "command": "GITHUB_SHA=d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05 python3 -B tests/tools/round095-decoder-shared-lifetime-verify.py --linux-root ../linux --evidence-dir ../r095",
+        "exit": 0,
+        "status": "PASS_ACTUAL_SHARED_PROVIDER_LIFETIME_HOST_ONLY",
+        "gcc": {
+          "baseline": "PASS",
+          "semantic_mutants": 5
+        },
+        "clang": {
+          "baseline": "PASS",
+          "semantic_mutants": 5
+        },
+        "results_sha256": "f9443a58883044d2e566bd27f56546c490e2481a99e7cfc88d24bf51397db801"
+      },
+      {
+        "name": "R085 initial attempt",
+        "status": "INTERRUPTED_OUTER_TOOL_LIMIT",
+        "outer_timeout_seconds": 20,
+        "clang_mutants_completed": 10,
+        "exit": null
+      },
+      {
+        "name": "R085 complete",
+        "command": "GITHUB_SHA=d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05 python3 -B tests/tools/round085-original-decode-verify.py --linux-root ../linux --evidence-dir ../r085-complete",
+        "exit": 0,
+        "status": "PASS_STAGED_HOST_ONLY_THREE_HISTORICAL_CLANG_FAILURES",
+        "gcc": {
+          "baseline": "PASS",
+          "semantic_mutants": 19
+        },
+        "clang": {
+          "baseline": "PASS",
+          "semantic_mutants": 19
+        },
+        "log_sha256": "378eb4c9a3ae7548bc720c1c40d0f817751ced73002e1b45c9467e7ebdd8245c"
+      },
+      {
+        "name": "R096",
+        "command": "GITHUB_SHA=d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05 python3 -B tests/tools/round096-shared-storage-gated-decoder-verify.py ../linux ../r096",
+        "exit": 1,
+        "status": "BLOCKED_PUSH_BINDING",
+        "first_failure": "invalid actual push before",
+        "log_sha256": "ecb28df37f318a0cc7fc39bdf8e70226574ef8ba8b5b750dc1ba5fb4f36b3bae"
+      },
+      {
+        "name": "R129 verifier self-test",
+        "command": "python3 -B tests/tools/round129-packed-authority-verify.py --self-test",
+        "status": "PASS_VERIFIER_ONLY",
+        "checks": 27
+      },
+      {
+        "name": "R129 actual packed",
+        "command": "python3 -B tests/tools/round129-packed-authority-verify.py",
+        "status": "INCOMPLETE_OUTER_TOOL_LIMIT",
+        "outer_timeout_seconds": 60,
+        "exit": null,
+        "gcc_baseline": {
+          "packed_checks": 8549,
+          "bounds_checks": 66,
+          "transition_checks": 132,
+          "guard_off_raw": "PASS",
+          "semantic_mutants_completed": 1
+        },
+        "clang": "NOT_RUN",
+        "log_sha256": "6c6109ca1e4321c7ac4eb2804504ae688258f0d202265e10844c6e13a7f08fc2"
+      }
+    ],
+    "full_engineering_checkout": "BLOCKED",
+    "full_integrated_suite": "NOT_RUN",
+    "replay": "NOT_RUN",
+    "physical": "NO_GO",
+    "native": "NO_GO",
+    "test_timeout_changes": 0,
+    "watchdog_seconds": 90,
+    "raw_logs_remote_published": false
+  }
+}

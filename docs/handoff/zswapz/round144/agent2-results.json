@@ -1,0 +1,326 @@
+{
+  "round": "144",
+  "agent": 2,
+  "assignment": "exact_source_reconstruction_and_replay_reliability",
+  "conclusion": "BLOCKED",
+  "source": {
+    "local_branch": "main",
+    "local_head": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+    "local_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+    "local_leaf_entries": 2682,
+    "engineering_target_commit": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+    "engineering_target_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
+    "target_leaf_entries": 2739,
+    "current_remote_main": "b43adbca69ce3d4c5419504599c159604e60dc73",
+    "current_remote_main_tree": "8f109091ca757fbb0f570f28519117ccbad61bb0",
+    "current_main_ahead_of_target_commits": 10,
+    "current_main_behind_target_commits": 0,
+    "target_manifest_sha": "03dbe41aa24daa247d79e6d675b08339c7b497c4",
+    "target_manifest_url": "https://github.com/k1moradi/swapz/blob/b43adbca69ce3d4c5419504599c159604e60dc73/docs/handoff/zswapz/round143/integrated-source-manifest.json",
+    "target_manifest_paths": 69,
+    "target_manifest_metadata_matches": 69,
+    "target_manifest_metadata_mismatches": 0,
+    "target_postimage_total_bytes": 4399697,
+    "target_postimage_blobs_present_in_local_pack": 0,
+    "target_postimage_blobs_missing_from_local_pack": 69,
+    "missing_postimage_shas": [
+      "d2d29d88da662f7485da22064a3b02df3ffc5fa5",
+      "de40174a458e84791b9e6ec743c6671a3896baa2",
+      "5e864ec9d9803616907cc0f0a829749ed3ab5dea",
+      "32113cc8c7d28eba63099c420f6dc47b591551f9",
+      "389c8a2c065de6b944d1c6b86a2d174a9e8563dd",
+      "001a9b9df930c878a24e876cfd5eebae63ac101a",
+      "86c00d1971dff6a4d1af9c4e22169eda8e0bf92a",
+      "cd1c49269782f3c89dc33d4ed6f3e294ae3574b3",
+      "a162829f077335fd452b465f61feb1c8c68e34a4",
+      "47f057a024d274c38fdbd4ee1103585b498a2963",
+      "3bdff29d5f727c8a6d00cd3717ce6dc6f1ecefca",
+      "66a1fdcf5587f8376b45bcd76cd61e787430b34a",
+      "86dcd4d43c06f03863b7870287a98f0918232d7b",
+      "4c9ac68d70c122ceee092fb604be0c0e06ced1f0",
+      "93cdeb35cf601483362369994d4e08f2797eb214",
+      "944b6274a433682fc4ff0a3daa82a59a205e8217",
+      "1949f0ebd2bd036e1c59e56f8b3a978fd548c861",
+      "bf6e1e5ec1a391093b8f1955874e9218febd9712",
+      "ecb23284cc7beea87877b35f1bfd4acfe51a8f52",
+      "876e1eadc4d4b2d8b56b423eaee2df5d94456be2",
+      "b9ac917ee66509c2f43192efd7934c7b7dc41da4",
+      "570c615378e1e57ef8ae3d888dff4d44f2bceaf0",
+      "7027d9cfbf4e8f7b33299bf3f7243674b8b5ba7c",
+      "fd3061479644942417a300d8428125cbcfd35878",
+      "b7c76591d8e59dfbd5d1784a9d61ca5b783f7813",
+      "8ab024065f33427ae6ca0fa7a199b4c91dbb98c7",
+      "6019804b8ef0af0035eddb34a377c2b622765ea9",
+      "cb500e8b05d25dabf3a3732fc08e4262bca3fc97",
+      "834bb28b8f90d34eb74a564e6ee7a64d306dca2",
+      "1ef748542537de2d28d4915b5c0131327b5b889a",
+      "c9051309a3b35334ed82dee83e7cd23f037ce886",
+      "491fdf6e4d79c04460caa62ef8053e015d676f94",
+      "3acc8a276ae284698e2a64fe6265b51f975084b9",
+      "1cf6aec85f623863b9d7ac641ca7fc966de5861f",
+      "b1e40cff2e772696576ea90f13e73ab6a9cdbc59",
+      "a5b9b87587861e24cba059d9841ba956c5c43c40",
+      "0773b6be1a31ed81e9d8b96574fd4a22a2b3b10c",
+      "10edb3ace57b464c2005b5d6e6a0acce3cdbc6d0",
+      "4b98d3f3608dd22da7a18d993db93a12c7ee0d7a",
+      "f8849a3e803fd365413973d8bbaef85087be87b9",
+      "703a99ea8c0f5f51dbc0021c2294c71597a44197",
+      "728acbaae356c343c875656523e4e0484745ba6e",
+      "f3d86b3633613f856b3b19480ad09aadcf5882bf",
+      "5c935650efca0c5794fb18a0c85a2f5382548515",
+      "67af8e8cb2b026d647e8fab3b5fe56e0e8a657fe",
+      "5f99489e4313d79f712b4037d543afbd61b56f15",
+      "edf30abbb01e3121ec29289073f1ecdb8910f60e",
+      "cd85a7ac5a85fe92e719cbdbd4a28b71c0028106",
+      "7d30132aba81bc1c07cf5a1b2ed0455f5bf46cd7",
+      "8861991ca0a6d20e9d030e6c4c4e0228bb9c68ef",
+      "619a0d86f97fb2b9686251df558f15624c6a34bf",
+      "847fe14916d485aa275ed10b88911000a8b10703",
+      "5e51b962ea851a48f3ad07b8af20faebcf741004",
+      "5d735bdf748e195709693496247a8cb605e64ef9",
+      "49c5adc3f2dacff8437d19a111699935accbca61",
+      "1987c2107fbedb3729df36e849cb85bbbff8c604",
+      "136a9151747091549d05144d4ece64bc32c45747",
+      "65df902399a906092c298b3601fd9900f0bd3791",
+      "20a75b7560d9a3fe8dab3309ded95d817925eccd",
+      "3c64167cc27ab105e88ea7be2f71f647374f20bc",
+      "891ef327319cc421a9939fbc1c65a91816802fc9"
+    ],
+    "remote_blob_content_verified_count": 69,
+    "remote_blob_content_verified_bytes": 4399697,
+    "remote_blob_content_mismatches": 0,
+    "local_recovered_blob_shas": [
+      "7eb7d56c03d9263beebb5f50ad82b05b9e321ac5",
+      "4e19f4c7a8571360b14b9ff2cf3313deb5685a95",
+      "432dc372c01a5e70107bab85d5a74878c1935537",
+      "d6c9ec44e3d9e0e7f8fa30f9c8d61d63cc8626a2",
+      "5f80d7122480327a27cad1d0771b69c40c927c5a",
+      "ab310246df321d875d08233ef479f5839c30eee9",
+      "cd79127002a8a65980783cb7bc50f18bb8ad3397",
+      "16234712b28a656cd4572761e85a223d4b5d3ab5"
+    ],
+    "local_recovered_bytes": 142763,
+    "local_postimage_blobs_present": 8,
+    "local_postimage_blobs_missing": 61,
+    "local_missing_bytes": 4256934,
+    "local_target_commit_present": false,
+    "local_target_tree_present": false
+  },
+  "transport": {
+    "workflow_run": 46560480336,
+    "workflow_job": 142346368748,
+    "manifest_artifact": 15445801444,
+    "chunk_artifacts": [
+      15445182050,
+      15445112143,
+      15444413991,
+      15445631555,
+      15444498942,
+      15444543784,
+      15446140079,
+      15444658613,
+      15444803354,
+      15445072316,
+      15445736522,
+      15445731578,
+      15445521838,
+      15444643821,
+      15444593768,
+      15444488941
+    ],
+    "chunk_count": 16,
+    "all_zip_crc_pass": true,
+    "all_single_member_names_and_order_pass": true,
+    "all_chunk_sizes_and_sha256_pass": true,
+    "manifest_zip_sha256": "3fa1f2a502f62bda62496c08ff31dfb80f305ee1f3ae0b4b2c5d186ccf54082f",
+    "pack_bytes": 254101159,
+    "pack_sha256": "479d92da94e58e81affefdbfe743c483e7537a4af97d39805c5034b0968f6b11",
+    "pack_index_sha": "052c6a376ce0c476d4be066bb74b58dbaab737b2",
+    "pack_objects": 58527,
+    "pack_commit": "d2f4d994a306cd4190c8f3dd9be4f9a1e5f00f05",
+    "pack_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6"
+  },
+  "commands": [
+    {
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git HEAD",
+      "exit_code": 128,
+      "result": "BLOCKED",
+      "first_error": "Could not resolve host: github.com"
+    },
+    {
+      "command": "git index-pack --strict --stdin < round143-swapz-source.pack",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "git fsck --full --strict --no-reflogs --no-progress",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "git write-tree",
+      "exit_code": 0,
+      "result": "PASS",
+      "actual_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6",
+      "expected_tree": "8092d3acd1e7c36c23ba2b4bb75da6a46f4f68d6"
+    },
+    {
+      "command": "git cat-file -e <each of 69 target postimage blob SHAs>^{blob}",
+      "exit_code": 1,
+      "result": "69_MISSING_0_PRESENT"
+    },
+    {
+      "command": "python3 -B tests/runtime/native/source-contract-test.py -v",
+      "exit_code": null,
+      "result": "NOT_RUN",
+      "reason": "exact target source/test postimages unavailable locally"
+    },
+    {
+      "command": "python3 -B tests/runtime/benchmark/io-replay-test.py -v",
+      "exit_code": null,
+      "result": "NOT_RUN",
+      "reason": "exact target replay test postimage unavailable locally"
+    },
+    {
+      "command": "/usr/bin/python3 -B tests/runtime/native/source-contract-test.py -v and /usr/bin/python3 -B tests/runtime/benchmark/io-replay-test.py -v",
+      "exit_code": null,
+      "result": "NOT_RUN",
+      "reason": "exact target source/test postimages unavailable locally"
+    },
+    {
+      "command": "two-CPU-affinity matched system/alternate interpreter repetitions",
+      "exit_code": null,
+      "result": "NOT_RUN",
+      "reason": "exact target source/test postimages unavailable locally"
+    },
+    {
+      "command": "git hash-object -w <eight library artifacts>",
+      "exit_code": 0,
+      "result": "PASS_8_OF_69"
+    },
+    {
+      "command": "git fsck --full --strict --no-reflogs --no-progress (after recovery)",
+      "exit_code": 0,
+      "result": "PASS_EXPECTED_DANGLING_BLOBS"
+    },
+    {
+      "command": "git pack-objects --stdout < recovered-postimage-shas.txt",
+      "exit_code": 0,
+      "result": "PASS_BLOB_ONLY_PACK"
+    },
+    {
+      "command": "git index-pack --strict --stdin (independent fresh repo)",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "git fsck --full --strict --no-reflogs --no-progress (independent fresh repo)",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git HEAD (retry)",
+      "exit_code": 128,
+      "result": "BLOCKED",
+      "first_error": "Could not resolve host: github.com"
+    }
+  ],
+  "test_qualification": {
+    "source_contract_expected_tests": 185,
+    "source_contract": "NOT_RUN",
+    "standalone_replay": "NOT_RUN",
+    "nested_replay": "NOT_RUN",
+    "nested_replay_timeout_seconds": 90,
+    "system_interpreter": {
+      "path": "/opt/pyvenv/bin/python3",
+      "version": "3.13.5"
+    },
+    "alternate_interpreter": {
+      "path": "/usr/bin/python3",
+      "version": "3.13.5"
+    },
+    "interpreter_runs": "NOT_RUN",
+    "two_cpu_affinity_runs": "NOT_RUN",
+    "host_cpu_count": 5,
+    "allowed_cpu_affinity": "0-4",
+    "cgroup_cpu_max": "400000 100000",
+    "outer_suite_wall_time_seconds": null,
+    "nested_replay_wall_time_seconds": null,
+    "cpu_time_seconds": null,
+    "rss_samples": null,
+    "matched_trial_count": 0,
+    "variance_estimate": null,
+    "watchdog_margin_seconds": null
+  },
+  "authorization": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "production_experiments": "OFF",
+    "native_physical": "NO_GO"
+  },
+  "publication": {
+    "report_files_created_locally": true,
+    "report_files_committed": false,
+    "remote_main_ref_updated": false,
+    "issue_notification": "BLOCKED_COMMENT_POSTED",
+    "reason": "Local main remains frozen base. Evidence-only candidate may be published without changing any ref; Agent 1 retains integration authority.",
+    "issue_comment_id": 7323796180,
+    "issue_comment_url": "https://github.com/k1moradi/swapz/issues/262#issuecomment-7323796180"
+  },
+  "continuation": {
+    "remote_hash_method": "SHA-1 of Git blob header plus UTF-8 bytes; abc self-test passed",
+    "remote_batches": [
+      {
+        "start": 0,
+        "end": 15,
+        "verified": 15,
+        "bytes": 137410
+      },
+      {
+        "start": 15,
+        "end": 30,
+        "verified": 15,
+        "bytes": 179665
+      },
+      {
+        "start": 30,
+        "end": 45,
+        "verified": 15,
+        "bytes": 208996
+      },
+      {
+        "start": 45,
+        "end": 58,
+        "verified": 13,
+        "bytes": 118475
+      },
+      {
+        "start": 58,
+        "end": 69,
+        "verified": 11,
+        "bytes": 3755151
+      }
+    ],
+    "local_recovery": "historical Round139-142 Agent2 library artifacts",
+    "recovered_pack": {
+      "filename": "round144-agent2-recovered-blobs.pack",
+      "bytes": 48857,
+      "sha256": "d1b1f32181fa9767a1e5c1b7bafc78b098a279ae843d8750c1bb0173c7807203",
+      "index": "953493aa6a191545b025408b6f8dad360cd45a3f",
+      "independent_index_pack_exit": 0,
+      "independent_fsck_exit": 0,
+      "independent_blob_hash_matches": 8
+    },
+    "git_dns_retry_exit": 128,
+    "raw_web_download": "BLOCKED",
+    "target_commit_probe_exit": 128,
+    "target_tree_probe_exit": 128,
+    "local_fsck_after_recovery_exit": 0,
+    "expected_dangling_blobs": 8,
+    "exact_target_artifacts": "compiled modules only; no source pack found",
+    "process_count": null
+  }
+}
