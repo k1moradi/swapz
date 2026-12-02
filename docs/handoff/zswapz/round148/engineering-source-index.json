@@ -1,0 +1,227 @@
+{
+  "base_commit": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+  "base_tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+  "engineering_snapshot": "b0c54af42cb351561e135302e1e385a3244ac376",
+  "engineering_tree": "d37550c3af3adeca4c6acb293c9f2c2d1bc7e65b",
+  "kernel_tree": "6a1a3596e95ade88dedb76cc9eafc594f5346766",
+  "integrated_main": "8dab1b201e6ba281f8d4938b9fbffae3d1dc614c",
+  "source_transport": {
+    "run": 46935742682,
+    "manifest_artifact": 15637477140,
+    "pack_bytes": 259566371,
+    "pack_sha256": "5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77",
+    "chunk_artifacts": [
+      15637422237,
+      15636759330,
+      15637169135,
+      15637367414,
+      15635494779,
+      15637252655,
+      15637267639,
+      15637207946,
+      15634839168,
+      15634754401,
+      15635114103,
+      15634854092,
+      15634869366,
+      15635708736,
+      15634964185,
+      15635693663
+    ]
+  },
+  "patch_parts": [
+    {
+      "path": "docs/handoff/zswapz/round148/engineering-patch-00.base64.txt",
+      "decoded_bytes": 24969,
+      "encoded_bytes": 33293,
+      "files": [
+        ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml",
+        ".github/workflows/phase-a-round091-original-decoder-handle-host-noauth.yml",
+        ".github/workflows/phase-a-round094-decoder-shared-provider-host-noauth.yml",
+        "docs/coding_standards.md",
+        "docs/testing_standards.md",
+        "src/kernel/dm-target.c",
+        "tests/runtime/native/codec/round147-capacity-corpus.c"
+      ]
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/engineering-patch-01.base64.txt",
+      "decoded_bytes": 6692,
+      "encoded_bytes": 8925,
+      "files": [
+        "tests/runtime/native/codec/round147-capacity-corpus.py"
+      ]
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/engineering-patch-02.base64.txt",
+      "decoded_bytes": 29910,
+      "encoded_bytes": 39881,
+      "files": [
+        "tests/runtime/native/mapping/allocator-admission.c"
+      ]
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/engineering-patch-03.base64.txt",
+      "decoded_bytes": 11183,
+      "encoded_bytes": 14913,
+      "files": [
+        "tests/runtime/native/replay_lifecycle.py",
+        "tests/runtime/native/round145-detached-raw-test.py"
+      ]
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/engineering-patch-04.base64.txt",
+      "decoded_bytes": 22266,
+      "encoded_bytes": 29689,
+      "files": [
+        "tests/runtime/native/round147-raw-snapshot-test.py"
+      ]
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/engineering-patch-05.base64.txt",
+      "decoded_bytes": 11740,
+      "encoded_bytes": 15657,
+      "files": [
+        "tests/runtime/native/source-contract-test.py",
+        "tests/tools/round086-original-ticket-kernel-verify.py",
+        "tests/tools/round145-decoder-bridge-drain-verify.py",
+        "tests/tools/round145-typed-transfer-owner-verify.py",
+        "tests/tools/round146-original-profile-admission-verify.py"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml",
+      "mode": "100644",
+      "preimage": "53429a5404660ed3a584303f65fdcad47440a37e",
+      "postimage_blob": "91900351f84f2eb61b503401548093e9798eda09"
+    },
+    {
+      "path": ".github/workflows/phase-a-round091-original-decoder-handle-host-noauth.yml",
+      "mode": "100644",
+      "preimage": "ad9539c11501487f2c84b9fc59e8ce485d1d31a2",
+      "postimage_blob": "fc049237b7ca5f87bb0a837e2ecb6627c01cd84c"
+    },
+    {
+      "path": ".github/workflows/phase-a-round094-decoder-shared-provider-host-noauth.yml",
+      "mode": "100644",
+      "preimage": "b801d136a2b85f396599a82b13ffb70d14901c26",
+      "postimage_blob": "6491a298769a2f54157f8b76897ab4fa954c0520"
+    },
+    {
+      "path": "docs/coding_standards.md",
+      "mode": "100644",
+      "preimage": "666c739cc4d74539cd13361b437febf8f80c1310",
+      "postimage_blob": "287e694e3d940b8c4cd4aee618c771a7c77a35ab"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "mode": "100644",
+      "preimage": "8e8ba59842ea59884934344aa5148ac4bd53656d",
+      "postimage_blob": "19d901d262a34c34e2cf181988c58137d9e9aab8"
+    },
+    {
+      "path": "src/kernel/dm-target.c",
+      "mode": "100644",
+      "preimage": "a2e534f796a32c063a8ba49ed263bd394af9fed0",
+      "postimage_blob": "6c464c26fec0c10119d658a012de8dcce121051e"
+    },
+    {
+      "path": "tests/runtime/native/codec/round147-capacity-corpus.c",
+      "mode": "100644",
+      "preimage": null,
+      "postimage_blob": "e9edf1f90a06751f34a9c37ea0e880c22fdb5a4f"
+    },
+    {
+      "path": "tests/runtime/native/codec/round147-capacity-corpus.py",
+      "mode": "100644",
+      "preimage": null,
+      "postimage_blob": "160339109a437913a3ea87e2e3e1e395a1b9c78c"
+    },
+    {
+      "path": "tests/runtime/native/mapping/allocator-admission.c",
+      "mode": "100644",
+      "preimage": "fbf7c78b9422463110a1dd9929cee75e5f7b0fa1",
+      "postimage_blob": "e99e05514a21180af6ccf506c8e97723a5ecb6df"
+    },
+    {
+      "path": "tests/runtime/native/replay_lifecycle.py",
+      "mode": "100644",
+      "preimage": "d8c9c0ceeed77fe8cfa907e6cb3ed5ab4dc7312f",
+      "postimage_blob": "468ebcba20211673b9e8d09ad540692b91c4dce1"
+    },
+    {
+      "path": "tests/runtime/native/round145-detached-raw-test.py",
+      "mode": "100644",
+      "preimage": "e58d682cf8035547ac5d30cbad4e5fb5bf3faafc",
+      "postimage_blob": "2e0d3dac006867266a8151c4dbfdeb47cdb7a40b"
+    },
+    {
+      "path": "tests/runtime/native/round147-raw-snapshot-test.py",
+      "mode": "100644",
+      "preimage": null,
+      "postimage_blob": "044163018de04c2e2215b4868f112eb7d3d0790b"
+    },
+    {
+      "path": "tests/runtime/native/source-contract-test.py",
+      "mode": "100644",
+      "preimage": "5af83d127a6064bee9502c0d535aabd9480d0302",
+      "postimage_blob": "b18f1e7745fdcb7a305189ca7855d52c394d58e7"
+    },
+    {
+      "path": "tests/tools/round086-original-ticket-kernel-verify.py",
+      "mode": "100644",
+      "preimage": "e567dcb4b9cbf444b82e67bb0f8ef44f9763aa17",
+      "postimage_blob": "2942e4205d5a9db163b747235ecf147d784bb41c"
+    },
+    {
+      "path": "tests/tools/round145-decoder-bridge-drain-verify.py",
+      "mode": "100644",
+      "preimage": "c829f60ad99383222451f5a5d3e1cc8a10120986",
+      "postimage_blob": "32c22e4d403c1eeb9656e562ed170169c11f867b"
+    },
+    {
+      "path": "tests/tools/round145-typed-transfer-owner-verify.py",
+      "mode": "100644",
+      "preimage": "3f2a4faabda4b7a077afb2aedf08acd1ff706d1c",
+      "postimage_blob": "abb9c0aaa8abb683ef0832344925432934eba0bb"
+    },
+    {
+      "path": "tests/tools/round146-original-profile-admission-verify.py",
+      "mode": "100644",
+      "preimage": "a50bb0efe5bce86773deeb36a672e157a43592ea",
+      "postimage_blob": "34e61c61be2e2a90d92df31d938ba15b18138d51"
+    }
+  ],
+  "held_a4": {
+    "commit": "5cd41b090dfebca466ef4c1e42f50e7be44924be",
+    "paths": [
+      [
+        "src/kernel/zswap-original-decoder-shared.c",
+        "0b92c67d4331f959531c6f8db3f576c9e0f66b89"
+      ],
+      [
+        "src/kernel/zswap-original-decoder-shared.h",
+        "9e89068723cae9d56dabb60e5c1153eb10225667"
+      ],
+      [
+        "tests/runtime/native/fixtures/round147-decoder-shared-failed-put.c",
+        "9b75351080bf16e73e552433e50a63c6bb5e4c1b"
+      ],
+      [
+        "tests/tools/round094-decoder-shared-provider-verify.py",
+        "dcd36d35058b68465c529bafbee0705e5a02ffb2"
+      ],
+      [
+        "tests/tools/round095-decoder-shared-lifetime-verify.py",
+        "f1f1900fa2cca56bf4371f19284585a355c5834d"
+      ],
+      [
+        "tests/tools/round147-decoder-shared-failed-release-verify.py",
+        "a2e4f762d270b34eca9a70935403e062ad86a325"
+      ]
+    ]
+  },
+  "materialization": "Restore authenticated full base transport; all patch parts line counts checked against exact compare stats. Decode then git apply --index in order; verify each postimage blob/mode, then git write-tree. Exact per-file postimages at immutable snapshot or integrated main are fallback. Full new overlay not locally reconstructed by A1."
+}
