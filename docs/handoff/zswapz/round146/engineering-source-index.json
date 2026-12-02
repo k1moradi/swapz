@@ -1,0 +1,67 @@
+{
+  "base_commit": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "base_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "kernel_subtree": "c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f",
+  "overlay_ref": "79c005b477963543eca8decf8378a729142a4282",
+  "expected_staged_tree": "e1267374a3a1cece11863bbf8e4c828e5655f128",
+  "files": [
+    {
+      "path": "tests/runtime/native/round145-detached-raw-test.py",
+      "mode": "100644",
+      "blob": "406a883f249019023a6842d4b9b4b6fda03d35ae"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round145-typed-transfer-owner.c",
+      "mode": "100644",
+      "blob": "7a09af509cca5ff587965519f6a1ecc9704e610d"
+    },
+    {
+      "path": "tests/tools/round145-typed-transfer-owner-verify.py",
+      "mode": "100644",
+      "blob": "f2706fce99cbb03cf6bd338d24a60442283b2972"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round145-decoder-bridge-drain.c",
+      "mode": "100644",
+      "blob": "eba28357555a0dacdc1d0ed268c4650e20edff58"
+    },
+    {
+      "path": "tests/tools/round145-decoder-bridge-drain-verify.py",
+      "mode": "100644",
+      "blob": "773c8cac79d7e2cd07dbb927e166a2e8363d346b"
+    },
+    {
+      "path": "tests/runtime/native/mapping/allocator-admission.c",
+      "mode": "100644",
+      "blob": "19003a9babf5d1bb8175e8c2b0113679be04f50f"
+    },
+    {
+      "path": "tests/suites/Makefile",
+      "mode": "100644",
+      "blob": "ab0ff231a33d09f24dd311e889304995539fba1c"
+    },
+    {
+      "path": "tests/runtime/native/codec/block-first-selection-summary.py",
+      "mode": "100644",
+      "blob": "cfdcd741ce8d88156665a29f3213d763ade236ac"
+    },
+    {
+      "path": "tests/runtime/native/codec/block-first-selection.c",
+      "mode": "100644",
+      "blob": "ccaf8215406e9416e1c8125b632dc47d3542a7bb"
+    },
+    {
+      "path": "tests/runtime/native/codec/block-first-selection.sh",
+      "mode": "100755",
+      "blob": "c9b872189b7f5cd67528cd0d6b26fbd6e3b7961c"
+    }
+  ],
+  "transport": {
+    "run": 46790522710,
+    "manifest_artifact": 15561468006,
+    "pack_bytes": 254864321,
+    "sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "index": "../round145/source-transport-index.json"
+  },
+  "verification": "Agent1 independently restored full base; all ten overlay files fetched in base64 and matching returned Git blob identities; composite tree constructed from exact blobs. Worker independently verifies local git hash-object/write-tree. Full integrated current-tip CI pending."
+}
