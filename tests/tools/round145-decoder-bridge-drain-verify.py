@@ -17,12 +17,12 @@ PIN = '9402f9cf359bc52d85caf10be183abadb5bf148b'
 # R146 explicitly reviewed bridge postimages; frozen ancestor pins remain intact.
 REVIEWED_POSTIMAGES = {
     'src/kernel/authority.c': '50c12f856fa4c8f5028d4f0bdd42e804ceaac27c',
-    'src/kernel/dm-target.c': 'a2e534f796a32c063a8ba49ed263bd394af9fed0',
+    'src/kernel/dm-target.c': '6c464c26fec0c10119d658a012de8dcce121051e',
     'src/kernel/zswap-original-decoder-bridge.c': 'ddb6621e50075e24a0155060e570772e3cc48f96',
     'src/kernel/zswap-original-decoder-bridge.h': '02cb1952bcdbe4b88dd77af5a65d7382f6db2966',
     'src/kernel/zswap-original-storage.c': 'e96523cec505a6d6e822e832f2dc5a5cea589c32',
 }
-TREE = '05d3e2a71b643ae39d0b92658f835a4a52913c98'
+TREE = '6a1a3596e95ade88dedb76cc9eafc594f5346766'
 PRIOR = 'tests/tools/round090-original-decoder-bridge-verify.py'
 FIXTURE = ROOT / 'tests/runtime/native/fixtures/round145-decoder-bridge-drain.c'
 HELPERS = {

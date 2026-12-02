@@ -21783,3 +21783,74 @@ Preserve the exact historical source and immutable witness IDs. The final review
 ## Round146 final integrated host CI (AUTH0)
 
 Extend the existing R090 source-only bridge workflow, rather than create a separate deployment workflow. Reuse its exact Linux commit and full swapz history, add the four R047 swap-slot audit source files, and execute detached RAW, dispatcher, terminal-prefix, typed-owner, bridge-drain, profile-admission, R094 storage-real and R096 storage-gated regressions on the same clean final main SHA. Retain one private log and numeric exit receipt per case, continue to collect independent failures, fail the workflow on any nonzero receipt, and preserve the existing 90-second bounded fixture watchdogs and the historical multi-case R094/R096 invocation semantics. No kernel module load, VM, device access or activation. A hosted pass is source/host qualification only; it cannot establish native handoff or physical savings.
+
+## Round147 A2 — bounded owned replay capture (AUTH0)
+
+Use nonblocking private pipes for both nested replay streams, not growing
+anonymous output files. Drain both fairly under the existing 90-second
+watchdog; discard stdout after saturating its byte count, retain at most the
+first 1 MiB of stderr and saturate each stream's count at limit + 1. On leader
+exit or watchdog expiry snapshot only queued bytes within the remaining
+capture/overflow budget before group termination. Never wait for pipe EOF
+from inherited writers; close read ends only after owned-group cleanup. An
+otherwise successful child exceeding either stream limit fails closed; timeout
+and nonzero exit remain primary, with cleanup errors separate and original
+source-known/private diagnostic rules intact. Preserve every Round146
+lifecycle regression and numeric-exit/success-marker assertion. Exercise exact
+limit and one-byte-overflow boundaries, dual-stream flood, nonzero and timeout
+precedence, actual inherited FIFO descriptors with zero file allocation, owned
+descendant reaping and unrelated sentinel survival. This bounds supervisor
+capture, not arbitrary child-created fixture files; existing fixture root
+ownership and safe deletion requirements remain. No interpreter substitution,
+site bypass, global environment edit, product or physical activation.
+
+## Round147 A3 — source-composed original RAW ownership and preflight mutation
+
+Execute `timeout 90s python3 -B tests/runtime/native/round147-raw-snapshot-test.py`
+under GCC and Clang -Wall/-Wextra/-Wconversion/-Wshadow/-Werror with
+ASan/UBSan and leak checks. The host fixture extracts the actual production
+`swapz_copy_bio`, preparation slot release and final-put C bodies; synthetic
+BIO, clocks, ordered owner, mapping and lower completion do not qualify native
+LKMM/device behavior. Cover fragmented/nonzero-offset copy both directions,
+stale upper-BIO ownership, overwritten freed preparation slots, accepted
+compressed pages, selected RAW, duplicate logical, PREFLUSH/FUA, malformed
+tail before any destination change, ENOSPC committed prefix and late producer
+failure; refuse optional selection before irreversible reservation without
+changing existing production admission. For each compiler compile an isolated
+preflight-removal mutant and require the expected old partial-write assertion
+failure, never a sanitizer crash or compilation failure as a mutant kill.
+Retain existing R145 detached RAW source regression and strengthen its
+malformed fragmented staging assertion to require the **entire** staging
+buffer unchanged; retain R038 async, real ACK/ID175 contracts, GCC/Clang
+GC/lower-I/O sanitizer suites and W=1 compile-only against pinned available
+headers. Measure extra retained bytes (zero), reused 4096-byte scratch,
+8192-byte upper-copy/staging traffic per optional RAW probe, and report
+fragmented traversal CPU cost separately from the one-vector fast path.
+All watchdogs remain 90s and native/physical gates remain NO_GO.
+
+## Round147 — certified same-M capacity alternative (AUTH0)
+
+Retain the production greedy planner and all existing allocator/GC/lower-I/O
+assertions. Exhaustively enumerate legal classes and positive ordered takes for
+1–5 record windows, and compare the bounded (prefix, used blocks, tail holes)
+oracle with independent recursion. A geometry lower bound is not an allocator
+quote. Only an ordinary serialized owner with both exact placement proofs may
+select an existing-writer split, and only at equal M, strictly lower C than
+both the existing compressed plan and RAW, strict compressed M<N excluding
+already-RAW/zero pages, and nonincreasing cold payload reads, extent count and
+lower requests. Revalidate before I/O, publish at most the real committed
+prefix, re-quote the untouched suffix after publication, and preserve terminal
+errors, callback uncertainty, stale owner/generation refusal and GC headroom.
+Do not export a production quote API or enable admission. Keep the 3585 matched
+cases, directed same-M tail witnesses, and exact original-byte corpus replay
+on the current verified kernel. `round147-capacity-corpus.py` binds the old
+fixture/runner/validator hashes, source-composes only the measured test hook,
+retains the historical CSV assertions without historical metadata relabeling,
+and verifies real LZ4/predictor decode and exact all-RAW alternatives. Record
+allocated blocks, holes, requests, cold/scan reads, host CPU and bounded scratch;
+use GCC/Clang ASan/UBSan, canonical mapping/GC/lower-I/O/codec/predictor tests
+and the unchanged 90-second watchdog. No physical or native qualification.
+
+## Round147 — exact integrated hosted evidence (AUTH0)
+
+Full product history is required by R091 and R094 historical Git-object preflight; retain the shallow pinned Linux source checkout. Pass the actual push event before SHA into each R090 integrated regression invocation requiring it, and retain sole-parent, clean-tree, historical blob, numeric-exit and 90-second fixture watchdog checks. R147 raw snapshot regression runs in the existing source-composed host lane, never as native qualification. R147 capacity corpus current kernel tree binding follows the independently reviewed integrated tree; original R145 corpus and historical pins stay unchanged. Do not retry partially destroyed shared-decoder primitives; the R147 A4 candidate remains unintegrated pending separation of recoverable read faults from terminal teardown faults.

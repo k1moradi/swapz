@@ -1,0 +1,316 @@
+{
+  "round": 147,
+  "agent": 3,
+  "disposition": "REPORT_READY_SCOPED_SOURCE_AND_HOST",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "authority": "UNKNOWN_UNPROVEN",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "watchdog_seconds": 90,
+  "source": {
+    "authoritative_readme_commit": "9e8d72f47a5e08673f6c57f0c553d656cba18362",
+    "exact_engineering_snapshot": "63bedea09e043134e23d4b243b7c83db8e12ad14",
+    "exact_engineering_tree": "0fdacb3f723915def36526e1e2e1ed8e008b7264",
+    "kernel_tree": "05d3e2a71b643ae39d0b92658f835a4a52913c98",
+    "integrated_parent": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+    "integrated_parent_tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+    "frozen_pack_base": "ec33541235cb12acdfe48af6241fb227ba9e2ecc",
+    "frozen_base_tree": "b68b6981358c81d068853f35a33d70822f295efb",
+    "restored_pack_run": 46875860605,
+    "manifest_artifact": 15600103795,
+    "pack_bytes": 259002939,
+    "pack_sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476",
+    "verified_chunk_count": 16,
+    "strict_index_pack": "PASS",
+    "full_strict_fsck": "PASS",
+    "exact_37_file_overlay_reconstruction": "PASS",
+    "all_37_overlay_files_materialized_locally": false,
+    "exact_kernel_file_postimages_materialized_and_verified": 5
+  },
+  "local_main": {
+    "commit": "33df5df8e20bc19354f5fbd080bfedf9bb297b7f",
+    "tree": "9f5260f5187b26fa5ff2432c8dec81e875bea699",
+    "parent": "ec33541235cb12acdfe48af6241fb227ba9e2ecc",
+    "note": "Scoped testing projection contains exact A3 DM and original A4/A5 kernel postimages but does not replace the 37-path engineering snapshot; local main only, clean."
+  },
+  "candidate": {
+    "source_commit": "afd40b443345c2cc40fb319d3425e5324df62a9a",
+    "source_tree": "a843f7a5a8a72924a4ab98e6453e1113442abdd9",
+    "parent": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+    "remote_ref_updates": 0,
+    "changed_paths": [
+      {
+        "path": "src/kernel/dm-target.c",
+        "blob": "6c464c26fec0c10119d658a012de8dcce121051e",
+        "sha256": "75bc385432109a3c4e7a570271352a58dcf54142740cecfecf04e6dd8d7ea6f8",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 2
+      },
+      {
+        "path": "tests/runtime/native/round145-detached-raw-test.py",
+        "blob": "2e0d3dac006867266a8151c4dbfdeb47cdb7a40b",
+        "sha256": "6f256ab277996b9ce9b8f404886a12b01fa3c7850a4d61c5da519245f4c63710",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1
+      },
+      {
+        "path": "tests/runtime/native/round147-raw-snapshot-test.py",
+        "blob": "044163018de04c2e2215b4868f112eb7d3d0790b",
+        "sha256": "846e048ceb6d824ba83adfc66f6de2c681ddb9a32945e91fa8cc524d3cfedcd1",
+        "bytes": 21448,
+        "status": "added"
+      },
+      {
+        "path": "docs/coding_standards.md",
+        "blob": "287e694e3d940b8c4cd4aee618c771a7c77a35ab",
+        "append_chars": 958,
+        "status": "modified"
+      },
+      {
+        "path": "docs/testing_standards.md",
+        "blob": "3e331b5ca48ce3168093ee3a23b0baac75c72aef",
+        "append_chars": 1647,
+        "status": "modified"
+      }
+    ]
+  },
+  "implementation": {
+    "functions": [
+      "swapz_copy_bio",
+      "swapz_prepared_put",
+      "swapz_release_prepared"
+    ],
+    "new_behavior": "Validates the entire fragmented BIO iterator before modifying either buffer destination; never overwrites a partial prefix on malformed later fragment.",
+    "fast_path": "Unchanged single-bvec 4096-byte copy",
+    "fragmented_path": "One extra segment metadata traversal, then existing full copy on valid cases",
+    "new_heap_allocations": 0,
+    "extra_retained_bytes": 0,
+    "reused_scratch_bytes": 4096,
+    "optional_probe_copy_traffic_bytes": 8192,
+    "original_bio_dependency": "Requires independently valid unacknowledged upper BIO owned under ordered window; never use recycled prepared slot as original source.",
+    "optional_admission_enabled": false,
+    "lower_submission_changes": false,
+    "engine_authority_changes": false
+  },
+  "tests": [
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/round147-raw-snapshot-test.py",
+      "exit": 0,
+      "gcc": "PASS",
+      "clang": "PASS",
+      "negative_mutants_compiled_and_killed": 2,
+      "source_functions": 3,
+      "source_assertions": "copy/slot retirement/flush ordering",
+      "committed_replay_seconds": 2.32,
+      "committed_log": "round147-committed.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/round145-detached-raw-test.py",
+      "exit": 0,
+      "gcc_scenarios": 9,
+      "clang_scenarios": 9,
+      "shared_fifo_requeue": "PASS",
+      "committed_replay_seconds": 10.01,
+      "committed_log": "round145-committed.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/tools/round038-dm-async-read-verify.py host-test",
+      "exit": 0,
+      "gcc": "PASS",
+      "clang": "PASS",
+      "log": "round038-async.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/source-contract-test.py SwapzProductionSourceQualification.test_idle_lane_submitter_dispatch_never_waits_inside_map",
+      "exit": 0,
+      "log": "id175-source.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/source-contract-test.py SwapzProductionSourceQualification.test_completion_handoff_real_bodies_preserve_ownership_and_failure SwapzProductionSourceQualification.test_ack_batch_executes_actual_accounting_helpers",
+      "exit": 0,
+      "tests": 2,
+      "log": "completion-source.log"
+    },
+    {
+      "command": "timeout 90s make -C tests/suites -j4 CC=gcc OUT=/mnt/data/round147-agent3/gcc SANITIZE=1 test-gc test-lower-io",
+      "exit": 0,
+      "log": "gcc-gc-lower.log"
+    },
+    {
+      "command": "timeout 90s make -C tests/suites -j4 CC=clang OUT=/mnt/data/round147-agent3/clang SANITIZE=1 test-gc test-lower-io",
+      "exit": 0,
+      "log": "clang-gc-lower-final.log",
+      "note": "Original long batch interrupted with no exit captured; this independent complete rerun passed."
+    },
+    {
+      "command": "timeout 90s bash -c 'make -C src/kernel KDIR=/usr/src/linux-headers-6.12.107+deb13-amd64 W=1 clean && make -C src/kernel KDIR=/usr/src/linux-headers-6.12.107+deb13-amd64 W=1 -j2 all'",
+      "exit": 0,
+      "log": "kbuild-w1.log",
+      "module_loaded": false,
+      "seconds": 5.11
+    },
+    {
+      "command": "GITHUB_SHA=$(git rev-parse HEAD) GITHUB_EVENT_NAME=push SWAPZ_PUSH_BEFORE_SHA=$(git rev-parse HEAD^) timeout 90s python3 -B tests/runtime/native/repository-policy-test.py --enforce",
+      "exit": 0,
+      "log": "repository-policy.log",
+      "note": "Local scoped synthetic integration commit, rather than remote exact combined tree."
+    }
+  ],
+  "fragmented_cpu_host_benchmark": {
+    "iterations": 100000,
+    "segments": 3,
+    "clock": "host process CPU clock with ASan/UBSan, not native",
+    "gcc_ns_per_4k_new": 142.9,
+    "gcc_ns_per_4k_legacy": 149.7,
+    "clang_ns_per_4k_new": 169.2,
+    "clang_ns_per_4k_legacy": 166.1,
+    "interpretation": "Run-to-run noise, no speedup or physical claims"
+  },
+  "first_failures": [
+    "Initial old source pack member collision and wrong Git pack indexing destination recovered before strict source restore; original frozen transport and object verification then PASS.",
+    "First R145 host fixture assertion expected the former partial staging overwrite and failed with exit 1. Replaced with stricter all-bytes-unchanged assertion, preserved all scenarios, GCC/Clang sanitizer PASS.",
+    "Initial parallel batch interrupted Clang GC/lower suite before an exit code; no partial success claimed, full independent Clang rerun exit 0."
+  ],
+  "raw_archive": {
+    "path": "docs/handoff/zswapz/round147/agent3-raw-logs.tar.gz.base64.txt",
+    "git_blob": "8ec01cbb63810dabf04ffbde00a246560aafc93d",
+    "encoded_bytes": 6753,
+    "encoded_sha256": "6fed6eb8ad1852b5caf49ff1d0166336038e4d52117a4de3a1974fec4489bfc8",
+    "decoded_gzip_bytes": 5064,
+    "decoded_gzip_sha256": "c4855aee8ced06e4573c7b04edacc31af25b10d6daa2a4b4604ccbe71f5b1efc",
+    "original_members": {
+      "clang-gc-lower-final.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "clang-gc-lower-final.log": {
+        "bytes": 3063,
+        "sha256": "b0e7f1e29c49cf258a1172fee3f0d4d5b5ac4101ece841a0f5b47380f66a868b"
+      },
+      "clang-gc-lower.log": {
+        "bytes": 9005,
+        "sha256": "d8c0f8b233e9c888ce274bad46d1ecf6cb193ac743e10f6b23accf719d4b5737"
+      },
+      "completion-source.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "completion-source.log": {
+        "bytes": 625,
+        "sha256": "c5c80287f849fb03d69664b0871f880e27b9ef7b2387b6c82234658d70f365eb"
+      },
+      "gcc-gc-lower.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "gcc-gc-lower.log": {
+        "bytes": 8950,
+        "sha256": "e26ac1e41475708beb7c9499f177a609b27a0d33b48d45b9a427b9ba4d99b197"
+      },
+      "id175-source.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "id175-source.log": {
+        "bytes": 372,
+        "sha256": "b9e01489d8b83c72134674fe0a01930228b0d394b839d3a4d7709bb741ac0ceb"
+      },
+      "kbuild-w1.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3ab86aa"
+      },
+      "kbuild-w1.log": {
+        "bytes": 1449,
+        "sha256": "d9305c623c0d077a6525cc4eb39937de7f535b0c2882d01e1c1f8ae60e166420"
+      },
+      "local-commit.log": {
+        "bytes": 232,
+        "sha256": "9acfc0907039c0fd70e569191d34f7746050535f0f359c661a9c03cbf3bda8b0"
+      },
+      "repository-policy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3ab86aa"
+      },
+      "repository-policy.log": {
+        "bytes": 41,
+        "sha256": "ed54a52400760ad1ef3c1730d6d1dfb36986fa0a9e22700260227cd6c498a0f0"
+      },
+      "round038-async.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3ab86aa"
+      },
+      "round038-async.log": {
+        "bytes": 425,
+        "sha256": "e23c0a5e63c7e7ba907b05e8d845e21264fc14fa996270e9702af1b7202e7cfb"
+      },
+      "round145-committed.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3ab86aa"
+      },
+      "round145-committed.log": {
+        "bytes": 831,
+        "sha256": "d9833d3b9692347054d6ed7bdd8369b74c62e691ba2596b70424df5c0bd02db8"
+      },
+      "round145-raw-final.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3ab86aa"
+      },
+      "round145-raw-final.log": {
+        "bytes": 831,
+        "sha256": "908a0972865d71658f189fa2596c37ac51a2403e0f2aac4a7abc5a3eeae0228e"
+      },
+      "round145-raw.exit": {
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "round145-raw.log": {
+        "bytes": 1156,
+        "sha256": "9ec5183e64edfcb2bf05a96e006a75482f4846590dbd5959804c781278996126"
+      },
+      "round147-committed.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3ab86aa"
+      },
+      "round147-committed.log": {
+        "bytes": 897,
+        "sha256": "488b66eedc667952d9a824fb4d9e0f343fc870a04641233128b1c42cc4895b12"
+      },
+      "round147-snapshot-final.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3ab86aa"
+      },
+      "round147-snapshot-final.log": {
+        "bytes": 897,
+        "sha256": "d3ec5dc913e8de2e9fb6d18fe3d8ee81a86bb5b0575bb34f51cd9a4843856f3f"
+      },
+      "round147-snapshot.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3ab86aa"
+      },
+      "round147-snapshot.log": {
+        "bytes": 459,
+        "sha256": "9804dc68fd8d71c837f9fc7c500d17c43ec0f055926e875876952020cecc7c4f"
+      },
+      "strict-fsck.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3ab86aa"
+      },
+      "strict-fsck.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "limitations": [
+    "Exact combined snapshot verified as remote immutable Git tree and relevant five kernel preimages locally materialized; other 32 overlay paths not all locally materialized or run.",
+    "No native Linux BIO/map concurrency, actual lower physical I/O, device block allocation, zswap codec certification or live policy enablement.",
+    "Host modeled optional decision is explicitly OFF in production; no claim that live ordered ownership is sufficient for future block-first admission without a certified cost and lifetime interface.",
+    "Original upper-BIO data assumed stable until owner completes it; prepared slot itself is NOT a durable original source after compression acceptance.",
+    "No hosted candidate CI. No native module load."
+  ]
+}

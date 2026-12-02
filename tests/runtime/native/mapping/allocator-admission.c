@@ -9,6 +9,7 @@
 #include "../../../../src/kernel/engine.c"
 #include "../../../../src/kernel/authority.c"
 #include "flush-qual.h"
+#include <time.h>
 
 #define SEGMENTS (PHYSICAL_BLOCKS / SWAPZ_SEGMENT_BLOCKS)
 static swapz_u32 mapped[SEGMENTS], programs[SEGMENTS];
@@ -25,7 +26,7 @@ struct placement {
 	 * without relying on contiguous physical segment numbers after wrap. */
 	swapz_u32 start[SWAPZ_MAX_RECORDS];
 	swapz_u8 blocks[SWAPZ_MAX_RECORDS];
-	swapz_u32 extents, holes;
+	swapz_u32 extents, holes, requests, groups, payload_reads;
 };
 struct selection {
 	struct placement compressed, raw;
@@ -80,22 +81,26 @@ static int quote_rotation(const struct swapz_authority *a, swapz_u32 open,
  * chosen blocks allow at most one new segment claim. No reservations, scratch
  * mutation, callbacks, allocations, or authority counters are touched here.
  */
-static int quote_placement(const struct swapz_authority *a,
+static int quote_placement_split(const struct swapz_authority *a,
 			   const struct swapz_compressed_page *pages, swapz_u8 count,
-			   swapz_u8 compressed, swapz_u8 cap, struct placement *out)
+			   swapz_u8 compressed, swapz_u8 cap, swapz_u8 split,
+			   struct placement *out)
 {
 	swapz_u32 cursor = a->next_block, open = a->open_segment;
 	unsigned entry = 0, rotated = 0;
 	while (entry < count) {
 		swapz_u8 sizes[SWAPZ_MAX_RECORDS], takes[SWAPZ_MAX_RECORDS], groups = 0;
 		unsigned run_start_entry = entry;
-		unsigned remaining = entry < compressed ? compressed - entry : 0;
+		unsigned end = split && entry < split ? split : count;
+		unsigned compressed_end = compressed < end ? compressed : end;
+		unsigned remaining = entry < compressed_end ? compressed_end - entry : 0;
 		if (remaining) {
 			int err = swapz_engine_plan_bounded_policy(pages + entry,
 				remaining, cap, sizes, takes, &groups, 1, 1, cursor);
 			if (err) return err;
 		}
-		for (unsigned group = 0; entry < count; ++group) {
+		++out->requests;
+		for (unsigned group = 0; entry < end; ++group) {
 			swapz_u8 blocks = group < groups ? sizes[group] : 1;
 			swapz_u8 take = group < groups ? takes[group] : 1;
 			int fits = open < a->segment_count && cursor < a->physical_blocks &&
@@ -119,11 +124,27 @@ static int quote_placement(const struct swapz_authority *a,
 				out->blocks[entry + i] = blocks;
 			}
 			out->extents += blocks;
+			++out->groups;
+			if (group < groups) {
+				swapz_u32 reads;
+				if (swapz_fit_count(pages, entry + take, entry, blocks, cap,
+					1, &reads) != take) return -EUCLEAN;
+				out->payload_reads += reads;
+			} else {
+				++out->payload_reads;
+			}
 			cursor += blocks;
 			entry += take;
 		}
 	}
 	return 0;
+}
+
+static int quote_placement(const struct swapz_authority *a,
+			   const struct swapz_compressed_page *pages, swapz_u8 count,
+			   swapz_u8 compressed, swapz_u8 cap, struct placement *out)
+{
+	return quote_placement_split(a, pages, count, compressed, cap, 0, out);
 }
 
 /* Only ordinary, sidecar-backed, serialized batched placement is certified.
@@ -459,11 +480,337 @@ static int stale_owner_refusal(void)
 	return 0;
 }
 
+/* Offline split selection only: two existing ordered writer calls, never
+ * a new production admission policy. No altered greedy fit, format or cap.
+ * Equal M and nonincreasing cold payload reads/groups/requests are mandatory;
+ * capacity must improve strictly against both baseline and exact RAW quote. */
+struct capacity_choice {
+	struct placement placement;
+	swapz_u8 split;
+};
+
+static swapz_u32 capacity(const struct placement *placement)
+{
+	return placement->extents + placement->holes;
+}
+
+static int choose_capacity_split(const struct swapz_compressed_page *pages,
+				 const struct selection *baseline,
+				 struct capacity_choice *choice)
+{
+	const struct placement *current = &baseline->compressed;
+	unsigned raw = baseline->count - baseline->candidates;
+	memset(choice, 0, sizeof(*choice));
+	if (baseline->gc || !current->holes || current->extents < raw ||
+	    current->extents - raw >= baseline->candidates)
+		return 0;
+	for (swapz_u8 split = 1; split < baseline->candidates; ++split) {
+		struct placement alternative = {0};
+		int error = quote_placement_split(&authority, pages, baseline->count,
+			baseline->candidates, baseline->cap, split, &alternative);
+		/* Unknown alternative does not invalidate the ordinary baseline. */
+		if (error || alternative.extents != current->extents ||
+		    alternative.payload_reads > current->payload_reads ||
+		    alternative.groups > current->groups ||
+		    alternative.requests > current->requests ||
+		    capacity(&alternative) >= capacity(current) ||
+		    capacity(&alternative) >= capacity(&baseline->raw))
+			continue;
+		if (!choice->split || capacity(&alternative) < capacity(&choice->placement) ||
+		    (capacity(&alternative) == capacity(&choice->placement) &&
+		     alternative.payload_reads < choice->placement.payload_reads)) {
+			choice->placement = alternative;
+			choice->split = split;
+		}
+	}
+	return 0;
+}
+
+/* The committed prefix is never retried. Requote the suffix after its real
+ * predecessor publishes; a changed/unknown quote leaves ordinary ownership
+ * of the untouched suffix with the caller. No I/O is performed on refusal. */
+static int execute_capacity_split(const struct swapz_compressed_page *pages,
+				  const struct selection *baseline,
+				  const struct capacity_choice *choice,
+				  swapz_u8 *committed)
+{
+	struct capacity_choice current;
+	struct placement suffix = {0};
+	swapz_u8 done = 0;
+	int error;
+	*committed = 0;
+	if (!choice->split || selection_current(pages, baseline->count,
+		baseline->cap, baseline) || choose_capacity_split(pages, baseline, &current) ||
+	    choice->split != current.split ||
+	    memcmp(&choice->placement, &current.placement, sizeof(current.placement)))
+		return -ESTALE;
+	error = swapz_engine_write_window_batched_read_cap(&engine, pages,
+		choice->split, &done, baseline->cap);
+	*committed = done;
+	if (error) return error;
+	if (done != choice->split) return -EUCLEAN;
+	for (unsigned i = 0; i < done; ++i)
+		if (maps[pages[i].logical_page].start_block != choice->placement.start[i] ||
+		    maps[pages[i].logical_page].extent_blocks != choice->placement.blocks[i])
+			return -EUCLEAN;
+	error = quote_placement(&authority, pages + done, baseline->count - done,
+		baseline->candidates - done, baseline->cap, &suffix);
+	if (error) return error;
+	for (unsigned i = done; i < baseline->count; ++i)
+		if (suffix.start[i - done] != choice->placement.start[i] ||
+		    suffix.blocks[i - done] != choice->placement.blocks[i])
+			return -ESTALE;
+	done = 0;
+	error = swapz_engine_write_window_batched_read_cap(&engine, pages + *committed,
+		baseline->count - *committed, &done, baseline->cap);
+	*committed += done;
+	return error;
+}
+
+/* Exact independent bounded geometry oracle. Each legal class and EVERY
+ * positive fitting take is enumerated (not just production greedy maxima).
+ * Given M <= 64 there is at most one segment edge and at most three holes.
+ * State is (ordered prefix, used blocks, holes); the offset is determined by
+ * these, including wrap. No allocator eligibility is inferred from this
+ * arithmetic bound. DP stores read-block count then group count in 16 bits.
+ * Static scratch is fixture-private, serialized, no per-window allocation. */
+#define ORACLE_HOLES 4U
+#define ORACLE_RADIX 128U
+static swapz_u16 oracle_dp[SWAPZ_MAX_RECORDS + 1U][SWAPZ_MAX_RECORDS + 1U][ORACLE_HOLES];
+struct oracle_cost {
+	unsigned capacity, blocks, reads, groups, same_m_capacity;
+};
+
+static void oracle_consider(struct oracle_cost *best, unsigned blocks, unsigned holes,
+			    unsigned reads, unsigned groups, unsigned budget)
+{
+	unsigned cost = blocks + holes;
+	if (blocks == budget && cost < best->same_m_capacity)
+		best->same_m_capacity = cost;
+	if (cost < best->capacity || (cost == best->capacity &&
+	    (blocks < best->blocks || (blocks == best->blocks &&
+	    (reads < best->reads || (reads == best->reads && groups < best->groups)))))) {
+		best->capacity = cost;
+		best->blocks = blocks;
+		best->reads = reads;
+		best->groups = groups;
+	}
+}
+
+static unsigned oracle_tail(unsigned cursor, unsigned used, unsigned holes, unsigned blocks)
+{
+	unsigned offset = (cursor + used + holes) % SWAPZ_SEGMENT_BLOCKS;
+	return offset + blocks > SWAPZ_SEGMENT_BLOCKS ? SWAPZ_SEGMENT_BLOCKS - offset : 0;
+}
+
+/* Direct byte-range geometry, independent of swapz_fit_count. */
+static unsigned oracle_record_reads(unsigned end, unsigned length)
+{
+	return (end - 1U) / SWAPZ_BLOCK_BYTES - (end - length) / SWAPZ_BLOCK_BYTES + 1U;
+}
+
+static struct oracle_cost oracle_solve(const struct swapz_compressed_page *pages,
+				       unsigned count, unsigned cap, unsigned cursor,
+				       unsigned budget)
+{
+	struct oracle_cost best = {~0U, ~0U, ~0U, ~0U, ~0U};
+	memset(oracle_dp, 0xff, (count + 1U) * sizeof(oracle_dp[0]));
+	oracle_dp[0][0][0] = 0;
+	for (unsigned entry = 0; entry < count; ++entry)
+		for (unsigned used = 0; used < budget; ++used)
+			for (unsigned holes = 0; holes < ORACLE_HOLES; ++holes) {
+				unsigned value = oracle_dp[entry][used][holes];
+				if (value == UINT16_MAX) continue;
+				for (unsigned blocks = 1; blocks <= 4 && blocks <= budget - used; blocks *= 2) {
+					unsigned end = blocks * SWAPZ_BLOCK_BYTES, reads = 0;
+					unsigned new_holes = holes + oracle_tail(cursor, used, holes, blocks);
+					if (new_holes >= ORACLE_HOLES) continue;
+					for (unsigned next_entry = entry; next_entry < count; ++next_entry) {
+						unsigned length = pages[next_entry].length, record_reads, score;
+						swapz_u16 *destination;
+						if (!length || length > end) break;
+						record_reads = oracle_record_reads(end, length);
+						if (cap && record_reads > cap) break;
+						reads += record_reads;
+						end -= length;
+						score = value + reads * ORACLE_RADIX + 1U;
+						destination = &oracle_dp[next_entry + 1U][used + blocks][new_holes];
+						if (score < *destination) *destination = (swapz_u16)score;
+					}
+				}
+			}
+	for (unsigned used = 1; used <= budget; ++used)
+		for (unsigned holes = 0; holes < ORACLE_HOLES; ++holes) {
+			unsigned value = oracle_dp[count][used][holes];
+			if (value != UINT16_MAX)
+				oracle_consider(&best, used, holes, value / ORACLE_RADIX,
+					value % ORACLE_RADIX, budget);
+		}
+	return best;
+}
+
+/* Independent exhaustive recursion for tiny windows, used to validate the
+ * bounded DP rather than to select real writer plans. No greedy pruning. */
+static void oracle_exhaustive(const struct swapz_compressed_page *pages,
+			      unsigned count, unsigned cap, unsigned cursor, unsigned budget,
+			      unsigned entry, unsigned used, unsigned holes, unsigned reads,
+			      unsigned groups, struct oracle_cost *best)
+{
+	if (entry == count) {
+		oracle_consider(best, used, holes, reads, groups, budget);
+		return;
+	}
+	for (unsigned blocks = 1; blocks <= 4 && blocks <= budget - used; blocks *= 2) {
+		unsigned end = blocks * SWAPZ_BLOCK_BYTES, local_reads = 0;
+		unsigned new_holes = holes + oracle_tail(cursor, used, holes, blocks);
+		for (unsigned next_entry = entry; next_entry < count; ++next_entry) {
+			unsigned length = pages[next_entry].length, record_reads;
+			if (!length || length > end) break;
+			record_reads = oracle_record_reads(end, length);
+			if (cap && record_reads > cap) break;
+			local_reads += record_reads;
+			end -= length;
+			oracle_exhaustive(pages, count, cap, cursor, budget, next_entry + 1U,
+				used + blocks, new_holes, reads + local_reads, groups + 1U, best);
+		}
+	}
+}
+
+struct capacity_totals {
+	unsigned cases, oracle_better, same_m_better, oracle_less_m, alternatives, rescues, optimal;
+	unsigned baseline_blocks, baseline_holes, oracle_blocks, oracle_holes, chosen_blocks, chosen_holes;
+	unsigned baseline_requests, chosen_requests, baseline_payload_reads, chosen_payload_reads;
+	unsigned baseline_cold, chosen_cold, baseline_scan, chosen_scan;
+	clock_t baseline_quote_ticks, oracle_ticks, selection_ticks;
+	clock_t baseline_write_ticks, chosen_write_ticks;
+};
+static struct capacity_totals matched_totals, tiny_totals, directed_totals;
+
+static int compare_capacity(const struct swapz_compressed_page *pages,
+			    const struct selection *baseline, struct capacity_choice *choice,
+			    struct capacity_totals *totals, int exhaustive)
+{
+	const struct placement *current = &baseline->compressed, *chosen;
+	unsigned raw = baseline->count - baseline->candidates;
+	struct oracle_cost oracle;
+	struct selection verified;
+	clock_t start;
+	CHECK(current->extents >= raw && current->extents <= baseline->count);
+	start = clock();
+	CHECK(select_placement(pages, baseline->count, baseline->cap, &verified) == 0);
+	totals->baseline_quote_ticks += clock() - start;
+	CHECK(!memcmp(baseline, &verified, sizeof(verified)));
+	start = clock();
+	oracle = oracle_solve(pages, baseline->candidates, baseline->cap,
+		baseline->cursor, current->extents - raw);
+	totals->oracle_ticks += clock() - start;
+	if (exhaustive) {
+		struct oracle_cost brute = {~0U, ~0U, ~0U, ~0U, ~0U};
+		oracle_exhaustive(pages, baseline->candidates, baseline->cap, baseline->cursor,
+			current->extents - raw, 0, 0, 0, 0, 0, &brute);
+		CHECK(!memcmp(&brute, &oracle, sizeof(oracle)));
+	}
+	CHECK(oracle.capacity + raw <= capacity(current));
+	CHECK(oracle.same_m_capacity + raw <= capacity(current));
+	start = clock();
+	CHECK(choose_capacity_split(pages, baseline, choice) == 0);
+	totals->selection_ticks += clock() - start;
+	chosen = choice->split ? &choice->placement : current;
+	CHECK(oracle.capacity + raw <= capacity(chosen));
+	CHECK(oracle.same_m_capacity + raw <= capacity(chosen));
+	++totals->cases;
+	totals->oracle_better += oracle.capacity + raw < capacity(current);
+	totals->same_m_better += oracle.same_m_capacity + raw < capacity(current);
+	totals->oracle_less_m += oracle.blocks + raw < current->extents;
+	totals->alternatives += !!choice->split;
+	totals->rescues += choice->split && !baseline->prefer_compressed;
+	totals->optimal += capacity(chosen) == oracle.capacity + raw;
+	totals->baseline_blocks += current->extents;
+	totals->baseline_holes += current->holes;
+	totals->oracle_blocks += oracle.blocks + raw;
+	totals->oracle_holes += oracle.capacity - oracle.blocks;
+	totals->chosen_blocks += chosen->extents;
+	totals->chosen_holes += chosen->holes;
+	totals->baseline_requests += current->requests;
+	totals->chosen_requests += chosen->requests;
+	totals->baseline_payload_reads += current->payload_reads;
+	totals->chosen_payload_reads += chosen->payload_reads;
+	return 0;
+}
+
+static void print_capacity(const char *name, const struct capacity_totals *t)
+{
+	printf("CAPACITY %s cases=%u oracle_better=%u same_m_better=%u oracle_less_m=%u alternatives=%u rescues=%u optimal=%u "
+	       "baseline_M=%u baseline_tail=%u oracle_M=%u oracle_tail=%u chosen_M=%u chosen_tail=%u "
+	       "baseline_requests=%u chosen_requests=%u baseline_payload_reads=%u chosen_payload_reads=%u "
+	       "baseline_cold=%u chosen_cold=%u baseline_scan=%u chosen_scan=%u baseline_quote_cpu_s=%.6f oracle_cpu_s=%.6f selection_cpu_s=%.6f baseline_write_cpu_s=%.6f chosen_write_cpu_s=%.6f\n",
+	       name, t->cases, t->oracle_better, t->same_m_better, t->oracle_less_m, t->alternatives,
+	       t->rescues, t->optimal, t->baseline_blocks, t->baseline_holes, t->oracle_blocks, t->oracle_holes,
+	       t->chosen_blocks, t->chosen_holes, t->baseline_requests, t->chosen_requests,
+	       t->baseline_payload_reads, t->chosen_payload_reads, t->baseline_cold, t->chosen_cold,
+	       t->baseline_scan, t->chosen_scan, (double)t->baseline_quote_ticks / CLOCKS_PER_SEC,
+	       (double)t->oracle_ticks / CLOCKS_PER_SEC, (double)t->selection_ticks / CLOCKS_PER_SEC,
+	       (double)t->baseline_write_ticks / CLOCKS_PER_SEC, (double)t->chosen_write_ticks / CLOCKS_PER_SEC);
+}
+
+/* Measure actual lower block counts; the synthetic payloads authenticate
+ * exactly, but are not claimed to be decodable compressed originals. */
+static int measure_payload_reads(const struct swapz_compressed_page *pages, unsigned count,
+				 unsigned cap, unsigned *cold, unsigned *scan)
+{
+	swapz_u8 bytes[SWAPZ_MAX_COMPRESSED];
+	engine.max_read_blocks_per_record = cap;
+	for (unsigned mode = 0; mode < 2; ++mode) {
+		unsigned before = disk.read_blocks;
+		swapz_engine_invalidate_read_cache(&engine);
+		for (unsigned index = 0; index < count; ++index) {
+			swapz_u16 length;
+			if (!mode) swapz_engine_invalidate_read_cache(&engine);
+			CHECK(!pages[index].raw);
+			CHECK(swapz_engine_read_page(&engine, pages[index].logical_page,
+				bytes, sizeof(bytes), &length) == 0);
+			CHECK(length == pages[index].length && !memcmp(bytes, pages[index].payload, length));
+		}
+		if (!mode) *cold += disk.read_blocks - before;
+		else *scan += disk.read_blocks - before;
+	}
+	return 0;
+}
+
+static int match_alternative(const struct swapz_compressed_page *pages, unsigned count,
+			     unsigned cap, unsigned prefix, struct capacity_totals *totals,
+			     const struct capacity_choice *expected)
+{
+	struct selection baseline;
+	struct capacity_choice choice;
+	swapz_u8 done;
+	unsigned blocks, requests;
+	unsigned long long holes;
+	clock_t start;
+	CHECK(fixture(prefix) == 0);
+	CHECK(select_placement(pages, count, cap, &baseline) == 0);
+	CHECK(choose_capacity_split(pages, &baseline, &choice) == 0);
+	CHECK(choice.split == expected->split && choice.split);
+	CHECK(!memcmp(&choice.placement, &expected->placement, sizeof(choice.placement)));
+	blocks = disk.write_blocks; requests = disk.write_calls; holes = authority.alignment_hole_blocks_foreground;
+	start = clock();
+	CHECK(execute_capacity_split(pages, &baseline, &choice, &done) == 0 && done == count);
+	totals->chosen_write_ticks += clock() - start;
+	CHECK(disk.write_blocks - blocks == choice.placement.extents && disk.write_calls - requests == choice.placement.requests);
+	CHECK(authority.alignment_hole_blocks_foreground - holes == choice.placement.holes);
+	for (unsigned index = 0; index < count; ++index)
+		CHECK(maps[pages[index].logical_page].valid && maps[pages[index].logical_page].start_block == choice.placement.start[index] &&
+			maps[pages[index].logical_page].extent_blocks == choice.placement.blocks[index]);
+	CHECK(measure_payload_reads(pages, count, cap, &totals->chosen_cold, &totals->chosen_scan) == 0);
+	return 0;
+}
+
 static int matched(const swapz_u16 *lengths, swapz_u8 count, swapz_u8 cap,
 		   swapz_u32 prefix, unsigned *strict, unsigned *neutral, unsigned *tail)
 {
 	struct swapz_compressed_page pages[SWAPZ_MAX_RECORDS];
 	struct selection token;
+	struct capacity_choice choice;
 	struct swapz_authority snapshot;
 	struct swapz_map old_maps[LOGICAL_PAGES];
 	swapz_u8 before_sidecars[SIDECAR_BYTES], after_sidecars[SIDECAR_BYTES];
@@ -475,14 +822,16 @@ static int matched(const swapz_u16 *lengths, swapz_u8 count, swapz_u8 cap,
 	snapshot_sidecars(before_sidecars); before_writes = disk.write_calls;
 	CHECK(select_placement(pages, count, cap, &token) == 0);
 	CHECK(selection_current(pages, count, cap, &token) == 0);
+	CHECK(compare_capacity(pages, &token, &choice, &matched_totals, 0) == 0);
 	CHECK(!memcmp(&snapshot, &authority, sizeof(snapshot)) && !memcmp(old_maps, maps, sizeof(old_maps)));
 	snapshot_sidecars(after_sidecars);
 	CHECK(!memcmp(before_sidecars, after_sidecars, sizeof(before_sidecars)) && before_writes == disk.write_calls);
 	for (unsigned raw = 0; raw < 2; ++raw) {
 		const struct placement *expected = raw ? &token.raw : &token.compressed;
 		swapz_u8 done;
-		swapz_u32 writes;
+		swapz_u32 writes, requests;
 		unsigned long long holes;
+		clock_t start;
 		if (raw) {
 			CHECK(fixture(prefix) == 0);
 			for (unsigned i = 0; i < count; ++i) {
@@ -490,13 +839,25 @@ static int matched(const swapz_u16 *lengths, swapz_u8 count, swapz_u8 cap,
 				pages[i].payload = padding_raw_page;
 			}
 		}
-		writes = disk.write_blocks; holes = authority.alignment_hole_blocks_foreground;
+		writes = disk.write_blocks; requests = disk.write_calls; holes = authority.alignment_hole_blocks_foreground;
+		start = clock();
 		CHECK(swapz_engine_write_window_batched_read_cap(&engine, pages, count, &done, cap) == 0 && done == count);
+		if (!raw && choice.split) matched_totals.baseline_write_ticks += clock() - start;
 		CHECK(disk.write_blocks - writes == expected->extents);
+		CHECK(disk.write_calls - requests == expected->requests);
 		CHECK(authority.alignment_hole_blocks_foreground - holes == expected->holes);
 		for (unsigned i = 0; i < count; ++i)
 			CHECK(maps[i].valid && maps[i].start_block == expected->start[i] && maps[i].extent_blocks == expected->blocks[i]);
-		if (!raw) CHECK(selection_current(pages, count, cap, &token) == -ESTALE);
+		if (!raw) {
+			CHECK(selection_current(pages, count, cap, &token) == -ESTALE);
+			if (choice.split)
+				CHECK(measure_payload_reads(pages, count, cap, &matched_totals.baseline_cold,
+					&matched_totals.baseline_scan) == 0);
+		}
+	}
+	if (choice.split) {
+		candidates(pages, lengths, count);
+		CHECK(match_alternative(pages, count, cap, prefix, &matched_totals, &choice) == 0);
 	}
 	if (token.prefer_compressed) ++*strict;
 	else if (token.compressed.extents == count) ++*neutral;
@@ -769,7 +1130,134 @@ static int invalid_input_and_wrap_recycle(void)
 	return 0;
 }
 
-int main(void)
+/* All 1..5-record ordered tuples over four length cliffs, four read caps,
+ * and six allocator positions. The exact allocator is unchanged throughout
+ * each group; compare the independent bounded oracle against enumeration. */
+static int tiny_capacity_oracle(void)
+{
+	static const swapz_u16 lengths[] = {1,1000,2500,3568};
+	static const swapz_u32 prefixes[] = {0,251,252,253,254,255};
+	struct swapz_compressed_page pages[5];
+	struct selection baseline;
+	struct capacity_choice choice;
+	for (unsigned p = 0; p < sizeof(prefixes)/sizeof(prefixes[0]); ++p) {
+		CHECK(fixture(prefixes[p]) == 0);
+		for (unsigned count = 1, combinations = 4; count <= 5; ++count, combinations *= 4)
+			for (unsigned value = 0; value < combinations; ++value) {
+				unsigned digits = value;
+				for (unsigned index = 0; index < count; ++index) {
+					pages[index] = (struct swapz_compressed_page){.logical_page = index,
+						.payload = payloads[index], .length = lengths[digits % 4], .encoding = SWAPZ_ENCODING_LZ4};
+					digits /= 4;
+				}
+				for (swapz_u8 cap = 0; cap <= 3; ++cap) {
+					CHECK(select_placement(pages, count, cap, &baseline) == 0);
+					CHECK(compare_capacity(pages, &baseline, &choice, &tiny_totals, 1) == 0);
+				}
+			}
+	}
+	CHECK(tiny_totals.cases == 32736);
+	print_capacity("tiny", &tiny_totals);
+	return 0;
+}
+
+/* Adversarial same-M ordered split witnesses found by bounded search.
+ * Include the lower-error boundary, stale token, callback uncertainty and
+ * unchanged ordinary GC headroom (existing directed tests remain mandatory). */
+static int capacity_split_cases(void)
+{
+	static const struct {
+		swapz_u16 lengths[16];
+		swapz_u8 count, cap;
+		swapz_u32 cursor;
+	} cases[] = {
+		{{3238,2429,2393,1374,370,3472,724,454,2188,279,2421,2164,619,1902,1447,1689},16,2,251},
+		{{1404,1189,3025,2335,1296,2871,2399,3203,2900,1267,3361},11,0,253},
+		{{1740,3017,2033,759,3237,3115,3472,1243,2233,1951,405,2456,1811,2641,999,2503},16,2,248},
+		{{2980,2688,1621,2075,712,3288,1208,2263,378,2151,424,332,3476,797,1666,635},16,2,251},
+		{{505,2499,3515,1307,847,3521,1430,2038,1045,2290,633,1264,105,3519},14,3,253},
+	};
+	struct swapz_compressed_page pages[SWAPZ_MAX_RECORDS];
+	struct selection baseline;
+	struct capacity_choice choice;
+	swapz_u8 done;
+	unsigned first_selected = 0;
+	for (unsigned index = 0; index < sizeof(cases)/sizeof(cases[0]); ++index) {
+		const unsigned count = cases[index].count, cap = cases[index].cap, cursor = cases[index].cursor;
+		unsigned before_blocks, before_requests;
+		unsigned long long before_holes;
+		clock_t start;
+		CHECK(fixture(cursor) == 0);
+		candidates(pages, cases[index].lengths, count);
+		CHECK(select_placement(pages, count, cap, &baseline) == 0);
+		CHECK(compare_capacity(pages, &baseline, &choice, &directed_totals, 0) == 0);
+		if (!choice.split) continue;
+		if (!first_selected) first_selected = index + 1U;
+		before_blocks = disk.write_blocks; before_requests = disk.write_calls;
+		before_holes = authority.alignment_hole_blocks_foreground;
+		start = clock();
+		CHECK(swapz_engine_write_window_batched_read_cap(&engine, pages, count, &done, cap) == 0 && done == count);
+		directed_totals.baseline_write_ticks += clock() - start;
+		CHECK(disk.write_blocks - before_blocks == baseline.compressed.extents);
+		CHECK(disk.write_calls - before_requests == baseline.compressed.requests);
+		CHECK(authority.alignment_hole_blocks_foreground - before_holes == baseline.compressed.holes);
+		CHECK(measure_payload_reads(pages, count, cap, &directed_totals.baseline_cold, &directed_totals.baseline_scan) == 0);
+		CHECK(match_alternative(pages, count, cap, cursor, &directed_totals, &choice) == 0);
+		printf("CAPACITY_WITNESS case=%u count=%u cap=%u cursor=%u split=%u M=%u C_before=%u C_after=%u\n",
+			index, count, cap, cursor, choice.split, choice.placement.extents, capacity(&baseline.compressed), capacity(&choice.placement));
+	}
+	CHECK(first_selected);
+	{
+		unsigned index = first_selected - 1U;
+		unsigned count = cases[index].count, cap = cases[index].cap, cursor = cases[index].cursor;
+		unsigned writes;
+		CHECK(fixture(cursor) == 0);
+		candidates(pages, cases[index].lengths, count);
+		CHECK(select_placement(pages, count, cap, &baseline) == 0);
+		CHECK(choose_capacity_split(pages, &baseline, &choice) == 0 && choice.split);
+		/* A generation change without cursor movement must refuse before I/O. */
+		writes = disk.write_calls;
+		CHECK(swapz_discard_page(&authority, pages[0].logical_page) == 0);
+		CHECK(execute_capacity_split(pages, &baseline, &choice, &done) == -ESTALE && !done);
+		CHECK(disk.write_calls == writes);
+		CHECK(fixture(cursor) == 0);
+		CHECK(select_placement(pages, count, cap, &baseline) == 0);
+		CHECK(choose_capacity_split(pages, &baseline, &choice) == 0 && choice.split);
+		/* An installed hook is required if the rotation target has a prior
+		 * claim. Revalidation refuses without invoking it. */
+		programs[1] = 1;
+		authority.dead_segment_recycle = recycle_failure; recycle_calls = 0;
+		CHECK(execute_capacity_split(pages, &baseline, &choice, &done) == -ESTALE && !done && !recycle_calls);
+		CHECK(fixture(cursor) == 0);
+		CHECK(select_placement(pages, count, cap, &baseline) == 0);
+		CHECK(choose_capacity_split(pages, &baseline, &choice) == 0 && choice.split);
+		disk.fail_write_on_call = disk.write_calls + 2U;
+		CHECK(execute_capacity_split(pages, &baseline, &choice, &done) == -EIO && done == choice.split);
+		for (unsigned i = 0; i < done; ++i)
+			CHECK(maps[i].valid && maps[i].generation == 1 && maps[i].start_block == choice.placement.start[i]);
+		for (unsigned i = done; i < count; ++i) CHECK(!maps[i].valid);
+		CHECK(!authority.in_flight && !authority.batch_pending);
+		/* The abandoned reservation invalidates the old geometry. Retry
+		 * only the untouched suffix with the ordinary writer. */
+		disk.fail_write_on_call = 0;
+		{
+			swapz_u8 retried = 0;
+			CHECK(swapz_engine_write_window_batched_read_cap(&engine, pages + done, count - done, &retried, cap) == 0);
+			CHECK(retried == count - done);
+		}
+		for (unsigned i = 0; i < count; ++i) CHECK(maps[i].valid && maps[i].generation == 1);
+	}
+	print_capacity("directed", &directed_totals);
+	puts("CAPACITY_SPLIT_FAULTS_PASS stale_generation callback_refusal committed_prefix_EIO suffix_only_retry");
+	return 0;
+}
+
+/* Allow the separately compiled real-byte corpus to reuse the private
+ * fixture without rewriting the existing online-packing main macro. */
+#ifndef SWAPZ_ALLOCATOR_ADMISSION_ENTRY
+#define SWAPZ_ALLOCATOR_ADMISSION_ENTRY main
+#endif
+int SWAPZ_ALLOCATOR_ADMISSION_ENTRY(void)
 {
 	static const swapz_u16 palette[] = {1,64,256,512,900,1024,1500,1800,2000,2500,3000,3276,3277,3400,3500,3568};
 	static const swapz_u32 prefixes[] = {0,1,252,253,254,255,256};
@@ -787,6 +1275,8 @@ int main(void)
 	CHECK(corrupt_or_changed_eligibility() == 0);
 	CHECK(enospc_gc_suffix_retry() == 0);
 	CHECK(invalid_input_and_wrap_recycle() == 0);
+	CHECK(tiny_capacity_oracle() == 0);
+	CHECK(capacity_split_cases() == 0);
 	puts("allocator faults PASS: recycle EIO/EAGAIN, real wrap, ENOSPC/GC suffix retry, overwrite uncertainty, mixed/zero, FUA fault, GC headroom, stale and invalid input");
 	/* Wrap to the already-written, now dead first foreground segment. */
 	CHECK(matched((const swapz_u16[]){2500,2500,2500}, 3, 0,
@@ -803,6 +1293,8 @@ int main(void)
 			for (unsigned p = 0; p < sizeof(prefixes)/sizeof(prefixes[0]); ++p)
 				CHECK(matched(lengths, count, cap, prefixes[p], &strict, &neutral, &tail) == 0);
 	}
+	print_capacity("matched", &matched_totals);
+	printf("CAPACITY_SCRATCH oracle_dp_bytes=%zu choice_bytes=%zu selection_bytes=%zu retained_raw_bytes_new=0\n", sizeof(oracle_dp), sizeof(struct capacity_choice), sizeof(struct selection));
 	free(disk.storage);
 	printf("ALLOCATOR_ADMISSION_PASS cases=%u strict=%u neutral=%u tail_erased=%u\n", strict+neutral+tail, strict, neutral, tail);
 	return 0;

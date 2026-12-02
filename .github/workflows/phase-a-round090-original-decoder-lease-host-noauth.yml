@@ -134,8 +134,10 @@ jobs:
           test -z "$status"
           status=$(git -C original-linux --no-replace-objects status --porcelain --untracked-files=all)
           test -z "$status"
-      - name: Final integrated Round146 original storage and DM host regressions
+      - name: Final integrated original storage and DM host regressions
         shell: bash
+        env:
+          SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -Eeuo pipefail
           umask 077
@@ -158,6 +160,7 @@ jobs:
           test "$(git -C swapz rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git -C swapz status --porcelain --untracked-files=all)"
           run_case detached-raw timeout 90s python3 -B swapz/tests/runtime/native/round145-detached-raw-test.py
+          run_case raw-snapshot timeout 90s python3 -B swapz/tests/runtime/native/round147-raw-snapshot-test.py
           run_case detached-dispatch timeout 90s python3 -B swapz/tests/runtime/native/round146-detached-dispatch-test.py
           run_case terminal-prefix timeout 90s python3 -B swapz/tests/runtime/native/round146-terminal-prefix-test.py
           run_case typed-owner timeout 90s python3 -B swapz/tests/tools/round145-typed-transfer-owner-verify.py --linux-root original-linux

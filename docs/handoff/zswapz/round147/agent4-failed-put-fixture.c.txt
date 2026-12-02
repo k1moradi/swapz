@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Real source-composed R095 gate + original LZ4/LZO1X: retain actual leases
+ * across owner_put failure BEFORE cleanup, then quiescent bounded retry.
+ * Include the frozen R095 authority adapter: no fake owner_get or token. */
+#define main round095_baseline_main
+#include "round095-decoder-shared-lifetime.c"
+#undef main
+
+extern int __real_swapz_zswap_import_decoder_owner_put(
+	struct swapz_zswap_import_decoder_lease *lease);
+
+/* The production enum is deliberately private to its C unit. */
+enum { TEST_SHARED_CLOSING = 2, TEST_SHARED_FAULTED = 4 };
+
+static pthread_mutex_t release_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t release_change = PTHREAD_COND_INITIALIZER;
+static unsigned int releases_arrived, allow_failed_release;
+static unsigned int injected_first[2], injected_retry[2], release_attempts[2];
+static unsigned int postcleanup, require_retry, test_during_close;
+
+int __wrap_swapz_zswap_import_decoder_owner_put(
+	struct swapz_zswap_import_decoder_lease *lease)
+{
+	unsigned int codec;
+
+	if (lease->owner != &owner.providers[0] &&
+	    lease->owner != &owner.providers[1])
+		return __real_swapz_zswap_import_decoder_owner_put(lease);
+	codec = (unsigned int)(lease->owner - &owner.providers[0]);
+	++release_attempts[codec];
+	/* Only the two actual per-read leases enter the barrier. Each provider
+	 * holds its own independent lifecycle reference from gate_open. */
+	if (!injected_first[codec] && atomic_load(&admission.entrants)) {
+		injected_first[codec] = 1U;
+		if (pthread_mutex_lock(&release_lock))
+			abort();
+		++releases_arrived;
+		pthread_cond_broadcast(&release_change);
+		while (!allow_failed_release)
+			if (pthread_cond_wait(&release_change, &release_lock))
+				abort();
+		if (pthread_mutex_unlock(&release_lock))
+			abort();
+		if (postcleanup) {
+			CHECK("real_postcleanup", !__real_swapz_zswap_import_decoder_owner_put(lease));
+			CHECK("real_put_consumed", !lease->owner);
+		}
+		return -EIO;
+	}
+	if (require_retry && codec == 0U && !injected_retry[codec] &&
+	    injected_first[codec]) {
+		injected_retry[codec] = 1U;
+		return -EIO;
+	}
+	return __real_swapz_zswap_import_decoder_owner_put(lease);
+}
+
+static unsigned int held_read_leases(unsigned int codec)
+{
+	unsigned int index, held = 0U;
+
+	for (index = 0U; index < SWAPZ_ORIGINAL_DECODER_SHARED_READ_SLOTS; ++index)
+		if (owner.reads[index].lease.owner == &owner.providers[codec])
+			++held;
+	return held;
+}
+
+static void original_pages(void)
+{
+	unsigned int index, codec;
+
+	for (codec = 0U; codec < 2U; ++codec) {
+		for (index = 0U; index < SWAPZ_BLOCK_BYTES; ++index)
+			pages[codec][index] = (swapz_u8)(index % 127U == 0U ?
+				0x5aU + codec : 0U);
+		descriptors[codec] = (struct swapz_original_decode_record){
+			.decoded_length = SWAPZ_BLOCK_BYTES,
+			.representation = SWAPZ_ZSWAP_IMPORT_REPRESENTATION,
+			.codec = (swapz_u8)(codec + 1U), .version = 1U,
+		};
+		CHECK("compress", !round085_compress((swapz_u8)(codec + 1U),
+			pages[codec], SWAPZ_BLOCK_BYTES, compressed[codec],
+			sizeof(compressed[codec]), &descriptors[codec].compressed_length));
+		descriptors[codec].compressed_crc32c = swapz_crc32c_bytes(
+			compressed[codec], descriptors[codec].compressed_length);
+		CHECK("sha", !swapz_zswap_import_sha256(pages[codec],
+			descriptors[codec].original_sha256));
+	}
+}
+
+int main(int argc, char **argv)
+{
+	struct reader_job jobs[2], stale;
+	pthread_t threads[2];
+	unsigned int codec, index;
+	int result;
+
+	CHECK("mode", argc == 2);
+	test_during_close = !strcmp(argv[1], "during");
+	postcleanup = !strcmp(argv[1], "postcleanup");
+	CHECK("known_mode", test_during_close || postcleanup || !strcmp(argv[1], "before"));
+	require_retry = !postcleanup;
+	CHECK("initial_gate", !swapz_original_decoder_shared_gate_init(&admission));
+	original_pages();
+	CHECK("open_new_session", !open_session(11U, 11U));
+	CHECK("baseline_lifetime", owner.providers[0].active_readers == 1U &&
+		owner.providers[1].active_readers == 1U);
+	pin_live = 1U;
+	for (codec = 0U; codec < 2U; ++codec) {
+		jobs[codec] = make_job(11U, codec, NO_PAUSE);
+		CHECK("reader_start", !pthread_create(&threads[codec], NULL, reader, &jobs[codec]));
+	}
+	CHECK("release_barrier_lock", !pthread_mutex_lock(&release_lock));
+	while (releases_arrived != 2U)
+		CHECK("release_barrier_wait", !pthread_cond_wait(&release_change, &release_lock));
+	CHECK("release_barrier_unlock", !pthread_mutex_unlock(&release_lock));
+	CHECK("two_real_leases_in_flight", owner.providers[0].active_readers == 2U &&
+		owner.providers[1].active_readers == 2U && atomic_load(&owner.active_reads) == 2U &&
+		atomic_load(&admission.entrants) == 2U);
+	CHECK("no_output_before_release", !memcmp(jobs[0].output, jobs[1].output,
+		SWAPZ_BLOCK_BYTES));
+	if (test_during_close) {
+		CHECK("begin_during_inflight", !swapz_original_decoder_shared_gate_begin_close(&admission, 11U));
+		CHECK("gate_busy", swapz_original_decoder_shared_gate_finish_close(&admission, 11U) == -EBUSY);
+	}
+	CHECK("resume_lock", !pthread_mutex_lock(&release_lock));
+	allow_failed_release = 1U;
+	CHECK("resume_signal", !pthread_cond_broadcast(&release_change));
+	CHECK("resume_unlock", !pthread_mutex_unlock(&release_lock));
+	for (codec = 0U; codec < 2U; ++codec) {
+		CHECK("reader_join", !pthread_join(threads[codec], NULL));
+		CHECK("genuine_put_failed", jobs[codec].result == -EIO && injected_first[codec] == 1U);
+		unchanged(&jobs[codec]);
+	}
+	CHECK("entrant_drained", !atomic_load(&owner.active_reads) &&
+		!atomic_load(&admission.entrants));
+	CHECK("fault_latched", owner.faulted &&
+		owner.state == (test_during_close ? TEST_SHARED_CLOSING : TEST_SHARED_FAULTED));
+	for (codec = 0U; codec < 2U; ++codec) {
+		CHECK("real_read_reference", owner.providers[codec].active_readers ==
+			(postcleanup ? 1U : 2U));
+		CHECK("exact_pending_slot", held_read_leases(codec) == (postcleanup ? 0U : 1U));
+		CHECK("lifetime_untouched", owner.retained[codec].owner == &owner.providers[codec]);
+	}
+	stale = make_job(11U, 0U, NO_PAUSE);
+	result = read_page(&stale);
+	CHECK("new_entry_refused", result == (test_during_close ? -ESTALE : -ESHUTDOWN));
+	unchanged(&stale);
+	CHECK("no_extra_gets", release_attempts[0] == 1U && release_attempts[1] == 1U);
+	if (!test_during_close)
+		CHECK("begin_after_fault", !swapz_original_decoder_shared_gate_begin_close(&admission, 11U));
+	pin_live = 0U;
+	if (require_retry) {
+		CHECK("first_quiescent_attempt", swapz_original_decoder_shared_gate_finish_close(&admission, 11U) == -EAGAIN);
+		CHECK("retry_no_teardown", owner.providers[0].active_readers == 1U + held_read_leases(0U) &&
+			owner.providers[1].active_readers == 1U + held_read_leases(1U) &&
+			owner.retained[0].owner == &owner.providers[0] &&
+			owner.retained[1].owner == &owner.providers[1]);
+		CHECK("retry_slot_still_real", held_read_leases(0U) == 1U &&
+			held_read_leases(1U) <= 1U);
+		CHECK("retry_once", injected_retry[0] == 1U);
+	}
+	CHECK("final_quiescent_fault", swapz_original_decoder_shared_gate_finish_close(&admission, 11U) == -EUCLEAN);
+	for (codec = 0U; codec < 2U; ++codec) {
+		CHECK("no_orphan_ref", !owner.providers[codec].active_readers &&
+			!owner.retained[codec].owner && !held_read_leases(codec));
+		CHECK("provider_closed", owner.providers[codec].closing == 1U);
+	}
+	for (index = 0U; index < SWAPZ_ORIGINAL_DECODER_SHARED_READ_SLOTS; ++index)
+		CHECK("all_slots_quiesced", !owner.reads[index].busy &&
+			!owner.reads[index].lease.owner);
+	CHECK("faulted_epoch_permanent", owner.state == TEST_SHARED_FAULTED &&
+		admission.state == TEST_SHARED_FAULTED);
+	CHECK("stale_session_rejected", read_page(&stale) == -ESTALE);
+	unchanged(&stale);
+	CHECK("no_reopen_faulted_gate", open_session(12U, 12U) != 0);
+	CHECK("no_repeat_teardown", swapz_original_decoder_shared_gate_finish_close(&admission, 11U) == -ESTALE);
+	CHECK("direct_owner_refused", swapz_original_decoder_shared_read(&owner, 1U,
+		&stale.value, 3568U, (swapz_u8[SWAPZ_BLOCK_BYTES]){0}, SWAPZ_BLOCK_BYTES,
+		(swapz_u8[SWAPZ_BLOCK_BYTES]){0}, SWAPZ_BLOCK_BYTES,
+		(swapz_u8[SWAPZ_BLOCK_BYTES]){0}, SWAPZ_BLOCK_BYTES) == -ESHUTDOWN);
+	CHECK("release_control_destroy", !pthread_cond_destroy(&release_change) &&
+		!pthread_mutex_destroy(&release_lock));
+	CHECK("fixture_control_destroy", !pthread_cond_destroy(&changed) &&
+		!pthread_mutex_destroy(&control));
+	printf("PASS R147_SHARED_RELEASE mode=%s checks=%u slots=%zu owner=%zu codecs=2 initial=%u/%u retry=%u/%u pending=0 refs=0 AUTH0\n",
+		argv[1], checks, sizeof(owner.reads), sizeof(owner), injected_first[0],
+		injected_first[1], injected_retry[0], injected_retry[1]);
+	return 0;
+}

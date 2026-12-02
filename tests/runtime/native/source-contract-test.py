@@ -2596,6 +2596,144 @@ dmsetup() {
                     self.test_identical_off_swapz_replay_contract()
                 self.assertIn(status, str(error.exception))
 
+    def test_replay_supervisor_stream_capture_storage_and_boundaries(self):
+        import json
+        import sys
+
+        limit = replay_lifecycle._CAPTURE_BYTES
+        method = "test_native_replay_preserves_rootless_oracle"
+        prefix = (f"{method} (__main__.PairReplayContract.{method}) ... FAIL\n"
+                  "private=/private/fixture token=must-not-appear\n")
+        # Fixed, synthetic writes; fstat the actual inherited descriptors before
+        # exit so deleting an oversized anonymous file cannot hide allocation.
+        child = r'''
+import fcntl, json, os, stat, sys
+stdout_bytes, stderr_bytes, code = map(int, sys.argv[2:5])
+prefix = sys.argv[5].encode()
+def write_all(fd, data):
+    while data:
+        data = data[os.write(fd, data):]
+def fill(fd, size):
+    while size:
+        chunk = b"x" * min(size, 65536)
+        write_all(fd, chunk)
+        size -= len(chunk)
+write_all(2, prefix)
+# Interleave both streams to exercise fair draining with both pipes ready.
+while stdout_bytes or stderr_bytes > len(prefix) + 3:
+    chunk = min(stdout_bytes, 65536)
+    fill(1, chunk)
+    stdout_bytes -= chunk
+    chunk = min(max(0, stderr_bytes - len(prefix) - 3), 65536)
+    fill(2, chunk)
+    stderr_bytes -= chunk
+write_all(2, b"OK\n")
+with open(sys.argv[1], "w") as receipt:
+    json.dump([{
+        "fifo": stat.S_ISFIFO(os.fstat(fd).st_mode),
+        "size": os.fstat(fd).st_size,
+        "allocated": os.fstat(fd).st_blocks * 512,
+        "pipe_capacity": fcntl.fcntl(fd, fcntl.F_GETPIPE_SZ),
+    } for fd in (1, 2)], receipt)
+sys.exit(code)
+'''
+        cases = (
+            (limit, limit, 0, None, ""),
+            (limit + 1, 3, 0, "status=child-output-limit", ""),
+            (0, limit + 1, 0, "status=child-output-limit", ""),
+            (2 * limit, 2 * limit, 7, "status=exit-error exit_status=7", prefix),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            marker = base / "capture.json"
+            for stdout_bytes, stderr_bytes, code, failure, header in cases:
+                with self.subTest(stdout_bytes=stdout_bytes, stderr_bytes=stderr_bytes,
+                                  code=code):
+                    result = replay_lifecycle.run_owned_replay(
+                        [sys.executable, "-B", "-c", child, str(marker),
+                         str(stdout_bytes), str(stderr_bytes), str(code), header],
+                        timeout=15, temp_parent=base)
+                    self.assertEqual(result.returncode, code)
+                    self.assertEqual(result.failure, failure)
+                    self.assertEqual(result.cleanup_errors, ())
+                    self.assertEqual(len(result.stderr), min(stderr_bytes, limit))
+                    self.assertTrue(result.stderr.startswith(header))
+                    if stderr_bytes <= limit:
+                        self.assertTrue(result.stderr.endswith("OK\n"))
+                    else:
+                        self.assertFalse(result.stderr.endswith("OK\n"))
+                    for stream in json.loads(marker.read_text()):
+                        self.assertTrue(stream["fifo"])
+                        self.assertEqual(stream["size"], 0)
+                        self.assertEqual(stream["allocated"], 0)
+                        self.assertGreater(stream["pipe_capacity"], 0)
+                    if header:
+                        detail = self.replay_failure_detail(
+                            ROOT / "tests/runtime/benchmark/io-replay-test.py",
+                            result.failure, result.stderr)
+                        self.assertIn(f"first_failed_test={method}", detail)
+                        self.assertNotIn("must-not-appear", detail)
+                        self.assertNotIn("/private/fixture", detail)
+                    self.assertEqual(list(base.iterdir()), [marker])
+                    marker.unlink()
+            self.assertEqual(list(base.iterdir()), [])
+
+    def test_replay_supervisor_flood_preserves_timeout_and_descendants(self):
+        import signal
+        import sys
+        import time
+
+        method = "test_native_replay_preserves_rootless_oracle"
+        prefix = (f"{method} (__main__.PairReplayContract.{method}) ... FAIL\n"
+                  "/private/fixture token=must-not-appear\n")
+        # A controlled finite flood followed by a blocked leader and inherited
+        # writers must retain the watchdog and first diagnostic, not wait for EOF.
+        child = r'''
+import os, pathlib, subprocess, sys
+os.write(2, sys.argv[2].encode())
+for _ in range(64):
+    for fd in (1, 2):
+        data = b"x" * 65536
+        while data:
+            data = data[os.write(fd, data):]
+pathlib.Path(os.environ["TMPDIR"], "fixture").write_text("synthetic")
+descendant = subprocess.Popen(["sleep", "20"])
+pathlib.Path(sys.argv[1]).write_text(f"{os.getpid()} {descendant.pid}")
+descendant.wait()
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            marker = base / "owned-pids"
+            sentinel = subprocess.Popen(["sleep", "20"], start_new_session=True)
+            try:
+                started = time.monotonic()
+                result = replay_lifecycle.run_owned_replay(
+                    [sys.executable, "-B", "-c", child, str(marker), prefix],
+                    timeout=5, temp_parent=base)
+                self.assertEqual(result.failure, "status=internal-watchdog-timeout")
+                self.assertEqual(result.returncode, -signal.SIGKILL)
+                self.assertEqual(result.cleanup_errors, ())
+                self.assertLess(time.monotonic() - started, 16)
+                self.assertEqual(len(result.stderr), replay_lifecycle._CAPTURE_BYTES)
+                self.assertTrue(result.stderr.startswith(prefix.encode()))
+                detail = self.replay_failure_detail(
+                    ROOT / "tests/runtime/benchmark/io-replay-test.py",
+                    result.failure, result.stderr)
+                self.assertIn(f"first_failed_test={method}", detail)
+                self.assertNotIn("must-not-appear", detail)
+                self.assertNotIn("/private/fixture", detail)
+                for pid in marker.read_text().split():
+                    self.assertFalse((Path("/proc") / pid).exists())
+                self.assertEqual(list(base.iterdir()), [marker])
+                self.assertIsNone(sentinel.poll())
+            finally:
+                sentinel.terminate()
+                try:
+                    sentinel.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    sentinel.kill()
+                    sentinel.wait(timeout=2)
+
     def test_partition_architecture_gate_executes_supported_and_rejected_configs(self):
         import subprocess
         import tempfile

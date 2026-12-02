@@ -1,0 +1,77 @@
+{
+  "round": 147,
+  "agent": 4,
+  "artifact_type": "immutable_engineering_candidate",
+  "status": "REPORT_READY",
+  "source_candidate_parent": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+  "base_tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+  "tested_local_commit": "6936fe6e76902815cb159e4cbe7f8724008f7566",
+  "tested_local_tree": "271ba3981b5ff1fdf433c662e9708f5eba5c6f7e",
+  "snapshot_origin": "63bedea09e043134e23d4b243b7c83db8e12ad14",
+  "exact_postimage_blobs": {
+    "src/kernel/zswap-original-decoder-shared.c": "0b92c67d4331f959531c6f8db3f576c9e0f66b89",
+    "src/kernel/zswap-original-decoder-shared.h": "9e89068723cae9d56dabb60e5c1153eb10225667",
+    "tests/runtime/native/fixtures/round147-decoder-shared-failed-put.c": "9b75351080bf16e73e552433e50a63c6bb5e4c1b",
+    "tests/tools/round147-decoder-shared-failed-release-verify.py": "a2e4f762d270b34eca9a70935403e062ad86a325",
+    "tests/tools/round094-decoder-shared-provider-verify.py": "dcd36d35058b68465c529bafbee0705e5a02ffb2",
+    "tests/tools/round095-decoder-shared-lifetime-verify.py": "f1f1900fa2cca56bf4371f19284585a355c5834d",
+    "docs/testing_standards.md": "4aff70d7ecc574cc5b3d6dd4bca6ed0480e5d854"
+  },
+  "sourced_snapshots": {
+    "docs/handoff/zswapz/round147/agent4-failed-put-fixture.c.txt": "9b75351080bf16e73e552433e50a63c6bb5e4c1b",
+    "docs/handoff/zswapz/round147/agent4-failed-release-verifier.py.txt": "a2e4f762d270b34eca9a70935403e062ad86a325"
+  },
+  "raw_archive": {
+    "path": "docs/handoff/zswapz/round147/agent4-raw-logs.tar.xz",
+    "encoding": "binary git blob",
+    "git_sha1": "af1273cc4095c8bb60b3d4f5a15e0a550ade14e7",
+    "size_bytes": 6456,
+    "sha256": "fd6e7dd7e15183d694b97f8c1cbbc7a2f0afc00c7382236f45a2944353e0370c",
+    "uncompressed_tar_bytes": 102400,
+    "uncompressed_tar_sha256": "fbffa9f29c90b073278d05fe020b046a6bee68289c40fbee50ee9c231ee20286",
+    "regular_members": 63,
+    "raw_log_member_count": 62,
+    "member_sha256_ledger_sha256": "87be7e84cb1928afbc0ff2fb707742be9befa7732c8f58ea30488bb88a6207d3",
+    "contains": [
+      "final R147 both compiler original-codec baseline/mutant logs and result JSON",
+      "R094/R095 direct compiler_run both compiler results including five semantic mutants",
+      "R096 complete prior shared-composition GCC/Clang results",
+      "R096 final GCC and separate final Clang outputs, plus timed-out combined wrapper evidence",
+      "failed first compile/test attempts and postflight command outputs"
+    ]
+  },
+  "local_diff": {
+    "size_bytes": 37779,
+    "sha256": "89e1b07cdefde00ba6f2dd7ddfa4f163c7bdaa8687872311ca693df2ec05061d",
+    "paths_changed": 7,
+    "additions": 579,
+    "deletions": 30,
+    "production_only": [
+      "src/kernel/zswap-original-decoder-shared.c",
+      "src/kernel/zswap-original-decoder-shared.h"
+    ]
+  },
+  "test_summary": {
+    "new_r147_exit": 0,
+    "new_mutants_per_compiler": 5,
+    "r094_exit": 0,
+    "r094_mutants_per_compiler": 5,
+    "r095_exit": 0,
+    "r095_mutants_per_compiler": 5,
+    "r096_both_compilers_qualified": true,
+    "r096_final_combined_invocation_exit_zero": false,
+    "r096_final_clang_rerun_exit": 0,
+    "child_watchdog_seconds": 90
+  },
+  "round147_local_source_overlay_complete": false,
+  "full_combined_ci_claim": false,
+  "remote_ref_changed": false,
+  "gates": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "ordinary": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO"
+  }
+}

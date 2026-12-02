@@ -205,7 +205,9 @@ static int scenario(unsigned fault)
     if (fault == 1) {
         bio.vecs[1].bv_len = 3073;
         CHECK(swapz_copy_bio(&bio,staged,false) == -EINVAL);
-        CHECK(!memcmp(staged,original,1024) && staged[1024] == 0x99);
+        /* A malformed late segment may no longer partially replace staging. */
+        for (size_t byte = 0; byte < sizeof(staged); ++byte)
+            CHECK(staged[byte] == 0x99);
         CHECK(!ctx.authority.batch_pending && !memcmp(&previous,&maps[0],sizeof(previous)) && !run_calls);
         puts("scenario 1: PASS partial recopy refused before staging");
         return 0;

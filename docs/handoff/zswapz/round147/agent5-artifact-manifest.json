@@ -1,0 +1,504 @@
+{
+  "schema_version": 1,
+  "round": 147,
+  "agent": 5,
+  "source_candidate": "d1e36ecaf873a1737e0fdeb169dd25e5744ec949",
+  "source_tree": "21eef14cc6fb18c7b1add3cb067e62da692df1cb",
+  "archive": {
+    "path": "agent5-artifacts/agent5-raw-evidence.tar.gz",
+    "bytes": 635794,
+    "sha256": "dd97cef9625eaad6daf12cfa50d1631701f5c77ed4d928c8863a0ac282d68842",
+    "git_blob": "a64898057a553f1c1f4c4705d7a1314ba3cd4c3f",
+    "format": "gzip tar; original binary",
+    "members": [
+      {
+        "name": "agent5.patch",
+        "bytes": 51611,
+        "sha256": "89c3e7dfb4c1a436b7c10602b747255b0c4815505a35251bab0368c169e0d29e"
+      },
+      {
+        "name": "clang-build.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "clang-build.log",
+        "bytes": 14233,
+        "sha256": "e0f76504b5cb4efabe49451861f77a521507d699b6e6285768cbed719e23782d"
+      },
+      {
+        "name": "clang-test-codec.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "clang-test-codec.log",
+        "bytes": 1498,
+        "sha256": "bafd902fcf4cdc98115b77f9c18d5e7c4d3dd51b4a02e8a80a733ea15a461b71"
+      },
+      {
+        "name": "clang-test-gc.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "clang-test-gc.log",
+        "bytes": 2848,
+        "sha256": "a1a151fdee96b8afc2928c073d0b9151d189a706710b4cf38345d7a7ad24acdb"
+      },
+      {
+        "name": "clang-test-lower-io.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "clang-test-lower-io.log",
+        "bytes": 557,
+        "sha256": "695209434aaa73af662e8bf0d7496c4888aa0b48715af814b5060c74f2e0ae8a"
+      },
+      {
+        "name": "clang-test-mapping.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "clang-test-mapping.log",
+        "bytes": 10560,
+        "sha256": "31911e5e4d8a6a24af2cc96b641f12037a9b3eab6aad1908990e9a9aa0cc7b92"
+      },
+      {
+        "name": "clang-test-predictor.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "clang-test-predictor.log",
+        "bytes": 7330,
+        "sha256": "2390022b2ea0eb2d013b70ed98bb62118a7c873eef3ce89751be1806824e2406"
+      },
+      {
+        "name": "corpus-clang-san.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "corpus-clang-san.log",
+        "bytes": 1805,
+        "sha256": "2e0addb5f3808137ab1adb626958d7a1ba7fe9105fbb9bd21a352568304a87a4"
+      },
+      {
+        "name": "corpus-clang-san/composed-corpus.c",
+        "bytes": 19957,
+        "sha256": "6a75340c561d33f51b256f5b3b1c5f1497b2316c56f89333ae3bd77a8b032574"
+      },
+      {
+        "name": "corpus-clang-san/summary.json",
+        "bytes": 22070,
+        "sha256": "aae4313a7e29e375789184d5964043117a57afa01f5ec0326ebda4f9c67483a0"
+      },
+      {
+        "name": "corpus-clang-san/trial.csv",
+        "bytes": 959711,
+        "sha256": "2c0695c71c6bdc1dd2e302541ccc56e3af25ab9f41d1e88acafb07cdb1f5f823"
+      },
+      {
+        "name": "corpus-clang-san/trial.log",
+        "bytes": 1401,
+        "sha256": "a883f9111a914c76a4a8dc6df8a4ecf15ca5deb2533f22925232feb087531237"
+      },
+      {
+        "name": "corpus-cross-compiler.log",
+        "bytes": 360,
+        "sha256": "45004c0f1c0d15b1e8b1942f6308eeedeab8405ab35442b7d77c85fa42bcdd6a"
+      },
+      {
+        "name": "corpus-gcc-final.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "corpus-gcc-final.log",
+        "bytes": 1469,
+        "sha256": "c99db11ecced7f597549cfdbb909d5c1eca8c784123c4c281bdeb80d54a4c291"
+      },
+      {
+        "name": "corpus-gcc-final/composed-corpus.c",
+        "bytes": 19939,
+        "sha256": "b62afe73e0e5801a29c7d89067d39b8841b366ab172e203b13705f293a15d64d"
+      },
+      {
+        "name": "corpus-gcc-final/summary.json",
+        "bytes": 21994,
+        "sha256": "a7f7c03b558db6b9f828623954138791944b8c60c94705435719fa82372d9379"
+      },
+      {
+        "name": "corpus-gcc-final/trial.csv",
+        "bytes": 949882,
+        "sha256": "d4d45a4bae928263fd7ba3b89bd3cb4022c2e4bb85e2095a6d3b6771f4c92673"
+      },
+      {
+        "name": "corpus-gcc-final/trial.log",
+        "bytes": 1225,
+        "sha256": "1c4327570c4815fd144b2a5ac9bd6a217b7722afd8f0d28be356868867df3aee"
+      },
+      {
+        "name": "corpus-gcc-san.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "corpus-gcc-san.log",
+        "bytes": 1777,
+        "sha256": "4de1090df364a1571308a90d513c8dde94d7753c4b362718b166049659b255eb"
+      },
+      {
+        "name": "corpus-gcc-san/composed-corpus.c",
+        "bytes": 19957,
+        "sha256": "6a75340c561d33f51b256f5b3b1c5f1497b2316c56f89333ae3bd77a8b032574"
+      },
+      {
+        "name": "corpus-gcc-san/summary.json",
+        "bytes": 22069,
+        "sha256": "fda65aa1da016addb0062ac2d5e369ee1247093d197fa594d0d0a543858a22ec"
+      },
+      {
+        "name": "corpus-gcc-san/trial.csv",
+        "bytes": 963166,
+        "sha256": "6cc7b14639dbf4e9ba16d6d77073982575125ce39a249d9a5fc41f46e85f6f67"
+      },
+      {
+        "name": "corpus-gcc-san/trial.log",
+        "bytes": 1401,
+        "sha256": "7fd7f8be1c3854b3866f7c9a58aee907f329951c6463709066ffdb21f7b0c857"
+      },
+      {
+        "name": "corpus-gcc.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "name": "corpus-gcc.log",
+        "bytes": 3054,
+        "sha256": "b850e3a1f871382dfc0e1304f8fe946f4b048a31e51f91d314862cda428f34d3"
+      },
+      {
+        "name": "corpus-gcc/composed-corpus.c",
+        "bytes": 19939,
+        "sha256": "b62afe73e0e5801a29c7d89067d39b8841b366ab172e203b13705f293a15d64d"
+      },
+      {
+        "name": "final-clang-build.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-clang-build.log",
+        "bytes": 14234,
+        "sha256": "96a82eaab09d986a88eb2b4999bd124ffd1f85eaa2f09df4b1a84c5ac0d6ba89"
+      },
+      {
+        "name": "final-clang-test-codec.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-clang-test-codec.log",
+        "bytes": 1498,
+        "sha256": "4b5f2a7aa009eebfdd12509aa9ce7bb359d40644b6bbba6d6b1f5f2e43d2d9da"
+      },
+      {
+        "name": "final-clang-test-gc.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-clang-test-gc.log",
+        "bytes": 2850,
+        "sha256": "8b76819be9f6b497cd86b2e3ce7d559ca39a8f9c1758aa6d08f66c634cbf3484"
+      },
+      {
+        "name": "final-clang-test-lower-io.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-clang-test-lower-io.log",
+        "bytes": 557,
+        "sha256": "f0d694662df7f61a8821d01c8aa028329bb08c5376d9c2235c4a7a5a296473b6"
+      },
+      {
+        "name": "final-clang-test-mapping.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-clang-test-mapping.log",
+        "bytes": 10825,
+        "sha256": "a3aa3c580c751f99cc9d336629cd508de412b7e8cf495de27b88ee231b27b28f"
+      },
+      {
+        "name": "final-clang-test-predictor.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-clang-test-predictor.log",
+        "bytes": 7332,
+        "sha256": "7f0909717f11e4baef0e906b4d9725eb473678e53ac820f2e7eeaf6fe1475c18"
+      },
+      {
+        "name": "final-fsck-verified.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-fsck-verified.log",
+        "bytes": 93,
+        "sha256": "cb16768ab7f9e5d08fd639bd5fc2d3d1f99437d998be8cf53d49dd12a3a0d5ec"
+      },
+      {
+        "name": "final-fsck.log",
+        "bytes": 57,
+        "sha256": "83c74b653ac6486e5836cef07bcf8a61e2fca1a860135415ddf25427b2087387"
+      },
+      {
+        "name": "final-gcc-build.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-gcc-build.log",
+        "bytes": 14149,
+        "sha256": "7169094085889308c4f80fb319135933f71b8f6117f6f399d253a688151e046a"
+      },
+      {
+        "name": "final-gcc-test-codec.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-gcc-test-codec.log",
+        "bytes": 1496,
+        "sha256": "f21183270774cdbfbb0b220f8ec54d586c4d6062fe270ba8fe76871001bbe21b"
+      },
+      {
+        "name": "final-gcc-test-gc.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-gcc-test-gc.log",
+        "bytes": 2849,
+        "sha256": "a51936e7083558c244caf8a181fdac5d1bc3bf20217f54dc59b9ccdaabf8fb43"
+      },
+      {
+        "name": "final-gcc-test-lower-io.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-gcc-test-lower-io.log",
+        "bytes": 555,
+        "sha256": "6e5c15d8aca562ebcc58f09b622c0d8b57fc201e9e29d4b67bb2f7e84f4a03e9"
+      },
+      {
+        "name": "final-gcc-test-mapping.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-gcc-test-mapping.log",
+        "bytes": 10846,
+        "sha256": "643dff32cc6ed7aac6bb33c911cabdf39a068fd6e226c157013081355cec87af"
+      },
+      {
+        "name": "final-gcc-test-predictor.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-gcc-test-predictor.log",
+        "bytes": 7336,
+        "sha256": "59abd93e172ed30027ee294a0d4478e078982647ba3285152502f7709d84a8da"
+      },
+      {
+        "name": "final-suites-supervisor.log",
+        "bytes": 3125,
+        "sha256": "6a52c3001116958583f927271e98806a81f01182659a768c8f0fed84ab5d993e"
+      },
+      {
+        "name": "gcc-build.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "gcc-build.log",
+        "bytes": 14148,
+        "sha256": "4ad51e3e3e64a354147fb4be97bd00827f772b6e595ad471c00b3c12ff47e713"
+      },
+      {
+        "name": "gcc-test-codec.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "gcc-test-codec.log",
+        "bytes": 1496,
+        "sha256": "8e043559613002af19be7eb27d16ba563dcc951f87c479410499416485e767cf"
+      },
+      {
+        "name": "gcc-test-gc.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "gcc-test-gc.log",
+        "bytes": 2850,
+        "sha256": "db43bf3798d7821637888183148af0c0954a90dcd2a481b1de30921ed0ce3f3e"
+      },
+      {
+        "name": "gcc-test-lower-io.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "gcc-test-lower-io.log",
+        "bytes": 555,
+        "sha256": "cef5f7a498def245c976de79bd9ca4c626b9a9c433b378a1e6366b2c439508ed"
+      },
+      {
+        "name": "gcc-test-mapping.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "gcc-test-mapping.log",
+        "bytes": 10574,
+        "sha256": "8a8ed3dfebe0aaffc066db519473d3e42fee64780196a56c397da891145be9dd"
+      },
+      {
+        "name": "gcc-test-predictor.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "gcc-test-predictor.log",
+        "bytes": 7334,
+        "sha256": "579bb67e78f94f81954292e92b0b8f236d53912806616a833bcde5a9ecc597c3"
+      },
+      {
+        "name": "initial-build.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "initial-run.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "initial-run.log",
+        "bytes": 2193,
+        "sha256": "f9a569c3470cc73cf8eeb928d5a66bc29440aa74794e603a90a9781f7bc1e77e"
+      },
+      {
+        "name": "preflight.log",
+        "bytes": 8095,
+        "sha256": "f46986b03914d945d03f7158eba44d93029969c9c5f05c33e0ab2547c513d5bd"
+      },
+      {
+        "name": "restore.py",
+        "bytes": 2253,
+        "sha256": "65b801c17d3f389c9dc65bc65c8890017856844508a7827ffbf6bd25279e4546"
+      },
+      {
+        "name": "run-final-suites.sh",
+        "bytes": 1388,
+        "sha256": "196f8cd9af334cc7b48214d5e83659969675bb918e4fadad652d9c1470bc86e3"
+      },
+      {
+        "name": "run-suites.sh",
+        "bytes": 1358,
+        "sha256": "4d21ada9485ccda06df7acc83fc8cfadff03688b025778bf3d986e5fa31f6e20"
+      },
+      {
+        "name": "source-postimages/tests/runtime/native/codec/round147-capacity-corpus.c.txt",
+        "bytes": 11775,
+        "sha256": "827d2e358585d5c81d2381e04bbb86c2bc32862824b42268832499a480d07616"
+      },
+      {
+        "name": "source-postimages/tests/runtime/native/codec/round147-capacity-corpus.py.txt",
+        "bytes": 6252,
+        "sha256": "31d4c0a7e037695647cd1bfd3c53d3a39c1671052ad683f85d20a9b47d163b2c"
+      },
+      {
+        "name": "source-postimages/tests/runtime/native/mapping/allocator-admission.c.txt",
+        "bytes": 58372,
+        "sha256": "f37fb2db6afb73a4e36a7719e02bffbdf0bc4db576fb64df964d750ee3068241"
+      },
+      {
+        "name": "standards-appendix.md",
+        "bytes": 1621,
+        "sha256": "76b9c2420da97f454feb41f960e906cb107a354233a08bbded40621f2949cc72"
+      },
+      {
+        "name": "suites-supervisor.log",
+        "bytes": 3113,
+        "sha256": "f01c2d7d512990e428490b84d7f86664b11fab6706c41e6e8df1607c3dc3b97e"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "agent5-evidence.md",
+      "bytes": 9924,
+      "sha256": "ba6e09c85efd94cc44e1e73ea17478804c5a2539d0251271793fa934b892c548",
+      "git_blob": "ca565092b516cdf3166dd9ffb019599a949d9b50"
+    },
+    {
+      "path": "agent5-results.json",
+      "bytes": 18329,
+      "sha256": "08daa4fe8b7598dc0de1549944de512d4d9d8aabc1e24f9c02a7d40f78a75ce9",
+      "git_blob": "3ffc5450b9024bcf18ed7098fa7fe4a5135f8cb0"
+    },
+    {
+      "path": "agent5-artifacts/agent5.patch.txt",
+      "bytes": 51611,
+      "sha256": "89c3e7dfb4c1a436b7c10602b747255b0c4815505a35251bab0368c169e0d29e",
+      "git_blob": "298976ac404141e8b5bc30820cf516c75d7010d0"
+    },
+    {
+      "path": "agent5-artifacts/standards-appendix.md",
+      "bytes": 1621,
+      "sha256": "76b9c2420da97f454feb41f960e906cb107a354233a08bbded40621f2949cc72",
+      "git_blob": "aa00ce796de915ee8fc6b1182a4b0f5a801179bc"
+    },
+    {
+      "path": "agent5-artifacts/round147-capacity-corpus.c.txt",
+      "source_path": "tests/runtime/native/codec/round147-capacity-corpus.c",
+      "bytes": 11775,
+      "sha256": "827d2e358585d5c81d2381e04bbb86c2bc32862824b42268832499a480d07616",
+      "git_blob": "e9edf1f90a06751f34a9c37ea0e880c22fdb5a4f"
+    },
+    {
+      "path": "agent5-artifacts/round147-capacity-corpus.py.txt",
+      "source_path": "tests/runtime/native/codec/round147-capacity-corpus.py",
+      "bytes": 6252,
+      "sha256": "31d4c0a7e037695647cd1bfd3c53d3a39c1671052ad683f85d20a9b47d163b2c",
+      "git_blob": "209170e40293ff18557dde5859f6095560108217"
+    },
+    {
+      "path": "agent5-artifacts/allocator-admission.c.txt",
+      "source_path": "tests/runtime/native/mapping/allocator-admission.c",
+      "bytes": 58372,
+      "sha256": "f37fb2db6afb73a4e36a7719e02bffbdf0bc4db576fb64df964d750ee3068241",
+      "git_blob": "e99e05514a21180af6ccf506c8e97723a5ecb6df"
+    }
+  ],
+  "excluded_reproducible_intermediates": [
+    "compiler object files",
+    "compiled executables",
+    "duplicate deterministic corpus.bin (SHA256 and source generator archived)",
+    "temporary pack files (immutable artifact IDs and hashes recorded)"
+  ]
+}

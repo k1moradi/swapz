@@ -1,0 +1,176 @@
+{
+  "round": 147,
+  "agent": 2,
+  "status": "REPORT_READY_CAPTURE_FIX",
+  "replay_reliability": "BLOCKED_MANAGED_ENV_WATCHDOG",
+  "source_candidate": "0ed21e354d290b25f36a4f9f15c4f8cb0b5a1a86",
+  "source_candidate_tree": "1e660005ccacf0a25985c2e94cee9e7b3534f05a",
+  "publication_parent": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+  "engineering_snapshot": "63bedea09e043134e23d4b243b7c83db8e12ad14",
+  "engineering_tree": "0fdacb3f723915def36526e1e2e1ed8e008b7264",
+  "kernel_tree": "05d3e2a71b643ae39d0b92658f835a4a52913c98",
+  "local_baseline": "92b4f6af0ada528fe762adbe0d60da09aa83b3cf",
+  "local_tested_commit": "f450610b1a921de0ba693818cf1832e25e46ea52",
+  "local_tested_tree": "526e2091e08c4d4fb466f788daf6e09a7a794755",
+  "source_transport": {
+    "run": 46875860605,
+    "manifest": 15600103795,
+    "bytes": 259002939,
+    "sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476",
+    "chunks_verified": 16,
+    "strict_index": "PASS",
+    "strict_fsck": "PASS"
+  },
+  "overlay_object_transport": {
+    "run": 46935742682,
+    "manifest": 15637477140,
+    "bytes": 259566371,
+    "sha256": "5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77",
+    "chunks_verified": 16,
+    "strict_index": "PASS",
+    "additional_strict_fsck": "INTERRUPTED_OUTER_TOOL_DEADLINE",
+    "overlay_paths_verified": 37,
+    "zip_metadata_sha256_verified": 32
+  },
+  "changes": [
+    {
+      "path": "docs/testing_standards.md",
+      "blob": "16a55fdc34c43fd767ded5b7b0237ddaa7ba9734"
+    },
+    {
+      "path": "tests/runtime/native/replay_lifecycle.py",
+      "blob": "468ebcba20211673b9e8d09ad540692b91c4dce1"
+    },
+    {
+      "path": "tests/runtime/native/source-contract-test.py",
+      "blob": "b18f1e7745fdcb7a305189ca7855d52c394d58e7"
+    }
+  ],
+  "unchanged_child_blob": "5d735bdf748e195709693496247a8cb605e64ef9",
+  "environment": {
+    "uid": 1000,
+    "affinity": [
+      0,
+      1
+    ],
+    "system_python": "/usr/bin/python3",
+    "managed_python": "/opt/pyvenv/bin/python3",
+    "python_version": "3.13.5",
+    "gcc": "14.2",
+    "clang": "17",
+    "liblz4": "1.10.0"
+  },
+  "probe": {
+    "stdout_written_bytes": 2097152,
+    "stderr_written_bytes": 2097152,
+    "baseline_allocated_capture_bytes": 4194304,
+    "fixed_allocated_capture_bytes": 0,
+    "retained_stderr_bytes": 1048576,
+    "child_returncode": 0,
+    "supervisor_status": "status=child-output-limit",
+    "cleanup_errors": []
+  },
+  "focused": [
+    {
+      "interpreter": "system",
+      "passed": 9,
+      "exit": 0,
+      "unittest_seconds": 7.809,
+      "elapsed_seconds": 7.94,
+      "maxrss_kib": 76036
+    },
+    {
+      "interpreter": "managed_venv",
+      "passed": 9,
+      "exit": 0,
+      "unittest_seconds": 10.757,
+      "elapsed_seconds": 12.03,
+      "maxrss_kib": 154492
+    }
+  ],
+  "privacy_diagnostics": {
+    "system": {
+      "passed": 1,
+      "exit": 0
+    },
+    "managed_venv": {
+      "passed": 1,
+      "exit": 0
+    }
+  },
+  "compile": {
+    "system": "PASS",
+    "managed_venv": "PASS"
+  },
+  "policy": {
+    "passed": 18,
+    "exit": 0,
+    "exact_sha_enforcement_exit": 0
+  },
+  "nested_initial": {
+    "system": {
+      "exit": 0,
+      "unittest_seconds": 42.319,
+      "wall_seconds": 42.664614206
+    },
+    "managed_venv": {
+      "exit": 1,
+      "unittest_seconds": 90.071,
+      "wall_seconds": 91.112889848
+    },
+    "sampling": "INVALID: children interface unavailable; zero RSS/process data cannot be used",
+    "remaining_parent_entries_each": 0
+  },
+  "nested_corrected": {
+    "sample_interval_seconds": 0.25,
+    "system": {
+      "exit": 0,
+      "unittest_seconds": 34.776,
+      "wall_seconds": 35.24624034300007,
+      "samples": 140,
+      "sampled_peak_tree_rss_kib": 239640,
+      "sampled_peak_processes": 7,
+      "distinct_observed_processes": 100,
+      "nested_sampled_span_seconds": 34.736968886,
+      "nested_sampled_peak_rss_kib": 100716,
+      "residual_observed_identities": 0,
+      "remaining_parent_entries": 0,
+      "private_parent_removed": true
+    },
+    "managed_venv": {
+      "exit": 1,
+      "unittest_seconds": 90.069,
+      "wall_seconds": 90.92490408600008,
+      "samples": 360,
+      "sampled_peak_tree_rss_kib": 684748,
+      "sampled_peak_processes": 6,
+      "distinct_observed_processes": 160,
+      "nested_sampled_span_seconds": 89.66316450900001,
+      "nested_sampled_peak_rss_kib": 178820,
+      "residual_observed_identities": 0,
+      "remaining_parent_entries": 0,
+      "private_parent_removed": true,
+      "status": "internal-watchdog-timeout",
+      "first_failed_test": "unknown",
+      "last_observed_test": "test_sustained_replay_rootless_fixed_work_and_failure_record"
+    }
+  },
+  "limitations": [
+    "Capture storage bounded, not arbitrary child-created fixtures.",
+    "Sampled RSS includes aggregate shared pages and may miss short-lived processes; zero residual refers to observed identities, not arbitrary detached processes.",
+    "No new full suite or startup ABBA per scope. Historical hosted Python 3.12.3 exit-error unresolved.",
+    "Initial sampling invalid; corrected measurement reruns preserve initial outcomes, not replace failures.",
+    "Additional integrated pack full fsck interrupted by tool deadline; original base full fsck and both strict indexes, all overlay blobs and composite tree verified."
+  ],
+  "safety": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "mode": "ORDINARY",
+    "experiments": "OFF",
+    "native_physical": "NO_GO",
+    "watchdog_seconds": 90,
+    "remote_ref_updates": 0,
+    "managed_site_changes": 0
+  },
+  "archive_sha256": "7fa461d5329230ba755f2c7787d55bb033dcabd46d2dacb73a3f9bff0fcf49f0"
+}

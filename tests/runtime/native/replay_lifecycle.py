@@ -5,17 +5,21 @@ children inherit the new session/group; intentionally detached sessions are not
 part of this contract. Never signal a group after its leader has been reaped.
 """
 
+import array
 import ctypes
 from dataclasses import dataclass
 import errno
+import fcntl
 import os
 from pathlib import Path
 import secrets
+import selectors
 import shutil
 import signal
 import stat
 import subprocess
 import tempfile
+import termios
 import threading
 import time
 
@@ -24,6 +28,7 @@ import time
 # another opportunity to complete replay or replace a first failure.
 _CLEANUP_SECONDS = 5
 _CAPTURE_BYTES = 1024 * 1024
+_CAPTURE_CHUNK_BYTES = 64 * 1024
 _SUPERVISOR_LOCK = threading.Lock()
 _PR_SET_CHILD_SUBREAPER = 36
 _PR_GET_CHILD_SUBREAPER = 37
@@ -165,18 +170,79 @@ def _subreaper_state():
     return value.value
 
 
-def _wait_for_exit(child, timeout):
+class _ReplayCapture:
+    """Drain both owned pipes without storing output on disk.
+
+    Keep only the first stderr bytes; stdout is counted and discarded. Counts
+    saturate at limit + 1 so excess output cannot grow memory or a counter.
+    Only the serialized supervisor reads these descriptors.
+    """
+
+    def __init__(self):
+        self.limit = _CAPTURE_BYTES
+        self.counts = [0, 0]
+        self.stderr = bytearray()
+
+    @property
+    def overflow(self):
+        return any(count > self.limit for count in self.counts)
+
+    def read(self, descriptor, stream_index, size):
+        try:
+            data = os.read(descriptor, size)
+        except BlockingIOError:
+            return None
+        count = len(data)
+        if stream_index == 1:
+            remaining = self.limit - len(self.stderr)
+            if remaining:
+                self.stderr.extend(data[:remaining])
+        self.counts[stream_index] = min(
+            self.limit + 1, self.counts[stream_index] + count)
+        return count
+
+    def snapshot_pending(self, child):
+        # At leader exit or watchdog expiry, capture the queued prefix before
+        # killing the group. Never wait for EOF: inherited writers may still
+        # be alive. Snapshot each pipe's available bytes once and read at most
+        # the remaining capture/overflow budget, even during a flood.
+        for stream_index, stream in enumerate((child.stdout, child.stderr)):
+            descriptor = stream.fileno()
+            available = array.array("i", [0])
+            fcntl.ioctl(descriptor, termios.FIONREAD, available, True)
+            remaining = min(available[0],
+                            self.limit + 1 - self.counts[stream_index])
+            while remaining > 0:
+                count = self.read(descriptor, stream_index,
+                                  min(_CAPTURE_CHUNK_BYTES, remaining))
+                if not count:
+                    break
+                remaining -= count
+
+
+def _wait_for_exit(child, timeout, capture):
     # WNOWAIT is essential: a reaped leader's PID may be reused before killpg.
     deadline = time.monotonic() + timeout
-    while True:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            return None
-        result = os.waitid(os.P_PID, child.pid,
-                           os.WEXITED | os.WNOHANG | os.WNOWAIT)
-        if result is not None:
-            return result
-        time.sleep(min(0.02, remaining))
+    with selectors.DefaultSelector() as selector:
+        for stream_index, stream in enumerate((child.stdout, child.stderr)):
+            descriptor = stream.fileno()
+            os.set_blocking(descriptor, False)
+            selector.register(descriptor, selectors.EVENT_READ, stream_index)
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return None
+            result = os.waitid(os.P_PID, child.pid,
+                               os.WEXITED | os.WNOHANG | os.WNOWAIT)
+            if result is not None:
+                return result
+            # Read at most one fixed-size chunk from each ready stream per
+            # iteration. A continuously ready pipe cannot starve the other
+            # stream or defer the watchdog/leader check indefinitely.
+            for key, _ in selector.select(min(0.02, remaining)):
+                count = capture.read(key.fd, key.data, _CAPTURE_CHUNK_BYTES)
+                if count == 0:
+                    selector.unregister(key.fd)
 
 
 def _stop_and_reap(child):
@@ -238,7 +304,7 @@ def run_owned_replay(command, *, timeout, temp_parent=None):
         child = None
         previous_subreaper = None
         failure = None
-        stderr = ""
+        capture = _ReplayCapture()
         returncode = None
         cleanup_errors = []
         try:
@@ -249,37 +315,30 @@ def run_owned_replay(command, *, timeout, temp_parent=None):
             environment = os.environ.copy()
             for variable in ("TMPDIR", "TMP", "TEMP"):
                 environment[variable] = str(fixture.path)
-            # Anonymous private files cannot deadlock on inherited pipe writers.
-            # Keep the first stderr snapshot before killing/reaping descendants.
-            with tempfile.TemporaryFile(dir=fixture.path) as output, \
-                    tempfile.TemporaryFile(dir=fixture.path) as errors:
-                try:
-                    child = subprocess.Popen(command, stdout=output, stderr=errors,
-                                             env=environment, start_new_session=True)
-                except OSError as error:
-                    failure = f"status=launch-error errno={error.errno}"
+            # Private nonblocking pipes replace the unbounded anonymous
+            # capture files. Drain both while the original watchdog runs; do
+            # not close either read end or wait for EOF before group cleanup.
+            try:
+                child = subprocess.Popen(command, stdout=subprocess.PIPE,
+                                         stderr=subprocess.PIPE, bufsize=0,
+                                         env=environment, start_new_session=True)
+            except OSError as error:
+                failure = f"status=launch-error errno={error.errno}"
+            else:
+                observed = _wait_for_exit(child, timeout, capture)
+                if observed is None:
+                    failure = "status=internal-watchdog-timeout"
                 else:
-                    observed = _wait_for_exit(child, timeout)
-                    if observed is None:
-                        failure = "status=internal-watchdog-timeout"
-                    else:
-                        returncode = (observed.si_status if observed.si_code == os.CLD_EXITED
-                                      else -observed.si_status)
-                        if returncode:
-                            failure = f"status=exit-error exit_status={returncode}"
-                    # Snapshot a bounded prefix, including the original failure
-                    # record, before termination can add more child diagnostics.
-                    # pread leaves the child's shared file offset undisturbed.
-                    captured = os.pread(errors.fileno(), _CAPTURE_BYTES + 1, 0)
-                    if failure == "status=internal-watchdog-timeout":
-                        # TimeoutExpired originally supplied bytes, including
-                        # incomplete terminal records, to the diagnostic parser.
-                        stderr = captured[:_CAPTURE_BYTES]
-                    else:
-                        stderr = captured[:_CAPTURE_BYTES].decode(
-                            "utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
-                    if len(captured) > _CAPTURE_BYTES and failure is None:
-                        failure = "status=child-output-limit"
+                    returncode = (observed.si_status if observed.si_code == os.CLD_EXITED
+                                  else -observed.si_status)
+                    if returncode:
+                        failure = f"status=exit-error exit_status={returncode}"
+                # Preserve the first bounded stderr snapshot before termination
+                # can add diagnostics. Overflow fails only a successful child;
+                # it must not replace a real timeout or nonzero exit.
+                capture.snapshot_pending(child)
+                if capture.overflow and failure is None:
+                    failure = "status=child-output-limit"
         except OSError as error:
             if failure is None:
                 failure = f"status=supervisor-error errno={error.errno}"
@@ -289,6 +348,11 @@ def run_owned_replay(command, *, timeout, temp_parent=None):
                 process_errors = _stop_and_reap(child)
                 cleanup_errors.extend(process_errors)
                 processes_reaped = not process_errors
+                for stream in (child.stdout, child.stderr):
+                    try:
+                        stream.close()
+                    except OSError:
+                        cleanup_errors.append("capture-close-error")
                 if returncode is None:
                     returncode = child.returncode
                 elif child.returncode is not None and returncode != child.returncode:
@@ -306,4 +370,11 @@ def run_owned_replay(command, *, timeout, temp_parent=None):
                 error = fixture.cleanup(processes_reaped=processes_reaped)
                 if error:
                     cleanup_errors.append(error)
+        if failure == "status=internal-watchdog-timeout":
+            # Preserve the timeout parser's byte-prefix semantics, including
+            # incomplete terminal records.
+            stderr = bytes(capture.stderr)
+        else:
+            stderr = capture.stderr.decode("utf-8", errors="replace").replace(
+                "\r\n", "\n").replace("\r", "\n")
         return ReplayOutcome(returncode, stderr, failure, tuple(cleanup_errors))

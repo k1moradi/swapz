@@ -8825,12 +8825,24 @@ static int swapz_copy_bio(struct bio *bio, void *buffer, bool to_bio)
 		}
 	}
 
+	/*
+	 * Validate the complete fragmented iterator before modifying either
+	 * destination. A malformed tail must not leave an upper READ BIO or a
+	 * candidate RAW staging buffer partially overwritten. This extra pass
+	 * is confined to the uncommon non-single-vector path above.
+	 */
 	bio_for_each_segment(vec, bio, iter) {
-		void *mapped;
-
 		if (vec.bv_len > SWAPZ_BLOCK_BYTES - offset)
 			return -EINVAL;
-		mapped = kmap_local_page(vec.bv_page);
+		offset += vec.bv_len;
+	}
+	if (offset != SWAPZ_BLOCK_BYTES)
+		return -EINVAL;
+
+	offset = 0;
+	bio_for_each_segment(vec, bio, iter) {
+		void *mapped = kmap_local_page(vec.bv_page);
+
 		if (to_bio)
 			memcpy((u8 *)mapped + vec.bv_offset,
 			       (u8 *)buffer + offset, vec.bv_len);
@@ -8840,7 +8852,7 @@ static int swapz_copy_bio(struct bio *bio, void *buffer, bool to_bio)
 		kunmap_local(mapped);
 		offset += vec.bv_len;
 	}
-	return offset == SWAPZ_BLOCK_BYTES ? 0 : -EINVAL;
+	return 0;
 }
 
 /*

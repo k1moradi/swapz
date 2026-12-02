@@ -3939,3 +3939,18 @@ release; a versioned-LZO profile rejection belongs before storage authority
 admission and does not permit a borrowed provider reference or decoder fallback.
 Only the existing dormant storage, bridge, original decoder and test users are
 covered; do not activate any Kbuild, native transfer or physical-credit path.
+
+## Round147 A3 — fail-atomic fragmented upper-BIO fallback (AUTH0)
+
+A fragmented one-page BIO copy must validate its complete iterator length
+before writing any destination, for both upper-READ fill and lower-bound RAW
+staging. A late oversized or short segment must return -EINVAL without
+overwriting an earlier destination fragment. Preserve the existing one-vector
+fast path; perform a second bvec walk only for fragmented BIOs. Do not retain
+preparation slots merely to recover original bytes: after compressed ownership
+passes to batch staging, original RAW must be re-read from a still-owned live
+upper BIO into the existing page scratch before any reservation/submit, or
+fail closed if the BIO or its required source ownership is no longer valid.
+No new heap allocation, synchronous lower wait in ->map, optional admission,
+FUA bypass, or rollback of a published prefix. AUTH=0, Phase A BLOCKED,
+ORDINARY, experiments OFF, native and physical NO_GO.

@@ -1,0 +1,27 @@
+# Round 147 Agent 2 — bounded replay supervision
+
+**REPORT_READY** for the scoped capture correction. **BLOCKED** for managed-environment replay reliability (unchanged watchdog timeout). No physical/native qualification or production savings claim.
+
+## Source and actual change
+Assignment: immutable 9e8d72f47a5e08673f6c57f0c553d656cba18362, issue #265 opening 7354127215; STARTED 7354914710. Engineering snapshot 63bedea09e043134e23d4b243b7c83db8e12ad14, tree 0fdacb3f723915def36526e1e2e1ed8e008b7264, kernel 05d3e2a71b643ae39d0b92658f835a4a52913c98. Original base transport run 46875860605 manifest 15600103795: 16/16 chunks, SHA256, strict index and full strict fsck PASS. Already available integrated transport run 46935742682 manifest 15637477140 supplied exact overlay objects without waiting: 16/16 chunks, SHA256, strict index PASS; extra full fsck interrupted by external tool deadline. All 32 ZIP metadata digests verified; 37/37 overlay paths and modes, exact composite tree verified. Local main baseline 92b4f6af0ada528fe762adbe0d60da09aa83b3cf; tested f450610b1a921de0ba693818cf1832e25e46ea52 tree 526e2091e08c4d4fb466f788daf6e09a7a794755; clean tracked state. Immutable source candidate 0ed21e354d290b25f36a4f9f15c4f8cb0b5a1a86, parent 3e0d5f3a97e58d637c1cf2f56d1210fc407527d3, tree 1e660005ccacf0a25985c2e94cee9e7b3534f05a; independent local integration index and remote source blobs match. Only three owned files changed, +270/-41 including canonical testing standards. Child replay script and kernel unchanged. Exact patch in archive.
+
+The old anonymous files could grow to the amount written even though stderr was read with a cap. Controlled identical synthetic probe wrote 2 MiB to each stream: before, fstat allocated 4,194,304 bytes total; after, both FIFO descriptors report size and allocated bytes zero, retained stderr exactly 1,048,576 bytes, same returncode 0 and output-limit failure, cleanup errors empty. Only deliberate receipt file outside fixture root remained until enclosing temporary directory cleanup. This measures capture-file allocation, not swapz storage savings.
+
+Use selectors with nonblocking pipe drains, at most 64 KiB per ready stream per iteration, saturated stream counters, bounded stderr prefix, stdout discarded. Snapshot pending bytes within remaining cap/overflow budget before owned-group termination. No wait for EOF. Preserve monotonic deadline, waitid WNOWAIT ownership, original sys.executable/CLI, first error/timeout precedence and private diagnostic whitelist. Successful stdout overflow now fails closed as stderr overflow already did. Limit is 1 MiB per stream; no assertion changes in child. New regressions cover exact limit and limit+1, dual-stream failure priority, descriptor allocation, finite flood with live descendant, unrelated sentinel, cleanup and privacy. No arbitrary child-created-file bound or arbitrary detached-process containment claim.
+
+## Actual execution
+All tests uid1000 CPUs 0,1, Python 3.13.5 system and managed venv. See commands.txt and original logs in archive. Both compile checks PASS; lifecycle 9/9 each, privacy diagnostics 1/1 each, repository policy 18/18 and exact-SHA enforcement exit0.
+
+| Nested run | Exit | unittest s | wall s | sampled peak aggregate RSS KiB | observed peak processes |
+|---|---:|---:|---:|---:|---:|
+| Initial system | 0 | 42.319 | 42.665 | invalid | invalid |
+| Initial managed | 1 | 90.071 | 91.113 | invalid | invalid |
+| Corrected observer system | 0 | 34.776 | 35.246 | 239640 | 7 |
+| Corrected observer managed | 1 | 90.069 | 90.925 | 684748 | 6 |
+
+Initial observer used unavailable /proc task children interface; all initial zero RSS/process values invalid, actual exit/wall and private-parent emptiness preserved. Corrected observer self-check passed, polls numeric /proc stat identity/PPID at 250ms. Reran only affected nested measurements, not to replace initial failures. Corrected nested sampled spans 34.737 and 89.663s; nested peak RSS 100716 and 178820 KiB; 100 and 160 distinct observed identities. Both have zero residual observed identities and zero remaining parent entries; owned private parents removed. RSS is aggregate sampled (may double-count shared pages), samples may miss short-lived processes. First actual failure: source-contract-test.py:2277, test_identical_off_swapz_replay_contract, internal-watchdog-timeout, first_failed_test=unknown. Last observed names vary; not proof of child assertion failure. Private output withheld. Both managed failures remain failures.
+
+No managed-site edit, interpreter replacement, repeated startup ABBA, unrelated full suite, native runtime/device operations or worker remote ref movement. Prior managed startup blocker retained; historical hosted 3.12.3 exit-error remains unreproduced. AUTH=0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO watchdog 90 seconds unchanged.
+
+## Evidence and integration
+[Machine results](agent2-results.json); [artifact manifest](agent2-artifact-manifest.json). Archive has 42 original members and exact patch, source receipts, observer scripts, raw outputs and exit receipts; all members locally verified. Eleven independently encoded parts under agent2-artifacts; independently fetched and decoded all eleven remote blobs, verifying each hash and the reconstructed 18,212-byte archive SHA256 7fa461d5329230ba755f2c7787d55bb033dcabd46d2dacb73a3f9bff0fcf49f0. Agent 1 alone integrates the source candidate and evidence. No new production code deletion justified in this test-owned scope.

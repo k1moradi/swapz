@@ -1,0 +1,186 @@
+{
+  "round": 147,
+  "agent": 4,
+  "status": "REPORT_READY",
+  "scope": "HOST_ONLY_SHARED_DECODER",
+  "parent_commit": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+  "parent_tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+  "snapshot_commit": "63bedea09e043134e23d4b243b7c83db8e12ad14",
+  "snapshot_tree": "0fdacb3f723915def36526e1e2e1ed8e008b7264",
+  "snapshot_kernel_tree": "05d3e2a71b643ae39d0b92658f835a4a52913c98",
+  "full_round147_local_overlay_restored": false,
+  "verified_authorized_source_preimages": {
+    "src/kernel/zswap-original-decoder-shared.c": "3b48a4f6f31ef9c45034db7e0509efe92583e404",
+    "src/kernel/zswap-original-decoder-shared.h": "19bce03addcee7a2eeb0983ea360d4e2a5df0912"
+  },
+  "local_final": {
+    "main": true,
+    "commit": "6936fe6e76902815cb159e4cbe7f8724008f7566",
+    "tree": "271ba3981b5ff1fdf433c662e9708f5eba5c6f7e",
+    "clean": true,
+    "git_diff_check_exit": 0,
+    "changed_paths": 7,
+    "additions": 579,
+    "deletions": 30,
+    "production_changed_paths": [
+      "src/kernel/zswap-original-decoder-shared.c",
+      "src/kernel/zswap-original-decoder-shared.h"
+    ]
+  },
+  "original_linux": {
+    "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "source_sha256_checks": 12,
+    "read_only": true,
+    "strict_fsck": "PASS"
+  },
+  "transport": {
+    "swapz_pack_bytes": 259002939,
+    "swapz_pack_sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476",
+    "linux_pack_bytes": 300837789,
+    "linux_pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "strict_git_fsck": "PASS"
+  },
+  "host": {
+    "cc": [
+      "GCC 14.2",
+      "Clang 17"
+    ],
+    "c_standard": "c23",
+    "warning_flags": "-Wall -Wextra -Werror",
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "fail_only_logging": true,
+    "watchdog_seconds": 90
+  },
+  "ownership": {
+    "previous_owner_bytes": 312,
+    "current_owner_bytes": 1848,
+    "read_slots": 64,
+    "slot_lease_bytes": 24,
+    "extra_contiguous_bytes": 1536,
+    "per_read_heap_allocations": 0,
+    "per_read_module_get": 0,
+    "callbacks_under_lock": false,
+    "unaccounted_ref_policy": "EUCLEAN",
+    "still_held_explicit_retry_policy": "EAGAIN_CLOSING",
+    "faulted_epoch_reopen": false,
+    "output_on_error": false
+  },
+  "executions": {
+    "r147": {
+      "command": "GITHUB_SHA=$(git rev-parse HEAD) python3 -B tests/tools/round147-decoder-shared-failed-release-verify.py --linux-root ../linux --evidence-dir /mnt/data/r147a4/final-r147",
+      "exit": 0,
+      "result_status": "PASS_ACTUAL_BOUNDED_SHARED_RELEASE_HOST_ONLY",
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "modes_each": [
+        "before",
+        "during",
+        "postcleanup"
+      ],
+      "checks_each_mode_range": [
+        118,
+        119
+      ],
+      "true_precleanup_failures_both_codecs": true,
+      "read_close_race": true,
+      "quiescent_retry": true,
+      "semantic_mutants_per_compiler": 5,
+      "semantic_mutants_total": 10,
+      "mutants": [
+        "fault_begin",
+        "fault_latch",
+        "orphan_reference",
+        "reopen_gate",
+        "retry_report"
+      ]
+    },
+    "r094": {
+      "command": "GITHUB_SHA=$(git rev-parse HEAD) python3 -B /mnt/data/r147a4/run_r094.py",
+      "exit": 0,
+      "run_type": "compiler_run",
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "checks_each": 2107,
+      "mutants_per_compiler": 5,
+      "mutants_executed_per_compiler": 5,
+      "result_json": "legacy094/results.json"
+    },
+    "r095": {
+      "command": "GITHUB_SHA=$(git rev-parse HEAD) python3 -B /mnt/data/r147a4/run_legacy.py",
+      "exit": 0,
+      "run_type": "compiler_run",
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "checks_each": 81,
+      "mutants_per_compiler": 5,
+      "mutants_executed_per_compiler": 5,
+      "result_json": "legacy/results.json"
+    },
+    "r096": {
+      "command": "python3 -B tests/tools/round096-shared-storage-gated-decoder-verify.py --linux-root ../linux",
+      "earlier_two_compiler_composition": "PASS",
+      "later_final_combined_wrapper": "OUTER_EXECUTION_TIMEOUT_AFTER_GCC_PASS",
+      "later_final_clang_only": "PASS_EXIT_0",
+      "compilers_qualified": [
+        "gcc",
+        "clang"
+      ],
+      "checks_each_codec": {
+        "1": 12550,
+        "2": 16646
+      },
+      "lower_reads_each_codec": 14,
+      "lifetime_get_put_each_codec": [
+        2,
+        2
+      ],
+      "transient_get_put_each_codec": [
+        9,
+        9
+      ],
+      "semantic_hostile_cases_each_compiler": 3,
+      "full_final_wrapper_exit_zero": false
+    }
+  },
+  "raw_archive": {
+    "path": "docs/handoff/zswapz/round147/agent4-raw-logs.tar.xz",
+    "git_blob": "af1273cc4095c8bb60b3d4f5a15e0a550ade14e7",
+    "binary_bytes": 6456,
+    "sha256": "fd6e7dd7e15183d694b97f8c1cbbc7a2f0afc00c7382236f45a2944353e0370c",
+    "tar_bytes": 102400,
+    "tar_sha256": "fbffa9f29c90b073278d05fe020b046a6bee68289c40fbee50ee9c231ee20286",
+    "members": 63,
+    "raw_executed_results": 62,
+    "sha256_ledger": "87be7e84cb1928afbc0ff2fb707742be9befa7732c8f58ea30488bb88a6207d3",
+    "local_patch_bytes": 37779,
+    "local_patch_sha256": "89e1b07cdefde00ba6f2dd7ddfa4f163c7bdaa8687872311ca693df2ec05061d"
+  },
+  "gates": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "ordinary": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "watchdog_seconds": 90
+  },
+  "limitations": [
+    "Not a full local 37-path R147 snapshot checkout; exact A4 C/H source preimages verified",
+    "No full combined integrated tree CI; Agent1 owns remote integration",
+    "R094/R095 direct compiler_run, not full top-level workflows",
+    "Final R096 combined outer timeout after GCC pass; separate final Clang pass, older completed two-compiler pass",
+    "Host-only C source-composed test, no native owner provenance, no native swap slot or physical saved blocks"
+  ]
+}
