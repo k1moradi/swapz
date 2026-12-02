@@ -1,0 +1,94 @@
+{
+  "source_commit": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "engineering_ancestor": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+  "run_id": 46790522710,
+  "job_id": 143151502054,
+  "manifest_artifact_id": 15561468006,
+  "manifest_zip_sha256": "167669d631e2ee9726386cb63bd9447c7b0edc5275ef7d644c21dfd079f6ee2e",
+  "pack_bytes": 254864321,
+  "pack_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+  "chunks": [
+    {
+      "artifact_id": 15561333408,
+      "member": "chunk-00.packpart"
+    },
+    {
+      "artifact_id": 15561458166,
+      "member": "chunk-01.packpart"
+    },
+    {
+      "artifact_id": 15561597952,
+      "member": "chunk-02.packpart"
+    },
+    {
+      "artifact_id": 15561971403,
+      "member": "chunk-03.packpart"
+    },
+    {
+      "artifact_id": 15561796607,
+      "member": "chunk-04.packpart"
+    },
+    {
+      "artifact_id": 15561796616,
+      "member": "chunk-05.packpart"
+    },
+    {
+      "artifact_id": 15562136101,
+      "member": "chunk-06.packpart"
+    },
+    {
+      "artifact_id": 15561498090,
+      "member": "chunk-07.packpart"
+    },
+    {
+      "artifact_id": 15561333488,
+      "member": "chunk-08.packpart"
+    },
+    {
+      "artifact_id": 15561691661,
+      "member": "chunk-09.packpart"
+    },
+    {
+      "artifact_id": 15562141089,
+      "member": "chunk-10.packpart"
+    },
+    {
+      "artifact_id": 15561946426,
+      "member": "chunk-11.packpart"
+    },
+    {
+      "artifact_id": 15561506907,
+      "member": "chunk-12.packpart"
+    },
+    {
+      "artifact_id": 15561408355,
+      "member": "chunk-13.packpart"
+    },
+    {
+      "artifact_id": 15561916480,
+      "member": "chunk-14.packpart"
+    },
+    {
+      "artifact_id": 15561613073,
+      "member": "chunk-15.packpart"
+    }
+  ],
+  "local_verification": {
+    "zip_crc": "PASS",
+    "ordered_chunk_sizes_and_hashes": "16/16 PASS",
+    "pack_sha256": "PASS",
+    "strict_index_pack": "PASS",
+    "strict_fsck": "PASS",
+    "exact_head_tree": "PASS",
+    "clean_checkout_before_archive_fix": "PASS",
+    "engineering_ancestor": "PASS",
+    "kernel_diff_from_engineering_pin": "empty"
+  },
+  "toolchain": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "liblz4": "1.10.0"
+  }
+}
