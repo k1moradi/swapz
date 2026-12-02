@@ -1,0 +1,82 @@
+{
+  "round": 145,
+  "agent": 4,
+  "supplement": "decoder_bridge_drain",
+  "frozen_source": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "local_test_commit": "3f9cd7268764c8b0ad89823c29e508f804db4a55",
+  "test_sources": [
+    {
+      "path": "tests/runtime/native/fixtures/round145-decoder-bridge-drain.c",
+      "bytes": 6494,
+      "sha256": "13635755459b9fcc49b689ff7a85a3b039fc2862f4149d0c887f1b03f4d278b1",
+      "git_blob": "eba28357555a0dacdc1d0ed268c4650e20edff58"
+    },
+    {
+      "path": "tests/tools/round145-decoder-bridge-drain-verify.py",
+      "bytes": 7407,
+      "sha256": "90f17fb7c20a05b9780f59486cc4caf0dfed0d631528d2d7b9567fd32086245d",
+      "git_blob": "773c8cac79d7e2cd07dbb927e166a2e8363d346b"
+    }
+  ],
+  "raw_archive": {
+    "path": "agent4-bridge-raw-logs.tar.gz.b64",
+    "encoding": "base64 of gzip USTAR; final LF",
+    "encoded_bytes": 13433,
+    "encoded_sha256": "b79f0b4032412957c1911997abca0cf35b90447891b1d8db5af9f4f03c025b96",
+    "encoded_git_blob": "d2f742eaeebde6df3016d19adc00152354c4def4",
+    "decoded_bytes": 10072,
+    "decoded_sha256": "605df6073d4063e710c0025801959a3870dea08366be2a873ac4d50f5e1914fd",
+    "members": [
+      {
+        "path": "restore.py",
+        "bytes": 1813,
+        "sha256": "c3e2e2f1720ec08f01e4b2873fae7c63a41a4bdab3db9554b20f035c41255865"
+      },
+      {
+        "path": "restore-swapz.log",
+        "bytes": 134,
+        "sha256": "792d74c296559e97c89169838af17bac5e9ce56b915b74bcdbc4983ab708da96"
+      },
+      {
+        "path": "swapz-check.log",
+        "bytes": 107,
+        "sha256": "9bf177df0d02690f8ef61bb8c41962bac5b7cf77b3b525ea5e26ac73dbf98776"
+      },
+      {
+        "path": "restore-linux.log",
+        "bytes": 242,
+        "sha256": "38e9ac74796b70aff4729ef81f2584d19a7f65993c76669d9c76af320d367553"
+      },
+      {
+        "path": "r090.log",
+        "bytes": 5944,
+        "sha256": "bb859f7b4221151b602c2080b64bbfd7d84b3da1eef7dcd3fc079e43a2e39343"
+      },
+      {
+        "path": "r090/preflight-results.json",
+        "bytes": 5293,
+        "sha256": "1dca9caaf1880dd979adab29a4a7a789f2fcc6fff34a9a7f32711b0bb6e9cf20"
+      },
+      {
+        "path": "r090/results.json",
+        "bytes": 5615,
+        "sha256": "b389f16cd2cb872d69b4465ea0fb45c493cdde12dcb71cbb304f5d5a14b4e40a"
+      },
+      {
+        "path": "bridge-drain.log",
+        "bytes": 23927,
+        "sha256": "a2c33991a441b6b5949752ded7dcd17aea96d822782126cc2042adb39e32dfd8"
+      },
+      {
+        "path": "postflight.log",
+        "bytes": 584,
+        "sha256": "fa2ae396dd0a6991cbc482ce011d48351eaa694bff3f9d03715d32a78385ab8c"
+      },
+      {
+        "path": "bridge-drain.patch",
+        "bytes": 14750,
+        "sha256": "c9090bcca77dc63ff30e5a37a23e455616825b47288e3262ab66846a817066b1"
+      }
+    ]
+  }
+}

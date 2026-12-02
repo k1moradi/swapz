@@ -1,0 +1,54 @@
++ python /tmp/restore145.py
+0 15561333408 16777216 ef0a93c140d76f7277afafd33abe7a882c2c93376dbf8055a1e9187e5aa1a32e
+1 15561458166 16777216 1300b110c96bf0aee9911535f28af245dbc9df4dcb61a620050227a2b168cbc7
+2 15561597952 16777216 5b234017203abb0d45b50c09f93be76d854ae174041e1768ff2cccfa2a9b57b0
+3 15561971403 16777216 9e8b7dfa20559e4d3dce17e49250e78a1fcf7bd9871a24f5262199a6076593cd
+4 15561796607 16777216 02a90282cfc6d6003cab27050232a6289faa70be0b4e4a852e1ff0379d318ad9
+5 15561796616 16777216 6158abb049927ae76352dcbe6476ed6dac6687788a63edfef8a0788fdeb6adad
+6 15562136101 16777216 bb3e06d552ac8194ed7334d4479562429a824e08337cece7b1be17f32a6fd9aa
+7 15561498090 16777216 f688f4627db9811832ad7f5ebc37477d16f3207fcc884b0947d9b92a9b711576
+8 15561333488 16777216 4e23dd802e25c74913000e3037f37d2e963cb399b72b5a4991282a22208fabf8
+9 15561691661 16777216 ac37ea647b23917226678f70f9e49f0a17d6f7d3c607448b4907f2af3c4a979f
+10 15562141089 16777216 e77babbd9da783aec2f5dcaae56dbcd23f77c9b8c706582af4fb3b7664d62240
+11 15561946426 16777216 f7ed636ff2a4a13fc761f5b680c91db0af49ef0ddab41557ca4046b6e495449f
+12 15561506907 16777216 ec2c3d958bf935628d9fd95bba1aba9e72c776f8ffcf3822b00c78060b398615
+13 15561408355 16777216 47a67b3bfd715ffd7293b9b3ac7b55dac14143f2f9cd9555c774805139e5a91b
+14 15561916480 16777216 3e80d65bf1c845fcccc67baf6ffe0120a346897f3719ea6633d05e5b3d5d29ab
+15 15561613073 3206081 52afb2bc8cafb9464151332ce78f73ba0f0e5bd8a959e918e9eb088f10692b74
+PACK PASS 254864321 962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8
++ cd /tmp/r145a5-repo
++ git init -b main
+Initialized empty Git repository in /tmp/r145a5-repo/.git/
++ git index-pack --strict --stdin
+pack	a062efd820e35ad198ce7ecfead4aca600eab7a7
++ git reset --hard 9402f9cf359bc52d85caf10be183abadb5bf148b
+HEAD is now at 9402f9cf Round 144 archive verified evidence; prepare Round 145 and request exact source transport AUTH0
++ git fsck --full --strict
++ git rev-parse HEAD 'HEAD^{tree}'
+9402f9cf359bc52d85caf10be183abadb5bf148b
+8d47f22566686f83de186d39dca83cdcacd7a709
+++ git rev-parse 'HEAD^{tree}'
++ test 8d47f22566686f83de186d39dca83cdcacd7a709 = 8d47f22566686f83de186d39dca83cdcacd7a709
++ git merge-base --is-ancestor e5c724e63b53c69ca877535eef9344edc0a0e4dd HEAD
++ git diff --exit-code e5c724e63b53c69ca877535eef9344edc0a0e4dd HEAD -- src/kernel
+++ git status --porcelain
++ test -z ''
++ gcc --version
+gcc (Debian 14.2.0-19) 14.2.0
+Copyright (C) 2024 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
++ clang --version
+clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+Target: x86_64-unknown-linux-gnu
+Thread model: posix
+InstalledDir: /usr/local/swift/usr/bin
++ python --version
+Python 3.13.5
++ pkg-config --modversion liblz4
+1.10.0
++ taskset -pc 532
+pid 532's current affinity list: 0-4
++ echo PREFLIGHT_PASS
+PREFLIGHT_PASS

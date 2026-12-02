@@ -1,0 +1,125 @@
+{
+  "round": 145,
+  "agent": 4,
+  "status": "REPORT_READY",
+  "qualification": "SCOPED_HOST_AND_SOURCE_ONLY_PASS_NATIVE_TRANSFER_BLOCKED",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "ordinary": true,
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "watchdog_seconds": 90,
+  "frozen_source": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "frozen_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "kernel_tree": "c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f",
+  "local_execution_commit": "eb0687830ba76f744d2961edc03a1a1b09c165de",
+  "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+  "clean": true,
+  "production_changes": 0,
+  "compilers": [
+    "gcc 14.2.0",
+    "clang 17.0.0"
+  ],
+  "tests": {
+    "round129": {
+      "exit": 0,
+      "per_compiler": {
+        "authority": 8549,
+        "bounds": 66,
+        "transitions": 132,
+        "mutants": 7,
+        "guard_off_raw": "PASS"
+      },
+      "previous_interruption_resolved": true
+    },
+    "round095": {
+      "exit": 0,
+      "per_compiler": {
+        "checks": 81,
+        "mutants": 5
+      }
+    },
+    "round047": {
+      "exit": 0,
+      "tests": 2,
+      "hostile_mutants": 18,
+      "transferable_slot_lease": false
+    },
+    "round141": {
+      "exit": 0,
+      "boundaries": 16,
+      "hostile_mutants": 73,
+      "actual_allocator_release": "UNMEASURED"
+    },
+    "round145": {
+      "exit": 0,
+      "per_compiler": {
+        "lz4": {
+          "checks": 17203,
+          "writes": 6,
+          "flushes": 4,
+          "reads": 13,
+          "leases": [
+            2,
+            2
+          ],
+          "transient": [
+            13,
+            13
+          ]
+        },
+        "lzo1x": {
+          "checks": 21321,
+          "writes": 7,
+          "flushes": 5,
+          "reads": 14,
+          "leases": [
+            2,
+            2
+          ],
+          "transient": [
+            14,
+            14
+          ]
+        },
+        "mutants": [
+          "wrong_credit",
+          "flush_failure",
+          "cancel_pending"
+        ]
+      },
+      "assertions_total": 77048,
+      "semantic_mutant_executions": 6,
+      "swapoff_source_hostile_reorder": 1,
+      "prior_failed_runs": 2,
+      "ordinary_same_owner_while_reserved": "EBUSY",
+      "ordinary_after_cancel": "PASS",
+      "native_source_retention": "NOT_PROVEN"
+    },
+    "round085": {
+      "exit": 0,
+      "per_compiler_semantic_mutants": 19,
+      "historical_clang_controls": 3
+    }
+  },
+  "native_blockers": [
+    "no transferable slot lease",
+    "no native pre-try_to_unuse cancel/drain",
+    "no cross-owner commit or definitive native endio proof",
+    "concurrent independent ordinary progress unproven",
+    "concrete emitting driver/profile and native provider lease unproven",
+    "actual allocator page release and strict physical M<N unmeasured"
+  ],
+  "dedicated_block_m": 1,
+  "dedicated_block_n": 1,
+  "raw_archive": "agent4-raw-logs.tar.gz.b64",
+  "artifact_manifest": "agent4-artifact-manifest.json",
+  "test_sources": {
+    "tests/runtime/native/fixtures/round145-typed-transfer-owner.c": "7a09af509cca5ff587965519f6a1ecc9704e610d",
+    "tests/tools/round145-typed-transfer-owner-verify.py": "f2706fce99cbb03cf6bd338d24a60442283b2972"
+  }
+}

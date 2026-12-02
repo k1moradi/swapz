@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "round": 145,
+  "agent": 5,
+  "source_pin": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "archive": {
+    "encoding": "base64 of gzip-compressed USTAR; one terminating LF",
+    "decoded_bytes": 11263,
+    "decoded_sha256": "7583d240ff9e9fedc080f68b625d7f32ec19f6de42e9619e2af8e7db005ae2bc",
+    "artifact": {
+      "path": "docs/handoff/zswapz/round145/agent5-artifacts/raw-logs.tar.gz.b64.txt",
+      "bytes": 15021,
+      "sha256": "59394aefed34e366ea2a0a2d26dec5c3dae5dbf5e0ebf978ee58ffcb94001cd6",
+      "git_blob": "8d75694e5571140bb64b81bdba443f345eb23702"
+    },
+    "verify": "base64 -d raw-logs.tar.gz.b64.txt > raw-logs.tar.gz; sha256sum raw-logs.tar.gz; tar -tzf raw-logs.tar.gz; tar -xzf raw-logs.tar.gz in a fresh directory; compare each member hash",
+    "members": [
+      {
+        "name": "adversarial-gcc.log",
+        "bytes": 367,
+        "sha256": "6d7c451b82d72f2ad45b82b6589cd0c1055c96acf433fbd80b7dc470007eacf4"
+      },
+      {
+        "name": "archived-fallback.log",
+        "bytes": 2804,
+        "sha256": "c1ab43628ddb91daf83a0cc0158e6b3f84d362dcc6f6c10d8f12a33042d2feae"
+      },
+      {
+        "name": "clang-quote.log",
+        "bytes": 845,
+        "sha256": "7f85bffc26fde30608f91f9d92c75cfa3a704711d1d73a48c48bee69416510fe"
+      },
+      {
+        "name": "clang-suites-exits.log",
+        "bytes": 528,
+        "sha256": "0a3553aaeae46081b7d4e05d836ce8bf46dfea61343e61dbcd39c4fda614e016"
+      },
+      {
+        "name": "clang-test-gc.log",
+        "bytes": 5403,
+        "sha256": "6619013d9bca7831420bd6dfdbe8d3d4552cf0ce4b3f14c250ffb8b18e3763a8"
+      },
+      {
+        "name": "clang-test-lower-io.log",
+        "bytes": 1992,
+        "sha256": "ab3e018d131aedf89526ee13a11d92ee9bc01151a289fe43aec0b28641b0454e"
+      },
+      {
+        "name": "clang-test-mapping.log",
+        "bytes": 11726,
+        "sha256": "a81a7046c39da4dc0102973fc8777ceaf64be685031871284137b39b56628aee"
+      },
+      {
+        "name": "final-clang-mapping.log",
+        "bytes": 8852,
+        "sha256": "9459d273f470af40df097863ddba6707f576c7e4b189926bf91f23496de739a7"
+      },
+      {
+        "name": "final-clang.log",
+        "bytes": 1053,
+        "sha256": "cbf2d33a0c08d7183ce98aff3bc1bb9ee6f0d7a7e520be88869f4d234c80645c"
+      },
+      {
+        "name": "final-gcc.log",
+        "bytes": 1045,
+        "sha256": "cbb751660018fac6e648cccf3e12d04da5ab0f26434d40657c35f22dcbed6a98"
+      },
+      {
+        "name": "gcc-test-gc.log",
+        "bytes": 5385,
+        "sha256": "fe7f807e74d3a779140449c56b3e44f6fe0973e894505c32d844e9a6818af398"
+      },
+      {
+        "name": "gcc-test-lower-io.log",
+        "bytes": 1978,
+        "sha256": "3f433ea4e98014fd4e9b70d3355609d7ba29138df75b532a82470d7429cec170"
+      },
+      {
+        "name": "gcc-test-mapping.log",
+        "bytes": 3998,
+        "sha256": "9fff0853beeb7063552af7e73a98f76756e26968fb8f6b9ee973928394bfc323"
+      },
+      {
+        "name": "initial.log",
+        "bytes": 367,
+        "sha256": "0810d0cdb7e7819e67a1d80d32074cc0cc9f00403df3036cbbe5ffae19b9885d"
+      },
+      {
+        "name": "preflight.log",
+        "bytes": 2984,
+        "sha256": "31ae0b0fd23a10c79715f28f509228187ba5181fe54c47696e0c65d2fb94f102"
+      },
+      {
+        "name": "quote-final.log",
+        "bytes": 731,
+        "sha256": "9ffae9fbf77376cc627f3d633ec3acfce4566e57f5220523b72916ad7193bf39"
+      },
+      {
+        "name": "restore-source.py.txt",
+        "bytes": 1516,
+        "sha256": "6b27fb15da09f04046482155b856120358adb797c6ccdceebcc8ded5db9e5427"
+      },
+      {
+        "name": "run-archived-fallback.sh.txt",
+        "bytes": 1102,
+        "sha256": "80b03d171be9163a8c10256c3d6bbbf8ef06fdf35abd1ac99137d4a98061ab0e"
+      },
+      {
+        "name": "run-clang-suites.sh.txt",
+        "bytes": 246,
+        "sha256": "e4d9173b6ef7947a407267f44639b50170ce27600bbee5a6bdef3c4b1060375e"
+      },
+      {
+        "name": "run-gcc-suites.sh.txt",
+        "bytes": 270,
+        "sha256": "07d30bbb1b60b47d2733e6110168622d0d003ce87653a381aeecf326da7ef08b"
+      },
+      {
+        "name": "run-quote.sh.txt",
+        "bytes": 637,
+        "sha256": "0f3d9d5b641c1f21f69d568e888060e2d39299f8fc72e02ed013b9c7208d4e90"
+      },
+      {
+        "name": "suites-exits.log",
+        "bytes": 612,
+        "sha256": "31eb2779d79b30943fb09a42950a42c17143b7eec15f2f4010198ba9c35f5c1b"
+      }
+    ]
+  },
+  "direct_artifacts": [
+    {
+      "path": "docs/handoff/zswapz/round145/agent5-artifacts/preflight.log",
+      "bytes": 2984,
+      "sha256": "31ae0b0fd23a10c79715f28f509228187ba5181fe54c47696e0c65d2fb94f102",
+      "git_blob": "3bfd55b1567ea254b548559e6d8e9b92fab9b824"
+    },
+    {
+      "path": "docs/handoff/zswapz/round145/agent5-artifacts/final-gcc.log",
+      "bytes": 1045,
+      "sha256": "cbb751660018fac6e648cccf3e12d04da5ab0f26434d40657c35f22dcbed6a98",
+      "git_blob": "8056465317894ea5ad05b3b79073b4e4c8526de0"
+    },
+    {
+      "path": "docs/handoff/zswapz/round145/agent5-artifacts/final-clang.log",
+      "bytes": 1053,
+      "sha256": "cbf2d33a0c08d7183ce98aff3bc1bb9ee6f0d7a7e520be88869f4d234c80645c",
+      "git_blob": "b126b3aef8da73f2ff640f4395ccde80d9db1936"
+    },
+    {
+      "path": "docs/handoff/zswapz/round145/agent5-artifacts/allocator-admission.c.txt",
+      "bytes": 28742,
+      "sha256": "307295705a7bd033df7a75ff6f502e9c227dd20a52e211b442c0dd90644234b2",
+      "git_blob": "19003a9babf5d1bb8175e8c2b0113679be04f50f"
+    },
+    {
+      "path": "tests/runtime/native/mapping/allocator-admission.c",
+      "bytes": 28742,
+      "sha256": "307295705a7bd033df7a75ff6f502e9c227dd20a52e211b442c0dd90644234b2",
+      "git_blob": "19003a9babf5d1bb8175e8c2b0113679be04f50f"
+    },
+    {
+      "path": "tests/suites/Makefile",
+      "bytes": 16316,
+      "sha256": "e15907d15d68d6cf5559f6b30280eb44e4a6df02863493af05543b28044b33d7",
+      "git_blob": "ab0ff231a33d09f24dd311e889304995539fba1c"
+    }
+  ],
+  "historical_unavailable_logs": "Round 144 gaps remain disclosed in prior handoff; new execution is not represented as recovered historical bytes."
+}

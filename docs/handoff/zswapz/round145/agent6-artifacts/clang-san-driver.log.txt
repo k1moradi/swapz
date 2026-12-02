@@ -1,0 +1,1 @@
+clang_san_exit=0

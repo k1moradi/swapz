@@ -1,0 +1,192 @@
+{
+  "round": 145,
+  "agent": 4,
+  "frozen_source": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "local_test_commit": "eb0687830ba76f744d2961edc03a1a1b09c165de",
+  "test_sources": [
+    {
+      "path": "tests/runtime/native/fixtures/round145-typed-transfer-owner.c",
+      "bytes": 11157,
+      "sha256": "4469b947c22ee57a6c9d9f822f00a3b4e5ecaa26478172c9c2e40d6a61f518dd",
+      "git_blob": "7a09af509cca5ff587965519f6a1ecc9704e610d"
+    },
+    {
+      "path": "tests/tools/round145-typed-transfer-owner-verify.py",
+      "bytes": 9917,
+      "sha256": "31670f7845c31f1ac8b4a5f450fac4aceea0d6e40d1501c65d2ca822461930bc",
+      "git_blob": "f2706fce99cbb03cf6bd338d24a60442283b2972"
+    }
+  ],
+  "raw_archive": {
+    "path": "agent4-raw-logs.tar.gz.b64",
+    "encoding": "base64 of deterministic gzip USTAR; base64 --decode then tar -xzf; all member contents byte-exact",
+    "decoded_bytes": 20485,
+    "decoded_sha256": "cbd109847520bd8430c8c05b29151cfb08d2080cfe2cef102be7f224b6b19c16",
+    "encoded_bytes": 27317,
+    "encoded_sha256": "a100796f6873135c4074cd4009049f7b15e14d266e3b09e1e95f47df8b796075",
+    "encoded_git_blob": "8c7b996d33bf4363ea1a887c43a815701997ad07",
+    "member_count": 32,
+    "members": [
+      {
+        "path": "linux-checkout.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "linux-head.log",
+        "bytes": 82,
+        "sha256": "c4cd7ac5ee5d8031bb3f6010cc155cb784412677361acb901276ff39127771d7"
+      },
+      {
+        "path": "linux-status.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "packed.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "packed.log",
+        "bytes": 3312,
+        "sha256": "46bb05ecc1188cc712a4db9cbec5e8ec86eb630ab640dff69ce46e429b5eb18e"
+      },
+      {
+        "path": "postflight.log",
+        "bytes": 872,
+        "sha256": "1b8f11b1a604f6088b02c99e4ff79479b948e5728ba212d7a23b698f150efaed"
+      },
+      {
+        "path": "r047.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "r047.log",
+        "bytes": 482,
+        "sha256": "d8f24d012b3485c2111283969b84502c6058c267fecfed28b01d481690944a58"
+      },
+      {
+        "path": "r085/clang-prior-staged-control.stderr",
+        "bytes": 1420,
+        "sha256": "8e37ee494d205900dc1cc82028d8173d7bcd2c0a28f8247af221083b5527a715"
+      },
+      {
+        "path": "r085/clang-pristine-control.stderr",
+        "bytes": 993,
+        "sha256": "3bb2a2a8cced02a57cf8e8c1b696cd3e5d1e37342ef2dcf74731d5a2060e18b9"
+      },
+      {
+        "path": "r085/clang-pristine-decoder-control.stderr",
+        "bytes": 1006,
+        "sha256": "18070f786f3a8c2f4fc0faa1c2306b67663793729eb2f02f36bca6349e6e4a32"
+      },
+      {
+        "path": "r085/lz4-compressor.diff",
+        "bytes": 987,
+        "sha256": "d1fe20655c7dc8d6db26339014207c76dce775132a65566e4fb1588db587f9e2"
+      },
+      {
+        "path": "r085/lz4-decompressor.diff",
+        "bytes": 505,
+        "sha256": "bb8cb309a00b67cbfe793115df7914c20bd6bcc7d2b4235e08e0acda7ebd0215"
+      },
+      {
+        "path": "r085.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "r085.log",
+        "bytes": 10173,
+        "sha256": "a31ed6e6d281da6c7d66db3a8aa090edf4a60ca4b506de1f76e8182a2966b635"
+      },
+      {
+        "path": "r095/results.json",
+        "bytes": 7302,
+        "sha256": "2d5b7e343c1bdd972e36fdd5b8180d5500f75c2a5322e2d380b132944764b629"
+      },
+      {
+        "path": "r095.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "r095.log",
+        "bytes": 52,
+        "sha256": "454e4f4fd423aac897a744de6faf712d9d6b279e3db44382d8c4a196716f464b"
+      },
+      {
+        "path": "r141.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "r141.log",
+        "bytes": 136,
+        "sha256": "f806366dd18fdc9d30204447e9c275dc23dfea491cf3dd8db0ab2dd7d7e147d8"
+      },
+      {
+        "path": "restore-linux.log",
+        "bytes": 2033,
+        "sha256": "3ef3266841856da1aa4244ff9752365616f95dc66a862a45c53b139412d17499"
+      },
+      {
+        "path": "restore-swapz.log",
+        "bytes": 507,
+        "sha256": "0eb407925752050b340f999ef3d2ac3d268e026dc75e74230b59d4b8a1501da2"
+      },
+      {
+        "path": "restore.py",
+        "bytes": 1863,
+        "sha256": "cfb3da07e25435bf6a2d7e9dece5b7632046b004cae82d3bd93052256db3968d"
+      },
+      {
+        "path": "typed-first-failure.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "path": "typed-first-failure.log",
+        "bytes": 11449,
+        "sha256": "d1fbb0bd9734c5c83b90297d7960e7f962f11e4b4ed88ae8d29c6b6da5309059"
+      },
+      {
+        "path": "typed-initial-pass.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "typed-initial-pass.log",
+        "bytes": 33269,
+        "sha256": "fd813b20af8796ba1e366c781fce78bfae4389a8ddcbef641db467c584a45add"
+      },
+      {
+        "path": "typed-reservation-refusal.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "path": "typed-reservation-refusal.log",
+        "bytes": 11450,
+        "sha256": "5570e115d4f68ea7417a8d5c43709322607eee5e83fbbabf1e05c7bcac9e070b"
+      },
+      {
+        "path": "typed-transfer.patch",
+        "bytes": 22061,
+        "sha256": "8e6f6f5bfd514d622efa4853c48587ab3afd7521c79c5c3f4774882718f18f01"
+      },
+      {
+        "path": "typed.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "typed.log",
+        "bytes": 33360,
+        "sha256": "9b045a7695fe873a6386d6c4cc22171d7835214c98e738a0f666106c888c1545"
+      }
+    ]
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "round": 145,
+  "agent": 4,
+  "status": "REPORT_READY",
+  "qualification": "ADDITIONAL_DORMANT_BRIDGE_HOST_PASS_NATIVE_TRANSFER_BLOCKED",
+  "previous_candidate": "9ea12a12a97be144fdd6a7ff0a436a47b2529228",
+  "frozen_source": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "frozen_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "kernel_tree": "c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f",
+  "local_test_commit": "3f9cd7268764c8b0ad89823c29e508f804db4a55",
+  "local_test_tree": "102981d59045d268a324ec07026e19463336bca8",
+  "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+  "local_branch": "main",
+  "clean_swapz": true,
+  "clean_linux": true,
+  "production_diff_exit": 0,
+  "diff_check_exit": 0,
+  "environment": {
+    "uid": 1000,
+    "isa": "x86_64",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "git": "2.47.3",
+    "cpu_affinity": "0-4",
+    "cpu_max": "400000 100000"
+  },
+  "transport": {
+    "swapz_chunks_verified": 16,
+    "swapz_bytes": 254864321,
+    "swapz_pack_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "swapz_strict_index_pack": "PASS",
+    "swapz_initial_restore": "INTERRUPTED_AFTER_INDEX_PACK",
+    "swapz_strict_fsck_retry_exit": 0,
+    "swapz_reset_exit": 0,
+    "linux_chunks_verified": 18,
+    "linux_bytes": 300837789,
+    "linux_pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "linux_restore_exit": 0,
+    "linux_manifest_source_file_digests": 12
+  },
+  "tests": {
+    "r090": {
+      "command": "GITHUB_SHA=$(git rev-parse HEAD) python3 -B tests/tools/round090-original-decoder-bridge-verify.py --linux-root ../linux --evidence-dir ../r090",
+      "exit": 0,
+      "per_compiler_checks": 118930,
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "bounded_tokens": 64,
+      "status": "PASS_STAGED_HOST_ONLY"
+    },
+    "r145_bridge": {
+      "command": "python3 -B tests/tools/round145-decoder-bridge-drain-verify.py --linux-root ../linux",
+      "exit": 0,
+      "per_compiler_checks": 8273,
+      "cases_per_compiler": 4,
+      "semantic_mutants_per_compiler": 3,
+      "semantic_mutants_total": 6,
+      "mutants": [
+        "no_reader_count",
+        "ignore_put_failure",
+        "no_fault_latch"
+      ],
+      "expected_mutant_exit": 77,
+      "asan": true,
+      "ubsan": true,
+      "leak_detection": true,
+      "tsan": "NOT_RUN",
+      "release_fault": "AFTER_REAL_PUT",
+      "native": "NOT_RUN"
+    }
+  },
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "ordinary": true,
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "watchdog_seconds": 90,
+  "production_changes": 0,
+  "peer_integration_test": "NOT_RUN_MAIN_UNCHANGED_AT_CHECK",
+  "raw_archive": "agent4-bridge-raw-logs.tar.gz.b64",
+  "artifact_manifest": "agent4-bridge-artifact-manifest.json",
+  "limitations": [
+    "Tests exercise an independent host decoder lease, not native provider/module retention across actual zswap transfer.",
+    "Lease error injection occurs after successful actual release, so true failed cleanup/leaked reference is not qualified.",
+    "No actual MM transfer, cross-owner publication, slot cancellation, independent concurrent ordinary I/O or physical saving was demonstrated.",
+    "Frozen kernel subtree pin intentionally prevents running unreviewed integrated source; run isolated before integration."
+  ]
+}

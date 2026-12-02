@@ -1,0 +1,20 @@
++ compiler=clang
++ optimization=-O1
++ flags='-std=c11 -O1 -g -Wall -Wextra -Werror -I src/kernel -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer'
++ /usr/bin/time -f 'compile_seconds=%e maxrss_kib=%M exit=%x' clang -std=c11 -O1 -g -Wall -Wextra -Werror -I src/kernel -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer tests/runtime/native/mapping/allocator-admission.c src/kernel/codec.c -o /tmp/r145-final-clang
+compile_seconds=4.53 maxrss_kib=238996 exit=0
++ c=0
++ echo COMPILE_EXIT=0
+COMPILE_EXIT=0
++ '[' 0 -eq 0 ']'
++ ASAN_OPTIONS=detect_leaks=1
++ /usr/bin/time -f 'run_seconds=%e maxrss_kib=%M exit=%x' timeout 90 /tmp/r145-final-clang
+allocator faults PASS: recycle EIO/EAGAIN, real wrap, ENOSPC/GC suffix retry, overwrite uncertainty, mixed/zero, FUA fault, GC headroom, stale and invalid input
+ALLOCATOR_ADMISSION_PASS cases=3585 strict=3060 neutral=518 tail_erased=7
+run_seconds=26.37 maxrss_kib=22900 exit=0
++ c=0
++ echo RUN_EXIT=0
+RUN_EXIT=0
++ echo FINAL_EXIT=0
+FINAL_EXIT=0
++ exit 0

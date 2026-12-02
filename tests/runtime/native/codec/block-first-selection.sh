@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Private rootless experiment: explicit output directory outside checkout.
+set -euo pipefail
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
+out=${1:?provide output directory outside source tree}
+mkdir -p "$out"; out=$(cd "$out" && pwd)
+[[ "$out" != "$repo" && "$out" != "$repo/"* ]]
+cd "$repo"
+[[ $(git branch --show-current) == main ]]
+[[ $(git rev-parse HEAD:src/kernel) == c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f ]]
+git diff --quiet HEAD -- src/kernel
+compiler=${CC:-gcc}; cpu=${CPU:-0}; configuration=${CONFIGURATION:-optimized}
+flags=(-O2); if [[ $configuration == sanitizer ]]; then
+ flags=(-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+fi
+common=(-std=c11 -Wall -Wextra -Werror -I src/kernel "${flags[@]}")
+objects=()
+case $(uname -m) in
+ x86_64) for pair in sse2:-msse2 avx2:-mavx2 avx512:-mavx512f; do
+  object="$out/predictor-${pair%:*}.o"; "$compiler" "${common[@]}" "${pair#*:}" -c "src/kernel/predictor-${pair%:*}.c" -o "$object"; objects+=("$object")
+ done;;
+ aarch64) object="$out/predictor-neon.o"; "$compiler" "${common[@]}" -c src/kernel/predictor-neon.c -o "$object"; objects+=("$object");;
+ *) echo 'unsupported native architecture' >&2; exit 1;;
+esac
+"$compiler" "${common[@]}" tests/runtime/native/codec/block-first-selection.c src/kernel/{engine,authority,codec,predictor}.c "${objects[@]}" -llz4 -o "$out/block-first-selection"
+export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1
+"$out/block-first-selection" --corpus | sha256sum > "$out/corpus.sha256"
+for ((trial=1;trial<=${TRIALS:-1};trial++)); do
+ /usr/bin/time -f 'wall=%e rss_kib=%M exit=%x' timeout 90s taskset -c "$cpu" "$out/block-first-selection" > "$out/trial-$trial.csv" 2> "$out/trial-$trial.log"
+done

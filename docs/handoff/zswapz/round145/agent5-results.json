@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "round": 145,
+  "agent": 5,
+  "status": "REPORT_READY_OFFLINE_TEST_ONLY",
+  "production_gate": "BLOCKED",
+  "task_pin": "f49ac2c19cb7260f97631af464bda8314e985122",
+  "source_commit": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+  "source_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+  "engineering_ancestor": "e5c724e63b53c69ca877535eef9344edc0a0e4dd",
+  "engineering_tree": "d438708bd2bdba6a2a228baba00cd9a51c31800c",
+  "preflight": {
+    "status": "PASS",
+    "run": 46790522710,
+    "manifest_artifact": 15561468006,
+    "zip_sha256": "167669d631e2ee9726386cb63bd9447c7b0edc5275ef7d644c21dfd079f6ee2e",
+    "chunks_verified": 16,
+    "pack_bytes": 254864321,
+    "pack_sha256": "962d51013abfed229b26132c6225ece943ede4e7971d563d6366a244e2f54de8",
+    "strict_index_pack_exit": 0,
+    "strict_fsck_exit": 0,
+    "exact_head_tree": true,
+    "clean_local_main": true,
+    "unchanged_kernel_subtree": true
+  },
+  "source_blobs": {
+    "engine.c": "c3d28ea6fbb9459e91f34cafc01e10e2982e2380",
+    "engine.h": "8fd95277f77c309a51b7b54b15eff059a75c6bf6",
+    "authority.c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+    "codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+    "codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+    "online-packing.c": "1327af0263d70b0122ee89f64315fccb31b136d4",
+    "testing_standards.md": "cbf6b32b1c3c7d4cf25c1aaccf5424c696346d18",
+    "coding_standards.md": "e3e6dd11d8924d666691462cda99a01c8c14565b"
+  },
+  "environment": {
+    "cpu": "AMD EPYC 9V74",
+    "arch": "x86_64",
+    "allowed_cpus": "0-4",
+    "quota": "400000/100000",
+    "pinned": false,
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "liblz4": "1.10.0",
+    "watchdog_seconds": 90,
+    "lower": "RAM 8 MiB"
+  },
+  "fixture": {
+    "path": "tests/runtime/native/mapping/allocator-admission.c",
+    "git_blob": "19003a9babf5d1bb8175e8c2b0113679be04f50f",
+    "sha256": "307295705a7bd033df7a75ff6f502e9c227dd20a52e211b442c0dd90644234b2",
+    "makefile_blob": "ab0ff231a33d09f24dd311e889304995539fba1c",
+    "makefile_sha256": "e15907d15d68d6cf5559f6b30280eb44e4a6df02863493af05543b28044b33d7",
+    "synthetic_payload_lengths": true,
+    "production_compressor_invoked": false,
+    "seed": "0x143c0ffe",
+    "prng": "xorshift32",
+    "batches": 128,
+    "count_min": 1,
+    "count_max": 16,
+    "prefixes": [
+      0,
+      1,
+      252,
+      253,
+      254,
+      255,
+      256
+    ],
+    "read_caps": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "palette": [
+      1,
+      64,
+      256,
+      512,
+      900,
+      1024,
+      1500,
+      1800,
+      2000,
+      2500,
+      3000,
+      3276,
+      3277,
+      3400,
+      3500,
+      3568
+    ],
+    "additional_wrap_cases": 1,
+    "matched_pairs": 3585,
+    "strict_capacity": 3060,
+    "neutral": 518,
+    "tail_erased": 7,
+    "observed_mismatch": 0
+  },
+  "accounting": {
+    "block_bytes": 4096,
+    "extent_classes": [
+      1,
+      2,
+      4
+    ],
+    "segment_blocks": 256,
+    "require": "M<N and Ccmp<Craw, both placements known",
+    "N_excludes_raw_zero": true,
+    "C_includes_raw_suffix_and_tail_holes": true,
+    "abandoned_reservations_separate": true,
+    "recycle_credit": false,
+    "GC_RAW_headroom": "R<F after abandoned blocks, exact victim proof",
+    "physical_savings_measured": false
+  },
+  "executions": {
+    "gcc_final_sanitizer": {
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 29.13,
+      "maxrss_kib": 24884
+    },
+    "clang_final_sanitizer": {
+      "compile_exit": 0,
+      "run_exit": 0,
+      "seconds": 26.37,
+      "maxrss_kib": 22900
+    },
+    "gcc_test_gc": 0,
+    "gcc_test_lower_io": 0,
+    "clang_test_gc": 0,
+    "clang_test_lower_io": 0,
+    "clang_final_test_mapping": 0,
+    "gcc_test_mapping": {
+      "exit": 2,
+      "first_failure": "existing write-verification.c:623:33 null %s -Werror=format-overflow"
+    },
+    "archived_fallback_gcc_sanitizer": 0,
+    "prior_clang_O0_sanitizer": {
+      "exit": 0,
+      "seconds": 57.19
+    },
+    "interrupted_combined_attempt": "tool timeout during clang compile, not pass; final separate runs passed",
+    "first_new_compile_issue": "implicit swapz_crc32c; exit 1; corrected fixture, no suppression"
+  },
+  "directed": "PASS recycle EIO/EAGAIN, real wrap, actual ENOSPC/GC suffix, stale/invalid input, overwrite uncertainty, mixed RAW/zero, FUA fault, GC headroom, false-dead proof",
+  "blockers": [
+    "required recycle callback result unknown on pure quote",
+    "overwrite-dependent future eligibility conservatively unknown",
+    "no safe live integration consumer, native BIO/ACK/FUA and recovery unqualified",
+    "valid ordered authority and immutable source required; not a cross-owner lease"
+  ],
+  "artifact_manifest": "agent5-artifact-manifest.json",
+  "safety": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "production_experiments": "OFF",
+    "native_physical": "NO_GO",
+    "watchdog_seconds": 90,
+    "production_source_changed": false,
+    "on_media_changed": false,
+    "remote_ref_updated": false
+  }
+}

@@ -1,0 +1,4 @@
+LZ4=1.10.0 backend=avx512 codec_scratch_bytes=41056 retained_records_bytes=263168
+line=196 cohort=0 window=0 cap=3 cursor=255 policy=0 FAIL m->m==writes&&m->capacity==writes+m->tail&&engine.completed_blocks==writes&&engine.submitted_blocks==writes&&m->m<=m->n
+Command exited with non-zero status 1
+wall=0.10 rss_kib=5132 exit=1
