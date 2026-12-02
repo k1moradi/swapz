@@ -1,0 +1,159 @@
+{
+  "round": 146,
+  "agent": 2,
+  "scope": "continuation evidence only; prior lifecycle implementation unchanged",
+  "archive": {
+    "bytes": 5848,
+    "sha256": "31472b670ec5ee26442b9ea12ac82f64d6d6fa6d3b1a39f1f6304fbf286c241b",
+    "git_blob": "086552f971c77a5cae92c811f698d9bc0433001e",
+    "parts": [
+      {
+        "path": "agent2-continuation-artifacts/part-00.b64.txt",
+        "git_blob": "afce0d30d68d376659aa3b24694d29c6a806a361",
+        "encoded_bytes": 2401,
+        "decoded_bytes": 1800,
+        "decoded_sha256": "97112c4e745022a97e38a431a29ac74cab648e601e2bc8cdd4a0ce8a41b9b716"
+      },
+      {
+        "path": "agent2-continuation-artifacts/part-01.b64.txt",
+        "git_blob": "da079051fa28547761c799293ea2fe3de8ba176e",
+        "encoded_bytes": 2401,
+        "decoded_bytes": 1800,
+        "decoded_sha256": "8150cd139282f02d0d98c4fe0cfd3af8eca3a8991669fbb85c7bc595e49116a2"
+      },
+      {
+        "path": "agent2-continuation-artifacts/part-02.b64.txt",
+        "git_blob": "504002f44c0d5be8514beb603aedd1927123df9a",
+        "encoded_bytes": 2401,
+        "decoded_bytes": 1800,
+        "decoded_sha256": "c1bc618f1495dfc496c6c2b567c28db7554ab918ba57e9fb54c78b5d78b10ddc"
+      },
+      {
+        "path": "agent2-continuation-artifacts/part-03.b64.txt",
+        "git_blob": "440b60ff9c7ae73806debd89445e8bbde0db9b4b",
+        "encoded_bytes": 601,
+        "decoded_bytes": 448,
+        "decoded_sha256": "d5e643227babcf465d28c1a05b04dca41b12882e365743b0d04a46a0c34c94fc"
+      }
+    ],
+    "members": [
+      {
+        "name": "candidate-tree.log",
+        "bytes": 41,
+        "sha256": "e1159f6d5eab5280bd32bfd5d05ccacd20404616b7c408b03eddc56cc3f9c3ff"
+      },
+      {
+        "name": "count-launches.py.txt",
+        "bytes": 1440,
+        "sha256": "979b9543d64f4a7dea9aef2e9e163efbb1963b109bdbf12ec6125ccfe981e2ef"
+      },
+      {
+        "name": "logs/launch-count-targeted.jsonl",
+        "bytes": 819,
+        "sha256": "cb9c841e4494102db71012f07ebb1001bff877d34a681023eff6bcc0f716cbed"
+      },
+      {
+        "name": "logs/launch-count.log",
+        "bytes": 4251,
+        "sha256": "bf6683f51f728dcc38d8ca780d933b6fa2c09a72bf8338a40ca793b0ddb40aca"
+      },
+      {
+        "name": "logs/lifecycle-system.exit",
+        "bytes": 24,
+        "sha256": "b5db0c7017d122b409c1a9a2ddc585b75b4dfe6714e671ae98de96038bf0f856"
+      },
+      {
+        "name": "logs/lifecycle-system.log",
+        "bytes": 1307,
+        "sha256": "1154c6cd3d6fd68ae9e7adcd03c789e3044c1cd9fdeb4de8a15eb9563310f34c"
+      },
+      {
+        "name": "logs/lifecycle-venv.exit",
+        "bytes": 31,
+        "sha256": "649908ea7b437a8fc1d6c1c9dd1aecbe5c57ac662df82515931520eb7d8b51ce"
+      },
+      {
+        "name": "logs/lifecycle-venv.log",
+        "bytes": 1307,
+        "sha256": "44f4e5d3eee913e501de923daea2379593b11cab1af7691d94469650347e6c8e"
+      },
+      {
+        "name": "logs/startup-targeted.log",
+        "bytes": 1112,
+        "sha256": "48bdc175e188f18c805e1fadf90e40198ed8a93541e8f1a95128e964e2e2b9b9"
+      },
+      {
+        "name": "logs/sustained-cont-01-venv.log",
+        "bytes": 256,
+        "sha256": "55dd0f976aa972deaf560ce8aec77e272482b0da984eaeb95b42e6bfec07a965"
+      },
+      {
+        "name": "logs/sustained-cont-02-system.log",
+        "bytes": 256,
+        "sha256": "1a8cc238e47d0387ce4bbad04a7322f73a20f569bfa824988a7b12e8155c8ed0"
+      },
+      {
+        "name": "logs/sustained-cont-03-system.log",
+        "bytes": 256,
+        "sha256": "4d7c8216214a1a10f4545adebd054ff83bba334e02d244ddcdb541ff71c29fe1"
+      },
+      {
+        "name": "logs/sustained-cont-04-venv.log",
+        "bytes": 256,
+        "sha256": "8cb54492a99ed50dddb1e6c2a900b25c4d7cdfd91845438d3dc0d00475c69fa1"
+      },
+      {
+        "name": "logs/sustained-cont-05-venv.log",
+        "bytes": 256,
+        "sha256": "ab96691fdc2b007d83eda718f9e30c4740fec35bceef3248d707da3b6d662be3"
+      },
+      {
+        "name": "logs/sustained-cont-06-system.log",
+        "bytes": 256,
+        "sha256": "b10e4f61ddb4b4936736ce2959be3fe73024abc000de5a10e58fc27a3d511bec"
+      },
+      {
+        "name": "logs/sustained-cont-07-system.log",
+        "bytes": 256,
+        "sha256": "77f9412a429e97094b7ece40e2c7184918f9cc1fd40c226928f059f460aebb08"
+      },
+      {
+        "name": "logs/sustained-cont-08-venv.log",
+        "bytes": 256,
+        "sha256": "0e437451c7afba23fbe10462d2721903225ca26c2398e35312ef9013bc5ee9c5"
+      },
+      {
+        "name": "logs/sustained-targeted-results.json",
+        "bytes": 2803,
+        "sha256": "baa60687c3b9390103415caa77867fe02f5b4440f71510e023b972ee524743ce"
+      },
+      {
+        "name": "logs/sustained-targeted.log",
+        "bytes": 2264,
+        "sha256": "f03b0dd4b32c1d6eb49fae54c2c0ed83acfbfc2506c028a92a0aa038ec56777a"
+      },
+      {
+        "name": "overlay.log",
+        "bytes": 1888,
+        "sha256": "371d82404974e8febe19e87b09236520bf4cef9d607f2742eedeb6517ab40b89"
+      },
+      {
+        "name": "restore.log",
+        "bytes": 2121,
+        "sha256": "665d56c34b103ebf4a6a99639e448e506c56aea355df960c0a697f92d8d8a7c2"
+      },
+      {
+        "name": "supervise-diagnostic.py.txt",
+        "bytes": 904,
+        "sha256": "43d807c0f655326a46a3553645ee062248448ee5ab21885f526e0ece5c2a6185"
+      },
+      {
+        "name": "sustained-targeted.py.txt",
+        "bytes": 1265,
+        "sha256": "3ab381757c72d7157af2f34845c751af5d486b181eeebfabeb693c30e2a24585"
+      }
+    ]
+  },
+  "reassembly": "Decode each part independently in lexical order and concatenate decoded bytes; verify archive SHA256 before extracting. Archive members .py.txt are archival scripts.",
+  "remote_readback": "4/4 expected encoded Git blob IDs and sizes; all four decoded SHA256 values and reconstructed 5848-byte archive SHA256 independently match; local archive extraction matched 23/23 member SHA256 values."
+}

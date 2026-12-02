@@ -68,7 +68,7 @@ jobs:
           }
           require_pin tests/runtime/native/repository-policy-test.py b200e0ca3e20d4c1f37e350ac9ef1c6426179817
           require_pin tests/tools/current_source_qualification.py 5f7c7fb19be35605d65b528401c80c591d194385
-          require_pin tests/tools/round090-original-decoder-bridge-verify.py 791971f8abf619b6808486b3cfc33959a1fb1b18
+          require_pin tests/tools/round090-original-decoder-bridge-verify.py f4c3886121a691ea8824d44fb8f3a105018dfbf9
           python3 -B tests/runtime/native/repository-policy-test.py --enforce
           test "$(grep -Fc '#define SWAPZ_ORIGINAL_DECODER_BRIDGE_ACTIVE 0U' src/kernel/zswap-original-decoder-bridge.h)" -eq 1
           test "$(grep -Fc '#define SWAPZ_ZSWAP_IMPORT_ACTIVE 0U' src/kernel/zswap-import-codec.h)" -eq 1
@@ -89,6 +89,10 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             mm/zswap.c
+            mm/swapfile.c
+            mm/page_io.c
+            include/linux/swap.h
+            block/bio.c
             crypto/lzo.c
             crypto/lz4.c
             include/linux/lzo.h
@@ -130,6 +134,40 @@ jobs:
           test -z "$status"
           status=$(git -C original-linux --no-replace-objects status --porcelain --untracked-files=all)
           test -z "$status"
+      - name: Final integrated Round146 original storage and DM host regressions
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/round090-agent7/round146-integrated"
+          mkdir -p "$evidence"
+          failed=0
+          run_case() {
+            local name=$1 status
+            shift
+            if "$@" >"$evidence/$name.log" 2>&1; then
+              printf 'PASS %s\n' "$name"
+              printf '0\n' >"$evidence/$name.exit"
+            else
+              status=$?
+              printf '%s\n' "$status" >"$evidence/$name.exit"
+              printf '::error::Round146 %s exit=%s; exact host log retained\n' "$name" "$status" >&2
+              failed=1
+            fi
+          }
+          test "$(git -C swapz rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git -C swapz status --porcelain --untracked-files=all)"
+          run_case detached-raw timeout 90s python3 -B swapz/tests/runtime/native/round145-detached-raw-test.py
+          run_case detached-dispatch timeout 90s python3 -B swapz/tests/runtime/native/round146-detached-dispatch-test.py
+          run_case terminal-prefix timeout 90s python3 -B swapz/tests/runtime/native/round146-terminal-prefix-test.py
+          run_case typed-owner timeout 90s python3 -B swapz/tests/tools/round145-typed-transfer-owner-verify.py --linux-root original-linux
+          run_case bridge-drain timeout 90s python3 -B swapz/tests/tools/round145-decoder-bridge-drain-verify.py --linux-root original-linux
+          run_case profile-admission timeout 90s python3 -B swapz/tests/tools/round146-original-profile-admission-verify.py --self-test
+          run_case storage-real-decoder python3 -B swapz/tests/tools/round094-shared-storage-real-decoder-verify.py original-linux "$evidence/r094"
+          run_case storage-gated-decoder python3 -B swapz/tests/tools/round096-shared-storage-gated-decoder-verify.py original-linux "$evidence/r096"
+          test -z "$(git -C swapz status --porcelain --untracked-files=all)"
+          test -z "$(git -C original-linux status --porcelain --untracked-files=all)"
+          test "$failed" -eq 0
       - name: Retain bounded source-linked results
         if: always()
         uses: actions/upload-artifact@v4

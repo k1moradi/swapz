@@ -1,0 +1,466 @@
+{
+  "base": "b961e41c17ab6beefd759bf5e4282cfe1c26936f",
+  "candidate": "4595b58bf343d6af99bc4d41f01bd1242058de3c",
+  "reviewed_kernel_tree": "05d3e2a71b643ae39d0b92658f835a4a52913c98",
+  "code": [
+    {
+      "path": ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml",
+      "blob": "53429a5404660ed3a584303f65fdcad47440a37e",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/phase-a-round091-original-decoder-handle-host-noauth.yml",
+      "blob": "ad9539c11501487f2c84b9fc59e8ce485d1d31a2",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/phase-a-round094-decoder-shared-provider-host-noauth.yml",
+      "blob": "b801d136a2b85f396599a82b13ffb70d14901c26",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/phase-a-round095-decoder-shared-lifetime-host-noauth.yml",
+      "blob": "85a88351e69496d6608fa5755debbf27ad884e32",
+      "status": "modified"
+    },
+    {
+      "path": "docs/coding_standards.md",
+      "blob": "666c739cc4d74539cd13361b437febf8f80c1310",
+      "status": "modified"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "blob": "8e8ba59842ea59884934344aa5148ac4bd53656d",
+      "status": "modified"
+    },
+    {
+      "path": "src/kernel/authority.c",
+      "blob": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+      "status": "modified"
+    },
+    {
+      "path": "src/kernel/dm-target.c",
+      "blob": "a2e534f796a32c063a8ba49ed263bd394af9fed0",
+      "status": "modified"
+    },
+    {
+      "path": "src/kernel/zswap-original-decoder-bridge.c",
+      "blob": "ddb6621e50075e24a0155060e570772e3cc48f96",
+      "status": "modified"
+    },
+    {
+      "path": "src/kernel/zswap-original-decoder-bridge.h",
+      "blob": "02cb1952bcdbe4b88dd77af5a65d7382f6db2966",
+      "status": "modified"
+    },
+    {
+      "path": "src/kernel/zswap-original-storage.c",
+      "blob": "e96523cec505a6d6e822e832f2dc5a5cea589c32",
+      "status": "modified"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round145-decoder-bridge-drain.c",
+      "blob": "9081ec8ce93b019e2d2fccf5da0c3ac461beecb9",
+      "status": "modified"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round145-typed-transfer-owner.c",
+      "blob": "c12c03848bbb617050c2ca628d45181372dbccfb",
+      "status": "modified"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round146-original-profile-legacy.c",
+      "blob": "c86c873ef4171465025056a6837d7f53d14e027e",
+      "status": "added"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round146-original-profile-shared.c",
+      "blob": "8feca4cbbd2d4169a810ea69f9c3776dbd9157b9",
+      "status": "added"
+    },
+    {
+      "path": "tests/runtime/native/mapping/allocator-admission.c",
+      "blob": "fbf7c78b9422463110a1dd9929cee75e5f7b0fa1",
+      "status": "modified"
+    },
+    {
+      "path": "tests/runtime/native/replay_lifecycle.py",
+      "blob": "d8c9c0ceeed77fe8cfa907e6cb3ed5ab4dc7312f",
+      "status": "added"
+    },
+    {
+      "path": "tests/runtime/native/round145-detached-raw-test.py",
+      "blob": "e58d682cf8035547ac5d30cbad4e5fb5bf3faafc",
+      "status": "modified"
+    },
+    {
+      "path": "tests/runtime/native/round146-detached-dispatch-test.py",
+      "blob": "44d9bff84f208585c81b8b5559e6a90017698058",
+      "status": "added"
+    },
+    {
+      "path": "tests/runtime/native/round146-terminal-prefix-test.py",
+      "blob": "36e03f48cabb03ac1da4e0847d9bd580ab8df4cc",
+      "status": "added"
+    },
+    {
+      "path": "tests/runtime/native/source-contract-test.py",
+      "blob": "5af83d127a6064bee9502c0d535aabd9480d0302",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round069-original-bio-authority-joined-verify.py",
+      "blob": "3e74af0a5d72431ca852e311dd577656f415bf58",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round072-original-mm-bio-authority-decoder-joined-verify.py",
+      "blob": "3a8991071b86132e12743d549243eb230f88f4d9",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round074-original-owned-copy-lifetime-verify.py",
+      "blob": "8226a2c81f3208bd8755a4950d749dc54247bddc",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round086-original-ticket-kernel-verify.py",
+      "blob": "e567dcb4b9cbf444b82e67bb0f8ef44f9763aa17",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round088-original-storage-verify.py",
+      "blob": "0d8becc2c441da7d043150326bc6bcde57d7edf3",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round089-shared-original-storage-verify.py",
+      "blob": "47d29a23bb9ab2584e7edfe83a4c262abfdc8206",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round090-original-decoder-bridge-verify.py",
+      "blob": "f4c3886121a691ea8824d44fb8f3a105018dfbf9",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round092-shared-storage-value-verify.py",
+      "blob": "06f68fd69a64b1d895827f4919819f60f9ee15b3",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round094-shared-storage-real-decoder-verify.py",
+      "blob": "0c9248337ac1aa3695ca6b4b41c559bc5fb76d5a",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round095-decoder-shared-lifetime-verify.py",
+      "blob": "3e9c6ea12299c749fe4b2f22c7e5dcc7d687ff6d",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round096-shared-storage-gated-decoder-verify.py",
+      "blob": "b214b5b70e987711cb0b653a38761244ec64ae59",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round129-packed-authority-verify.py",
+      "blob": "835d8d2fb2a389690cc93ff603313bf43b1c4e57",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round145-decoder-bridge-drain-verify.py",
+      "blob": "c829f60ad99383222451f5a5d3e1cc8a10120986",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round145-typed-transfer-owner-verify.py",
+      "blob": "3f2a4faabda4b7a077afb2aedf08acd1ff706d1c",
+      "status": "modified"
+    },
+    {
+      "path": "tests/tools/round146-original-profile-admission-verify.py",
+      "blob": "a50bb0efe5bce86773deeb36a672e157a43592ea",
+      "status": "added"
+    }
+  ],
+  "evidence": [
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifact-manifest.json",
+      "blob": "abedbba434b764813c5f733130551707babc7fcf"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-00.b64",
+      "blob": "d584425b1bc7798d5d40ccf5bc2e077f7e72dfe1"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-01.b64",
+      "blob": "3da98310e5e8d238b29d21b62396d920ec224923"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-02.b64",
+      "blob": "351ab8ae85ee44c13b779f8e050d9c3c664da1b5"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-03.b64",
+      "blob": "388458d8d6ea1253f6eb0b17dd4423f3657bbf9e"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-04.b64",
+      "blob": "85cf09b4e1ead54133cd974edb5a43e71592762c"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-05.b64",
+      "blob": "68ac244b9b9ef9359de90dcd0b8852d00ec9ceaf"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-06.b64",
+      "blob": "6397afa5f0ee3de42b3213fe82939f7ef51b775b"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-07.b64",
+      "blob": "7106572decda6d0fe03ac67788cd6602542d07e7"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-08.b64",
+      "blob": "1d3fbdfc396bb35779c5f826a081a7651014f88d"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-09.b64",
+      "blob": "af2e65702d9317268139431b5d5dd0d51292695c"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-10.b64",
+      "blob": "3d59215282a6c28e19338f36e61e4f836856ed03"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-11.b64",
+      "blob": "d98cde19cdf9a6dcfa9a2ba4056d77153d48eed8"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-12.b64",
+      "blob": "818bbcd827d470919bf616caace88e980f40cb93"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-artifacts/raw-13.b64",
+      "blob": "72cc45bdd30debc8bdc5120d1669da5cb8bd2ca7"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-evidence.md",
+      "blob": "d166d052a9486456e551515c0c69764eb39b8114"
+    },
+    {
+      "agent": 2,
+      "candidate": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+      "path": "docs/handoff/zswapz/round146/agent2-results.json",
+      "blob": "350d8f209f10827ead7b33c4a63ebe001b116d9e"
+    },
+    {
+      "agent": 2,
+      "candidate": "1582430805d3350f279aef2a678805745837305d",
+      "path": "docs/handoff/zswapz/round146/agent2-continuation-artifact-manifest.json",
+      "blob": "4dbea1c0a879ab5d4487f86c0bbe93a0a155c44f"
+    },
+    {
+      "agent": 2,
+      "candidate": "1582430805d3350f279aef2a678805745837305d",
+      "path": "docs/handoff/zswapz/round146/agent2-continuation-artifacts/part-00.b64.txt",
+      "blob": "afce0d30d68d376659aa3b24694d29c6a806a361"
+    },
+    {
+      "agent": 2,
+      "candidate": "1582430805d3350f279aef2a678805745837305d",
+      "path": "docs/handoff/zswapz/round146/agent2-continuation-artifacts/part-01.b64.txt",
+      "blob": "da079051fa28547761c799293ea2fe3de8ba176e"
+    },
+    {
+      "agent": 2,
+      "candidate": "1582430805d3350f279aef2a678805745837305d",
+      "path": "docs/handoff/zswapz/round146/agent2-continuation-artifacts/part-02.b64.txt",
+      "blob": "504002f44c0d5be8514beb603aedd1927123df9a"
+    },
+    {
+      "agent": 2,
+      "candidate": "1582430805d3350f279aef2a678805745837305d",
+      "path": "docs/handoff/zswapz/round146/agent2-continuation-artifacts/part-03.b64.txt",
+      "blob": "440b60ff9c7ae73806debd89445e8bbde0db9b4b"
+    },
+    {
+      "agent": 2,
+      "candidate": "1582430805d3350f279aef2a678805745837305d",
+      "path": "docs/handoff/zswapz/round146/agent2-continuation-evidence.md",
+      "blob": "699cd26c84305a079907e5332b34a9c23659b27f"
+    },
+    {
+      "agent": 2,
+      "candidate": "1582430805d3350f279aef2a678805745837305d",
+      "path": "docs/handoff/zswapz/round146/agent2-continuation-results.json",
+      "blob": "5965c7108e5ab1e3bcafb5ef3051df44e7f78e73"
+    },
+    {
+      "agent": 3,
+      "candidate": "1904f2e6721032d4004e4d95191b39232073fa71",
+      "path": "docs/handoff/zswapz/round146/agent3-evidence-combined.md",
+      "blob": "25e89964399ce7090f4c09b367342dbfd67a5f0f"
+    },
+    {
+      "agent": 3,
+      "candidate": "1904f2e6721032d4004e4d95191b39232073fa71",
+      "path": "docs/handoff/zswapz/round146/agent3-raw-logs-combined.tar.gz.base64.txt",
+      "blob": "4fbacd6797a57a6dd941ddae446760d6e7f22bce"
+    },
+    {
+      "agent": 3,
+      "candidate": "1904f2e6721032d4004e4d95191b39232073fa71",
+      "path": "docs/handoff/zswapz/round146/agent3-results-combined.json",
+      "blob": "43be9d8b7fab08b790f438e2d4bd57c00cccc9de"
+    },
+    {
+      "agent": 4,
+      "candidate": "76c35baf0d365fa494f3dce7b3a9e83f9fd81b2e",
+      "path": "docs/handoff/zswapz/round146/agent4-combined-artifact-manifest.json",
+      "blob": "a0370391155e3ae5db7fa7a6a122eb0d811685cc"
+    },
+    {
+      "agent": 4,
+      "candidate": "76c35baf0d365fa494f3dce7b3a9e83f9fd81b2e",
+      "path": "docs/handoff/zswapz/round146/agent4-combined-bridge-verifier.py.txt",
+      "blob": "a236b90be73cb524ff11969130e3b616a184c6fb"
+    },
+    {
+      "agent": 4,
+      "candidate": "76c35baf0d365fa494f3dce7b3a9e83f9fd81b2e",
+      "path": "docs/handoff/zswapz/round146/agent4-combined-evidence.md",
+      "blob": "3035f1841dc91e27afb005cd36829b27f9b85288"
+    },
+    {
+      "agent": 4,
+      "candidate": "76c35baf0d365fa494f3dce7b3a9e83f9fd81b2e",
+      "path": "docs/handoff/zswapz/round146/agent4-combined-profile-verifier.py.txt",
+      "blob": "c03c55cccac408e5765038ac367fa4ef80f378db"
+    },
+    {
+      "agent": 4,
+      "candidate": "76c35baf0d365fa494f3dce7b3a9e83f9fd81b2e",
+      "path": "docs/handoff/zswapz/round146/agent4-combined-r090-binding.log.txt",
+      "blob": "c22f664278f831f9275591dc87c8f3b94b00fcda"
+    },
+    {
+      "agent": 4,
+      "candidate": "76c35baf0d365fa494f3dce7b3a9e83f9fd81b2e",
+      "path": "docs/handoff/zswapz/round146/agent4-combined-raw.tar.xz.b64",
+      "blob": "36097f221575fc06ef9675b3a86667cc138f226d"
+    },
+    {
+      "agent": 4,
+      "candidate": "76c35baf0d365fa494f3dce7b3a9e83f9fd81b2e",
+      "path": "docs/handoff/zswapz/round146/agent4-combined-results.json",
+      "blob": "b49df3a6e2e4545887d0e38ec2266c3933a2451b"
+    },
+    {
+      "agent": 4,
+      "candidate": "76c35baf0d365fa494f3dce7b3a9e83f9fd81b2e",
+      "path": "docs/handoff/zswapz/round146/agent4-combined-typed-fixture.c.txt",
+      "blob": "c12c03848bbb617050c2ca628d45181372dbccfb"
+    },
+    {
+      "agent": 4,
+      "candidate": "76c35baf0d365fa494f3dce7b3a9e83f9fd81b2e",
+      "path": "docs/handoff/zswapz/round146/agent4-combined-typed-verifier.py.txt",
+      "blob": "e34e7a50f8c12a78dc15b2da26f97e11c84096d8"
+    },
+    {
+      "agent": 5,
+      "candidate": "2e36c260517080b1fb7ecc89379f9ac50e887a5f",
+      "path": "docs/handoff/zswapz/round146/agent5-combined-artifact-manifest.json",
+      "blob": "babf69d9ed13c46ddf5f0d6f807a0dbf648deec8"
+    },
+    {
+      "agent": 5,
+      "candidate": "2e36c260517080b1fb7ecc89379f9ac50e887a5f",
+      "path": "docs/handoff/zswapz/round146/agent5-combined-artifacts/agent5-combined.patch.base64.txt",
+      "blob": "f4f3960eb1e080573cb704ea6e33e6c9634cc83e"
+    },
+    {
+      "agent": 5,
+      "candidate": "2e36c260517080b1fb7ecc89379f9ac50e887a5f",
+      "path": "docs/handoff/zswapz/round146/agent5-combined-artifacts/raw-logs.part-00.tar.gz.b64.txt",
+      "blob": "f4f4f1caddfb502dbb1cdec56971a2c4a0c6c1c4"
+    },
+    {
+      "agent": 5,
+      "candidate": "2e36c260517080b1fb7ecc89379f9ac50e887a5f",
+      "path": "docs/handoff/zswapz/round146/agent5-combined-artifacts/raw-logs.part-01.tar.gz.b64.txt",
+      "blob": "83cfe607db6560f20692ae6e2351b46c8490994e"
+    },
+    {
+      "agent": 5,
+      "candidate": "2e36c260517080b1fb7ecc89379f9ac50e887a5f",
+      "path": "docs/handoff/zswapz/round146/agent5-combined-artifacts/raw-logs.part-02.tar.gz.b64.txt",
+      "blob": "2ca7eb7c9ddb3de782956d2803e7a952df1885f9"
+    },
+    {
+      "agent": 5,
+      "candidate": "2e36c260517080b1fb7ecc89379f9ac50e887a5f",
+      "path": "docs/handoff/zswapz/round146/agent5-combined-artifacts/raw-logs.part-03.tar.gz.b64.txt",
+      "blob": "bedd18988b9504c1091e790998d8cb9916192301"
+    },
+    {
+      "agent": 5,
+      "candidate": "2e36c260517080b1fb7ecc89379f9ac50e887a5f",
+      "path": "docs/handoff/zswapz/round146/agent5-combined-artifacts/raw-logs.part-04.tar.gz.b64.txt",
+      "blob": "5976ed33304c7dae73d444f41100163cf1747925"
+    },
+    {
+      "agent": 5,
+      "candidate": "2e36c260517080b1fb7ecc89379f9ac50e887a5f",
+      "path": "docs/handoff/zswapz/round146/agent5-combined-artifacts/standards-appendix.md",
+      "blob": "65ce656744a82af1db0e867ab04ac92e1ddc0bbc"
+    },
+    {
+      "agent": 5,
+      "candidate": "2e36c260517080b1fb7ecc89379f9ac50e887a5f",
+      "path": "docs/handoff/zswapz/round146/agent5-combined-evidence.md",
+      "blob": "b25951eb2cf877a4f157733307929eef9565924f"
+    },
+    {
+      "agent": 5,
+      "candidate": "2e36c260517080b1fb7ecc89379f9ac50e887a5f",
+      "path": "docs/handoff/zswapz/round146/agent5-combined-results.json",
+      "blob": "9dd9ab1c2d23f7a3950b3774c7a57a6f3bbf7398"
+    }
+  ],
+  "notes": "A2 four replay hunks applied exactly to reviewed A1 allocator-contract file; original solo reconstruction matches A2 blob. A3 final guard+terminal prefix correction retained; A4/A5 exact source and tests; final current-only transitive pins and append-only standards reconciled. Existing R090 CI extended for final source-linked checks. No independent full final-tree execution yet."
+}

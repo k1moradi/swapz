@@ -39,6 +39,8 @@ HISTORICAL = {
     PRIOR_PATH: "6beb60c0c42662e11c3fc827dcbdacb1c6167370",
 }
 CURRENT = HISTORICAL | {
+    "src/kernel/zswap-original-decoder-bridge.c": "ddb6621e50075e24a0155060e570772e3cc48f96",
+    "src/kernel/zswap-original-decoder-bridge.h": "02cb1952bcdbe4b88dd77af5a65d7382f6db2966",
     "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
     "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
     "src/kernel/zswap-original-decode.c": "df73cfe682d01a52cec98e9ef7ac5c429c700926",

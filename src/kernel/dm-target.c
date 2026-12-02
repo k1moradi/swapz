@@ -3946,6 +3946,18 @@ static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
 			}
 		}
 	}
+	/*
+	 * A different preparation producer can elect terminal failure while
+	 * authority replay or the selected-RAW result wait is in progress.
+	 * Keep the published prefix intact, but do not report a successful run
+	 * (or hand it to the success ACK path) after observing that failure.
+	 * swapz_complete() still rechecks the gate at actual BIO delivery.
+	 */
+	if (!error && smp_load_acquire(&ctx->failed)) {
+		int failure = READ_ONCE(ctx->last_error);
+
+		error = failure ? failure : -EIO;
+	}
 	/* No successor may treat this run as complete before publication. */
 	swapz_lane_gap_publish(ctx, inflight->lane_epoch, lower_end,
 			       lane_observed_ns, finalize_end,
@@ -11059,6 +11071,15 @@ commit_done:
 			}
 		}
 	}
+	/* A producer may have failed after the lower fence and authority replay.
+	 * Keep the exact committed prefix, but return the elected terminal errno
+	 * instead of reporting a successful window with failed upper BIOs.
+	 * A detached window is still owned by its asynchronous finalizer. */
+	if (!async_submitted && !error && smp_load_acquire(&ctx->failed)) {
+		int failure = READ_ONCE(ctx->last_error);
+
+		error = failure ? failure : -EIO;
+	}
 	/*
 	 * Successful synchronous records are one terminal ACK cohort. The engine
 	 * normally stamps publication; if an exceptional successful mapping lacks
@@ -15460,7 +15481,14 @@ static void swapz_submitter_dispatch(struct swapz_dm *ctx,
 	state = prepared ? swapz_preparation_read_state(&prepared->state) :
 		SWAPZ_PREPARATION_ERROR;
 	spin_lock_irqsave(&ctx->queue_lock, flags);
+	/* swapz_process() would resume GC (and wait for lower I/O) before
+	 * staging this WRITE. The submitter still executes inside ->map, so a
+	 * retained GC recovery or hard FUA/preflush fence must use the ordinary
+	 * ordered worker even when an open-segment placement quote still fits.
+	 */
 	dispatch = ctx->accepting && !READ_ONCE(ctx->failed) && prepared &&
+		!ctx->gc_recovery.active && !ctx->authority.gc_allocation &&
+		!(entry->bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)) &&
 		!READ_ONCE(entry->preparation_error) &&
 		((state == SWAPZ_PREPARATION_READY_COMPRESSED &&
 		  !prepared->zero) ||

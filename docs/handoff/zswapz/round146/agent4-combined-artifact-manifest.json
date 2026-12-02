@@ -1,0 +1,113 @@
+{
+  "schema": "agent4-round146-combined-manifest-v1",
+  "round": 146,
+  "agent": 4,
+  "continuation": "combined",
+  "base_candidate": "b7b4b0ab0936a4008e5415720eb3574aa0afc00e",
+  "base_tree": "d32c9e17eca6722a55a98fc4efbc0201cfa0d6de",
+  "tested_local_commit": "af5088c7d32d89bdbea6667ab51e2eab7f206521",
+  "tested_local_tree": "0673e567a8e1c5d4229630fd08bfdc8cdd1f123a",
+  "kernel_tree_unchanged": "aeb53c2df0e6d316215c991661a36bced52318a8",
+  "source_changes": [
+    {
+      "path": ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml",
+      "mode": "100644",
+      "sha": "78b92ed7b943a6b398f5d034905cf4dff317f322"
+    },
+    {
+      "path": ".github/workflows/phase-a-round091-original-decoder-handle-host-noauth.yml",
+      "mode": "100644",
+      "sha": "ad9539c11501487f2c84b9fc59e8ce485d1d31a2"
+    },
+    {
+      "path": ".github/workflows/phase-a-round094-decoder-shared-provider-host-noauth.yml",
+      "mode": "100644",
+      "sha": "b801d136a2b85f396599a82b13ffb70d14901c26"
+    },
+    {
+      "path": ".github/workflows/phase-a-round095-decoder-shared-lifetime-host-noauth.yml",
+      "mode": "100644",
+      "sha": "85a88351e69496d6608fa5755debbf27ad884e32"
+    },
+    {
+      "path": "docs/coding_standards.md",
+      "mode": "100644",
+      "sha": "5c87bb292ee9ea0cd867446ebb5c11a39947fd23"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "mode": "100644",
+      "sha": "2b0c46b05b61a74f3ed12d0ee915f3b292e8d3d2"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round145-typed-transfer-owner.c",
+      "mode": "100644",
+      "sha": "c12c03848bbb617050c2ca628d45181372dbccfb"
+    },
+    {
+      "path": "tests/tools/round145-decoder-bridge-drain-verify.py",
+      "mode": "100644",
+      "sha": "a236b90be73cb524ff11969130e3b616a184c6fb"
+    },
+    {
+      "path": "tests/tools/round145-typed-transfer-owner-verify.py",
+      "mode": "100644",
+      "sha": "e34e7a50f8c12a78dc15b2da26f97e11c84096d8"
+    },
+    {
+      "path": "tests/tools/round146-original-profile-admission-verify.py",
+      "mode": "100644",
+      "sha": "c03c55cccac408e5765038ac367fa4ef80f378db"
+    }
+  ],
+  "source_snapshots": [
+    {
+      "path": "agent4-combined-typed-fixture.c.txt",
+      "sha": "c12c03848bbb617050c2ca628d45181372dbccfb"
+    },
+    {
+      "path": "agent4-combined-typed-verifier.py.txt",
+      "sha": "e34e7a50f8c12a78dc15b2da26f97e11c84096d8"
+    },
+    {
+      "path": "agent4-combined-bridge-verifier.py.txt",
+      "sha": "a236b90be73cb524ff11969130e3b616a184c6fb"
+    },
+    {
+      "path": "agent4-combined-profile-verifier.py.txt",
+      "sha": "c03c55cccac408e5765038ac367fa4ef80f378db"
+    }
+  ],
+  "archive": {
+    "path": "agent4-combined-raw.tar.xz.b64",
+    "format": "Base64 (no trailing LF) containing xz compressed USTAR",
+    "blob_sha": "36097f221575fc06ef9675b3a86667cc138f226d",
+    "encoded_bytes": 31628,
+    "encoded_sha256": "04b4837aa427ded07f0a39d7059202f003ecf272f57f50e3365494a1c1fc9018",
+    "decoded_xz_bytes": 23720,
+    "decoded_xz_sha256": "c1170e1c1da444f9577533c10326adc05e64675e3aef25f82867ce35ff4f83e1",
+    "tar_bytes": 399360,
+    "tar_sha256": "9226470b4202ce6cbaf93bb912d94363a3bde4097f33775b19043feebd28f24c",
+    "file_members": 74,
+    "directory_entries": 9,
+    "member_checksums_path": "source/member-checksums.sha256",
+    "member_checksums_sha256": "2552a28db5d251c745812dfaea312c805bdb29e12d86a40c6f8e531ee89abb99",
+    "all_file_members_in_ledger": 74,
+    "patch_path": "source/agent4-combined.patch",
+    "patch_bytes": 18847,
+    "patch_sha256": "c409c3b3b65a22418b835a5fb4759c5db62439f325c542b4f1867b476cd7b092",
+    "includes": [
+      "all eight final and initial suite command logs and exit/duration receipts",
+      "GCC/Clang sanitizer original codec preflight results",
+      "pinned source transport and full restore logs and scripts",
+      "exact reviewed local current-only diff and edit script",
+      "R129 private stdout/stderr first-error mismatch",
+      "complete per-member SHA256 manifest ledger",
+      "source postflight local main/tree and Linux identities"
+    ]
+  },
+  "status": "REPORT_READY",
+  "known_external_blocker": "R129 Agent5 authority source pin rejected before test",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}

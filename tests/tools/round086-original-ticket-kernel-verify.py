@@ -35,7 +35,7 @@ CURRENT_PRODUCT = PRODUCT | {
     "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
     "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
     "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
-    "src/kernel/dm-target.c": "b7f2d43b4eca2df61bc180d50f3b6080ead62d6d",
+    "src/kernel/dm-target.c": "a2e534f796a32c063a8ba49ed263bd394af9fed0",
 }
 ORIGINAL = {
     "lib/kunit/Makefile": "204e02b10eba1030c6d511991fe2f6271de64603",

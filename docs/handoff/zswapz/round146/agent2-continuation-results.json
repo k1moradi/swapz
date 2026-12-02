@@ -1,0 +1,309 @@
+{
+  "round": 146,
+  "agent": 2,
+  "continuation_notice": 7349515537,
+  "started": 7353061626,
+  "disposition": "REPORT_READY existing lifecycle source correction and continuation evidence; BLOCKED full managed-venv qualification and exact hosted failure reproduction",
+  "source": {
+    "frozen": "9402f9cf359bc52d85caf10be183abadb5bf148b",
+    "base_tree": "8d47f22566686f83de186d39dca83cdcacd7a709",
+    "overlay_ref": "79c005b477963543eca8decf8378a729142a4282",
+    "overlay_tree": "e1267374a3a1cece11863bbf8e4c828e5655f128",
+    "existing_candidate": "41a915745f9337225e36d7d78687e4f26ca1f4b3",
+    "existing_report": "d3a7197b0689f006ccd84459adbec01b0e96a58b",
+    "restored_local_main": "016ea7d5a85668d36714aae721f8a6827c19ff0d",
+    "tested_tree": "72fd0b3e0d8fa0af78e78d7d8d07bdfa4d69d518",
+    "transport_run": 46875860605,
+    "manifest_artifact": 15600103795,
+    "pack_bytes": 259002939,
+    "pack_sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476",
+    "strict_index_pack": "PASS",
+    "full_strict_fsck": "PASS",
+    "overlay_10_of_10": "PASS",
+    "previous_patch_sha256": "8ed43ed2a8df476f21f485301b379e0571967d9a0f7bdbec11d8c261de7c76c8",
+    "source_contract_blob": "c9295ddf81dcbc85cc14e2afa95c63088d060abc",
+    "supervisor_blob": "d8c9c0ceeed77fe8cfa907e6cb3ed5ab4dc7312f",
+    "standards_blob": "0ee089d416ce21b413e810f6245a8e3193a41f8e",
+    "replay_blob": "5d735bdf748e195709693496247a8cb605e64ef9",
+    "sustained_blob": "268b1e10849a56e9dd7d3c5f3e077845aed1b556",
+    "clean_tracked": true,
+    "new_source_edits": 0
+  },
+  "integration": {
+    "combined": "b7b4b0ab0936a4008e5415720eb3574aa0afc00e",
+    "base_blob": "136a9151747091549d05144d4ece64bc32c45747",
+    "combined_blob": "b1de71898ea6cd6e5f155a5ffea93ef3de1c2766",
+    "stage_changed_methods": [
+      "test_dead_segment_probe_and_trim_lifecycle_are_fail_safe",
+      "test_gc_production_uses_exact_segment_mapping_counts",
+      "test_dead_segment_trim_is_post_deadness_and_advisory"
+    ],
+    "overlap": [],
+    "method_block_comparison_only": true,
+    "merged_execution": "NOT_RUN; Agent1 integrates"
+  },
+  "environment": {
+    "uid": 1000,
+    "affinity": [
+      0,
+      1
+    ],
+    "cpu_max": "400000 100000",
+    "python_version": "3.13.5 both selected interpreters"
+  },
+  "sustained_trials": [
+    {
+      "trial": 1,
+      "interpreter": "/opt/pyvenv/bin/python3",
+      "command": [
+        "/opt/pyvenv/bin/python3",
+        "-B",
+        "tests/runtime/benchmark/io-replay-test.py",
+        "PairReplayContract.test_sustained_replay_rootless_fixed_work_and_failure_record",
+        "-v"
+      ],
+      "exit": 0,
+      "wall_seconds": 5.501029646000006,
+      "remaining_entries": 0
+    },
+    {
+      "trial": 2,
+      "interpreter": "/usr/bin/python3",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tests/runtime/benchmark/io-replay-test.py",
+        "PairReplayContract.test_sustained_replay_rootless_fixed_work_and_failure_record",
+        "-v"
+      ],
+      "exit": 0,
+      "wall_seconds": 1.045721684,
+      "remaining_entries": 0
+    },
+    {
+      "trial": 3,
+      "interpreter": "/usr/bin/python3",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tests/runtime/benchmark/io-replay-test.py",
+        "PairReplayContract.test_sustained_replay_rootless_fixed_work_and_failure_record",
+        "-v"
+      ],
+      "exit": 0,
+      "wall_seconds": 1.0566000090000216,
+      "remaining_entries": 0
+    },
+    {
+      "trial": 4,
+      "interpreter": "/opt/pyvenv/bin/python3",
+      "command": [
+        "/opt/pyvenv/bin/python3",
+        "-B",
+        "tests/runtime/benchmark/io-replay-test.py",
+        "PairReplayContract.test_sustained_replay_rootless_fixed_work_and_failure_record",
+        "-v"
+      ],
+      "exit": 0,
+      "wall_seconds": 4.29190308699998,
+      "remaining_entries": 0
+    },
+    {
+      "trial": 5,
+      "interpreter": "/opt/pyvenv/bin/python3",
+      "command": [
+        "/opt/pyvenv/bin/python3",
+        "-B",
+        "tests/runtime/benchmark/io-replay-test.py",
+        "PairReplayContract.test_sustained_replay_rootless_fixed_work_and_failure_record",
+        "-v"
+      ],
+      "exit": 0,
+      "wall_seconds": 4.23743800699998,
+      "remaining_entries": 0
+    },
+    {
+      "trial": 6,
+      "interpreter": "/usr/bin/python3",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tests/runtime/benchmark/io-replay-test.py",
+        "PairReplayContract.test_sustained_replay_rootless_fixed_work_and_failure_record",
+        "-v"
+      ],
+      "exit": 0,
+      "wall_seconds": 1.0092925619999846,
+      "remaining_entries": 0
+    },
+    {
+      "trial": 7,
+      "interpreter": "/usr/bin/python3",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tests/runtime/benchmark/io-replay-test.py",
+        "PairReplayContract.test_sustained_replay_rootless_fixed_work_and_failure_record",
+        "-v"
+      ],
+      "exit": 0,
+      "wall_seconds": 0.9834698770000045,
+      "remaining_entries": 0
+    },
+    {
+      "trial": 8,
+      "interpreter": "/opt/pyvenv/bin/python3",
+      "command": [
+        "/opt/pyvenv/bin/python3",
+        "-B",
+        "tests/runtime/benchmark/io-replay-test.py",
+        "PairReplayContract.test_sustained_replay_rootless_fixed_work_and_failure_record",
+        "-v"
+      ],
+      "exit": 0,
+      "wall_seconds": 4.2074974579999775,
+      "remaining_entries": 0
+    }
+  ],
+  "startup_diagnostic": {
+    "samples_per_mode_per_interpreter": 3,
+    "normal_ms": {
+      "system": [
+        12.687301999989131,
+        11.965618000004952,
+        11.292300999997451
+      ],
+      "managed_venv": [
+        1083.0327200000056,
+        678.1707039999958,
+        665.9580380000136
+      ],
+      "separate_installed_venv": [
+        26.66251400000874,
+        12.621830999989925,
+        11.942666999999574
+      ]
+    },
+    "no_site_diagnostic_ms": {
+      "system": [
+        9.057226999999557,
+        8.49324500001103,
+        8.999616000011201
+      ],
+      "managed_venv": [
+        9.009504000005109,
+        8.534587000013971,
+        8.046239999998761
+      ],
+      "separate_installed_venv": [
+        8.136480999979767,
+        8.67367099999683,
+        9.329586000006884
+      ]
+    },
+    "diagnostic_only": true,
+    "no_managed_environment_change": true
+  },
+  "launch_count": {
+    "system": {
+      "exit": 0,
+      "elapsed_seconds": 1.2304446919999918,
+      "direct_python_launches": 4,
+      "exact_sys_executable": 4,
+      "cleanup_errors": []
+    },
+    "venv": {
+      "exit": 0,
+      "elapsed_seconds": 4.410324858000024,
+      "direct_python_launches": 4,
+      "exact_sys_executable": 4,
+      "cleanup_errors": []
+    },
+    "diagnostic_only": true,
+    "estimated_four_launch_extra_seconds": 2.664820327999963
+  },
+  "focused_lifecycle": [
+    {
+      "interpreter": "/usr/bin/python3",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tests/runtime/native/source-contract-test.py",
+        "-k",
+        "test_replay_supervisor",
+        "-v"
+      ],
+      "tests": 7,
+      "exit": 0,
+      "seconds": 2.54
+    },
+    {
+      "interpreter": "/opt/pyvenv/bin/python3",
+      "command": [
+        "/opt/pyvenv/bin/python3",
+        "-B",
+        "tests/runtime/native/source-contract-test.py",
+        "-k",
+        "test_replay_supervisor",
+        "-v"
+      ],
+      "tests": 7,
+      "exit": 0,
+      "seconds": 2.548
+    }
+  ],
+  "hosted": {
+    "failed": {
+      "run": 46874145116,
+      "job": 143435792738,
+      "interpreter": "Python 3.12.3/non-venv",
+      "exit": 1,
+      "tests": 185,
+      "seconds": 26.047,
+      "first_failed_test": "test_sustained_replay_rootless_fixed_work_and_failure_record",
+      "status": "exit-error",
+      "first_assertion": "unknown"
+    },
+    "passes": [
+      {
+        "run": 46874145116,
+        "job": 143435793214,
+        "architecture": "arm64",
+        "tests": 185,
+        "seconds": 23.848
+      },
+      {
+        "run": 46875860549,
+        "job": 143441721514,
+        "architecture": "x86_64",
+        "tests": 185,
+        "seconds": 28.859
+      },
+      {
+        "run": 46875860549,
+        "job": 143441721963,
+        "architecture": "arm64",
+        "tests": 185,
+        "seconds": 23.883
+      }
+    ],
+    "same_replay_and_sustained_blobs": true,
+    "exact_hosted_interpreter_local": "unavailable"
+  },
+  "limitations": [
+    "Full-suite audit wrapper interrupted by external execution-tool deadline; no valid total launch count, no numeric child exit; partial original log retained. One possible mode-0700 fixture directory observed in matching time window; no pinned identity captured, therefore not deleted. No active observed replay process at follow-up inspection. Subsequent targeted audit uses owned supervisor.",
+    "No new complete full-suite ABBA matrix; previous exact full system and venv results and isolated ABBA preserved, not reclassified. New eight trials are named-test ABBA x2, not full-suite trials.",
+    "New targeted runs record wall time, exit and fixture entries, not new RSS/process sampling; prior full/nested receipts contain measured RSS/process counts.",
+    "No causal claim for specific hosted assertion or complete share of replay cost; no environment edit or interpreter substitution."
+  ],
+  "safety": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native_physical": "NO_GO",
+    "watchdog_seconds": 90,
+    "worker_remote_ref_updates": 0
+  },
+  "artifact_manifest": "agent2-continuation-artifact-manifest.json"
+}

@@ -13,6 +13,8 @@
  */
 #define SWAPZ_ORIGINAL_DECODER_BRIDGE_ACTIVE 0U
 #define SWAPZ_ORIGINAL_DECODER_BRIDGE_TOKENS 64U
+/* Concurrent read leases use a separate bounded, reusable private pool. */
+#define SWAPZ_ORIGINAL_DECODER_BRIDGE_READERS 64U
 
 #ifdef SWAPZ_ORIGINAL_STORAGE_TEST
 struct swapz_original_storage_ops;
@@ -21,6 +23,7 @@ struct swapz_original_decoder_bridge_token {
 	struct swapz_zswap_import_decoder_lease lease;
 	swapz_u8 issued;
 	swapz_u8 active;
+	swapz_u8 release_pending;
 };
 
 struct swapz_original_decoder_bridge {
@@ -32,6 +35,10 @@ struct swapz_original_decoder_bridge {
 	struct swapz_zswap_import_decoder_owner owners[2];
 	struct swapz_original_decoder_bridge_token tokens[
 		SWAPZ_ORIGINAL_DECODER_BRIDGE_TOKENS];
+	/* Lease slots stay owned by the bridge even if owner_put fails.
+	 * No slot address escapes to a caller; reuse is under bridge lock. */
+	struct swapz_zswap_import_decoder_lease read_leases[
+		SWAPZ_ORIGINAL_DECODER_BRIDGE_READERS];
 	void *lower_context;
 	int (*lower_write)(void *, swapz_u32, const swapz_u8 *, swapz_u32,
 			   swapz_u32 *);
@@ -69,7 +76,9 @@ int swapz_original_decoder_bridge_init(
 /* Synchronous exclusive reader: two caller-owned nonoverlapping 4096-byte
  * working pages (scratch, verified) and one final output. Output is untouched
  * on every error, including failed lease release; scratch may change. No hot
- * read allocations. The bridge forbids closing with its own live reader.
+ * read allocations; exhausted private read slots return EAGAIN. The bridge
+ * forbids closing with its own live reader. A failed release retains the
+ * lease in the bridge, faults admission and suppresses output.
  * No token can be reused even after put, preventing pointer ABA replay.
  */
 int swapz_original_decoder_bridge_read(
@@ -79,7 +88,11 @@ int swapz_original_decoder_bridge_read(
 	swapz_u8 *verified, swapz_u32 verified_capacity,
 	swapz_u8 *output, swapz_u32 output_capacity);
 
-/* Returns EBUSY without changing state if ANY record/read ref remains.
+/* Returns EBUSY without changing state if ANY live record/read ref remains.
+ * Once callers quiesce, retries only explicitly pending releases. Failure
+ * retains the reference and faulted state without entering owner drain;
+ * caller must keep storage alive and may retry close. Unaccounted owner
+ * references return EUCLEAN, never force a reference decrement.
  * Caller must quiesce all get attempts before final destruction. Host-only
  * lock/condition cleanup is done here after success (no further calls).
  * Never invoke close from inside the current reader or lower callback.

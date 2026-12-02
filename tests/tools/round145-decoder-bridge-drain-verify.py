@@ -14,11 +14,19 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 KERNEL = ROOT / 'src/kernel'
 PIN = '9402f9cf359bc52d85caf10be183abadb5bf148b'
-TREE = 'c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f'
+# R146 explicitly reviewed bridge postimages; frozen ancestor pins remain intact.
+REVIEWED_POSTIMAGES = {
+    'src/kernel/authority.c': '50c12f856fa4c8f5028d4f0bdd42e804ceaac27c',
+    'src/kernel/dm-target.c': 'a2e534f796a32c063a8ba49ed263bd394af9fed0',
+    'src/kernel/zswap-original-decoder-bridge.c': 'ddb6621e50075e24a0155060e570772e3cc48f96',
+    'src/kernel/zswap-original-decoder-bridge.h': '02cb1952bcdbe4b88dd77af5a65d7382f6db2966',
+    'src/kernel/zswap-original-storage.c': 'e96523cec505a6d6e822e832f2dc5a5cea589c32',
+}
+TREE = '05d3e2a71b643ae39d0b92658f835a4a52913c98'
 PRIOR = 'tests/tools/round090-original-decoder-bridge-verify.py'
 FIXTURE = ROOT / 'tests/runtime/native/fixtures/round145-decoder-bridge-drain.c'
 HELPERS = {
-    PRIOR: '791971f8abf619b6808486b3cfc33959a1fb1b18',
+    PRIOR: 'f4c3886121a691ea8824d44fb8f3a105018dfbf9',
     'tests/tools/current_source_qualification.py': '5f7c7fb19be35605d65b528401c80c591d194385',
 }
 FLAGS = ['-O1', '-g', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined',
@@ -29,6 +37,14 @@ MUTANTS = (
      'if (release_result)\n\t\tresult = 0;', 'read_result'),
     ('no_fault_latch', 'if (release_result)\n\t\tbridge->faulted = 1U;',
      'if (release_result)\n\t\tbridge->faulted = 0U;', 'fault_latch'),
+    ('lose_reader_lease', 'if (release_result)\n\t\tresult = -EIO;',
+     'if (release_result) {\n\t\tread_lease->owner = NULL;\n\t\tresult = -EIO;\n\t}', 'reader_pending'),
+    ('forget_pending_token', 'token->release_pending = 1U;',
+     'token->release_pending = 0U;', 'record_pending'),
+    ('skip_live_token_preflight', 'if (bridge->tokens[index].active && !bridge->tokens[index].release_pending)',
+     'if (bridge->tokens[index].active && !bridge->faulted)', 'live_token_busy'),
+    ('skip_owner_preflight', 'if (bridge->active_tokens || bridge->owners[0].active_readers ||\n\t    bridge->owners[1].active_readers)',
+     'if (bridge->active_tokens)', 'unaccounted_refusal'),
 )
 
 
@@ -88,15 +104,25 @@ def compile_one(cc, work, linux, prior, helpers, compressor, decoder):
         run([cc, *product, '-c', source, '-o', obj])
         objects.append(obj)
 
+    # Unchanged allocator/extent/storage use their established R129 warning
+    # profile; bridge, owner, decoder and fixture retain extra strict warnings.
+    storage_flags = [flag for flag in product if flag not in ('-Wpedantic', '-Wconversion', '-Wshadow')]
+    storage_flags += ['-Dcurrent=get_current()']
+    for name in ('authority.c', 'zswap-original-storage.c', 'zswap-original-extent.c'):
+        source = KERNEL / name
+        obj = work / (source.stem + '.o')
+        run([cc, *storage_flags, '-c', source, '-o', obj])
+        objects.append(obj)
+
     def link(binary, units):
         run([cc, '-fsanitize=address,undefined', '-fno-pie', '-no-pie', *units,
              '-pthread', '-lcrypto', '-Wl,--wrap=swapz_original_decode',
-             '-Wl,--wrap=swapz_zswap_import_decoder_owner_put', '-o', binary])
+             '-Wl,--wrap=swapz_zswap_import_decoder_owner_put', '-Wl,--wrap=pthread_mutex_lock', '-Wl,--wrap=pthread_cond_wait', '-o', binary])
 
     binary = work / 'baseline'
     link(binary, objects)
     verdict = run([binary])
-    require(re.fullmatch(r'PASS round145 bridge_drain cases=4 checks=[1-9][0-9]* HOST_ONLY AUTH0\n',
+    require(re.fullmatch(r'PASS round145 bridge_drain cases=12 checks=[1-9][0-9]* bridge_bytes=[1-9][0-9]* HOST_ONLY AUTH0\n',
                          verdict), 'baseline verdict')
     source = bridge.read_text()
     original = work / (bridge.stem + '.o')
@@ -131,6 +157,7 @@ def main():
         metadata, path = entry.split(b'\t', 1)
         mode, kind, expected = metadata.decode().split()
         source = ROOT / path.decode()
+        expected = REVIEWED_POSTIMAGES.get(path.decode(), expected)
         require(mode == '100644' and kind == 'blob' and source.is_file() and not source.is_symlink()
                 and blob(source.read_bytes()) == expected, 'frozen working blob drift: ' + path.decode())
     os.environ['GITHUB_SHA'] = head

@@ -100,6 +100,26 @@ static void *decoder_get(void *context, swapz_u8 codec, swapz_u8 version)
 	return result;
 }
 
+/* All token state and owner reference transitions are serialized by the
+ * bridge lock. A failed callback release must remain bridge-owned even when
+ * the ordered storage caller has already forgotten its opaque token. */
+static int release_token(struct swapz_original_decoder_bridge *bridge,
+			 struct swapz_original_decoder_bridge_token *token)
+{
+	int result = swapz_zswap_import_decoder_owner_put(&token->lease);
+
+	if (result || token->lease.owner)
+		bridge->faulted = 1U;
+	if (token->lease.owner) {
+		token->release_pending = 1U;
+		return result ? result : -EUCLEAN;
+	}
+	token->release_pending = 0U;
+	token->active = 0U;
+	--bridge->active_tokens;
+	return result;
+}
+
 static void decoder_put(void *context, void *lease)
 {
 	struct swapz_original_decoder_bridge *bridge = context;
@@ -117,14 +137,8 @@ static void decoder_put(void *context, void *lease)
 	bridge_lock(bridge, &flags);
 #endif
 	token = find_active_token(bridge, lease);
-	if (token) {
-		if (swapz_zswap_import_decoder_owner_put(&token->lease))
-			bridge->faulted = 1U;
-		else {
-			token->active = 0U;
-			--bridge->active_tokens;
-		}
-	}
+	if (token)
+		release_token(bridge, token);
 #ifdef SWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST
 	bridge_unlock(bridge);
 #else
@@ -132,13 +146,42 @@ static void decoder_put(void *context, void *lease)
 #endif
 }
 
+/* The ordered external owner serializes lower callbacks and final close.
+ * Snapshot admission under the same lock as the independent reader's fault
+ * latch; never hold that lock across lower I/O. Already admitted callbacks
+ * retain their normal completion contract. */
+static int lower_admission(struct swapz_original_decoder_bridge *bridge)
+{
+	int result;
+#ifndef SWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST
+	unsigned long flags;
+#endif
+
+	if (!bridge)
+		return -ESHUTDOWN;
+#ifdef SWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST
+	if (bridge_lock(bridge))
+		return -EIO;
+#else
+	bridge_lock(bridge, &flags);
+#endif
+	result = bridge->closing || bridge->faulted ? -ESHUTDOWN : 0;
+#ifdef SWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST
+	bridge_unlock(bridge);
+#else
+	bridge_unlock(bridge, &flags);
+#endif
+	return result;
+}
+
 static int lower_write(void *context, swapz_u32 start, const swapz_u8 *image,
 		       swapz_u32 length, swapz_u32 *completed)
 {
 	struct swapz_original_decoder_bridge *bridge = context;
+	int result = lower_admission(bridge);
 
-	if (!bridge || bridge->closing || bridge->faulted)
-		return -ESHUTDOWN;
+	if (result)
+		return result;
 	return bridge->lower_write(bridge->lower_context, start, image,
 				   length, completed);
 }
@@ -146,9 +189,10 @@ static int lower_write(void *context, swapz_u32 start, const swapz_u8 *image,
 static int lower_flush(void *context)
 {
 	struct swapz_original_decoder_bridge *bridge = context;
+	int result = lower_admission(bridge);
 
-	if (!bridge || bridge->closing || bridge->faulted)
-		return -ESHUTDOWN;
+	if (result)
+		return result;
 	return bridge->lower_flush(bridge->lower_context);
 }
 
@@ -156,9 +200,10 @@ static int lower_read(void *context, swapz_u32 start, swapz_u8 *image,
 		      swapz_u32 length, swapz_u32 *completed)
 {
 	struct swapz_original_decoder_bridge *bridge = context;
+	int result = lower_admission(bridge);
 
-	if (!bridge || bridge->closing || bridge->faulted)
-		return -ESHUTDOWN;
+	if (result)
+		return result;
 	return bridge->lower_read(bridge->lower_context, start, image,
 				  length, completed);
 }
@@ -231,11 +276,12 @@ int swapz_original_decoder_bridge_read(
 	swapz_u8 *verified, swapz_u32 verified_capacity,
 	swapz_u8 *output, swapz_u32 output_capacity)
 {
-	struct swapz_zswap_import_decoder_lease read_lease = {0};
+	struct swapz_zswap_import_decoder_lease *read_lease = NULL;
 	struct swapz_original_decoder_bridge_token *token;
 	struct swapz_original_decode_record record;
 	const swapz_u8 *compressed_bytes;
 	swapz_u32 compressed_capacity;
+	unsigned int index;
 	int result, release_result;
 #ifndef SWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST
 	unsigned long flags;
@@ -269,7 +315,7 @@ int swapz_original_decoder_bridge_read(
 						snapshot, (swapz_u32)sizeof(*snapshot)))
 		return -EINVAL;
 	/* Additional non-overlap is enforced by the original decode helper,
-	 * which also checks its local record/lease and the owner storage. */
+	 * which also checks its record/lease and the owner storage. */
 	compressed_bytes = snapshot->compressed_bytes;
 	compressed_capacity = snapshot->compressed_capacity;
 	record = snapshot->record;
@@ -283,14 +329,20 @@ int swapz_original_decoder_bridge_read(
 	if (!bridge->closing && !bridge->faulted) {
 		result = -ESTALE;
 		token = find_active_token(bridge, snapshot->record_token);
-		if (token && token->lease.owner &&
+		if (token && token->lease.owner && !token->release_pending &&
 		    token->lease.codec == record.codec &&
-		    token->lease.version == record.version &&
-		    bridge->active_reads != ~0U) {
-			result = swapz_zswap_import_decoder_owner_get(
-				token->lease.owner, &read_lease);
-			if (!result)
-				++bridge->active_reads;
+		    token->lease.version == record.version) {
+			result = -EAGAIN;
+			for (index = 0U; index < SWAPZ_ORIGINAL_DECODER_BRIDGE_READERS; ++index) {
+				if (bridge->read_leases[index].owner)
+					continue;
+				read_lease = &bridge->read_leases[index];
+				result = swapz_zswap_import_decoder_owner_get(
+					token->lease.owner, read_lease);
+				if (!result)
+					++bridge->active_reads;
+				break;
+			}
 		}
 	}
 #ifdef SWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST
@@ -300,12 +352,9 @@ int swapz_original_decoder_bridge_read(
 #endif
 	if (result)
 		return result;
-	result = swapz_original_decode(&read_lease, &record, ceiling,
+	result = swapz_original_decode(read_lease, &record, ceiling,
 		compressed_bytes, compressed_capacity, scratch, scratch_capacity,
 		verified, verified_capacity);
-	release_result = swapz_zswap_import_decoder_owner_put(&read_lease);
-	if (release_result)
-		result = -EIO;
 	/* The record's independent lease may be put concurrently; the read
 	 * lease, not the record token, holds the codec/module through decode. */
 #ifdef SWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST
@@ -315,7 +364,16 @@ int swapz_original_decoder_bridge_read(
 	bridge_lock(bridge, &flags);
 #endif
 	/* Commit while still counted as a live reader, after successful put.
-	 * Close cannot race the final copy, even on a different CPU. */
+	 * Close cannot race the final copy, even on a different CPU. Keep
+	 * release and slot reuse under the bridge lock. A failed put leaves
+	 * the actual lease in its slot for close to retry after quiescence.
+	 * If acquiring the bridge lock itself fails, the counted slot remains
+	 * owned and close must refuse rather than guess that the reader ended. */
+	release_result = swapz_zswap_import_decoder_owner_put(read_lease);
+	if (!release_result && read_lease->owner)
+		release_result = -EUCLEAN;
+	if (release_result)
+		result = -EIO;
 	if (!result)
 		memcpy(output, verified, SWAPZ_BLOCK_BYTES);
 	--bridge->active_reads;
@@ -327,6 +385,39 @@ int swapz_original_decoder_bridge_read(
 	bridge_unlock(bridge, &flags);
 #endif
 	return result;
+}
+
+/* Only call after external entrants quiesce and no live reads remain.
+ * Retrying a release is safe only while the original lease is still held. */
+static int drain_pending(struct swapz_original_decoder_bridge *bridge)
+{
+	unsigned int index;
+	int result;
+
+	for (index = 0U; index < bridge->issued_tokens; ++index)
+		if (bridge->tokens[index].active && !bridge->tokens[index].release_pending)
+			return -EBUSY;
+	for (index = 0U; index < bridge->issued_tokens; ++index) {
+		if (!bridge->tokens[index].release_pending)
+			continue;
+		result = release_token(bridge, &bridge->tokens[index]);
+		if (result)
+			return result;
+	}
+	for (index = 0U; index < SWAPZ_ORIGINAL_DECODER_BRIDGE_READERS; ++index) {
+		if (!bridge->read_leases[index].owner)
+			continue;
+		result = swapz_zswap_import_decoder_owner_put(&bridge->read_leases[index]);
+		if (result)
+			return result;
+	}
+	/* No legitimate lease remains. Never wait for an unaccounted reference. */
+	if (bridge->active_tokens || bridge->owners[0].active_readers ||
+	    bridge->owners[1].active_readers) {
+		bridge->faulted = 1U;
+		return -EUCLEAN;
+	}
+	return 0;
 }
 
 int swapz_original_decoder_bridge_close(struct swapz_original_decoder_bridge *bridge)
@@ -345,12 +436,14 @@ int swapz_original_decoder_bridge_close(struct swapz_original_decoder_bridge *br
 #else
 	bridge_lock(bridge, &flags);
 #endif
-	if (bridge->active_reads || bridge->active_tokens) {
+	if (bridge->active_reads) {
 		result = -EBUSY;
 	} else if (bridge->closing) {
 		result = -EALREADY;
 	} else {
-		bridge->closing = 1U;
+		result = drain_pending(bridge);
+		if (!result)
+			bridge->closing = 1U;
 	}
 #ifdef SWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST
 	bridge_unlock(bridge);

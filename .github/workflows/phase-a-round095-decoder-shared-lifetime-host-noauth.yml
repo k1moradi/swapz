@@ -59,8 +59,8 @@ jobs:
           test "$(grep -Fc '#define SWAPZ_ORIGINAL_DECODER_SHARED_ACTIVE 0U' src/kernel/zswap-original-decoder-shared.h)" -eq 1
           test "$(grep -Fc '#define SWAPZ_ORIGINAL_DECODER_BRIDGE_ACTIVE 0U' src/kernel/zswap-original-decoder-bridge.h)" -eq 1
           test "$(grep -Fc '#define SWAPZ_ZSWAP_IMPORT_ACTIVE 0U' src/kernel/zswap-import-codec.h)" -eq 1
-          test "$(git hash-object src/kernel/zswap-original-decoder-bridge.c)" = 9324a581e27bad62d4e2d9c90192f6ad8b96faca
-          test "$(git hash-object src/kernel/zswap-original-decoder-bridge.h)" = 507b25debe0ca7b30b57ed6a350dab4868dced51
+          test "$(git hash-object src/kernel/zswap-original-decoder-bridge.c)" = ddb6621e50075e24a0155060e570772e3cc48f96
+          test "$(git hash-object src/kernel/zswap-original-decoder-bridge.h)" = 02cb1952bcdbe4b88dd77af5a65d7382f6db2966
           # Historical R095 C pin is verified at the immutable witness commit by the runner.
           test "$(git hash-object src/kernel/zswap-original-decode.c)" = df73cfe682d01a52cec98e9ef7ac5c429c700926
           test "$(git hash-object src/kernel/zswap-original-decode.h)" = a247d1aaf9865de71f97cd980be806b8d8c7c20e

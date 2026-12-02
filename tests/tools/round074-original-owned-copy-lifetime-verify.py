@@ -41,7 +41,7 @@ HISTORICAL_BLOBS = {
 # Current C includes reviewed Round135 kernel-only legacy codec exclusion. Retain
 # historical pins and run all original semantic negatives on CURRENT C.
 PINNED_BLOBS = HISTORICAL_BLOBS | {
-    "authority.c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "authority.c": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
     "authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
     "codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
     "zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
@@ -252,7 +252,7 @@ def main() -> None:
     authority = ACTUAL_AUTHORITY.read_text()
     check_source_baseline(source, authority)
     report: dict[str, object] = {
-        "source": "round074-current-actual-authority-src-kernel-reviewed-round135",
+        "source": "round074-current-actual-authority-src-kernel-reviewed-round146",
         "historical_commit": HISTORICAL_COMMIT,
         "historical_blobs": HISTORICAL_BLOBS,
         "current_blobs": PINNED_BLOBS,

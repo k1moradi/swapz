@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 import unittest
 
+import replay_lifecycle
+
 ROOT = Path(__file__).resolve().parents[3]
 DM = (ROOT / "src/kernel/dm-target.c").read_text()
 ENGINE = (ROOT / "src/kernel/engine.c").read_text()
@@ -1398,6 +1400,7 @@ static swapz_u16 swapz_probe_set(
         pick = source_body("swapz_pick_dead_segment", AUTH)
         eligible = source_body("swapz_dead_segment_eligible", AUTH)
         claim = source_body("swapz_claim_dead_segment", AUTH)
+        proof = source_body("swapz_prove_dead_segment", AUTH)
         dead_sidecars = source_body("swapz_dead_segment_sidecars_validate", AUTH)
         commit_rotation = source_body("swapz_gc_commit_rotation", AUTH)
         self.assertIn("!a->segment_mapped_pages[segment]", eligible)
@@ -1405,14 +1408,22 @@ static swapz_u16 swapz_probe_set(
         self.assertNotIn("a->balance_segment_opens", pick)
         self.assertNotIn("programs < best", pick)
         self.assertIn("a->alloc_probe_full_scans++", claim)
-        self.assertIn("for (off = 0; off < SWAPZ_SEGMENT_BLOCKS; ++off)", claim)
-        self.assertIn("swapz_dead_segment_sidecars_validate(a, segment)", claim)
+        self.assertIn("for (off = 0; off < SWAPZ_SEGMENT_BLOCKS; ++off)", proof)
+        self.assertIn("swapz_dead_segment_sidecars_validate(a, segment)", proof)
+        self.assertLess(proof.index("swapz_dead_segment_sidecars_validate"),
+                        proof.index("for (off = 0; off < SWAPZ_SEGMENT_BLOCKS; ++off)"))
+        self.assertIn("proof_error = swapz_prove_dead_segment(a, segment, &proof)", claim)
+        self.assertLess(claim.index("swapz_prove_dead_segment"),
+                        claim.index("a->alloc_probe_full_scans++"))
+        self.assertIn("if (proof.scanned)", claim)
+        self.assertNotIn("a->alloc_probe_full_scans++", proof)
         self.assertIn("swapz_page_list_validate_segment(a, segment)", dead_sidecars)
         self.assertIn("a->segment_gc_live_bytes[segment]", dead_sidecars)
         self.assertIn("a->segment_gc_io_cost[segment]", dead_sidecars)
         self.assertIn("a->segment_gc_min_live_blocks[segment]", dead_sidecars)
-        self.assertLess(claim.index("swapz_dead_segment_sidecars_validate"),
+        self.assertLess(claim.index("swapz_prove_dead_segment"),
                         claim.index("a->dead_segment_recycle"))
+        self.assertNotIn("a->dead_segment_recycle", proof)
         self.assertIn("swapz_dead_segment_sidecars_validate(a, victim)",
                       commit_rotation)
         self.assertIn("a->segment_program_counts[segment]++", claim)
@@ -2241,27 +2252,29 @@ dmsetup() {
     def test_identical_off_swapz_replay_contract(self):
         # Rootless regular files exercise the immutable plan and full-image
         # oracle. They do NOT claim a loaded swapz module test.
-        import subprocess
         import sys
         script = ROOT / "tests/runtime/benchmark/io-replay-test.py"
         # The bounded 65536-op mixed oracle/prefix checks bring this CPU-only
         # suite to ~44s on the two-core qualification host. This is separate
         # from every loaded-I/O and kernel-progress watchdog.
-        try:
-            result = subprocess.run([sys.executable, str(script), "-v"],
-                                    capture_output=True, text=True, errors="replace", timeout=90)
-        except subprocess.TimeoutExpired as error:
-            raise self.failureException(self.replay_failure_detail(
-                script, "status=internal-watchdog-timeout", error.stderr)) from None
-        except OSError as error:
-            raise self.failureException(self.replay_failure_detail(
-                script, f"status=launch-error errno={error.errno}", None)) from None
-        if result.returncode:
-            self.fail(self.replay_failure_detail(
-                script, f"status=exit-error exit_status={result.returncode}", result.stderr))
-        if not re.search(r"^OK(?: \(skipped=\d+\))?$", result.stderr, re.MULTILINE):
-            self.fail(self.replay_failure_detail(
-                script, "status=missing-success-marker exit_status=0", result.stderr))
+        result = replay_lifecycle.run_owned_replay(
+            [sys.executable, str(script), "-v"], timeout=90)
+        status = result.failure
+        if status is None:
+            # Retain the original numeric exit and success-marker gates even
+            # if a malformed supervisor outcome omitted its primary failure.
+            if result.returncode is None:
+                status = "status=supervisor-no-exit"
+            elif result.returncode:
+                status = f"status=exit-error exit_status={result.returncode}"
+            elif not re.search(r"^OK(?: \(skipped=\d+\))?$", result.stderr, re.MULTILINE):
+                status = "status=missing-success-marker exit_status=0"
+        if result.cleanup_errors:
+            # Cleanup is mandatory but cannot replace the original diagnostic.
+            status = (status or "status=cleanup-error exit_status=0") + (
+                " cleanup=" + ",".join(result.cleanup_errors))
+        if status is not None:
+            self.fail(self.replay_failure_detail(script, status, result.stderr))
 
     def test_replay_watchdog_diagnostics_preserve_failure_and_privacy(self):
         import sys
@@ -2305,11 +2318,20 @@ dmsetup() {
             (OSError(13, private), "status=launch-error errno=13", "first_failed_test=unknown"),
         )
         for response, status, first in cases:
-            with self.subTest(status=status), mock.patch.object(subprocess, "run") as run:
-                if isinstance(response, Exception):
-                    run.side_effect = response
+            with self.subTest(status=status), mock.patch.object(
+                    replay_lifecycle, "run_owned_replay") as run:
+                if isinstance(response, subprocess.TimeoutExpired):
+                    run.return_value = replay_lifecycle.ReplayOutcome(
+                        stderr=response.stderr,
+                        failure="status=internal-watchdog-timeout")
+                elif isinstance(response, OSError):
+                    run.return_value = replay_lifecycle.ReplayOutcome(
+                        failure=f"status=launch-error errno={response.errno}")
                 else:
-                    run.return_value = response
+                    run.return_value = replay_lifecycle.ReplayOutcome(
+                        returncode=response.returncode, stderr=response.stderr,
+                        failure=(f"status=exit-error exit_status={response.returncode}"
+                                 if response.returncode else None))
                 with self.assertRaises(self.failureException) as error:
                     self.test_identical_off_swapz_replay_contract()
                 detail = str(error.exception)
@@ -2323,8 +2345,256 @@ dmsetup() {
                 if isinstance(response, subprocess.TimeoutExpired):
                     self.assertIn(f"last_observed_test={later if first.endswith(method) else method}", detail)
                 self.assertLess(len(detail), 700)
-                run.assert_called_once_with(command, capture_output=True, text=True,
-                                            errors="replace", timeout=90)
+                run.assert_called_once_with(command, timeout=90)
+
+    def test_replay_supervisor_owned_descendants_and_private_root(self):
+        import signal
+
+        # Both the timeout and successful leader exit leave a real descendant
+        # holding inherited output descriptors. No global process-name search.
+        child = r'''
+            printf '%s\n' "$TMPDIR" > "$1/root"
+            printf '%s\n' "$$" > "$1/leader"
+            printf private-fixture > "$TMPDIR/fixture"
+            /bin/sh -c 'sleep 12 & printf "%s\n" "$!" > "$1/grandchild"; wait' replay "$1" &
+            printf '%s\n' "$!" > "$1/child"
+            while [ ! -s "$1/grandchild" ]; do sleep .01; done
+            if [ "$2" = normal ]; then printf 'OK\n' >&2; exit 0; fi
+            printf '%s\n' 'test_native_replay_preserves_rootless_oracle (__main__.PairReplayContract.test_native_replay_preserves_rootless_oracle) ... FAIL' >&2
+            printf '%s\n' '/private/fixture token=must-not-appear' >&2
+            wait
+        '''
+        before = replay_lifecycle._subreaper_state()
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            sentinel = subprocess.Popen(["sleep", "20"], start_new_session=True)
+            try:
+                for mode in ("timeout", "normal"):
+                    with self.subTest(mode=mode):
+                        marker = base / mode
+                        marker.mkdir(mode=0o700)
+                        result = replay_lifecycle.run_owned_replay(
+                            ["/bin/sh", "-c", child, "replay", str(marker), mode],
+                            timeout=2, temp_parent=base)
+                        self.assertEqual(result.cleanup_errors, ())
+                        self.assertEqual(result.failure,
+                                         "status=internal-watchdog-timeout"
+                                         if mode == "timeout" else None)
+                        self.assertEqual(result.returncode,
+                                         -signal.SIGKILL if mode == "timeout" else 0)
+                        root = Path((marker / "root").read_text().strip())
+                        self.assertEqual(root.parent, base)
+                        self.assertFalse(root.exists())
+                        for name in ("leader", "child", "grandchild"):
+                            pid = int((marker / name).read_text())
+                            self.assertFalse((Path("/proc") / str(pid)).exists(),
+                                             f"owned {name} was not reaped")
+                        self.assertIsNone(sentinel.poll())
+                        self.assertEqual(replay_lifecycle._subreaper_state(), before)
+                        if mode == "timeout":
+                            detail = self.replay_failure_detail(
+                                ROOT / "tests/runtime/benchmark/io-replay-test.py",
+                                result.failure, result.stderr)
+                            self.assertIn("first_failed_test=test_native_replay_preserves_rootless_oracle", detail)
+                            self.assertNotIn("must-not-appear", detail)
+                            self.assertNotIn("/private/fixture", detail)
+                        else:
+                            self.assertEqual(result.stderr, "OK\n")
+                self.assertEqual({entry.name for entry in base.iterdir()},
+                                 {"normal", "timeout"})
+            finally:
+                sentinel.terminate()
+                try:
+                    sentinel.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    sentinel.kill()
+                    sentinel.wait(timeout=2)
+
+    def test_replay_supervisor_launch_and_nonzero_exit_cleanup(self):
+        import errno
+
+        before = replay_lifecycle._subreaper_state()
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            missing = replay_lifecycle.run_owned_replay(
+                [str(base / "absent")], timeout=2, temp_parent=base)
+            self.assertEqual(missing.failure, f"status=launch-error errno={errno.ENOENT}")
+            self.assertIsNone(missing.returncode)
+            self.assertEqual(missing.cleanup_errors, ())
+            self.assertEqual(list(base.iterdir()), [])
+            failed = replay_lifecycle.run_owned_replay(
+                ["/bin/sh", "-c", "printf private >&2; exit 7"],
+                timeout=2, temp_parent=base)
+            self.assertEqual(failed.failure, "status=exit-error exit_status=7")
+            self.assertEqual(failed.returncode, 7)
+            self.assertEqual(failed.stderr, "private")
+            self.assertEqual(failed.cleanup_errors, ())
+            self.assertEqual(list(base.iterdir()), [])
+            self.assertEqual(replay_lifecycle._subreaper_state(), before)
+
+    def test_replay_supervisor_fixture_identity_and_no_duplicate_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            sentinel = base / "unrelated"
+            sentinel.mkdir(mode=0o700)
+            preserved = sentinel / "sentinel"
+            preserved.write_text("unrelated")
+            # Descendant links are removed as links, never followed.
+            fixture = replay_lifecycle.OwnedReplayDirectory(base)
+            self.assertEqual(fixture.path.stat().st_mode & 0o777, 0o700)
+            (fixture.path / "foreign-link").symlink_to(sentinel, target_is_directory=True)
+            (fixture.path / "owned").mkdir()
+            (fixture.path / "owned" / "file").write_text("owned")
+            self.assertIsNone(fixture.cleanup())
+            self.assertFalse(fixture.path.exists())
+            self.assertEqual(preserved.read_text(), "unrelated")
+            # A second cleanup cannot delete a new object at the old name.
+            fixture.path.mkdir(mode=0o700)
+            replacement = fixture.path / "replacement"
+            replacement.write_text("keep")
+            self.assertIsNone(fixture.cleanup())
+            self.assertEqual(replacement.read_text(), "keep")
+            # A symlink in place of the root, and a different real directory
+            # at the same name, are both ownership failures, not cleanup targets.
+            for substitute in ("symlink", "directory"):
+                with self.subTest(substitute=substitute):
+                    fixture = replay_lifecycle.OwnedReplayDirectory(base)
+                    moved = fixture.path.with_name(fixture.path.name + "-moved")
+                    (fixture.path / "owned").write_text("retain on mismatch")
+                    fixture.path.rename(moved)
+                    if substitute == "symlink":
+                        fixture.path.symlink_to(sentinel, target_is_directory=True)
+                    else:
+                        fixture.path.mkdir(mode=0o700)
+                        (fixture.path / "foreign").write_text("keep")
+                    self.assertEqual(fixture.cleanup(), "fixture-identity-mismatch")
+                    self.assertEqual(fixture.cleanup(), "fixture-identity-mismatch")
+                    self.assertEqual((moved / "owned").read_text(), "retain on mismatch")
+                    self.assertEqual(preserved.read_text(), "unrelated")
+                    if substitute == "directory":
+                        self.assertEqual((fixture.path / "foreign").read_text(), "keep")
+                    else:
+                        self.assertTrue(fixture.path.is_symlink())
+            # A symlink parent is refused before creating any fixture there.
+            linked_parent = base / "linked-parent"
+            linked_parent.symlink_to(sentinel, target_is_directory=True)
+            refused = replay_lifecycle.run_owned_replay(
+                ["/bin/sh", "-c", "exit 0"], timeout=2, temp_parent=linked_parent)
+            self.assertTrue(refused.failure.startswith("status=supervisor-error"))
+            self.assertEqual(list(sentinel.iterdir()), [preserved])
+            # Exercise the same refusal through the real supervised child.
+            replaced = replay_lifecycle.run_owned_replay(
+                ["/bin/sh", "-c", 'mv "$TMPDIR" "$TMPDIR-moved"; '
+                 'ln -s "$1" "$TMPDIR"; exit 7', "replay", str(sentinel)],
+                timeout=2, temp_parent=base)
+            self.assertEqual(replaced.failure, "status=exit-error exit_status=7")
+            self.assertEqual(replaced.cleanup_errors, ("fixture-identity-mismatch",))
+            self.assertEqual(preserved.read_text(), "unrelated")
+
+    def test_replay_supervisor_never_signals_a_reaped_leader(self):
+        import os
+        from unittest import mock
+
+        child = subprocess.Popen(["/bin/sh", "-c", "exit 0"], start_new_session=True)
+        self.assertEqual(child.wait(timeout=2), 0)
+        with mock.patch.object(os, "killpg") as kill_group:
+            self.assertEqual(replay_lifecycle._stop_and_reap(child),
+                             ("leader-ownership-lost",))
+            kill_group.assert_not_called()
+
+    def test_replay_supervisor_cleanup_failure_preserves_primary_diagnostic(self):
+        from unittest import mock
+
+        progress = ("test_native_replay_preserves_rootless_oracle "
+                    "(__main__.PairReplayContract.test_native_replay_preserves_rootless_oracle) ... FAIL\n")
+        for failure, stderr, status in (
+                ("status=internal-watchdog-timeout", progress, "status=internal-watchdog-timeout"),
+                ("status=exit-error exit_status=7", progress, "status=exit-error exit_status=7"),
+                (None, "OK\n", "status=cleanup-error exit_status=0")):
+            with self.subTest(status=status), mock.patch.object(
+                    replay_lifecycle, "run_owned_replay", return_value=
+                    replay_lifecycle.ReplayOutcome(
+                        returncode=0 if failure is None else 7,
+                        stderr=stderr + "/private/fixture token=must-not-appear\n",
+                        failure=failure, cleanup_errors=("fixture-identity-mismatch",))):
+                with self.assertRaises(self.failureException) as error:
+                    self.test_identical_off_swapz_replay_contract()
+                detail = str(error.exception)
+                self.assertIn(status + " cleanup=fixture-identity-mismatch", detail)
+                self.assertIn("first_failed_test=" +
+                              ("test_native_replay_preserves_rootless_oracle"
+                               if failure else "unknown"), detail)
+                self.assertNotIn("/private/fixture", detail)
+                self.assertNotIn("must-not-appear", detail)
+                self.assertIn("watchdog_seconds=90", detail)
+
+    def test_replay_supervisor_interrupted_wait_and_setup_failure(self):
+        import errno
+        import os
+        from unittest import mock
+
+        before = replay_lifecycle._subreaper_state()
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            original_open = os.open
+
+            def fail_root_open(path, flags, *args, **kwargs):
+                if (kwargs.get("dir_fd") is not None and
+                        str(path).startswith("swapz-replay-supervisor-")):
+                    raise OSError(errno.EMFILE, "private setup error")
+                return original_open(path, flags, *args, **kwargs)
+
+            with mock.patch.object(os, "open", side_effect=fail_root_open):
+                result = replay_lifecycle.run_owned_replay(
+                    ["/bin/sh", "-c", "exit 0"], timeout=2, temp_parent=base)
+            self.assertEqual(result.failure, f"status=supervisor-error errno={errno.EMFILE}")
+            self.assertEqual(list(base.iterdir()), [])
+            launched = []
+            original_popen = subprocess.Popen
+
+            def record_child(*args, **kwargs):
+                child = original_popen(*args, **kwargs)
+                launched.append(child)
+                return child
+
+            with mock.patch.object(subprocess, "Popen", side_effect=record_child), \
+                    mock.patch.object(replay_lifecycle, "_wait_for_exit",
+                                      side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    replay_lifecycle.run_owned_replay(
+                        ["/bin/sh", "-c", "sleep 12"], timeout=2, temp_parent=base)
+            self.assertEqual(len(launched), 1)
+            self.assertIsNotNone(launched[0].returncode)
+            self.assertEqual(list(base.iterdir()), [])
+            self.assertEqual(replay_lifecycle._subreaper_state(), before)
+
+    def test_replay_supervisor_output_bound_and_independent_exit_gate(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            with mock.patch.object(replay_lifecycle, "_CAPTURE_BYTES", 128):
+                result = replay_lifecycle.run_owned_replay(
+                    ["/bin/sh", "-c", "printf '%0256d' 0 >&2; exit 0"],
+                    timeout=2, temp_parent=base)
+                self.assertEqual(result.failure, "status=child-output-limit")
+                self.assertEqual(len(result.stderr), 128)
+                self.assertEqual(result.cleanup_errors, ())
+                failed = replay_lifecycle.run_owned_replay(
+                    ["/bin/sh", "-c", "printf '%0256d' 0 >&2; exit 7"],
+                    timeout=2, temp_parent=base)
+                self.assertEqual(failed.failure, "status=exit-error exit_status=7")
+                self.assertEqual(len(failed.stderr), 128)
+                self.assertEqual(failed.cleanup_errors, ())
+            self.assertEqual(list(base.iterdir()), [])
+        for returncode, status in ((None, "status=supervisor-no-exit"),
+                                   (7, "status=exit-error exit_status=7")):
+            with self.subTest(returncode=returncode), mock.patch.object(
+                    replay_lifecycle, "run_owned_replay", return_value=
+                    replay_lifecycle.ReplayOutcome(returncode=returncode, stderr="OK\n")):
+                with self.assertRaises(self.failureException) as error:
+                    self.test_identical_off_swapz_replay_contract()
+                self.assertIn(status, str(error.exception))
 
     def test_partition_architecture_gate_executes_supported_and_rejected_configs(self):
         import subprocess
@@ -3427,6 +3697,7 @@ int main(void) {
         dead = source_body("swapz_pick_dead_segment", authority)
         eligible = source_body("swapz_dead_segment_eligible", authority)
         claim = source_body("swapz_claim_dead_segment", authority)
+        proof = source_body("swapz_prove_dead_segment", authority)
         rotate = source_body("swapz_gc_commit_rotation", authority)
         ctor = body("swapz_ctr")
         compact = body("swapz_gc_compact_one_inner")
@@ -3449,8 +3720,10 @@ int main(void) {
         self.assertIn("!a->segment_mapped_pages[segment]", eligible)
         self.assertIn("swapz_dead_segment_eligible(a, segment)", dead)
         self.assertIn("swapz_claim_dead_segment(a, segment, probe_start)", dead)
-        self.assertIn("for (off = 0; off < SWAPZ_SEGMENT_BLOCKS; ++off)", claim)
-        self.assertIn("if (live_total)", claim)
+        self.assertIn("for (off = 0; off < SWAPZ_SEGMENT_BLOCKS; ++off)", proof)
+        self.assertIn("if (live_total)", proof)
+        self.assertIn('"physical_live", -EUCLEAN', proof)
+        self.assertIn("proof_error = swapz_prove_dead_segment(a, segment, &proof)", claim)
         self.assertIn("a->segment_mapped_pages[victim]", rotate)
         self.assertIn("ctx->segment_mapped_pages = kvmalloc_array", ctor)
         self.assertIn("swapz_enable_segment_mapping_counts(&ctx->authority", ctor)
@@ -6077,15 +6350,23 @@ int main(void)
     def test_dead_segment_trim_is_post_deadness_and_advisory(self):
         authority = (ROOT / "src/kernel/authority.c").read_text()
         claim = source_body("swapz_claim_dead_segment", authority)
+        proof = source_body("swapz_prove_dead_segment", authority)
         gc = body("swapz_gc_compact_one_inner")
         discard = body("swapz_discard_dead_segment")
         status = body("swapz_status")
         self.assertIn("a->dead_segment_recycle", authority)
-        map_validation = claim.index("swapz_verify_segment_authoritative_maps(")
+        map_validation = proof.index("swapz_verify_segment_authoritative_maps(")
+        self.assertLess(map_validation, proof.index("if (proof_error)"))
+        self.assertIn("if (proof_error)\n\t\t\treturn -EUCLEAN;", proof)
+        self.assertNotIn("a->dead_segment_recycle", proof)
+        self.assertNotIn("memset(a->extent_classes + start", proof)
+        proof_call = claim.index("proof_error = swapz_prove_dead_segment(a, segment, &proof)")
+        proof_refusal = claim.index("if (proof_error)\n\t\treturn swapz_finish_alloc_probe(a, probe_start, proof_error);")
         recycle = claim.index(
             "if (reclaim_required && a->dead_segment_recycle)")
         descriptor_clear = claim.index("memset(a->extent_classes + start")
-        self.assertLess(map_validation, recycle)
+        self.assertLess(proof_call, proof_refusal)
+        self.assertLess(proof_refusal, recycle)
         self.assertLess(recycle, descriptor_clear)
         self.assertIn("swapz_gc_commit_rotation(a, victim)", gc)
         self.assertLess(gc.index("swapz_gc_commit_rotation(a, victim)"),

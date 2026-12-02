@@ -32,10 +32,10 @@ HISTORICAL_PINS = {
 PINS = HISTORICAL_PINS | {
     "src/kernel/zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
     "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
-    "src/kernel/authority.c": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+    "src/kernel/authority.c": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
     "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
     "src/kernel/engine.c": "c3d28ea6fbb9459e91f34cafc01e10e2982e2380",
-    "src/kernel/zswap-original-storage.c": "cea91dda9c7810858292bd82e11f87354c79872a",
+    "src/kernel/zswap-original-storage.c": "e96523cec505a6d6e822e832f2dc5a5cea589c32",
     "src/kernel/zswap-original-storage.h": "b84f033abf2518399d025c8941302917018892d8",
     "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
     "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
@@ -158,9 +158,21 @@ def main(work):
     boundary = "#ifdef SWAPZ_SHARED_ORIGINAL_TEST\nstatic int shared_ready"
     require(original.count(boundary) == 1, "legacy/shared boundary")
     legacy, shared = original.split(boundary, 1)
-    require((legacy.rstrip() + "\n#endif\n").encode() ==
-            git("show", HISTORICAL_COMMIT + ":src/kernel/zswap-original-storage.c"),
-            "legacy source differs from historical implementation")
+    # Round146 adds only the reviewed profile predicate and pre-lease rejection
+    # to the isolated legacy implementation. Retain the exact historical
+    # comparison, accounting explicitly for these additions rather than
+    # dropping the legacy equality assertion.
+    historical_legacy = git("show", HISTORICAL_COMMIT + ":src/kernel/zswap-original-storage.c").decode()
+    helper_anchor = "static int record_index("
+    lease_anchor = "\tlease = storage->ops.decoder_get(storage->ops.context, input->codec,"
+    require(historical_legacy.count(helper_anchor) == 1 and
+            historical_legacy.count(lease_anchor) == 1, "historical profile insertion anchors")
+    reviewed_helper = "/* Keep the original LZO1X bitstream v0 profile distinct from the versioned\n * LZO-RLE stream. This is the exact decoder's source-profile signature\n * check (length >= 5 and first byte 17), applied to a CRC-verified sealed\n * extent BEFORE any decoder reference, reservation or map publication.\n * Do not include zswap-import-codec.h here: this neutral storage owner must\n * remain independently compilable without host LZ4/OpenSSL/Linux headers.\n * Profile validity alone is not source authentication or decompression.\n */\nstatic int original_stream_supported(const swapz_u8 *sealed_image,\n                                    const struct swapz_original_extent_record *record)\n{\n\treturn record->codec != SWAPZ_ORIGINAL_EXTENT_LZO1X ||\n\t       record->length < 5U || sealed_image[record->offset] != 17U;\n}\n\n"
+    reviewed_guard = '\tif (!original_stream_supported(storage->image, &storage->record))\n\t\treturn -EOPNOTSUPP;\n'
+    expected_legacy = historical_legacy.replace(helper_anchor, reviewed_helper + helper_anchor, 1)
+    expected_legacy = expected_legacy.replace(lease_anchor, reviewed_guard + lease_anchor, 1)
+    require(legacy.rstrip() + "\n#endif\n" == expected_legacy,
+            "legacy source differs from historical implementation plus reviewed Round146 profile guard")
     require(len({m[0] for m in MUTANTS}) == len(MUTANTS), "mutation identities")
     for name, old, new in MUTANTS:
         require(legacy.count(old) == 1 and old != new, "legacy mutation anchor " + name)

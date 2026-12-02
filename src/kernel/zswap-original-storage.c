@@ -70,6 +70,21 @@ static int ready(const struct swapz_original_storage *storage)
 	       isolated(storage->disk.authority);
 }
 
+/* Keep the original LZO1X bitstream v0 profile distinct from the versioned
+ * LZO-RLE stream. This is the exact decoder's source-profile signature
+ * check (length >= 5 and first byte 17), applied to a CRC-verified sealed
+ * extent BEFORE any decoder reference, reservation or map publication.
+ * Do not include zswap-import-codec.h here: this neutral storage owner must
+ * remain independently compilable without host LZ4/OpenSSL/Linux headers.
+ * Profile validity alone is not source authentication or decompression.
+ */
+static int original_stream_supported(const swapz_u8 *sealed_image,
+                                    const struct swapz_original_extent_record *record)
+{
+	return record->codec != SWAPZ_ORIGINAL_EXTENT_LZO1X ||
+	       record->length < 5U || sealed_image[record->offset] != 17U;
+}
+
 static int record_index(const struct swapz_original_storage *storage,
 			swapz_u64 ticket)
 {
@@ -187,6 +202,8 @@ static int write_record(struct swapz_original_storage *storage,
 	error = swapz_original_extent_seal(&storage->extent);
 	if (error)
 		return error;
+	if (!original_stream_supported(storage->image, &storage->record))
+		return -EOPNOTSUPP;
 	lease = storage->ops.decoder_get(storage->ops.context, input->codec,
 					 input->version);
 	if (!lease)
@@ -475,6 +492,8 @@ static int shared_prepare(struct swapz_shared_storage *storage,
 		error = swapz_original_extent_seal(&storage->extent);
 	if (error)
 		return error;
+	if (!original_stream_supported(storage->image, &storage->record))
+		return -EOPNOTSUPP;
 	lease = storage->ops.decoder_get(storage->ops.context, input->codec, input->version);
 	if (!lease)
 		return -EAGAIN;
@@ -655,6 +674,9 @@ int swapz_shared_storage_write_packed(struct swapz_shared_storage *storage,
 		error = swapz_original_extent_pack_4k(&extent, inputs, count);
 	if (error)
 		return error;
+	for (index = 0; index < count; ++index)
+		if (!original_stream_supported(storage->image, &records[index]))
+			return -EOPNOTSUPP;
 	for (index = 0; index < count; ++index) {
 		items[index].spec = specs[index];
 		items[index].generation = inputs[index].generation;

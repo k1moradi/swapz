@@ -32,6 +32,8 @@ typedef uint64_t sector_t;
 #define SWAPZ_WRITE_PIPELINE_DEPTH 1U
 #define REQ_OP_WRITE 1U
 #define REQ_SWAP 2U
+#define REQ_PREFLUSH 4U
+#define REQ_FUA 8U
 #define DM_IO_VMA 1U
 #define SWAPZ_DM_IO_HAS_UNSUPPORTED_BITS
 #define SWAPZ_DM_IO_NOTIFY_PARAMETERS(error, context) unsigned long error, unsigned long unsupported, void *context
@@ -76,7 +78,7 @@ struct swapz_bio_ref { u64 published_ns; bool published_deferred;
     struct swapz_ack_dwell_batch *ack_batch;
     struct list_head list; struct bio *bio; struct swapz_prepared_page *prepared_page;
     int preparation_error, preparation_submitter_active; u64 admitted_ns, lane_owned_ns; };
-struct bio { struct bvec_iter bi_iter; struct bio_vec vecs[3]; size_t nvec;
+struct bio { struct bvec_iter bi_iter; struct bio_vec vecs[3]; size_t nvec; unsigned bi_opf;
     struct swapz_bio_ref entry; unsigned acks; int status, preparation_error; };
 #define bio_iter_iovec(b, it) ((b)->vecs[(it).index])
 #define bio_for_each_segment(v, b, it) \
@@ -89,6 +91,7 @@ struct swapz_inflight_write { struct swapz_dm *ctx; struct swapz_io_run run; boo
     u64 commit_start_ns, prepare_nonio_ns; bool submitter_dispatched;
     swapz_u8 count, raw[SWAPZ_MAX_RECORDS]; struct bio *bios[SWAPZ_MAX_RECORDS]; };
 struct swapz_dm { struct swapz_engine engine; struct swapz_authority authority;
+    struct { bool active; } gc_recovery;
     struct swapz_inflight_write inflight_write; unsigned inflight_count;
     bool failed, retained_single_tail_deferred, single_tail_lower_done_seen;
     bool defer_upper_completions; struct list_head incoming, preparation_incoming;
@@ -112,7 +115,8 @@ struct swapz_dm { struct swapz_engine engine; struct swapz_authority authority;
     u64 write_wait_gt_4ms, engine_publish_wall_ns, engine_publish_crc_wall_ns;
     u64 window_commit_wall_ns, window_commit_nonio_wall_ns, pipeline_active_wall_ns;
     u64 pipeline_post_lower_wall_ns, accepted_work_lower_idle_post_lower_ns;
-    u64 logical_write_bytes, raw_pages, compressed_pages, pipeline_completed_runs; };
+    u64 logical_write_bytes, raw_pages, compressed_pages, pipeline_completed_runs;
+    bool lane_published; };
 static u64 clock_ns;
 static u64 ktime_get_ns(void) { return ++clock_ns; }
 static bool completion_done(const bool *done) { return *done; }
@@ -134,10 +138,20 @@ static void swapz_defer_upper_completion(struct swapz_dm *ctx, struct bio *bio)
 static void swapz_deliver_upper_completions(struct swapz_dm *ctx)
 { if (ctx->deferred) { swapz_complete(ctx->deferred,0); ctx->deferred=NULL; } }
 static void swapz_lane_gap_publish(struct swapz_dm *ctx,u64 a1,u64 a2,u64 a3,u64 a4,bool ok)
-{ (void)ctx;(void)a1;(void)a2;(void)a3;(void)a4;(void)ok; }
+{ (void)a1;(void)a2;(void)a3;(void)a4; ctx->lane_published=ok; }
 static void swapz_lane_gap_ack_flush(struct swapz_dm *ctx, struct swapz_ack_dwell_batch *batch)
 { (void)ctx; (void)batch; }
-static int swapz_wait_raw_selected_preparation(struct bio *bio) { return bio->preparation_error; }
+/* Deterministic other-producer terminal election while this finalizer waits. */
+static struct swapz_dm *independent_failure_during_raw_wait;
+static int swapz_wait_raw_selected_preparation(struct bio *bio)
+{
+    if (independent_failure_during_raw_wait) {
+        struct swapz_dm *ctx = independent_failure_during_raw_wait;
+        independent_failure_during_raw_wait = NULL;
+        swapz_fail(ctx, -EILSEQ);
+    }
+    return bio->preparation_error;
+}
 static void swapz_count_verified_zswap_writeback_commit(struct swapz_dm *ctx, struct bio *bio)
 { (void)ctx; (void)bio; }
 static struct dm_io_request pending_request;
@@ -220,18 +234,25 @@ static int scenario(unsigned fault)
     if (fault==4) slot->lower_end_ns=0;
     if (fault==5) bio.preparation_error=-EINVAL;
     if (fault==6) swapz_fail(&ctx,-ENOSPC);
-    int expected = fault==0 ? 0 : fault==4 ? -EUCLEAN : fault==5 ? -EINVAL : fault==6 ? -ENOSPC : fault==7 ? -EOPNOTSUPP : -EIO;
+    if (fault==8) independent_failure_during_raw_wait=&ctx;
+    int expected = fault==0 ? 0 : fault==4 ? -EUCLEAN : fault==5 ? -EINVAL : fault==6 ? -ENOSPC : fault==8 ? -EILSEQ : fault==7 ? -EOPNOTSUPP : -EIO;
     CHECK(swapz_finalize_inflight_write(&ctx,false)==expected);
     CHECK(!ctx.inflight_count && !ctx.authority.batch_pending && !ctx.authority.in_flight);
     if (!fault) {
+        CHECK(ctx.lane_published);
         CHECK(!bio.acks && ctx.deferred==&bio && maps[0].valid && maps[0].raw && maps[0].generation==previous.generation+1U);
         CHECK(swapz_verify_raw(&ctx.authority,0,media+(size_t)maps[0].start_block*SWAPZ_BLOCK_BYTES)==0);
         CHECK(!memcmp(media+(size_t)maps[0].start_block*SWAPZ_BLOCK_BYTES,original,sizeof(original)));
         swapz_deliver_upper_completions(&ctx);
     } else {
-        CHECK(!ctx.deferred && ctx.failed);
-        /* Late codec failure is after real authority publication but cannot ACK success. */
-        if (fault==5) CHECK(maps[0].generation == previous.generation+1U);
+        CHECK(!ctx.deferred && ctx.failed && !ctx.lane_published);
+        /* Late codec or independent producer failure is after real authority
+         * publication: keep exact bytes and generation, not a false rollback. */
+        if (fault==5 || fault==8) {
+            CHECK(maps[0].generation == previous.generation+1U);
+            CHECK(!memcmp(media+(size_t)maps[0].start_block*SWAPZ_BLOCK_BYTES,
+                          original,sizeof(original)));
+        }
         else {
             CHECK(!memcmp(&previous,&maps[0],sizeof(previous)));
             CHECK(swapz_verify_raw(&ctx.authority,0,media+(size_t)previous.start_block*SWAPZ_BLOCK_BYTES)==0);
@@ -270,7 +291,7 @@ static int requeue(void)
     puts("requeue: PASS exact dispatcher decline restores untouched oldest RAW snapshot");
     return 0;
 }
-int main(void) { for (unsigned i=0;i<8;++i) if (scenario(i)) return 1; if (requeue()) return 1; puts("ROUND145_DETACHED_RAW_PASS"); return 0; }
+int main(void) { for (unsigned i=0;i<9;++i) if (scenario(i)) return 1; if (requeue()) return 1; puts("ROUND145_DETACHED_RAW_PASS"); return 0; }
 '''
 
 

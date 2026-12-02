@@ -3864,3 +3864,78 @@ The optional serialized MM credit batch must refuse an alias between **any** can
 ## Round136 A3 — host-only engine read helpers (AUTH0)
 
 Keep the fixture-only required-read-range, coalesced-span and read-pair APIs outside `__KERNEL__` in both declarations and definitions. Preserve host fixtures and their behavior, the shared resident planner, cache-aware range calculation, seed and bounded chain APIs, and production READ validation. Require consumer and linked-symbol proof before further kernel exclusion; no runtime branch, metadata/ABI, routing or authorization change.
+
+
+
+## Round146 — detached singleton ordered-domain admission (AUTH0)
+
+The ID175 submitter executes inside `->map` and must never call a lower-I/O
+waiter. Under the ordered-owner mutex and queue lock, independently reject
+retained GC recovery, GC allocation ownership and hard FUA/PREFLUSH ordering
+before calling `swapz_process`, even when the ordinary open-segment placement
+quote has room. Requeue a declined descriptor at the FIFO head without changing
+its prepared RAW or compressed payload, then release the producer-active gate
+and wake the ordinary ordered worker. Successful singleton admission retains
+the existing detached lower callback and worker finalization; do not touch the
+per-BIO descriptor after `swapz_process` may have acknowledged it. Do not move
+publication, add a lower wait, or reinterpret a successful mapping as rolled
+back after a late preparation error. Keep immutable K=1 original bytes, failed
+lower completion error election and exactly-once upper acknowledgement intact.
+No capacity admission, compressor, codec or physical-policy activation is
+implied: AUTH=0, Phase A BLOCKED, ORDINARY, experiments OFF, native and
+physical NO_GO.
+
+
+## Round146 A4 - dormant original decoder bridge failed-release ownership
+
+A decoder lease is an ownership object, not just a reference count. Keep a failed pre-cleanup release in bounded bridge-owned storage; do not lose a reader's lease at synchronous return, synthesize a replacement lease, clear a live reference, or retry a successfully cleared lease. The existing 64 single-use record-token addresses remain nonreusable; a separate 64-slot private reader lease pool bounds concurrent admitted reads without allocation and may reuse only successfully released private slots. Excess readers fail with EAGAIN. The bridge lock serializes admission, release/slot reuse, final publication and close preflight; bridge-to-provider lock order is consistent. Decoding and lower I/O stay outside that lock. Ordered lower callbacks check admission under the bridge lock and external owner serialization excludes their final close; already admitted operations retain their completion owner. The original stream/profile, verified digest and private output rules are unchanged. A failed release faults admission and leaves output untouched. A record-token release request that failed is pending even when the void storage callback has forgotten its token. At quiesced close, refuse EBUSY for live reads or unreleased record tokens before any pending cleanup; retry only still-held pending references. On release error retain ownership and return without owner drain; unaccounted counts fail EUCLEAN, never force-decrement. A host bridge-lock failure cannot safely invent a reader completion; retained storage remains fenced from destruction by its live count. Do not claim recovery from corrupted synchronization or partially failed primitive teardown. This is a dormant host/test-used bridge correction, not a new production importer or native slot/provider qualification; no gate, on-media ID, Kbuild, ordinary-path or watchdog change.
+
+
+### Dormant original-zswap LZO source-profile admission (Round 146 Agent 4)
+
+The original-compressed storage owner must reject the Linux versioned LZO-RLE
+bitstream before acquiring a decoder reference, reserving any physical block,
+or publishing typed authority. The only supported original LZO1X profile is the
+pinned unversioned bitstream: after complete extent bounds/CRC/seal validation,
+length >= 5 and first payload byte 17 is an unsupported versioned profile,
+regardless of the externally supplied metadata version. For packed extents,
+inspect each checked record offset in the sealed image, not the block prefix.
+Return `-EOPNOTSUPP` without changing caller credits, maps, liveness or lower
+I/O. This syntax guard neither authenticates the native source driver nor
+proves a stream decodes correctly; decoding continues to verify the exact
+original codec and original SHA. Do not silently substitute swapz LZO/ZSTD or
+add host OpenSSL/LZ4 dependencies to the neutral dormant storage owner.
+
+## Round146 shared allocator deadness proof (AUTH0)
+
+The actual segment claim and offline quotation must share the same private const-authority deadness proof. Preserve existing role/pin checks, sidecar and full primary-map/physical validation, legacy EAGAIN/EUCLEAN distinctions, scan telemetry only on real claims, recycle callback before descriptor clearing, and ordered-owner serialization. The proof does not reserve, mutate allocator state or predict callback success. Unknown quotation retains ordinary progress. No new runtime admission or native activation.
+
+
+
+## Round146 combined A3 — post-publication DM terminal failure election (AUTH0)
+
+The ordered DM finalizer and synchronous window terminal path must recheck the
+acquired terminal failure flag after authority replay and the selected-RAW
+preparation wait, before success lane publication, success counters or success
+ACK handoff. Preserve a preexisting lower/cleanup errno; otherwise propagate
+`last_error`, falling back to `-EIO` only if no elected errno exists. A
+concurrent producer failure must not make an already-committed RAW prefix appear
+rolled back or cause a second lower write. The finalizer retains asynchronous
+ownership and `swapz_complete` independently rechecks the terminal gate at BIO
+delivery. The ID175 submitter must not synchronously wait for lower I/O inside
+`->map`; GC recovery, GC allocation and PREFLUSH/FUA remain ordinary-worker
+fences. Do not change codec identity, authority ownership or enable dormant
+admission. AUTH=0, Phase A BLOCKED, ORDINARY, experiments OFF, native and
+physical NO_GO.
+
+
+### Round146 A4 — combined typed-original source identity and fault ownership
+
+Maintain exact historical original-codec evidence and the separately reviewed
+combined-current kernel subtree in the same source-binding audit. New kernel
+postimages must be explicit, not broad globs or unverified ancestor aliases.
+Preserve the real original decoder-owner get/put lease until its terminal
+release; a versioned-LZO profile rejection belongs before storage authority
+admission and does not permit a borrowed provider reference or decoder fallback.
+Only the existing dormant storage, bridge, original decoder and test users are
+covered; do not activate any Kbuild, native transfer or physical-credit path.

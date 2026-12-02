@@ -12,7 +12,7 @@ import sys
 import tempfile
 import time
 
-PINS = {
+PREVIOUS_REVIEWED_PINS = {
     'authority.c': '7f70fb2467b6ed1f0ee684ecd29451af6cc01799',
     'authority.h': '57cdc2b26052bbdeef6871aa1a71c3644f0d564a',
     'zswap-original-storage.c': 'cea91dda9c7810858292bd82e11f87354c79872a',
@@ -23,6 +23,11 @@ PINS = {
     'codec.h': 'da2bd466b5fdc30cf280e3426c754ca43e8dadda',
     'gc-cost.h': '2d317f1274ef36bdde157ff72acc26a9f7ae1e0e',
     'round128-packed-authority.c': '7b59cea9f7ee5c06bbad3e8f40ff267ee72f5356',
+}
+# Retain the historical reviewed inputs; qualify only the exact current postimages.
+PINS = PREVIOUS_REVIEWED_PINS | {
+    'authority.c': '50c12f856fa4c8f5028d4f0bdd42e804ceaac27c',
+    'zswap-original-storage.c': 'e96523cec505a6d6e822e832f2dc5a5cea589c32',
 }
 FLAGS = ['-std=c2x', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
          '-fsanitize=address,undefined', '-fno-omit-frame-pointer',

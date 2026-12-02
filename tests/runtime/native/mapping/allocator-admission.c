@@ -17,6 +17,8 @@ static swapz_u32 live_bytes[SEGMENTS], io_cost[SEGMENTS];
 static swapz_u16 min_blocks[SEGMENTS];
 static swapz_u8 payloads[SWAPZ_MAX_RECORDS][SWAPZ_MAX_COMPRESSED];
 static unsigned recycle_calls;
+/* Test owner incarnation; never a persistent or cross-owner kernel token. */
+static swapz_u64 fixture_owner_epoch;
 
 struct placement {
 	/* Indexed by input record, so the two representations can be compared
@@ -27,6 +29,8 @@ struct placement {
 };
 struct selection {
 	struct placement compressed, raw;
+	const struct swapz_authority *owner;
+	swapz_u64 owner_epoch;
 	swapz_u32 cursor, sequence, open, probe, victim, destination, forbidden_open;
 	swapz_u32 gc_remaining, gc_free;
 	swapz_u32 generation[SWAPZ_MAX_RECORDS], payload_crc[SWAPZ_MAX_RECORDS];
@@ -57,20 +61,14 @@ static int quote_rotation(const struct swapz_authority *a, swapz_u32 open,
 			return -EAGAIN;
 	for (swapz_u32 scan = 0; scan < a->segment_count; ++scan,
 	     segment = (segment + 1U) % a->segment_count) {
-		int reclaim;
+		struct swapz_dead_segment_proof proof;
+		int error;
+
 		if ((prefix && segment == open) || !swapz_dead_segment_eligible(a, segment))
 			continue;
-		if (swapz_dead_segment_sidecars_validate(a, segment) ||
-		    swapz_verify_segment_authoritative_maps(a, segment, ~(swapz_u32)0,
-			0, 0, "admission_quote"))
-			return -EUCLEAN;
-		reclaim = a->segment_program_counts[segment] != 0;
-		for (swapz_u32 b = segment * SWAPZ_SEGMENT_BLOCKS;
-		     b < (segment + 1U) * SWAPZ_SEGMENT_BLOCKS; ++b) {
-			if (a->live_records[b]) return -EUCLEAN;
-			reclaim |= a->extent_classes[b] != 0;
-		}
-		if (reclaim && a->dead_segment_recycle) return -EAGAIN;
+		error = swapz_prove_dead_segment(a, segment, &proof);
+		if (error) return error;
+		if (proof.reclaim_required && a->dead_segment_recycle) return -EAGAIN;
 		*destination = segment;
 		return 0;
 	}
@@ -141,7 +139,7 @@ static int select_placement(const struct swapz_compressed_page *pages,
 	memset(out, 0, sizeof(*out));
 	memset(&result, 0, sizeof(result));
 	if (!pages || !count || count > SWAPZ_MAX_RECORDS || cap > 3) return -EINVAL;
-	if (!engine.bulk_enabled || !engine.bulk_scratch || !engine.bulk_txs || !engine.io.write_run ||
+	if (engine.authority != a || !engine.bulk_enabled || !engine.bulk_scratch || !engine.bulk_txs || !engine.io.write_run ||
 	    engine.verify_after_write || !a->reuse_dead_segments ||
 	    !a->segment_foreground || !a->segment_mapped_pages || !a->segment_program_counts ||
 	    !a->segment_count || a->physical_blocks % SWAPZ_SEGMENT_BLOCKS ||
@@ -185,6 +183,7 @@ static int select_placement(const struct swapz_compressed_page *pages,
 	err = quote_placement(a, pages, count, compressed, cap, &result.compressed);
 	if (!err) err = quote_placement(a, pages, count, 0, cap, &result.raw);
 	if (err) return err;
+	result.owner = a; result.owner_epoch = fixture_owner_epoch;
 	result.count = count; result.candidates = compressed; result.cap = cap;
 	result.cursor = a->next_block; result.sequence = a->next_sequence;
 	result.open = a->open_segment; result.probe = a->next_segment_probe;
@@ -212,7 +211,9 @@ static int selection_current(const struct swapz_compressed_page *pages,
 			     swapz_u8 count, swapz_u8 cap, const struct selection *old)
 {
 	struct selection fresh;
-	if (!old->count || count != old->count || cap != old->cap ||
+	if (!old->count || old->owner != engine.authority ||
+	    old->owner_epoch != fixture_owner_epoch ||
+	    count != old->count || cap != old->cap ||
 	    select_placement(pages, count, cap, &fresh) ||
 	    memcmp(old, &fresh, sizeof(fresh))) return -ESTALE;
 	return 0;
@@ -256,6 +257,8 @@ static int fill_raw_until(swapz_u32 cursor)
 
 static int fixture(swapz_u32 prefix)
 {
+	CHECK(fixture_owner_epoch != ~(swapz_u64)0);
+	++fixture_owner_epoch;
 	CHECK(setup() == 0);
 	authority.reuse_dead_segments = 1;
 	CHECK(swapz_enable_segment_rotation(&authority, padding_segment_roles, SEGMENTS) == 0);
@@ -291,6 +294,169 @@ static void snapshot_sidecars(swapz_u8 *out)
 #define COPY_SIDECAR(array) memcpy(out, array, sizeof(array)); out += sizeof(array);
 	SIDECARS(COPY_SIDECAR)
 #undef COPY_SIDECAR
+}
+
+/* A successful recycle callback is a RAM fixture receipt, not device I/O. */
+static int recycle_success(void *opaque, swapz_u32 segment)
+{
+	swapz_u32 start = segment * SWAPZ_SEGMENT_BLOCKS;
+	(void)opaque;
+	++recycle_calls;
+	/* The hook must observe the old cursor and prior descriptor witnesses. */
+	if (authority.next_block != 255 || authority.open_segment != 0 ||
+	    programs[segment] != 1 || extent_sequence_delta[start] != 7 ||
+	    segment_sequence_base[segment] != 10)
+		return -EUCLEAN;
+	return 0;
+}
+
+/* Exercise the real claim wrapper on the same state the pure proof sees.
+ * Compare complete bounded metadata, exact scan accounting, hook order and
+ * descriptor clearing. Legacy callers without mapped counts retain their
+ * existing EAGAIN versus EUCLEAN distinction. */
+static int shared_dead_segment_proof(void)
+{
+	enum proof_case {
+		VIRGIN, USED_ONLY, PRIOR_ONLY, RECYCLE_SUCCESS, PRIOR_SUCCESS,
+		LIVE_PHYSICAL, MAPPED_SIDECAR, LIST_SIDECAR, COST_SIDECAR,
+		FALSE_DEAD_MAP, LEGACY_VIRGIN, LEGACY_LIVE, LEGACY_MAP,
+		LEGACY_GEOMETRY
+	};
+	static const struct {
+		enum proof_case kind;
+		int proof_error, scanned, used, reclaim, claim_error, calls;
+	} cases[] = {
+		{VIRGIN, 0, 1, 0, 0, 0, 0},
+		{USED_ONLY, 0, 1, 1, 1, -EIO, 1},
+		{PRIOR_ONLY, 0, 1, 0, 1, -EAGAIN, 1},
+		{RECYCLE_SUCCESS, 0, 1, 1, 1, 0, 1},
+		{PRIOR_SUCCESS, 0, 1, 0, 1, 0, 1},
+		{LIVE_PHYSICAL, -EUCLEAN, 1, 0, 0, -EUCLEAN, 0},
+		{MAPPED_SIDECAR, -EUCLEAN, 0, 0, 0, -EUCLEAN, 0},
+		{LIST_SIDECAR, -EUCLEAN, 0, 0, 0, -EUCLEAN, 0},
+		{COST_SIDECAR, -EUCLEAN, 0, 0, 0, -EUCLEAN, 0},
+		{FALSE_DEAD_MAP, -EUCLEAN, 1, 0, 0, -EUCLEAN, 0},
+		{LEGACY_VIRGIN, 0, 1, 0, 0, 0, 0},
+		{LEGACY_LIVE, -EAGAIN, 1, 0, 0, -EAGAIN, 0},
+		{LEGACY_MAP, -EAGAIN, 1, 0, 0, -EAGAIN, 0},
+		{LEGACY_GEOMETRY, -EUCLEAN, 1, 0, 0, -EUCLEAN, 0},
+	};
+	const swapz_u32 segment = 1, start = SWAPZ_SEGMENT_BLOCKS;
+	struct swapz_authority snapshot;
+	struct swapz_map old_maps[LOGICAL_PAGES];
+	swapz_u8 before_sidecars[SIDECAR_BYTES], after_sidecars[SIDECAR_BYTES];
+
+	for (unsigned index = 0; index < sizeof(cases)/sizeof(cases[0]); ++index) {
+		struct swapz_dead_segment_proof proof;
+		enum proof_case kind = cases[index].kind;
+		swapz_u32 writes;
+		int error;
+
+		if (kind < LEGACY_VIRGIN) {
+			CHECK(fixture(255) == 0);
+		} else {
+			CHECK(setup() == 0);
+			authority.reuse_dead_segments = 1;
+			CHECK(!authority.segment_mapped_pages);
+		}
+		authority.dead_segment_recycle = recycle_failure;
+		recycle_calls = 0;
+		switch (kind) {
+		case USED_ONLY:
+			classes[start] = 1;
+			break;
+		case PRIOR_ONLY:
+			programs[segment] = 1;
+			authority.dead_segment_recycle = recycle_skip;
+			break;
+		case RECYCLE_SUCCESS:
+			classes[start] = 1;
+			/* fall through */
+		case PRIOR_SUCCESS:
+			programs[segment] = 1;
+			extent_sequence_delta[start] = 7;
+			segment_sequence_base[segment] = 10;
+			authority.dead_segment_recycle = recycle_success;
+			break;
+		case LIVE_PHYSICAL:
+		case LEGACY_LIVE:
+			live[start] = 1;
+			break;
+		case MAPPED_SIDECAR:
+			mapped[segment] = 1;
+			break;
+		case LIST_SIDECAR:
+			first[segment] = 0;
+			break;
+		case COST_SIDECAR:
+			live_bytes[segment] = 1;
+			break;
+		case FALSE_DEAD_MAP:
+		case LEGACY_MAP:
+		case LEGACY_GEOMETRY:
+			maps[0].valid = 1;
+			maps[0].raw = 1;
+			maps[0].extent_blocks = 1;
+			maps[0].start_block = kind == LEGACY_GEOMETRY ? PHYSICAL_BLOCKS : start;
+			break;
+		default:
+			break;
+		}
+		memcpy(&snapshot, &authority, sizeof(snapshot));
+		memcpy(old_maps, maps, sizeof(old_maps));
+		snapshot_sidecars(before_sidecars);
+		writes = disk.write_calls;
+		error = swapz_prove_dead_segment(&authority, segment, &proof);
+		CHECK(error == cases[index].proof_error && proof.scanned == cases[index].scanned);
+		CHECK(proof.used == cases[index].used && proof.reclaim_required == cases[index].reclaim);
+		snapshot_sidecars(after_sidecars);
+		CHECK(!memcmp(&snapshot, &authority, sizeof(snapshot)) && !memcmp(old_maps, maps, sizeof(old_maps)));
+		CHECK(!memcmp(before_sidecars, after_sidecars, sizeof(before_sidecars)) && !recycle_calls && disk.write_calls == writes);
+		error = swapz_claim_dead_segment(&authority, segment, 0);
+		CHECK(error == cases[index].claim_error && recycle_calls == (unsigned)cases[index].calls);
+		CHECK(authority.alloc_probe_full_scans == snapshot.alloc_probe_full_scans + (unsigned)cases[index].scanned);
+		CHECK(!memcmp(old_maps, maps, sizeof(old_maps)) && disk.write_calls == writes);
+		if (error) {
+			snapshot.alloc_probe_full_scans += cases[index].scanned;
+			snapshot_sidecars(after_sidecars);
+			CHECK(!memcmp(&snapshot, &authority, sizeof(snapshot)));
+			CHECK(!memcmp(before_sidecars, after_sidecars, sizeof(before_sidecars)));
+		} else {
+			CHECK(authority.open_segment == segment && authority.next_block == start);
+			CHECK(authority.recycled_dead_segments == snapshot.recycled_dead_segments + (unsigned)cases[index].used);
+			if (kind == RECYCLE_SUCCESS || kind == PRIOR_SUCCESS) {
+				CHECK(!classes[start] && !extent_sequence_delta[start] && !segment_sequence_base[segment]);
+				CHECK(programs[segment] == 2);
+			}
+		}
+	}
+	printf("SHARED_DEAD_SEGMENT_PROOF_PASS cases=%zu\n", sizeof(cases)/sizeof(cases[0]));
+	return 0;
+}
+
+/* Identical cursor, sequence and map generations are not an owner identity. */
+static int stale_owner_refusal(void)
+{
+	const swapz_u16 lengths[] = {1000, 1000};
+	struct swapz_compressed_page pages[2];
+	struct selection token, refused;
+	struct swapz_authority other;
+
+	CHECK(fixture(1) == 0);
+	candidates(pages, lengths, 2);
+	CHECK(select_placement(pages, 2, 0, &token) == 0);
+	memcpy(&other, &authority, sizeof(other));
+	engine.authority = &other;
+	CHECK(selection_current(pages, 2, 0, &token) == -ESTALE);
+	CHECK(select_placement(pages, 2, 0, &refused) == -EAGAIN && !refused.count);
+	engine.authority = &authority;
+	CHECK(selection_current(pages, 2, 0, &token) == 0);
+	CHECK(fixture(1) == 0);
+	CHECK(authority.next_block == token.cursor && authority.next_sequence == token.sequence);
+	CHECK(maps[0].generation == token.generation[0] && maps[1].generation == token.generation[1]);
+	CHECK(selection_current(pages, 2, 0, &token) == -ESTALE);
+	puts("STALE_OWNER_REFUSAL_PASS");
+	return 0;
 }
 
 static int matched(const swapz_u16 *lengths, swapz_u8 count, swapz_u8 cap,
@@ -611,6 +777,8 @@ int main(void)
 	uint32_t seed = 0x143c0ffeU;
 	disk.storage = calloc(PHYSICAL_BLOCKS, SWAPZ_BLOCK_BYTES);
 	CHECK(disk.storage);
+	CHECK(shared_dead_segment_proof() == 0);
+	CHECK(stale_owner_refusal() == 0);
 	CHECK(rotation_faults() == 0);
 	CHECK(prefix_recycle_retry() == 0);
 	CHECK(recycle_skip_and_overwrite() == 0);

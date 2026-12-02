@@ -21649,3 +21649,137 @@ For the standalone `tests/runtime/native/codec/block-first-selection.sh` runner,
 ## Round146 write-verification setup diagnostics (AUTH0)
 
 Before either preflight setup assertion in `test_engine_prepare_preflight_never_submits`, initialize the diagnostic category to `setup`. Every failed `PROOF_CHECK` must have a non-null category for its `%s` diagnostic, including early initialization failures. Keep all assertions, warning flags, existing verification oracles and the 90-second watchdog. Compile and execute the existing 17-case write-verification fixture with unsanitized GCC warnings-as-errors as well as sanitizer qualification. This corrects a test diagnostic only, not allocator or runtime policy.
+
+
+
+## Round146 — source-composed detached singleton GC/FUA admission guard (AUTH0)
+
+Execute the real production `swapz_submitter_dispatch` body against the
+existing `swapz_open_segment_fits` and window-readiness body via
+`timeout 90s python3 -B tests/runtime/native/round146-detached-dispatch-test.py`.
+Under strict GCC/Clang warnings with ASan/UBSan, independently exercise
+successful RAW/compressed singleton dispatch and delayed mock completion,
+lower failure, active GC recovery with an otherwise fitting open segment,
+allocator GC ownership, hard FUA/PREFLUSH fences, zero elision exclusion,
+and FIFO head restoration before a younger follower. Require one completion,
+zero synchronous waits, immutable prepared bytes and no duplicate producer
+release. All five semantic mutants (GC guard, hard fence, FIFO placement,
+submitter-active retirement, and dispatch-active publication) must compile and
+terminate at their expected runtime assertions. Also run the unchanged
+Round145 detached RAW source-composed test after updating only its synthetic
+BIO/GC ABI, the existing async read/write source-composed test, ID175 and
+completion contracts, and GCC/Clang GC/lower-I/O sanitizer suites. Compile the
+production kernel module with available matching headers (`make -C src/kernel
+KDIR=/usr/src/linux-headers-6.12.107+deb13-amd64 W=1 all`) without loading it.
+The host primitives are not native `->map`, real Linux lower-I/O or LKMM
+qualification; an already-published prefix is not rolled back by a late
+preparation error. Keep AUTH=0, Phase A BLOCKED, ORDINARY, experiments OFF,
+native/physical NO_GO and the 90-second watchdog unchanged.
+
+
+## Round146 A4 - actual retained original decoder lease qualification
+
+Run the actual corrected bridge and original owner with pinned original Linux LZ4/LZO1X objects, GCC and Clang C23 high warnings, ASan/UBSan and leak detection. Retain R085, R090, R095, R129 and R145 existing assertions, semantic mutants and 90-second child/watchdog limits; preserve historical source/receipt pins and deliberately rebind reviewed current postimages, whole-tree identity and transitive runner hashes. Verify the real pre-cleanup owner mutex failure retains the original reader or record reference, suppresses output, faults admission, preserves live-token EBUSY before cleanup, retries pending cleanup without double put, and refuses repeated failures and unaccounted owner references without entering drain. Keep the after-cleanup reported-error control separate. Real dedicated storage lower EIO/abort must leave ticket/map/liveness uncommitted while storage forgets its callback token and the bridge retains/retries the actual failed lease. Exercise the bounded 64 concurrent readers, 65th refusal, private slot reuse and stale record rejection. Hostile variants must compile and execute and fail at named semantic assertions; intercept an unexpected owner wait rather than treating a watchdog kill as success. Report actual bridge size and assertions, source identities, every failure, commands/exits and raw logs. The separate shared-provider path, native MM cross-owner publication, source-slot lease, pre-try_to_unuse drain and physical block savings remain unqualified. Unsupported versioned LZO still rejects at decode; no unauthenticated profile admission or new fallback. Keep AUTH=0, Phase A BLOCKED, ORDINARY, experiments OFF, native/physical NO_GO.
+
+
+### Dormant original-zswap LZO pre-authority admission (Round 146 Agent 4)
+
+Execute the real isolated storage and shared allocator/packed storage paths
+under GCC and Clang warning-clean ASan/UBSan with leak detection. Use sealed,
+CRC-consistent versioned LZO markers at the exact five-byte boundary and in
+packed nonzero-offset records; verify rejection precedes decoder get, token
+reservation, lower I/O, mapped ownership and sequence/cursor changes. Exercise
+ordinary-page progress after refusal, legitimate unversioned-LZO profile
+controls, and a raw LZ4 first-byte-17 control. Preserve the existing storage
+regressions. Prove the tests fail semantically against both the frozen source
+and separate mutations removing each admission boundary; compiler or sanitizer
+failures are not acceptable semantic mutant kills. These host fixtures do not
+authenticate the native zswap source, qualify native transfer or demonstrate
+physical-block savings.
+
+## Round146 combined allocator/source checks (AUTH0)
+
+Run the 14 new claim/proof controls, stale-owner rejection and all 3585 exact matched allocation cases under GCC/Clang ASan/UBSan; mapping, GC and lower-I/O suites remain mandatory. Preserve the three existing source-contract tests by binding the physical scan, sidecar and primary-map checks to swapz_prove_dead_segment and requiring the real claim to call it and propagate refusal before recycle, with descriptor clearing after the callback and claim-only scan accounting. Require actual runtime and source-binding passes; no promotion from offline RAM counts to physical qualification. Current-only pins must be reviewed and historical source receipts remain immutable. The new setup diagnostic fix is retained.
+
+
+## Round146 A2 — owned nested replay lifecycle (AUTH0)
+
+The source-contract supervisor owns one mode-0700 temporary root for the exact
+`sys.executable io-replay-test.py -v` invocation and its inherited Linux process
+session/group. Retain the 90-second replay watchdog, all child assertions and the
+original numeric-exit and success-marker gates. Do not retry or select a faster
+interpreter to conceal a failure. Capture child output privately; bound stderr
+capture to 1 MiB, keep the first 64 KiB for source-known diagnostics, and fail
+closed on overflow of an otherwise successful result. Preserve timeout/nonzero
+first cause before cleanup; report cleanup failures separately, without arbitrary
+child output, paths or private fixture values. Keep the session leader waitable
+until the owned group has been signalled, reap the leader and adopted children of
+that group, and never signal a recycled group number or wait for an unrelated
+child. The dedicated source-contract runner serializes supervision and restores
+its prior Linux subreaper state; replay descendants must inherit the owned group,
+not intentionally detach into another session. Remove only the pinned temporary
+root after its owned writers have been reaped; use fd-relative symlink-safe
+cleanup and refuse changed root identity, unverified ownership or live writers.
+No global temporary-file search or process-name kill. Exercise real descendant
+cleanup on timeout and normal exit, unrelated sentinel survival, launch/setup and
+interruption failures, root substitution/symlink boundaries, duplicate cleanup,
+reaped leader refusal, bounded capture and first-cause privacy regressions.
+Environment startup measurements are separate diagnostics, not permission to
+bypass normal site initialization during qualification. AUTH0, Phase A BLOCKED,
+ORDINARY, experiments OFF, native/physical NO_GO.
+
+
+
+## Round146 combined A3 — selected-RAW late producer failure and exact R086 pin (AUTH0)
+
+On the exact combined candidate, execute the real source-composed
+`tests/runtime/native/round145-detached-raw-test.py` with GCC and Clang strict
+warnings plus ASan/UBSan. Elect an independent terminal `-EILSEQ` during the
+selected-RAW preparation wait after real engine/authority publication. Require
+the original RAW bytes, CRC and incremented generation to remain committed,
+no successful lane publication, no deferred success, and exactly one error ACK
+with the elected errno. `-ENOSPC` alone is per-WRITE capacity exhaustion and
+must not be treated as a target-wide terminal election. Delete only the new
+finalizer recheck in an isolated generated host projection and require an
+assertion failure under both compilers. Separately execute
+`tests/runtime/native/round146-terminal-prefix-test.py`: extract the actual
+synchronous `commit_done` ACK tail and RAW-selected wait, test success, late
+terminal errno, preexisting errno precedence and missing-errno fallback,
+then remove only its post-publication recheck and reject the mutant at an
+assertion. Preserve ordinary R145/R146 dispatch, Round038 async read/write,
+ID175 and real completion contracts, GCC/Clang GC/lower-I/O sanitizer suites,
+W=1 module compile-only and the 90-second watchdog. Rebind only the
+`CURRENT_PRODUCT` `dm-target.c` blob in Round086 to the exact candidate;
+leave all historical `PRODUCT`, Linux and KUnit fixtures immutable and execute
+its diagnostic negatives. Host synthetic BIO/locks/scheduler cannot establish
+native LKMM interleaving, physical allocated savings or live authorization.
+
+
+### Round146 A4 — combined-tree original codec qualification and workflow pins
+
+Independently verify the fixed combined tree and exact kernel subtree before
+replaying current original-codec tests. Bind each Round145 current-only verifier
+to the complete reviewed postimage set while retaining the frozen ancestor and
+immutable Round145 overlay object IDs as separate checks; never silently replace
+historical source identities. A CRC-consistent versioned LZO stream must be
+refused before decoder get, reservation, map, lower callback or upper ACK;
+verify direct decoding independently with a real retained owner lease and an
+untouched output sentinel. Update the four original decoder workflow literal
+postimages without changing historical receipt or first-error behavior.
+Preserve every legacy fixture and semantic mutant, exact 90-second child bound,
+GCC/Clang sanitizer execution and fail-only diagnostics. Report independently
+owned R129/allocator binding failures as a peer blocker rather than relaxing
+its source hash to manufacture a combined pass. No native or physical claim.
+
+
+### Round 146 combined allocator verifier bindings
+
+The shared dead-segment proof must remain read-only until claim: qualification retains all 3,585 matched allocation cases per compiler, 14 directed proof/claim cases and stale-owner rejection, alongside canonical sanitized mapping, GC and lower-I/O suites. Current-source verifier pins for R069, R072, R074, R088, R089, R092 and R129 must bind the reviewed authority and, where used, storage postimages. Historical commits, historical hashes, semantic mutants, negative controls and exact output assertions remain unchanged. The R088 legacy-source equality accounts only for the two reviewed Round 146 LZO-profile additions; all other historical legacy bytes must match. A current pin or dependent runner change requires a new exact-source execution receipt, never a historical receipt substituted for current execution. Missing dependencies are blockers, not successful qualification. Offline allocator comparisons do not authorize native execution or physical savings claims; retain the 90-second watchdog and ordinary-path progress.
+
+## Round146 final integration bindings (AUTH0)
+
+Preserve the exact historical source and immutable witness IDs. The final reviewed current DM postimage includes both the submitter refusal and two terminal errno rechecks; recompute the full exact current kernel subtree and update only current postimages in R145 typed/bridge verifiers and their R146 profile dependencies. R094/R096 current model binds the exact revised R092 verifier, with unchanged historical model. Replay lifecycle hunks and three independent allocator-contract methods must coexist; original workload, interpreter selection, 90-second watchdog and private diagnostics remain unchanged. The managed environment's site initialization latency and three missing-LZO-development-dependency checks are unresolved qualification limits, not passes. Run exact final-tree checks; no historical receipts substituted for current execution.
+
+## Round146 final integrated host CI (AUTH0)
+
+Extend the existing R090 source-only bridge workflow, rather than create a separate deployment workflow. Reuse its exact Linux commit and full swapz history, add the four R047 swap-slot audit source files, and execute detached RAW, dispatcher, terminal-prefix, typed-owner, bridge-drain, profile-admission, R094 storage-real and R096 storage-gated regressions on the same clean final main SHA. Retain one private log and numeric exit receipt per case, continue to collect independent failures, fail the workflow on any nonzero receipt, and preserve the existing 90-second bounded fixture watchdogs and the historical multi-case R094/R096 invocation semantics. No kernel module load, VM, device access or activation. A hosted pass is source/host qualification only; it cannot establish native handoff or physical savings.

@@ -1,0 +1,191 @@
+{
+  "round": 146,
+  "agent": 4,
+  "continuation": "combined",
+  "status": "REPORT_READY",
+  "qualification": "HOST_ONLY_COMBINED_A4",
+  "independent_peer_blocker": "R129_AUTHORITY_CURRENT_PIN_AGENT5",
+  "gates": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "ordinary": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90
+  },
+  "input": {
+    "full_swapz": {
+      "head": "ec33541235cb12acdfe48af6241fb227ba9e2ecc",
+      "tree": "b68b6981358c81d068853f35a33d70822f295efb",
+      "ordered_chunk_count": 16,
+      "pack_bytes": 259002939,
+      "pack_sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476",
+      "index_pack_strict": "PASS",
+      "fsck_full_strict": "PASS"
+    },
+    "full_linux": {
+      "head": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+      "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+      "ordered_chunk_count": 18,
+      "pack_bytes": 300837789,
+      "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+      "index_pack_strict": "PASS",
+      "fsck_full_strict": "PASS",
+      "checkout_paths": 97310,
+      "manifest_sha256_sources_verified": 12
+    },
+    "fixed_combined": {
+      "candidate": "b7b4b0ab0936a4008e5415720eb3574aa0afc00e",
+      "tree": "d32c9e17eca6722a55a98fc4efbc0201cfa0d6de",
+      "kernel_tree": "aeb53c2df0e6d316215c991661a36bced52318a8",
+      "postimage_paths_verified": 20,
+      "local_main_combined_commit": "0c08520cca85b33eb8e9ceb0e73d17e06af092cd"
+    }
+  },
+  "local_execution": {
+    "branch": "main",
+    "tested_commit": "af5088c7d32d89bdbea6667ab51e2eab7f206521",
+    "tested_tree": "0673e567a8e1c5d4229630fd08bfdc8cdd1f123a",
+    "kernel_tree_unchanged": "aeb53c2df0e6d316215c991661a36bced52318a8",
+    "clean": true,
+    "git_diff_check_exit": 0,
+    "production_source_diff_paths": 0,
+    "changes_paths": 10,
+    "insertions": 109,
+    "deletions": 22,
+    "remote_ref_changes": 0
+  },
+  "environment": {
+    "compilers": [
+      "GCC 14.2.0",
+      "Clang 17.0.0"
+    ],
+    "python": "3.13",
+    "architecture": "x86_64",
+    "host_only": true,
+    "asan": true,
+    "ubsan": true,
+    "leak_detection": true,
+    "all_inner_watchdog_seconds": 90,
+    "max_parallel_independent_suites": 2
+  },
+  "final_test_runs": [
+    {
+      "name": "r085",
+      "command": "python3 -B tests/tools/round085-original-decode-verify.py --linux-root ../linux --evidence-dir ../tests-combined-final/r085",
+      "exit": 0,
+      "duration_seconds": 23.159,
+      "gcc_mutants": 19,
+      "clang_mutants": 19
+    },
+    {
+      "name": "r090",
+      "command": "python3 -B tests/tools/round090-original-decoder-bridge-verify.py --linux-root ../linux --evidence-dir ../tests-combined-final/r090",
+      "exit": 0,
+      "duration_seconds": 9.189,
+      "gcc_checks": 118930,
+      "clang_checks": 118930
+    },
+    {
+      "name": "r091",
+      "command": "python3 -B tests/tools/round091-original-decoder-handle-verify.py --linux-root ../linux --evidence-dir ../tests-combined-final/r091",
+      "exit": 0,
+      "duration_seconds": 10.885,
+      "gcc_checks": 126445,
+      "clang_checks": 126445,
+      "churn": 24000
+    },
+    {
+      "name": "r094",
+      "command": "python3 -B tests/tools/round094-decoder-shared-provider-verify.py --linux-root ../linux --evidence-dir ../tests-combined-final/r094",
+      "exit": 0,
+      "duration_seconds": 11.701,
+      "compilers": [
+        "gcc",
+        "clang"
+      ]
+    },
+    {
+      "name": "r095",
+      "command": "python3 -B tests/tools/round095-decoder-shared-lifetime-verify.py --linux-root ../linux --evidence-dir ../tests-combined-final/r095",
+      "exit": 0,
+      "duration_seconds": 11.726,
+      "gcc_mutants": 5,
+      "clang_mutants": 5
+    },
+    {
+      "name": "r145bridge",
+      "command": "python3 -B tests/tools/round145-decoder-bridge-drain-verify.py --linux-root ../linux",
+      "exit": 0,
+      "duration_seconds": 18.055,
+      "gcc_checks": 20895,
+      "clang_checks": 20895,
+      "cases_each": 12,
+      "mutants_each": 7,
+      "bridge_bytes": 2840
+    },
+    {
+      "name": "r145typed",
+      "command": "python3 -B tests/tools/round145-typed-transfer-owner-verify.py --linux-root ../linux",
+      "exit": 0,
+      "duration_seconds": 18.858,
+      "checks_codec1_each": 17203,
+      "checks_codec2_each": 21314,
+      "mutants_each": 3,
+      "real_independent_decoder_lease": true,
+      "versioned_lzo_refused_preauthority": true
+    },
+    {
+      "name": "r146profile",
+      "command": "python3 -B tests/tools/round146-original-profile-admission-verify.py --self-test",
+      "exit": 0,
+      "duration_seconds": 20.456,
+      "hostile_executions_each_compiler": 5,
+      "packed_second_record": true,
+      "ordinary_progress": true
+    }
+  ],
+  "additional_tests": {
+    "r090_binding_regression": {
+      "exit": 0,
+      "tests_passed": 2
+    },
+    "repository_policy_enforce": {
+      "exit": 0
+    },
+    "r129_peer_blocker": {
+      "exit": 1,
+      "owner": "Agent5",
+      "executed_mutants": 0,
+      "stage": "input/authority.c",
+      "reason": "blob_mismatch",
+      "actual": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+      "old_pin": "7f70fb2467b6ed1f0ee684ecd29451af6cc01799",
+      "private_logs_archived": true
+    }
+  },
+  "artifacts": {
+    "raw_archive": "agent4-combined-raw.tar.xz.b64",
+    "raw_git_blob": "36097f221575fc06ef9675b3a86667cc138f226d",
+    "encoded_bytes": 31628,
+    "encoded_sha256": "04b4837aa427ded07f0a39d7059202f003ecf272f57f50e3365494a1c1fc9018",
+    "xz_bytes": 23720,
+    "xz_sha256": "c1170e1c1da444f9577533c10326adc05e64675e3aef25f82867ce35ff4f83e1",
+    "tar_bytes": 399360,
+    "tar_sha256": "9226470b4202ce6cbaf93bb912d94363a3bde4097f33775b19043feebd28f24c",
+    "files": 74,
+    "directories": 9,
+    "ledger_sha256": "2552a28db5d251c745812dfaea312c805bdb29e12d86a40c6f8e531ee89abb99",
+    "patch_bytes": 18847,
+    "patch_sha256": "c409c3b3b65a22418b835a5fb4759c5db62439f325c542b4f1867b476cd7b092"
+  },
+  "limitations": [
+    "No native device, module or MM/BIO/DM execution; no physical block savings measured",
+    "No full-suite R129 qualification due Agent5-owned obsolete authority exact source pin; failed before test execution",
+    "No actual live kernel original-decoder owner provenance or native transferable zswap slot lifetime",
+    "Combined candidate immutable, remote main integration and CI are Agent1 responsibility"
+  ]
+}

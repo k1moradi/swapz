@@ -221,10 +221,20 @@ static void transfer_cases(swapz_u8 codec)
 	read_exact(reused_pin, bytes);
 	CHECK(!swapz_shared_original_put(&authority, reused_pin));
 	discard(0);
-	/* Storage trusts caller profile authentication. A mislabeled versioned
-	 * LZO stream can be stored by the RAM fixture, but decode must refuse
-	 * it without exposing output or falling back to a swapz codec. */
+	/* This is a source-profile refusal BEFORE decoder acquisition or
+	 * authoritative reservation. Keep a separate real decoder call below
+	 * to prove its independent fail-closed behavior, not a stored bad pin. */
 	if (codec == 2U) {
+		struct swapz_zswap_import_decoder_lease lease = {0};
+		struct swapz_original_decode_record original_record;
+		swapz_u32 rejected_credit = 0xfeedU;
+		swapz_u32 previous_block = authority.next_block;
+		swapz_u32 previous_sequence = authority.next_sequence;
+		unsigned int previous_gets = lifecycle_gets;
+		unsigned int previous_puts = lifecycle_puts;
+		unsigned int previous_writes = writes;
+		unsigned int previous_flushes = flushes;
+
 		prepare_incoming(codec, 21U);
 		CHECK(input.length + 2U <= SWAPZ_ORIGINAL_DECODE_M3568);
 		memmove(sealed_page + 2U, sealed_page, input.length);
@@ -234,13 +244,38 @@ static void transfer_cases(swapz_u8 codec)
 		input.bytes_available = input.length;
 		incoming.compressed_length = (swapz_u16)input.length;
 		incoming.compressed_crc32c = input.crc32c = swapz_crc32c_bytes(sealed_page, input.length);
-		CHECK(!swapz_shared_storage_write(&storage.storage, &incoming, &input));
-		CHECK(!swapz_shared_original_pin(&authority, 0, &reused_pin));
+		CHECK(swapz_shared_storage_reserve(&storage.storage, &incoming, &input,
+			&rejected_credit) == -EOPNOTSUPP);
+		CHECK(rejected_credit == 0xfeedU && !authority.in_flight &&
+			!storage.storage.pending_decoder);
+		CHECK(swapz_shared_storage_write(&storage.storage, &incoming, &input) == -EOPNOTSUPP);
+		CHECK(authority.next_block == previous_block &&
+			authority.next_sequence == previous_sequence);
+		CHECK(writes == previous_writes && flushes == previous_flushes &&
+			lifecycle_gets == previous_gets && lifecycle_puts == previous_puts);
+		CHECK(!maps[0].valid && codec_references() == 2U);
+		/* The real independent owner_get/put retains the original codec
+		 * across this direct decode; do not forge or borrow a pool lease. */
+		original_record = (struct swapz_original_decode_record) {
+			.compressed_length = input.length,
+			.decoded_length = SWAPZ_BLOCK_BYTES,
+			.compressed_crc32c = input.crc32c,
+			.representation = input.representation,
+			.codec = codec,
+			.version = input.version,
+		};
+		memcpy(original_record.original_sha256, incoming.original_sha256,
+			sizeof(original_record.original_sha256));
+		CHECK(!__real_swapz_zswap_import_decoder_owner_get(
+			&storage.provider.providers[codec - 1U], &lease));
 		memset(decoded, 0xa5, sizeof(decoded));
-		CHECK(decode_pin(reused_pin) == -EOPNOTSUPP);
+		CHECK(swapz_original_decode(&lease, &original_record,
+			SWAPZ_ORIGINAL_DECODE_M3568, sealed_page, input.length,
+			scratch, sizeof(scratch), decoded, sizeof(decoded)) == -EOPNOTSUPP);
 		unchanged();
-		CHECK(!swapz_shared_original_put(&authority, reused_pin));
-		discard(0);
+		CHECK(!__real_swapz_zswap_import_decoder_owner_put(&lease));
+		CHECK(!lease.owner && swapz_shared_original_pin(&authority, 0, &reused_pin) == -ENOENT);
+		CHECK(!storage.storage.pending_decoder);
 	}
 	discard(1);
 	CHECK(!swapz_shared_storage_decoder_close(&storage));

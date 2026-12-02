@@ -1259,40 +1259,53 @@ static int swapz_verify_segment_authoritative_maps(
 	return 0;
 }
 
-static int swapz_claim_dead_segment(struct swapz_authority *a,
+struct swapz_dead_segment_proof {
+	int scanned;
+	int used;
+	int reclaim_required;
+};
+
+/*
+ * Shared deadness proof for the ordered allocator owner. Eligibility/role
+ * checks remain with the caller (GC role exchange has different eligibility).
+ * This check never changes authority, counters, descriptors or invokes the
+ * recycle hook; a successful proof is not a reservation or a hook result.
+ * Corruption retains the existing fail-only diagnostics and reschedule points.
+ * The owner must serialize validation through claim; the result is not a lease.
+ */
+static int swapz_prove_dead_segment(const struct swapz_authority *a,
 				    swapz_u32 segment,
-				    unsigned long long probe_start)
+				    struct swapz_dead_segment_proof *proof)
 {
 	swapz_u32 start = segment * SWAPZ_SEGMENT_BLOCKS;
 	swapz_u32 off, logical, live_total = 0;
 	swapz_u8 used_mask = 0;
 	const char *transition = a->gc_allocation ?
 		"gc_reserve_claim" : "foreground_segment_claim";
-	int used, previously_claimed, reclaim_required, blocked = 0;
+	int previously_claimed, blocked = 0;
 	int proof_error;
 
+	*proof = (struct swapz_dead_segment_proof){ 0 };
 #ifdef SWAPZ_SHARED_ORIGINAL_TEST
 	if (swapz_shared_original_segment_pinned(a, segment))
 		return -EAGAIN;
 #endif
 	if (swapz_dead_segment_sidecars_validate(a, segment))
-		return swapz_finish_alloc_probe(a, probe_start,
-			swapz_map_proof_refuse(
-				transition, "dead_segment_sidecars", -EUCLEAN));
-	a->alloc_probe_full_scans++;
+		return swapz_map_proof_refuse(
+			transition, "dead_segment_sidecars", -EUCLEAN);
+	proof->scanned = 1;
 	for (off = 0; off < SWAPZ_SEGMENT_BLOCKS; ++off) {
 		live_total += a->live_records[start + off];
 		used_mask |= a->extent_classes[start + off];
 	}
-	used = used_mask != 0;
+	proof->used = used_mask != 0;
 	previously_claimed = a->segment_program_counts &&
 			     a->segment_program_counts[segment];
-	reclaim_required = used || previously_claimed;
+	proof->reclaim_required = proof->used || previously_claimed;
 	if (a->segment_mapped_pages) {
 		if (live_total)
-			return swapz_finish_alloc_probe(a, probe_start,
-				swapz_map_proof_refuse(
-					transition, "physical_live", -EUCLEAN));
+			return swapz_map_proof_refuse(
+				transition, "physical_live", -EUCLEAN);
 		/*
 		 * Program counts and extent classes are cached witnesses, not map
 		 * authority. Even a seemingly virgin segment needs the primary-map
@@ -1301,7 +1314,7 @@ static int swapz_claim_dead_segment(struct swapz_authority *a,
 		proof_error = swapz_verify_segment_authoritative_maps(
 			a, segment, ~(swapz_u32)0, 0U, 0, transition);
 		if (proof_error)
-			return swapz_finish_alloc_probe(a, probe_start, -EUCLEAN);
+			return -EUCLEAN;
 	} else {
 		if (live_total)
 			return -EAGAIN;
@@ -1327,10 +1340,8 @@ static int swapz_claim_dead_segment(struct swapz_authority *a,
 				    a->physical_blocks - map->start_block ||
 			    map->start_block % SWAPZ_SEGMENT_BLOCKS +
 				    map->extent_blocks > SWAPZ_SEGMENT_BLOCKS)
-				return swapz_finish_alloc_probe(a, probe_start,
-					swapz_map_proof_refuse(
-						transition, "extent_geometry",
-						-EUCLEAN));
+				return swapz_map_proof_refuse(
+					transition, "extent_geometry", -EUCLEAN);
 			if (map->start_block / SWAPZ_SEGMENT_BLOCKS == segment) {
 				blocked = 1;
 				break;
@@ -1339,6 +1350,27 @@ static int swapz_claim_dead_segment(struct swapz_authority *a,
 		if (blocked)
 			return -EAGAIN;
 	}
+	return 0;
+}
+
+static int swapz_claim_dead_segment(struct swapz_authority *a,
+				    swapz_u32 segment,
+				    unsigned long long probe_start)
+{
+	swapz_u32 start = segment * SWAPZ_SEGMENT_BLOCKS;
+	struct swapz_dead_segment_proof proof;
+	int proof_error, reclaim_required;
+
+	proof_error = swapz_prove_dead_segment(a, segment, &proof);
+	/* Account only actual claim-time scans, including failed scans. A pure
+	 * quotation never increments the allocator's probe telemetry. */
+	if (proof.scanned)
+		a->alloc_probe_full_scans++;
+	if (proof_error == -EAGAIN)
+		return proof_error;
+	if (proof_error)
+		return swapz_finish_alloc_probe(a, probe_start, proof_error);
+	reclaim_required = proof.reclaim_required;
 	if (reclaim_required && a->dead_segment_recycle) {
 		int error = a->dead_segment_recycle(
 			a->dead_segment_recycle_opaque, segment);
@@ -1362,7 +1394,7 @@ static int swapz_claim_dead_segment(struct swapz_authority *a,
 		if (a->segment_sequence_base &&
 		    segment < a->sequence_segment_count)
 			a->segment_sequence_base[segment] = 0;
-		if (used)
+		if (proof.used)
 			a->recycled_dead_segments++;
 	}
 	if (a->segment_program_counts &&

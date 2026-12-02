@@ -1,0 +1,328 @@
+{
+  "round": 146,
+  "agent": 3,
+  "continuation": true,
+  "disposition": "REPORT_READY_SCOPED_COMBINED_DM",
+  "full_combined_worktree_qualification": "NOT_COMPLETE",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "watchdog_seconds": 90,
+  "base_commit": "ec33541235cb12acdfe48af6241fb227ba9e2ecc",
+  "base_tree": "b68b6981358c81d068853f35a33d70822f295efb",
+  "fixed_combined_parent": "b7b4b0ab0936a4008e5415720eb3574aa0afc00e",
+  "fixed_combined_tree": "d32c9e17eca6722a55a98fc4efbc0201cfa0d6de",
+  "fixed_combined_kernel_tree": "aeb53c2df0e6d316215c991661a36bced52318a8",
+  "remote_combined_tree_reconstructed_from_exact_20_blobs": "d32c9e17eca6722a55a98fc4efbc0201cfa0d6de",
+  "full_local_combined_materialized": false,
+  "local_source_projection_commit": "bb958728d4ba87cdfd9fa8de6f046ca5289478a2",
+  "local_projection_tree": "8255fced4054bb9c1d694067345e862608bdc9e6",
+  "local_exact_combined_blobs": {
+    "dm_guard": "518493f42f87e516faa6e6aa265e89308ff391a7",
+    "allocator_authority": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+    "r145": "44762bfb73e41b72701944bd9dfa4d3b999ec4b1",
+    "r146": "44d9bff84f208585c81b8b5559e6a90017698058"
+  },
+  "new_source_candidate": "853d7a70a4e1e8343f31fd079cae5dbc4b71065c",
+  "new_source_tree": "3f32968af3dfbbfc22dbd44ff032fe0148f91372",
+  "owned_changes": {
+    "src/kernel/dm-target.c": {
+      "git_blob": "a2e534f796a32c063a8ba49ed263bd394af9fed0",
+      "mode": "100644"
+    },
+    "tests/runtime/native/round145-detached-raw-test.py": {
+      "git_blob": "e58d682cf8035547ac5d30cbad4e5fb5bf3faafc",
+      "mode": "100644"
+    },
+    "tests/runtime/native/round146-terminal-prefix-test.py": {
+      "git_blob": "36e03f48cabb03ac1da4e0847d9bd580ab8df4cc",
+      "mode": "100644"
+    },
+    "tests/tools/round086-original-ticket-kernel-verify.py": {
+      "git_blob": "e567dcb4b9cbf444b82e67bb0f8ef44f9763aa17",
+      "mode": "100644"
+    },
+    "docs/coding_standards.md": {
+      "git_blob": "1623fe08288ab89053cf78f87139e77246da9d4d",
+      "mode": "100644"
+    },
+    "docs/testing_standards.md": {
+      "git_blob": "caf2e4927dc542c963a5db1e63d9595fe4977a26",
+      "mode": "100644"
+    }
+  },
+  "transport": {
+    "workflow_run": 46875860605,
+    "manifest_artifact_id": 15600103795,
+    "chunks_verified": 16,
+    "pack_bytes": 259002939,
+    "pack_sha256": "6df7d7e65198823c3f36f823ad37086405384c3264d57a9b63a0138029031476",
+    "index_pack_strict": "PASS",
+    "full_fsck_strict": "PASS",
+    "initial_checkout_index_pack_outside_store": "FAILED_RECOVERED"
+  },
+  "alternative": "430ff54bbab6380c2427e73ee87ccbfa6783e7af",
+  "alternative_disposition": "ACCEPT_TWO_POSTPUBLICATION_TERMINAL_CHECKS_ONLY",
+  "late_terminal_errno": -84,
+  "per_write_capacity_errno": -28,
+  "toolchain": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "headers": "6.12.107+deb13-amd64",
+    "host_flags": "-Wall -Wextra -Wconversion -Wshadow -Werror -fsanitize=address,undefined",
+    "watchdog_seconds": 90
+  },
+  "test_results": [
+    {
+      "case": "committed R145 exact authority RAW+late fail",
+      "exit": 0,
+      "gcc_cases": 9,
+      "clang_cases": 9,
+      "wall_seconds": 10.12,
+      "log": "committed-round145-detached-raw-test.py.log"
+    },
+    {
+      "case": "sync actual terminal tail projected with negative mutants",
+      "exit": 0,
+      "gcc_cases": 4,
+      "clang_cases": 4,
+      "mutants_killed": 2,
+      "wall_seconds": 1.41,
+      "log": "committed-round146-terminal-prefix-test.py.log"
+    },
+    {
+      "case": "combined singleton dispatch exact C",
+      "exit": 0,
+      "gcc_cases": 9,
+      "clang_cases": 9,
+      "mutants_killed": 10,
+      "wall_seconds": 3.12,
+      "log": "committed-round146-detached-dispatch-test.py.log"
+    },
+    {
+      "case": "async finalizer negative projection",
+      "exit": 0,
+      "mutants_killed": 2,
+      "wall_seconds": 10.4,
+      "log": "async-mutation-final.log"
+    },
+    {
+      "case": "Round038 async read/write real C",
+      "exit": 0,
+      "log": "async-read.log"
+    },
+    {
+      "case": "ID175 no map lower wait",
+      "exit": 0,
+      "log": "id175.log"
+    },
+    {
+      "case": "real completion and ACK contracts",
+      "exit": 0,
+      "tests": 2,
+      "log": "completion.log"
+    },
+    {
+      "case": "GCC GC/lower-I/O ASan/UBSan",
+      "exit": 0,
+      "wall_seconds": 16.06,
+      "log": "gcc-suite.log"
+    },
+    {
+      "case": "Clang GC/lower-I/O ASan/UBSan independently rerun",
+      "exit": 0,
+      "wall_seconds": 11.4,
+      "log": "clang-suite-final.log"
+    },
+    {
+      "case": "full active kernel module W=1 compile only",
+      "exit": 0,
+      "wall_seconds": 5.54,
+      "log": "kbuild.log",
+      "module_loaded": false
+    },
+    {
+      "case": "R086 diagnostic negative controls",
+      "exit": 0,
+      "tests": 7,
+      "log": "r086-diagnostics.log"
+    },
+    {
+      "case": "exact R086 current-only source binding",
+      "exit": 0,
+      "expected_dm_blob": "a2e534f796a32c063a8ba49ed263bd394af9fed0"
+    },
+    {
+      "case": "same-commit repository-policy --enforce",
+      "exit": 0,
+      "log": "policy-final.log"
+    }
+  ],
+  "first_failures": [
+    "First restore indexed pack to outside Git object store; corrected and verified exact HEAD/tree/fsck.",
+    "First async mutation harness expected a different failure string; original mutated code correctly failed scenario 8, corrected harness checked FAIL: and passed.",
+    "Clang suite interrupted by outer batch before exit capture; independently reran all Clang GC/lower-I/O tests, exit 0. No partial run counted."
+  ],
+  "archive": {
+    "path": "docs/handoff/zswapz/round146/agent3-raw-logs-combined.tar.gz.base64.txt",
+    "git_blob": "4fbacd6797a57a6dd941ddae446760d6e7f22bce",
+    "decoded_bytes": 5531,
+    "decoded_sha256": "f9ac47079d56ae62994cb892c795a5f6b733b2c957e115c65d1ecbb07ac09000",
+    "encoded_bytes": 7377,
+    "encoded_sha256": "d5e99ec02c6242064ae39ba3f4997cdadbad2743578fc23be13e9dbdca9f761e",
+    "members": [
+      {
+        "name": "async-mutation-final.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "async-mutation-final.log",
+        "bytes": 598,
+        "sha256": "a5b4e2298a6b90fe7da325bc515eb0f2fdba3e9742daa58323c61dd7c5c38e21"
+      },
+      {
+        "name": "async-mutation.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "name": "async-mutation.log",
+        "bytes": 726,
+        "sha256": "ef2d372e5d46a09635b537914a663f43c518c9518a3ee7e96f1ec8be3147ec71"
+      },
+      {
+        "name": "async-read.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "async-read.log",
+        "bytes": 418,
+        "sha256": "14e627fa4112ddfdfcb9e87374259ce31e0fb163e44d623f6e6a154ed627e5ff"
+      },
+      {
+        "name": "clang-suite-final.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "clang-suite-final.log",
+        "bytes": 3070,
+        "sha256": "9b4f7bcdcc9661a2227924e2ac9de9c01318fa27168d6036b8ebf1de92babee6"
+      },
+      {
+        "name": "committed-round145-detached-raw-test.py.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "committed-round145-detached-raw-test.py.log",
+        "bytes": 827,
+        "sha256": "f501051670b934a83bc46533787a5ee5c0b891ade281c594dab3c4fbf21e4b2a"
+      },
+      {
+        "name": "committed-round146-detached-dispatch-test.py.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "committed-round146-detached-dispatch-test.py.log",
+        "bytes": 437,
+        "sha256": "1595afea3a0ede851a8a7f2fd79897ae0c18218a87ecdb1059a4e2982d5ce104"
+      },
+      {
+        "name": "committed-round146-terminal-prefix-test.py.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "committed-round146-terminal-prefix-test.py.log",
+        "bytes": 173,
+        "sha256": "d09afd8f840baf1db4d7ee944e41ee672d95be500a13aa8b884e9e47f2da09e2"
+      },
+      {
+        "name": "completion.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "completion.log",
+        "bytes": 618,
+        "sha256": "da486140c3040e5e98fb811198e4f810039804eae8d00d97ec198ecdb42029ec"
+      },
+      {
+        "name": "fsck.log",
+        "bytes": 134,
+        "sha256": "153b3efce25fe8658d7e372709d3eeb7f281268b22ca0fb5ae236e59b073e399"
+      },
+      {
+        "name": "gcc-suite.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "gcc-suite.log",
+        "bytes": 9574,
+        "sha256": "5ec3651e40637faf5be074006427a79dbd33f2cbd6b5dbf0ed03673ab7bc7b94"
+      },
+      {
+        "name": "id175.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "id175.log",
+        "bytes": 365,
+        "sha256": "5ad2cbb45ab994ac2f3d8f26fa3a25029a168cbff80de28029569b9615389222"
+      },
+      {
+        "name": "kbuild.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "kbuild.log",
+        "bytes": 1604,
+        "sha256": "60ddd9139e5d6f9e970ae70c4b92f1240c9a424161fe9eb396abc7b47ebc9174"
+      },
+      {
+        "name": "policy-final.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "r086-diagnostics.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "r086-diagnostics.log",
+        "bytes": 71,
+        "sha256": "0bf8aecac49b21bd95381b406854bb14c8e0c6f5dc7b69b3cc89589e97b88ded"
+      },
+      {
+        "name": "restore.log",
+        "bytes": 2344,
+        "sha256": "0e2f690be308361ebf235f4126c0159b6a2db9a53efb8c4b1af60b150c5a27c0"
+      }
+    ]
+  },
+  "remote_ref_updates": 0,
+  "branch_pr_fork_force_push": 0,
+  "host_only": true,
+  "actual_physical_io": false,
+  "module_loaded": false,
+  "candidate_hosted_ci": "NOT_RUN",
+  "limitations": [
+    "full 20-path combined candidate reconstructed exact as remote Git tree, but not all files materialized in local checkout",
+    "native ->map and bio_endio, memory ordering and actual lower-I/O not exercised",
+    "R086 native KUnit original pinned Linux not run",
+    "failure-atomic published-prefix rollback not claimed, no mapping rollback or retry performed",
+    "no physical block saving, codec certification or activation"
+  ]
+}

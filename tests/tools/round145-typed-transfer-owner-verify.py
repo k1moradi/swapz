@@ -15,7 +15,15 @@ ROOT = Path(__file__).resolve().parents[2]
 KERNEL = ROOT / 'src/kernel'
 FIXTURE = ROOT / 'tests/runtime/native/fixtures/round145-typed-transfer-owner.c'
 PIN = '9402f9cf359bc52d85caf10be183abadb5bf148b'
-KERNEL_TREE = 'c2d5e5ecde65ae73c75d8e1d55d17fe5961f939f'
+# R146 explicitly reviewed bridge postimages; frozen ancestor pins remain intact.
+REVIEWED_POSTIMAGES = {
+    'src/kernel/authority.c': '50c12f856fa4c8f5028d4f0bdd42e804ceaac27c',
+    'src/kernel/dm-target.c': 'a2e534f796a32c063a8ba49ed263bd394af9fed0',
+    'src/kernel/zswap-original-decoder-bridge.c': 'ddb6621e50075e24a0155060e570772e3cc48f96',
+    'src/kernel/zswap-original-decoder-bridge.h': '02cb1952bcdbe4b88dd77af5a65d7382f6db2966',
+    'src/kernel/zswap-original-storage.c': 'e96523cec505a6d6e822e832f2dc5a5cea589c32',
+}
+KERNEL_TREE = '05d3e2a71b643ae39d0b92658f835a4a52913c98'
 LINUX_PIN = 'c339f4010dea8b0d754f84ace70cd1b089878ef8'
 PINS = {
     'tests/tools/round047-original-slot-incarnation-source-audit.py': '8bbf83a67b496c3ebcd4bb54211ed671e72a57cc',
@@ -158,6 +166,7 @@ def main():
         metadata, path = entry.split(b'\t', 1)
         mode, kind, expected = metadata.decode().split()
         source = ROOT / path.decode()
+        expected = REVIEWED_POSTIMAGES.get(path.decode(), expected)
         require(mode == '100644' and kind == 'blob' and source.is_file() and not source.is_symlink() and
                 blob(source.read_bytes()) == expected, 'frozen working kernel blob drift: ' + path.decode())
     for path, expected in PINS.items():
