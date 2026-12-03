@@ -1,0 +1,57 @@
+{
+  "status": "VERIFIED",
+  "archive_decoded_sha256_verified": true,
+  "local_archive_manifest_members": 45,
+  "local_archive_manifest_exit": 0,
+  "patch_forward_exit": 0,
+  "patch_reverse_exit": 0,
+  "artifacts": [
+    {
+      "name": "raw-evidence.tar.xz.base64.txt",
+      "commit": "8eaf6d41eeb9d37c40db53a6a25b8976aabfd014",
+      "blob_sha": "2c70ef746784c0cfd7ef87b9c3436c1970064337",
+      "sha256": "ece24af6d941c296ebd19f00c844c5577c5bd206038c9cab0570b142ad375221",
+      "decoded_sha256": "6c1b6ae8e4c65185a3ba4e1fbbf9f8634064a9ff53180e262398521ab508612d",
+      "verified": true
+    },
+    {
+      "name": "report.md",
+      "commit": "b923b2caa7909fdd541e521332dd1742af5eb0ec",
+      "blob_sha": "0c1ecc7dda7f3bb51ccb6db38d58fbfa56ae4e39",
+      "sha256": "143c76a63105e65330fbd5850259022b71c36347afa6e2aa79fc81659f3dbb02",
+      "decoded_sha256": null,
+      "verified": true
+    },
+    {
+      "name": "agent6.patch.xz.base64.txt",
+      "commit": "3e541d85d5de00c6cdbfb172ac9e2f0197829845",
+      "blob_sha": "8434b899684a50a4f7cdb4cb18f9b1c249fbb76c",
+      "sha256": "d15d99997822b99b09bf300cad9dba449cfea26c3e275fb19d24961fe4978713",
+      "decoded_sha256": "c578a5a7fd2ad77c96d1f9c1069f3ef10ff04337b31e4fbd086c36df8c3af27b",
+      "verified": true
+    },
+    {
+      "name": "source-identities.json",
+      "commit": "e809112c8136059d974b68b786703a77a09aabf0",
+      "blob_sha": "6a598174dd10f928207edee0bd40ddb63ca04c5f",
+      "sha256": "9ecd89f9fc860eb7d578239c1953c560ca1b5157c263139a1e0e43b4b681e9aa",
+      "decoded_sha256": null,
+      "verified": true
+    },
+    {
+      "name": "numeric-receipts.json",
+      "commit": "ee13ba89c13c4f7dc673d95dae9376c3a98b5b51",
+      "blob_sha": "da9011eae6b00fbae02b04f66c700956f4bcfdde",
+      "sha256": "8847201c3224a82ea2dddf0e85101b49aaf1cbbb2fd88f4183b65af582a5bd71",
+      "decoded_sha256": null,
+      "verified": true
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "commit": "ed00baee70dfcb4efb8c8a4b03274fa541be5912",
+      "blob_sha": "768ec01fb02991572df3f9f71a35d0bc3ba8c3cb",
+      "sha256": "1c976f2e379d9bc81974658369baea7a75d4586d92b3885cd325ae1ee9c3e266",
+      "verified": true
+    }
+  ]
+}
