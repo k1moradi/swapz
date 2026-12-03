@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "round": 150,
+  "agent": 2,
+  "status": "REPORT_READY_FULL_ORIGINAL_SOURCE_RESTORED",
+  "scope": "transport only; native and physical not qualified",
+  "source_candidate": {
+    "commit": "90309e98590ccbf19cafcafc1a09548f8ce3ae55",
+    "tree": "fd6179dd662c60c767d7f3dc2cc9beb04c878181",
+    "changed_files": [],
+    "synthetic_commit": false,
+    "patch_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "transport": {
+    "run": 47095571443,
+    "run_status": "completed",
+    "run_conclusion": "success",
+    "already_completed_at_inspection": true,
+    "manifest_artifact": 15712344279,
+    "chunk_artifacts": [
+      15712673878,
+      15713411488,
+      15712813619,
+      15713014662,
+      15712324256,
+      15712718680,
+      15713267159,
+      15712693756,
+      15712324265,
+      15714000083,
+      15713227633,
+      15713029782,
+      15713009811,
+      15712584071,
+      15712883553,
+      15712538955
+    ],
+    "commit": "dc47d8c6a6a12f936dcc9f6d02ac904b4ceca3ff",
+    "tree": "7c4f5ee46f26ded638620f7063063216d27fe3b9",
+    "pack_bytes": 261824798,
+    "pack_sha256": "118d95fa9643e29372ca99ed39a94e68c3639e71dd02ccb94f4343f68c59b39c",
+    "objects": 59727,
+    "manifest_sha256": "9b60419dd1b5a120e7d4567a4a385799136c435991a21b838af4d8368b123331",
+    "zip_crc": "PASS",
+    "chunk_integrity": "PASS",
+    "pack_integrity": "PASS",
+    "strict_index_pack": "PASS",
+    "restore_exit": 0,
+    "restore_seconds": 18.032,
+    "pins": [
+      "94a33836c98be7a539bf159a662d2d4c0009f359",
+      "5ef43669e80d6fbd5b388519f351e3bbced8720e",
+      "97e3c55ef7b9d1754f4be9b8c5537281c64b21d4",
+      "1aca4c3f187f572ad67e6096032aeead9f20cee5",
+      "3f09c7fc3a43e34461ea178b513168d1487dfdf6"
+    ]
+  },
+  "direct_delta": {
+    "base_commit": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+    "base_tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+    "manifest_blob": "f0f87b189e00b47aa311de10c6e24df2709a35bc",
+    "manifest_sha256": "da9fea16932ab14b89e816af0963be41e8358a2dfa5db1fab715e94d4168333a",
+    "base_paths": 3048,
+    "target_paths": 3275,
+    "changed_paths": 260,
+    "preimages": 33,
+    "additions": 227,
+    "deletions": 0,
+    "postimages": 260,
+    "engineering_changes": 39,
+    "engineering_paths": 968,
+    "engineering_tree": "a1790886dd85daad2bc2044a52006a80999914df",
+    "docs_changes": 221,
+    "reconstructed_tree": "fd6179dd662c60c767d7f3dc2cc9beb04c878181",
+    "exact_match": true,
+    "all_target_blob_bytes_hashed": true,
+    "remote_nontruncated_exact_rows": 260,
+    "remote_tree_receipt_blob": "ffb43f7007478a573114e111b01f7b4fd5d57001",
+    "exit": 0,
+    "controls": [
+      {
+        "name": "omit_first_engineering_path",
+        "tree": "1c82206c273cd62d9f4a272c55764073a238aca7",
+        "result": "REFUSED"
+      },
+      {
+        "name": "wrong_executable_mode",
+        "tree": "9d640fdae8049fb8b72a273f1ab3f8fb2b26559a",
+        "result": "REFUSED"
+      }
+    ]
+  },
+  "checkout": {
+    "original_commit": "90309e98590ccbf19cafcafc1a09548f8ce3ae55",
+    "original_tree": "fd6179dd662c60c767d7f3dc2cc9beb04c878181",
+    "first_parent_membership": true,
+    "reachable_objects": 59696,
+    "rootless_uid": 1000,
+    "clean": true,
+    "shallow": false,
+    "refs": [
+      "refs/heads/main"
+    ],
+    "remotes": [],
+    "checkout_exit": 0,
+    "identity_exit": 0,
+    "strict_fsck_exit": 0,
+    "expected_dangling_commit_count": 1,
+    "expected_dangling_tree_count": 3,
+    "diff_check_exit": 0,
+    "status_exit": 0
+  },
+  "tests": {
+    "tool_blob": "b1aaa6666ee21b73f3783003c7d1b7d15f223868",
+    "test_blob": "3872c91fb0a24db1925d273758c99d9e3dab16e0",
+    "git": "2.47.3",
+    "python": "3.13.5",
+    "passed": 18,
+    "failed": 0,
+    "seconds": 2.036,
+    "exit": 0,
+    "case_watchdog_seconds": 90,
+    "existing_transport_internal_timeout_seconds": 600
+  },
+  "first_failure": {
+    "streaming_invocation": "unsupported before execution; resolved",
+    "document_fetch": "404 at source baseline; resolved at immutable task ref",
+    "engineering_failure": null,
+    "unavailable_source_paths": 0
+  },
+  "source_changes": false,
+  "workflow_pin_changes": false,
+  "remote_ref_updates": false,
+  "archive": {
+    "encoding": "base64+gzip+USTAR",
+    "file": "raw-evidence.tar.gz.base64.txt",
+    "encoded_bytes": 11753,
+    "encoded_blob": "092385e83a60bccc3ec69333540dbbe14b98b3f3",
+    "encoded_sha256": "a6857ac1d7de80418929869492960a335d62e366d3f8f71f3b6dbdb818611356",
+    "decoded_bytes": 8814,
+    "decoded_sha256": "8d00dbf92329de45a9660f4cf58fca4c76a890a3a2086f1b848ad7b128f0f98d",
+    "members": 37,
+    "manifest_files": 39,
+    "manifest_blob": "4d20b34d81d4b1870f546f55719d8ff1bb4d85bc",
+    "manifest_sha256": "96d42c1073d8339ed8b0c52945704b4568fe89df6249adac28658334dc1677d9"
+  },
+  "gates": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "route": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90,
+    "hosted_ci": "NOT_QUALIFIED_BY_AGENT2"
+  }
+}

@@ -4624,11 +4624,86 @@ class PairReplayContract(unittest.TestCase):
                     if process.poll() is None:
                         process.kill()
                         process.communicate(timeout=6)
-            self.assertNotEqual(process.returncode, 0, stdout + stderr)
+            interrupted_diagnostic = (
+                f"phase=sustained-interrupt exit={process.returncode} "
+                f"stdout={stdout!r} stderr={stderr!r}")
+            self.assertNotEqual(process.returncode, 0, interrupted_diagnostic)
+            self.assertTrue(interrupted_result.is_file(), interrupted_diagnostic)
             interrupted_failure = json.loads(interrupted_result.read_text())
             self.assertEqual(interrupted_failure["verdict"], "FAIL")
             self.assertIn("interrupted by signal 15",
                           interrupted_failure["failure_reason"])
+
+            # Inject SIGTERM after the real worker starts but before its
+            # executor records ownership. Hold a fixture buffer export like
+            # an in-progress pwrite; no elapsed-time scheduling assumption.
+            registration_result = root / "registration-interrupted.json"
+            registration = interrupted.copy()
+            registration[registration.index(str(interrupted_result))] = str(
+                registration_result)
+            registration_hook = """
+import os, runpy, signal, sys, threading
+from pathlib import Path
+script = Path(sys.argv[1])
+sys.path.insert(0, str(script.parent))
+main = runpy.run_path(str(script))["main"]
+sys.argv = sys.argv[1:]
+original_start = threading.Thread.start
+original_pwrite = os.pwrite
+worker_entered = threading.Event()
+release_worker = threading.Event()
+first_worker = None
+worker_starts = 0
+
+def controlled_pwrite(fd, payload, offset):
+    if not worker_entered.is_set():
+        with memoryview(payload) as held:
+            worker_entered.set()
+            if not release_worker.wait(6):
+                raise RuntimeError("controlled worker release timeout")
+            return original_pwrite(fd, held, offset)
+    return original_pwrite(fd, payload, offset)
+
+def controlled_start(thread):
+    global first_worker, worker_starts
+    original_start(thread)
+    if thread.name.startswith("ThreadPoolExecutor-"):
+        worker_starts += 1
+    if first_worker is None and thread.name.startswith("ThreadPoolExecutor-"):
+        first_worker = thread
+        if not worker_entered.wait(6):
+            raise RuntimeError("controlled worker did not enter pwrite")
+        signal.raise_signal(signal.SIGTERM)
+        release_worker.set()
+
+os.pwrite = controlled_pwrite
+threading.Thread.start = controlled_start
+try:
+    main()
+finally:
+    # Observe the real pool's join before the test's emergency release/join.
+    joined_by_run = first_worker is not None and not first_worker.is_alive()
+    print(f"worker joined by run={joined_by_run} starts={worker_starts}",
+          file=sys.stderr, flush=True)
+    release_worker.set()
+    if first_worker is not None:
+        first_worker.join(timeout=6)
+"""
+            controlled = subprocess.run(
+                [sys.executable, "-B", "-c", registration_hook, *registration[1:]],
+                capture_output=True, text=True, timeout=30)
+            controlled_diagnostic = (
+                f"phase=sustained-registration exit={controlled.returncode} "
+                f"stdout={controlled.stdout!r} stderr={controlled.stderr!r}")
+            self.assertEqual(controlled.returncode, 2, controlled_diagnostic)
+            self.assertTrue(registration_result.is_file(), controlled_diagnostic)
+            self.assertIn("worker joined by run=True starts=1", controlled.stderr,
+                          controlled_diagnostic)
+            self.assertNotIn("BufferError", controlled.stderr, controlled_diagnostic)
+            registration_failure = json.loads(registration_result.read_text())
+            self.assertEqual(registration_failure["verdict"], "FAIL")
+            self.assertEqual(registration_failure["failure_reason"],
+                             "interrupted by signal 15")
 
             # A later attempt targeting the same result path must not erase the
             # original interruption evidence, even when it fails differently.

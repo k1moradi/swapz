@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "manifest_blob": "f0f87b189e00b47aa311de10c6e24df2709a35bc",
+  "base": {
+    "commit": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+    "tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+    "blob_paths": 3048,
+    "truncated": false
+  },
+  "target": {
+    "commit": "90309e98590ccbf19cafcafc1a09548f8ce3ae55",
+    "tree": "fd6179dd662c60c767d7f3dc2cc9beb04c878181",
+    "blob_paths": 3275,
+    "truncated": false,
+    "non_doc_paths": 968
+  },
+  "fresh": {
+    "commit": "dc47d8c6a6a12f936dcc9f6d02ac904b4ceca3ff",
+    "tree": "7c4f5ee46f26ded638620f7063063216d27fe3b9",
+    "parents": [
+      "18ae9e1bb832a0c9a5a11728d45aaed2eb805657"
+    ]
+  },
+  "changed_paths": 260,
+  "exact_path_set": true,
+  "exact_manifest_rows": 260,
+  "engineering_rows": 39,
+  "all_match": true
+}

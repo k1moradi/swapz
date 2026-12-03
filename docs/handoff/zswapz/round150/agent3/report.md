@@ -1,0 +1,30 @@
+# Round150 Agent3 - sustained replay interruption ownership
+
+Disposition: BLOCKED full qualification; actual controlled rootless defect reproduced and corrected; scoped candidate ready for Agent1 review. AUTH=0, Phase A BLOCKED/UNKNOWN/UNPROVEN, ORDINARY, experiments OFF, native/physical NO_GO, watchdog 90 seconds unchanged.
+
+## Exact source and scope
+
+Frozen parent 90309e98590ccbf19cafcafc1a09548f8ce3ae55, tree fd6179dd662c60c767d7f3dc2cc9beb04c878181. Immutable two-path source candidate [90c60c1983c8df21275e0b3dfa6d5d1c54e62557](https://github.com/k1moradi/swapz/commit/90c60c1983c8df21275e0b3dfa6d5d1c54e62557), tree 452a6b043734b1ddf72e602384c8aa8ca39b1079. Local main restored base 3e0d5f3a97e58d637c1cf2f56d1210fc407527d3/tree c665ab6f4a1bc73f64064ae901207a53a4ca5360: 16 transport chunks CRC/size/SHA256 verified, pack SHA256 5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77, strict index-pack/fsck exit 0. No direct Git retry, no old two-stage patch chain. Verified 14 unchanged dependency files plus two changed-file preimages against frozen source; reconstructed the exact integrated physical-campaign-evidence.py dependency from the prior published delta and verified its blob, not a candidate edit. Local full target tree/history not restored; exact scoped projection only. Dependency ledger records Git blobs, modes and SHA256.
+
+| Path | Mode | Preimage | Postimage |
+|---|---|---|---|
+| tests/runtime/benchmark/io-replay-test.py | 100644 | 5d735bdf748e195709693496247a8cb605e64ef9 | a1eb02f660fac5e75328e1fcabbfe9d538fb2f58 |
+| tests/runtime/benchmark/sustained-replay.py | 100755 | 268b1e10849a56e9dd7d3c5f3e077845aed1b556 | 398d1b66f179585be350937aef9cec4d850588f0 |
+
+## Reproduced first-cause boundary
+
+Historical R148 job 144141826099 / artifact 15704351585: parent observed caught SIGTERM and open owned temp target, nonzero child exit, then FileNotFoundError at interrupted_result.read_text(). The original child stderr/exit value is not available, so historical causal identity is UNPROVEN. Later frozen baseline native-rootless job [144211099694](https://github.com/k1moradi/swapz/actions/runs/47094312830/job/144211099694) succeeded; repository policy and aggregate exact-SHA jobs failed. No candidate hosted CI claim.
+
+Actual new controlled test: use genuine ThreadPoolExecutor, real signal.raise_signal(SIGTERM), first real worker paused by event in pwrite shim with a retained memoryview export, and actual regular-file pwrite on release. Inject after Thread.start returns but before executor _threads.add. Baseline child exit 1, empty stdout, BenchmarkInterrupted chained to BufferError (fill_map.close: cannot close exported pointers exist), no result JSON; executor failed to join unregistered worker. The hook models the resource lifetime of in-progress C I/O and controls timing, not a claim about a naturally reproduced hosted schedule. Negative control using changed regression and exact original sustained-replay blob independently failed at expected child exit assertion with worker joined by run=False starts=1 and full chained traceback. No sleeps added.
+
+Correction defers first interrupt only within each bounded submit registration; disables repeated signals as before, then re-raises once current worker is registered, stops further lane submissions, cancels not-started futures and lets real pool join running workers before fd/mmap cleanup. Ordered lane results and one pool retained; no per-operation checks or I/O retry. Original external interruption test now includes child exit/stdout/stderr in missing-file assertion. New controlled case asserts child exit 2, exactly one worker started, pool joined before test emergency cleanup, no BufferError, exact FAIL JSON and signal reason. No evidence_io change, no kernel/DM/MM/physical/admission/workflow changes. No claim to fix every asynchronous resource acquisition or cleanup boundary; interpreter shutdown/sampler startup and unrelated failures remain outside the directed proof.
+
+## Execution receipts (Python 3.13.5)
+
+- Standalone controlled before: child 1, result absent, chained exception; outer reproduction runner 0 (observation, not a baseline pass).
+- Final standalone controlled: child 2, result present with FAIL and interrupted by signal 15; outer 0.
+- Final focused test: 1/1 PASS, 5.222s, exit 0. Exact preimage negative: 1 expected failure, 3.856s, exit 1.
+- Applicable sustained replay/evidence subgroup: 5/5 PASS, 4.666s, exit 0, including focused controlled regression, parser, telemetry and create-only evidence contract.
+- Full benchmark suite attempted once under original 90s bound: container tool interrupted outer shell before receipt; 74 progress characters (73 dots and one skip), no summary, no numeric exit; timeout/child later absent. BLOCKED/INCOMPLETE, not a PASS or asserted exit 124. No broad repeat. AST parse both files and diff check PASS.
+
+Reproduce on exact baseline + candidate patch: gzip -dc agent3.patch.gz | git apply; timeout 90s python3 -B tests/runtime/benchmark/io-replay-test.py PairReplayContract.test_sustained_replay_rootless_fixed_work_and_failure_record. To demonstrate baseline, use changed test with exact original sustained-replay.py. Raw-current archive contains commands, dependency ledger, original and final child stdout/stderr/exit/JSON, intermediate correction receipts, negative control, incomplete suite progress, reproduction and exact dependency restoration scripts, base validation receipt. Historical archive preserves sanitized original failing suite log from artifact 15704351585. Compressed patch retains whitespace exactly (uncompressed SHA256 043432b30746f68b79496e739ed84cd21a5082ce60030e2d2b03977a0522a7b2). Source snapshots are exact postimages with separate manifest. Excluded only temporary generated binaries, duplicate backup/source/pack/ZIP intermediates; no private content or user courier. Agent1 owns remote-main integration and exact hosted CI; no branch, PR, fork or reference update by worker. No real swap/device/native/module operations or physical claims.

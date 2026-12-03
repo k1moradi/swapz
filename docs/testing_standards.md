@@ -21914,3 +21914,34 @@ transport exports/restores exact committed history; it authorizes no runtime
 activity. Direct tree deltas without all original Git objects are snapshots,
 not full committed-history qualification. AUTH0, Phase A BLOCKED, ORDINARY,
 experiments OFF, native/physical NO_GO, 90-second watchdog unchanged.
+
+
+## Round150 Agent1 — sustained replay interruption and inert evidence snapshots
+
+The existing sustained replay keeps one bounded worker pool and ordered lane
+results. A signal received during executor submission must not escape before
+the actual worker registration finishes. The directed rootless regression
+holds a real worker memoryview across Thread.start and injects SIGTERM before
+executor ownership registration; the original source loses the failure JSON
+to BufferError. The corrected source must stop submission after the pending
+interrupt, cancel queued work, join running workers before fd/mmap cleanup,
+and record the original signal failure. Keep child exit/stdout/stderr in
+missing-result diagnostics. Preserve existing timeout and operation bounds;
+no retry or claimed historical causal identity without original child evidence.
+
+Archived source snapshots under docs/handoff are inert evidence, not active
+Python or native source. Store their exact original bytes as .py.txt, .c.txt
+or equivalent archive entries, preserving blob identity and original filename
+in a mapping; preserve significant whitespace through existing reversible
+encoding when needed. The existing repository placement checks remain strict;
+do not add exclusions for documentation snapshots. Original manifests apply
+to the original relative filenames and bytes, not a renamed archive view.
+No old production code is removed without complete dependency proof.
+
+The original-history transport for dc47d8c6a6a12f936dcc9f6d02ac904b4ceca3ff
+completed; the worker restored the frozen original 90309e9 and verified
+its exact tree and first-parent history. Reuse completed pack artifacts, not
+another transport implementation or repeated integrity-only experiment.
+This does not qualify subsequent main revisions, native execution or real
+storage. AUTH0, Phase A BLOCKED, ORDINARY, experiments OFF, native/physical
+NO_GO and unchanged 90-second watchdog.

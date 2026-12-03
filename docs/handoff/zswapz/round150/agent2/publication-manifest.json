@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "base_commit": "90309e98590ccbf19cafcafc1a09548f8ce3ae55",
+  "base_tree": "fd6179dd662c60c767d7f3dc2cc9beb04c878181",
+  "files": [
+    {
+      "path": "raw-evidence.tar.gz.base64.txt",
+      "blob": "092385e83a60bccc3ec69333540dbbe14b98b3f3",
+      "sha256": "a6857ac1d7de80418929869492960a335d62e366d3f8f71f3b6dbdb818611356"
+    },
+    {
+      "path": "SHA256SUMS",
+      "blob": "4d20b34d81d4b1870f546f55719d8ff1bb4d85bc",
+      "sha256": "96d42c1073d8339ed8b0c52945704b4568fe89df6249adac28658334dc1677d9"
+    },
+    {
+      "path": "source-tree-delta.json",
+      "blob": "f0f87b189e00b47aa311de10c6e24df2709a35bc",
+      "sha256": "da9fea16932ab14b89e816af0963be41e8358a2dfa5db1fab715e94d4168333a"
+    },
+    {
+      "path": "restore-tool.py",
+      "blob": "b1aaa6666ee21b73f3783003c7d1b7d15f223868",
+      "sha256": "e360a9c874b855f1c35e716561590b431365b1a47d4eb414fc68b9e371666612"
+    },
+    {
+      "path": "remote-tree-receipt.json",
+      "blob": "ffb43f7007478a573114e111b01f7b4fd5d57001",
+      "sha256": "20454e3eafc57ca8376cfeef4fc4d943c7e2598746b36bd3164635de38dc8da0"
+    },
+    {
+      "path": "agent2.patch",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "report.md",
+      "blob": "2eb45bc8de6a64906b9d1dd1eaed188c7718faee",
+      "sha256": "8198f80e5bb571c3645a68daa93a8d3006d29da01689b79543a49e5d53126aa9"
+    },
+    {
+      "path": "results.json",
+      "blob": "220720c6b8b0ca17b17cc51f79ce67b738a9ca2a",
+      "sha256": "86412e028ba617e139cca54b511ac98c0734e1f2996d9103e132710b3d15207d"
+    },
+    {
+      "path": "archive.sha256",
+      "blob": "6029fea61f268747bd914c4444b6f7233e08fbd9",
+      "sha256": "2069bbd219709fa07c2e6e201627db31d576c1ebcd968cefec9477bad65312c5"
+    }
+  ],
+  "raw_manifest_files": 39,
+  "raw_archive_members": 37
+}

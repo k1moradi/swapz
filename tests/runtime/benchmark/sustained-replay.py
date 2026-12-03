@@ -44,11 +44,47 @@ class BenchmarkInterrupted(Exception):
     pass
 
 
+# Main-thread-only CLI signal state. Do not raise across executor submission:
+# a worker may have started before ThreadPoolExecutor records its ownership.
+_defer_interrupt = False
+_pending_interrupt = None
+
+
 def interrupt_benchmark(signum, _frame) -> None:
+    global _pending_interrupt
     # Preserve one failure path rather than recursively interrupting cleanup.
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
-    raise BenchmarkInterrupted(f"interrupted by signal {signum}")
+    interrupted = BenchmarkInterrupted(f"interrupted by signal {signum}")
+    if _defer_interrupt:
+        _pending_interrupt = interrupted
+        return
+    raise interrupted
+
+
+def run_lanes(pool, worker, qd):
+    """Submit bounded lanes and collect ordered results with owned workers."""
+    global _defer_interrupt, _pending_interrupt
+    futures = []
+    try:
+        for lane in range(qd):
+            try:
+                _defer_interrupt = True
+                futures.append(pool.submit(worker, lane))
+            finally:
+                _defer_interrupt = False
+                if _pending_interrupt is not None:
+                    interrupted = _pending_interrupt
+                    _pending_interrupt = None
+                    # Stop submitting immediately; the executor can now join
+                    # its registered worker before fd/mmap cleanup.
+                    raise interrupted
+        return [future.result() for future in futures]
+    finally:
+        # Match Executor.map's cancellation of not-yet-started work when
+        # result iteration fails. Running workers remain owned by the pool.
+        for future in futures:
+            future.cancel()
 
 
 def validate_swapspace2_header(header: bytes, device_bytes: int) -> str:
@@ -575,7 +611,7 @@ def fill_device(fd, data_offset: int, occupied: int, qd: int, chunks, seed: int,
             full_write(fd, data_offset + page * PAGE,
                        chunks[payload_index(page, 0, len(chunks), seed)])
 
-    list(pool.map(lane, range(qd)))
+    run_lanes(pool, lane, qd)
     os.fsync(fd)
     seconds = (time.monotonic_ns() - start) / 1e9
     return {"pages": occupied, "seconds": seconds,
@@ -649,7 +685,7 @@ def phase_workers(fd, data_offset: int, args, hot_pages: int, fill_chunks, churn
         return {"lane": lane, "writes": write_count, "read": read_hist,
                 "write": write_hist, "minutes": minutes, "ops": operation}
 
-    results = list(pool.map(worker, range(qd)))
+    results = run_lanes(pool, worker, qd)
     os.fsync(fd)
     return results, progress, (time.monotonic_ns() - phase_start), phase_start
 

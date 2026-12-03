@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "reason": "Keep exact evidence bytes while removing active source extensions from documentation. For original manifests restore original relative filenames in a private evidence directory. Existing R149 encoding map remains separate.",
+  "original_main": "dc47d8c6a6a12f936dcc9f6d02ac904b4ceca3ff",
+  "moves": [
+    {
+      "original": "docs/handoff/zswapz/round149/agent2/postimage/tests/runtime/native/phase-a-ordinary-evidence-v3-test.py",
+      "archived": "docs/handoff/zswapz/round149/agent2/postimage/tests/runtime/native/phase-a-ordinary-evidence-v3-test.py.txt",
+      "blob": "173c5fedde7202ab355d2297a66420c3860c26e9",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent2/postimage/tests/tools/phase-a-ordinary-evidence-v3.py",
+      "archived": "docs/handoff/zswapz/round149/agent2/postimage/tests/tools/phase-a-ordinary-evidence-v3.py.txt",
+      "blob": "fe1b995f747e9f7d2cb81e0b37fd17c4b538dc1c",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent2/preimage/phase-a-ordinary-evidence-v3.py",
+      "archived": "docs/handoff/zswapz/round149/agent2/preimage/phase-a-ordinary-evidence-v3.py.txt",
+      "blob": "a915bbdbc209436ef78c548079039d7e9a3947a7",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent2/preimage/phase-a-ordinary-evidence.py",
+      "archived": "docs/handoff/zswapz/round149/agent2/preimage/phase-a-ordinary-evidence.py.txt",
+      "blob": "a63f7555eadf2b6404352fbf7ade20118d6db15b",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent2/reproduce-records.py",
+      "archived": "docs/handoff/zswapz/round149/agent2/reproduce-records.py.txt",
+      "blob": "d15b387da93aea7c95597cc790d81dab2f08d022",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/runtime/native/fixtures/round149-current-gated-decoder.c",
+      "archived": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/runtime/native/fixtures/round149-current-gated-decoder.c.txt",
+      "blob": "c65800cc1b0c9d743e77b9a7ba9b43093c6fbda3",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/tools/round096-shared-storage-gated-decoder-verify.py",
+      "archived": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/tools/round096-shared-storage-gated-decoder-verify.py.txt",
+      "blob": "777adb749315dae8dad23ec2cf64a9bc84e15055",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/tools/round149-current-gated-decoder-verify.py",
+      "archived": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/tools/round149-current-gated-decoder-verify.py.txt",
+      "blob": "cb8a36f608eb573069ab28532243aae119f18e5a",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent5/source/tests/runtime/benchmark/physical-campaign-evidence-test.py",
+      "archived": "docs/handoff/zswapz/round149/agent5/source/tests/runtime/benchmark/physical-campaign-evidence-test.py.txt",
+      "blob": "1270281ccf3437359cb3a4844614b99d03d5fdfc",
+      "mode": "100755"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent5/source/tests/runtime/benchmark/physical-campaign-evidence.py",
+      "archived": "docs/handoff/zswapz/round149/agent5/source/tests/runtime/benchmark/physical-campaign-evidence.py.txt",
+      "blob": "e3e34fdf1dd3aa3091eea426b4c00c847d1f9f98",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent6/source-candidate/tests/runtime/native/algorithm-physical-test.py",
+      "archived": "docs/handoff/zswapz/round149/agent6/source-candidate/tests/runtime/native/algorithm-physical-test.py.txt",
+      "blob": "c3ba60117cab66c56dc0b315a74d73ce8daa8965",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round149/agent6/source-candidate/tests/tools/algorithm-physical.py",
+      "archived": "docs/handoff/zswapz/round149/agent6/source-candidate/tests/tools/algorithm-physical.py.txt",
+      "blob": "f2a35cc56b6ab764fb38bd17bd4bdfc72152dcb5",
+      "mode": "100644"
+    },
+    {
+      "original": "docs/handoff/zswapz/round150/agent2/restore-tool.py",
+      "archived": "docs/handoff/zswapz/round150/agent2/restore-tool.py.txt",
+      "blob": "b1aaa6666ee21b73f3783003c7d1b7d15f223868",
+      "mode": "100644",
+      "origin": "f09587fa98a0763f90bd0b8accfbf7b5b0d7387c"
+    }
+  ]
+}
