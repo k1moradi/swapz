@@ -22105,3 +22105,17 @@ bounded shared reclaim visits. Host and installed-header compile-only
 results never establish original-kernel link, owner admission or physical
 qualification. No load or device operation; AUTH0, ordinary route and
 90-second runtime watchdog unchanged.
+
+## Round154 A1 — native composition before full link
+
+Reconstruct exact R153 stage and verify each frozen combined identity before
+applying all three R154 product overlays and checking forward/reverse bytes.
+Compose original MM retirement and scheduler on the pristine Linux source;
+never apply zero-context MM offsets on R126-modified files. Preserve R126
+and successor differences using the exact common source, report conflicts
+and refuse a combined build rather than discard either side. Native object
+compilation uses pinned original Linux and recorded config/guard flags; run
+independent lanes and preserve first actual compiler errors and symbol
+identities. A relocatable directed object link is not vmlinux or module
+modpost, never loaded qualification. No placeholder providers or suppressed
+unresolved symbols. AUTH0, ordinary route and runtime watchdog unchanged.
