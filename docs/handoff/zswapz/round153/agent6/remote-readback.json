@@ -1,0 +1,68 @@
+{
+  "status": "VERIFIED",
+  "archive_decoded_sha256_verified": true,
+  "local_archive_manifest_members": 55,
+  "local_archive_manifest_exit": 0,
+  "patch_forward_reverse_exit": 0,
+  "artifacts": [
+    {
+      "name": "report.md",
+      "commit": "bdbfecfc3764d233f7e1178833c0b26591b2619e",
+      "blob_sha": "8405f61e2c6ba6f317e60cdf78ac44d8b261a577",
+      "sha256": "1f2fb1b1bc7433027056b0f5b412aa8fbb6a37252554a4eaba1386e4ff3d9285",
+      "verified": true,
+      "url": "https://github.com/k1moradi/swapz/blob/bdbfecfc3764d233f7e1178833c0b26591b2619e/docs/handoff/zswapz/round153/agent6/report.md"
+    },
+    {
+      "name": "source-identities.json",
+      "commit": "5f333dd07e6ed91a2020b64c5d25cc35b6cbef42",
+      "blob_sha": "40180ee026bce7bff14e55f376f77f04b0cfe5da",
+      "sha256": "a4e395c6fa4f7bc119a25f7a5f7ead89c39c01d853fb8e47e435816f96f7df8c",
+      "verified": true,
+      "url": "https://github.com/k1moradi/swapz/blob/5f333dd07e6ed91a2020b64c5d25cc35b6cbef42/docs/handoff/zswapz/round153/agent6/source-identities.json"
+    },
+    {
+      "name": "numeric-receipts.json",
+      "commit": "929b0c7614eafe943ae2b5373769e9b4ba2158aa",
+      "blob_sha": "1ef8b06837ea24f03774a9e9b72aa1ef5d1de477",
+      "sha256": "994588cf35297ce2bcc58b2f8954765ec5fcbb88837eaeb94ea6be1e4a2c3fa0",
+      "verified": true,
+      "url": "https://github.com/k1moradi/swapz/blob/929b0c7614eafe943ae2b5373769e9b4ba2158aa/docs/handoff/zswapz/round153/agent6/numeric-receipts.json"
+    },
+    {
+      "name": "agent6-product.patch.xz.base64.txt",
+      "commit": "99413f90e9f4153e9cef32dafed21ba6ca5d0bf3",
+      "blob_sha": "242ed736ff6d8d9a4953ec6cb5012d90c06d6ba6",
+      "sha256": "dedabc99c371844a55899d9eb3ff2bb64cf50b2c6be892f99d6d3ae985ed6972",
+      "verified": true,
+      "url": "https://github.com/k1moradi/swapz/blob/99413f90e9f4153e9cef32dafed21ba6ca5d0bf3/docs/handoff/zswapz/round153/agent6/agent6-product.patch.xz.base64.txt",
+      "decoded_sha256": "f7fc34820837c49e981ea43f430d6d6c8bedb3183b6ab27737d7232e47b03b30"
+    },
+    {
+      "name": "agent6-r126-terminal.patch.xz.base64.txt",
+      "commit": "5f5222561e6968ea0fc8c1dafcd5656d1063f1e3",
+      "blob_sha": "4ce23a4e3c9414f8bff8c10ee0ad7f618d364310",
+      "sha256": "bf28a6f40c6d713313da56eafeca97d836fb7b681e27065dacaa5caa3cf1d85b",
+      "verified": true,
+      "url": "https://github.com/k1moradi/swapz/blob/5f5222561e6968ea0fc8c1dafcd5656d1063f1e3/docs/handoff/zswapz/round153/agent6/agent6-r126-terminal.patch.xz.base64.txt",
+      "decoded_sha256": "2291b63bd8ac768a18c8ae9605e000d07dfe24b87cabd7d6139f634dd9406e7f"
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.txt",
+      "commit": "a15171c80a8d07851be996295f7b10826aa713eb",
+      "blob_sha": "8d261b1a29a10ac52c5b527f7973ea325f0ef687",
+      "sha256": "b33f81c1a3a672f531b62ecad005c98fb0402153ec7e1ff71baaa6df4beaefb5",
+      "verified": true,
+      "url": "https://github.com/k1moradi/swapz/blob/a15171c80a8d07851be996295f7b10826aa713eb/docs/handoff/zswapz/round153/agent6/raw-evidence.tar.xz.base64.txt",
+      "decoded_sha256": "9f1c20dc2e08140bbe278a12b14b6b1f402cb4049c9a488ae97ab4a1b966fb32"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "commit": "3bce7865a61be049b55639af4b8129990ce0f58e",
+      "blob_sha": "a378b943adad1939bc500feb6f93a54614bf0909",
+      "sha256": "79ea82c7684c56a33f9a73726856c2ab5aa71516ce09fcc501659cc5c39bc43f",
+      "verified": true,
+      "url": "https://github.com/k1moradi/swapz/blob/3bce7865a61be049b55639af4b8129990ce0f58e/docs/handoff/zswapz/round153/agent6/SHA256SUMS.txt"
+    }
+  ]
+}
