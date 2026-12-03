@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Execute real DM RAW copy, preparation ref, admission and ordered-window fences.
+
+The 16-page/cap-two/cost-10-to-7/split-11 A5 LZ4 witness is a fixed *input*
+only, never a permission to alter the active writer. Host BIO, locks, timeline,
+slot allocator, upper completion and lower response are deliberately synthetic.
+No Linux ->map, lower dm_io, real scheduler or physical I/O is executed here.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[3]
+TARGET = ROOT / "src/kernel/dm-target.c"
+CAPACITY_CORPUS = ROOT / "tests/runtime/native/codec/round147-capacity-corpus.c"
+
+
+def function(source: str, signature: str) -> str:
+    assert source.count(signature) == 1, signature
+    start = source.index(signature)
+    opening = source.index("{", start)
+    nesting = 1
+    for end in range(opening + 1, len(source)):
+        if source[end] == "{":
+            nesting += 1
+        elif source[end] == "}":
+            nesting -= 1
+            if nesting == 0:
+                return source[start:end + 1]
+    raise AssertionError(f"unterminated function: {signature}")
+
+
+def compose(mutant: str = "") -> str:
+    source = TARGET.read_text(encoding="utf-8")
+    copy = function(source, "static int swapz_copy_bio(")
+    prepared_put = function(source, "static void swapz_prepared_put(")
+    release = function(source, "static void swapz_release_prepared(")
+    order_greedy = function(source, "static void swapz_order_window_greedy(")
+    order = function(source, "static void swapz_order_window(")
+    accept_start = source.index("static int swapz_accept_write(")
+    accept_end = source.index("\n\tif (prepared_async) {", accept_start)
+    accept_body = source[source.index("\tfor (i = 0; i < ctx->batch_count; ++i)", accept_start):accept_end]
+    flush_start = source.index("static int swapz_flush_window(")
+    reason_start = source.index("\tbool interrupted_close =", flush_start)
+    reason_end = source.index("\n\tbool chain_continues;", reason_start)
+    reasons = source[reason_start:reason_end]
+    terminal_start = source.index("\tif (smp_load_acquire(&ctx->failed)) {", flush_start)
+    terminal_end = source.index("\n\t/* The accepted-burst", terminal_start)
+    terminal = source[terminal_start:terminal_end]
+    fua_start = source.index("\tfor (index = 0; index < count; ++index)", source.index("swapz_order_window(ctx);", flush_start))
+    fua_end = source.index("\n\t/*", fua_start)
+    fua = source[fua_start:fua_end]
+    assert "needs_fua = true" in fua
+    assert "goto accounted;" in terminal and "swapz_complete" in terminal
+    assert "SWAPZ_CLOSE_DUPLICATE" in accept_body and "SWAPZ_CLOSE_FULL" in accept_body
+    assert "ctx->batch_bytes + (size_t)index * SWAPZ_BLOCK_BYTES" in order
+    assert "swapz_window_uniform_compressed" in order
+    assert "swapz_release_prepared" in source[source.index("static int swapz_accept_write("):]
+    assert "ctx->planned_to_batch" in source[flush_start:]
+    assert "swapz_engine_write_window_batched_read_cap" in source[flush_start:]
+    assert "swapz_finalize_inflight_write" in source
+    # Keep the fixed R147 witness source-bound when its optional fixture is
+    # available; there is no remote or peer dependency when it is absent.
+    lengths = "3238,2429,2393,1374,370,3472,724,454,2188,279,2421,2164,619,1902,1447,1689"
+    if CAPACITY_CORPUS.exists():
+        corpus = CAPACITY_CORPUS.read_text(encoding="utf-8")
+        assert lengths in corpus.replace(" ", "").replace("\n", "")
+    if mutant == "partial-copy":
+        assert "if (offset != SWAPZ_BLOCK_BYTES)" in copy
+        copy = copy.replace("if (offset != SWAPZ_BLOCK_BYTES)", "if (false)", 1)
+    elif mutant == "duplicate":
+        assert "if (ctx->batch[i].logical == logical)" in accept_body
+        accept_body = accept_body.replace("if (ctx->batch[i].logical == logical)", "if (false)", 1)
+    elif mutant == "terminal":
+        assert "if (smp_load_acquire(&ctx->failed))" in terminal
+        terminal = terminal.replace("if (smp_load_acquire(&ctx->failed))", "if (false)", 1)
+    elif mutant:
+        raise AssertionError(mutant)
+    return (PREFIX + "\n" + copy + "\n" + prepared_put + "\n" + release + "\n" +
+            "#pragma GCC diagnostic push\n#pragma GCC diagnostic ignored \"-Wsign-compare\"\n" +
+            order_greedy + "\n#pragma GCC diagnostic pop\n" + order + "\n" +
+            "static int accept_boundary(struct swapz_dm *ctx, swapz_u32 logical) {\n"
+            "swapz_u8 i; int error; (void)logical;\n" + accept_body + "\nreturn 0;\n}\n" +
+            "static unsigned close_reasons(enum swapz_window_close_reason close_reason) {\n" +
+            reasons + "\nreturn (unsigned)interrupted_close | ((unsigned)ordering_boundary << 1) | ((unsigned)hard_boundary << 2);\n}\n" +
+            "static bool evaluate_fua(struct swapz_dm *ctx, swapz_u8 count) {\n"
+            "swapz_u8 index; bool needs_fua = false;\n" + fua + "\nreturn needs_fua;\n}\n" +
+            "static int fail_window_before_reservation(struct swapz_dm *ctx, swapz_u8 count) {\n"
+            "swapz_u8 index; int error = 0;\n" + terminal +
+            "\nreturn 0;\naccounted:\nreturn error;\n}\n" + SUFFIX)
+
+
+PREFIX = r'''
+#include <assert.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include <lz4.h>
+#include "window-policy.h"
+#include "engine.h"
+typedef uint8_t u8;
+typedef uint64_t u64;
+#define likely(value) (value)
+#define READ_ONCE(value) (value)
+#define WRITE_ONCE(value, replacement) ((value) = (replacement))
+#define smp_load_acquire(pointer) (*(pointer))
+#define REQ_FUA 4U
+#define REQ_PREFLUSH 8U
+#define SWAPZ_PREPARATION_EMPTY 0
+struct bio_vec { u8 *bv_page; size_t bv_offset, bv_len; };
+struct bvec_iter { size_t bi_size, index; };
+struct swapz_dm;
+struct swapz_prepared_page { int refs, state; u8 raw_bytes[SWAPZ_BLOCK_BYTES]; u8 bytes[SWAPZ_BLOCK_BYTES]; };
+struct swapz_bio_ref { struct swapz_dm *preparation_ctx; struct swapz_prepared_page *prepared_page; };
+struct bio { struct bvec_iter bi_iter; struct bio_vec vecs[2]; size_t nvec;
+    struct swapz_bio_ref entry; unsigned bi_opf, acknowledgements; int status; bool ended; };
+#define bio_iter_iovec(bio, iter) ((bio)->vecs[(iter).index])
+#define bio_for_each_segment(vec, bio, iter) \
+    for ((iter).index = 0; (iter).index < (bio)->nvec && \
+      (((vec) = (bio)->vecs[(iter).index]), true); ++(iter).index)
+static void *kmap_local_page(u8 *page) { return page; }
+static void kunmap_local(void *mapped) { (void)mapped; }
+enum swapz_window_close_reason {
+    SWAPZ_CLOSE_UNKNOWN, SWAPZ_CLOSE_FULL, SWAPZ_CLOSE_DUPLICATE, SWAPZ_CLOSE_ZERO,
+    SWAPZ_CLOSE_FUA, SWAPZ_CLOSE_RAW, SWAPZ_CLOSE_READ_CONFLICT,
+    SWAPZ_CLOSE_READ_UNRELATED, SWAPZ_CLOSE_DISCARD, SWAPZ_CLOSE_PREFLUSH,
+    SWAPZ_CLOSE_QUANTUM, SWAPZ_CLOSE_IDLE, SWAPZ_CLOSE_DEADLINE,
+    SWAPZ_CLOSE_PACK_READY, SWAPZ_CLOSE_SHUTDOWN, SWAPZ_CLOSE_OTHER,
+    SWAPZ_CLOSE_REASON_COUNT
+};
+struct swapz_dm {
+    struct swapz_pending_bio batch[16];
+    struct swapz_compressed_page planned[16];
+    u8 used[16], planned_to_batch[16];
+    u8 batch_bytes[16U * SWAPZ_BLOCK_BYTES];
+    u8 batch_count, max_window;
+    u64 reordered_records;
+    enum swapz_window_close_reason next_window_close;
+    struct swapz_prepared_page *preparation_pages;
+    int preparation_slots_in_use;
+    u64 preparation_free_mask;
+    unsigned flushes, lower_submissions, reserved;
+    int flush_error, last_error;
+    bool failed;
+};
+static void *dm_per_bio_data(struct bio *bio, size_t size)
+{ (void)size; assert(!bio->ended); return &bio->entry; }
+static bool refcount_dec_and_test(int *refs)
+{ assert(*refs > 0); return --*refs == 0; }
+static void atomic_dec(int *count) { assert(*count > 0); --*count; }
+static void atomic_set(int *count, int next) { *count = next; }
+static void swapz_preparation_release_slot(u64 *mask, unsigned index)
+{ assert(index < 64); *mask |= (u64)1U << index; }
+static void swapz_complete(struct bio *bio, int error)
+{ assert(!bio->ended && !bio->acknowledgements); ++bio->acknowledgements; bio->status = error; bio->ended = true; }
+static int swapz_flush_window(struct swapz_dm *ctx)
+{
+    ++ctx->flushes;
+    if (ctx->flush_error) return ctx->flush_error;
+    ctx->batch_count = 0;
+    return 0;
+}
+'''
+
+SUFFIX = r'''
+static u8 originals[16][SWAPZ_BLOCK_BYTES];
+static u8 compressed[16][LZ4_COMPRESSBOUND(SWAPZ_BLOCK_BYTES)];
+static u8 scratch[SWAPZ_BLOCK_BYTES];
+static const unsigned witness_entropy[16] = {
+    3238,2429,2393,1374,370,3472,724,454,2188,279,2421,2164,619,1902,1447,1689
+};
+static unsigned copied_pages, fallback_pages;
+static void initialize_bio(struct bio *bio, u8 *original, bool fragmented)
+{
+    memset(bio, 0, sizeof(*bio));
+    bio->bi_iter.bi_size = SWAPZ_BLOCK_BYTES;
+    if (fragmented) {
+        bio->nvec = 2;
+        bio->vecs[0] = (struct bio_vec){original,0,1024};
+        bio->vecs[1] = (struct bio_vec){original,1024,SWAPZ_BLOCK_BYTES-1024};
+    } else {
+        bio->nvec = 1;
+        bio->vecs[0] = (struct bio_vec){original,0,SWAPZ_BLOCK_BYTES};
+    }
+}
+/* This conditional helper describes ONLY a future optional decision. The
+ * production target has no such active gate or lower reservation transition. */
+static int optional_copy_before_reservation(struct swapz_dm *ctx, struct bio *bio,
+                                            const u8 *expected)
+{
+    if (!bio || bio->ended || bio->acknowledgements || ctx->reserved ||
+        ctx->lower_submissions || !expected || ctx->failed)
+        return -ESHUTDOWN;
+    if (bio->bi_opf & (REQ_FUA | REQ_PREFLUSH))
+        return -EOPNOTSUPP;
+    memset(scratch, 0x71, sizeof(scratch));
+    int error = swapz_copy_bio(bio, scratch, false);
+    if (error) return error;
+    ++copied_pages;
+    if (bio->nvec > 1) ++fallback_pages;
+    return memcmp(scratch, expected, SWAPZ_BLOCK_BYTES) ? -ESTALE : 0;
+}
+static void test_lz4_witness_and_reused_slot(void)
+{
+    struct swapz_dm ctx = {0};
+    struct swapz_prepared_page prepared[1] = {0};
+    struct bio bio[16] = {0};
+    unsigned compressed_count = 0;
+    unsigned compressed_bytes = 0;
+    uint32_t random_state = 0x147a5001U;
+    ctx.preparation_pages = prepared;
+    ctx.max_window = 16;
+    /* The R147 A5 geometry facts are input, not a certified placement or
+     * authorizing reason to split physical runs. */
+    assert(16U > 11U && 10U > 7U && 2U == 2U);
+    for (unsigned index = 0; index < 16; ++index) {
+        for (unsigned byte = 0; byte < SWAPZ_BLOCK_BYTES; ++byte) {
+            if (byte < witness_entropy[index]-25U) {
+                random_state ^= random_state << 13;
+                random_state ^= random_state >> 17;
+                random_state ^= random_state << 5;
+                originals[index][byte] = (u8)random_state;
+            } else originals[index][byte] = 0;
+        }
+        initialize_bio(&bio[index], originals[index], index%3U == 1U);
+        /* Speculative producer writes its original snapshot, but READY
+         * compressed ownership transfers the bytes to the packed window. */
+        assert(swapz_copy_bio(&bio[index], prepared[0].raw_bytes, false) == 0);
+        int length = LZ4_compress_default((const char *)prepared[0].raw_bytes,
+                    (char *)compressed[index], SWAPZ_BLOCK_BYTES,
+                    LZ4_COMPRESSBOUND(SWAPZ_BLOCK_BYTES));
+        assert(length > 0 && (unsigned)length <= LZ4_COMPRESSBOUND(SWAPZ_BLOCK_BYTES));
+        assert(LZ4_decompress_safe((const char *)compressed[index],
+                   (char *)scratch, length, SWAPZ_BLOCK_BYTES) == SWAPZ_BLOCK_BYTES);
+        assert(!memcmp(scratch, originals[index], SWAPZ_BLOCK_BYTES));
+        ++compressed_count; compressed_bytes += (unsigned)length;
+        prepared[0].refs = 1;
+        prepared[0].state = 2;
+        ctx.preparation_slots_in_use = 1;
+        ctx.preparation_free_mask = 0;
+        bio[index].entry.preparation_ctx = &ctx;
+        bio[index].entry.prepared_page = &prepared[0];
+        swapz_release_prepared(&bio[index]);
+        assert(!bio[index].entry.prepared_page && prepared[0].refs == 0 &&
+               ctx.preparation_slots_in_use == 0 && ctx.preparation_free_mask == 1);
+        memset(prepared[0].raw_bytes, 0x53, SWAPZ_BLOCK_BYTES);
+        assert(memcmp(prepared[0].raw_bytes, originals[index], SWAPZ_BLOCK_BYTES));
+        assert(optional_copy_before_reservation(&ctx, &bio[index], originals[index]) == 0);
+        assert(!memcmp(scratch, originals[index], SWAPZ_BLOCK_BYTES));
+        ctx.batch[index] = (struct swapz_pending_bio){.bio=&bio[index],
+             .logical=index,.length=(swapz_u16)length,.raw=0,
+             .encoding=SWAPZ_ENCODING_LZ4};
+        assert((unsigned)length <= SWAPZ_BLOCK_BYTES);
+        memcpy(ctx.batch_bytes + (size_t)index*SWAPZ_BLOCK_BYTES,
+               compressed[index], (size_t)length);
+        ctx.batch_count = (u8)(index+1U);
+    }
+    assert(compressed_count == 16 && copied_pages == 16 && fallback_pages == 5);
+    swapz_order_window(&ctx);
+    for (unsigned order = 0; order < 16; ++order) {
+        unsigned original_index = ctx.planned_to_batch[order];
+        assert(original_index < 16 && ctx.planned[order].logical_page == original_index);
+        assert(ctx.planned[order].payload == ctx.batch_bytes +
+              (size_t)original_index*SWAPZ_BLOCK_BYTES);
+    }
+    /* Nonzero compressed payload never serves as original RAW bytes. */
+    assert(memcmp(ctx.planned[0].payload,
+                  originals[ctx.planned_to_batch[0]], SWAPZ_BLOCK_BYTES));
+    assert(ctx.lower_submissions == 0 && ctx.reserved == 0);
+    for (unsigned index = 0; index < 16; ++index)
+        swapz_complete(&bio[index], 0);
+    for (unsigned index = 0; index < 16; ++index) {
+        assert(bio[index].acknowledgements == 1);
+        assert(optional_copy_before_reservation(&ctx,&bio[index],originals[index]) == -ESHUTDOWN);
+    }
+    printf("R148_LZ4_16_PAGE_WITNESS_BOUNDARY_PASS copied_bytes=%u compressed_bytes=%u scratch_bytes=4096 retained_extra=0\n",
+           copied_pages*SWAPZ_BLOCK_BYTES,compressed_bytes);
+}
+static void test_hostile_refusals(void)
+{
+    struct swapz_dm ctx={0};
+    struct bio bio={0};
+    u8 source[SWAPZ_BLOCK_BYTES], expected[SWAPZ_BLOCK_BYTES];
+    memset(source,0x24,sizeof(source));
+    memcpy(expected,source,sizeof(expected));
+    initialize_bio(&bio,source,true);
+    memset(scratch,0xb5,sizeof(scratch));
+    bio.vecs[1].bv_len = SWAPZ_BLOCK_BYTES-1025U;
+    assert(swapz_copy_bio(&bio,scratch,false) == -EINVAL);
+    for(unsigned index=0;index<SWAPZ_BLOCK_BYTES;++index)assert(scratch[index]==0xb5);
+    bio.vecs[1].bv_len = SWAPZ_BLOCK_BYTES-1023U;
+    assert(swapz_copy_bio(&bio,scratch,false) == -EINVAL);
+    for(unsigned index=0;index<SWAPZ_BLOCK_BYTES;++index)assert(scratch[index]==0xb5);
+    bio.vecs[1].bv_len = SWAPZ_BLOCK_BYTES-1024U;
+    assert(optional_copy_before_reservation(&ctx,&bio,expected) == 0);
+    source[10] ^= 0x11;
+    assert(optional_copy_before_reservation(&ctx,&bio,expected) == -ESTALE);
+    bio.bi_opf=REQ_FUA;
+    assert(optional_copy_before_reservation(&ctx,&bio,source) == -EOPNOTSUPP);
+    bio.bi_opf=REQ_PREFLUSH;
+    assert(optional_copy_before_reservation(&ctx,&bio,source) == -EOPNOTSUPP);
+    bio.bi_opf=0;
+    ctx.reserved=1;
+    assert(optional_copy_before_reservation(&ctx,&bio,source) == -ESHUTDOWN);
+    ctx.reserved=0;
+    ctx.lower_submissions=1;
+    assert(optional_copy_before_reservation(&ctx,&bio,source) == -ESHUTDOWN);
+    ctx.lower_submissions=0;
+    ctx.failed=true;
+    assert(optional_copy_before_reservation(&ctx,&bio,source) == -ESHUTDOWN);
+    ctx.failed=false;
+    swapz_complete(&bio,-EIO);
+    assert(optional_copy_before_reservation(&ctx,&bio,source) == -ESHUTDOWN);
+    puts("R148_MUTATED_FRAGMENT_STALE_OWNER_FUA_PREFLUSH_REFUSAL_PASS");
+}
+static void test_actual_acceptance_and_flush_fences(void)
+{
+    struct swapz_dm ctx={0};
+    struct bio older={0}, younger={0};
+    ctx.max_window=16;
+    ctx.batch_count=1;
+    ctx.batch[0]=(struct swapz_pending_bio){.bio=&older,.logical=7,.length=1234};
+    assert(accept_boundary(&ctx,7) == 0);
+    assert(ctx.flushes==1 && ctx.batch_count==0 &&
+           ctx.next_window_close==SWAPZ_CLOSE_DUPLICATE);
+    ctx.flushes=0;ctx.batch_count=16;
+    for(unsigned index=0;index<16;++index)ctx.batch[index].logical=index;
+    assert(accept_boundary(&ctx,27) == 0);
+    assert(ctx.flushes==1 && ctx.next_window_close==SWAPZ_CLOSE_FULL);
+    ctx.flushes=0;ctx.batch_count=1;ctx.batch[0].logical=7;
+    ctx.flush_error=-ENOSPC;
+    assert(accept_boundary(&ctx,7)==-ENOSPC);
+    assert(ctx.batch_count==1 && ctx.flushes==1);
+    assert(close_reasons(SWAPZ_CLOSE_ZERO)&1U);
+    assert(close_reasons(SWAPZ_CLOSE_RAW)&1U);
+    assert(close_reasons(SWAPZ_CLOSE_READ_CONFLICT)&1U);
+    assert(close_reasons(SWAPZ_CLOSE_READ_UNRELATED)&1U);
+    assert(close_reasons(SWAPZ_CLOSE_FUA)&2U);
+    assert(close_reasons(SWAPZ_CLOSE_PREFLUSH)&2U);
+    assert(close_reasons(SWAPZ_CLOSE_SHUTDOWN)&2U);
+    assert(close_reasons(SWAPZ_CLOSE_IDLE)&4U);
+    assert(!(close_reasons(SWAPZ_CLOSE_PACK_READY)&7U));
+    ctx.batch_count=2;
+    ctx.batch[0].bio=&older;
+    ctx.batch[1].bio=&younger;
+    older.bi_opf=REQ_FUA;
+    assert(evaluate_fua(&ctx,2));
+    older.bi_opf=0;younger.bi_opf=REQ_PREFLUSH;
+    assert(!evaluate_fua(&ctx,2)); /* PRE flush has its own preceding fence. */
+    ctx.failed=true;ctx.last_error=-EILSEQ;
+    assert(fail_window_before_reservation(&ctx,2)==-EILSEQ);
+    assert(ctx.reserved==0 && ctx.lower_submissions==0);
+    assert(older.acknowledgements==1 && younger.acknowledgements==1 &&
+           older.status==-EILSEQ && younger.status==-EILSEQ);
+    assert(swapz_preserve_first_error(-EIO,-EILSEQ)==-EIO);
+    assert(swapz_preserve_first_error(0,-EILSEQ)==-EILSEQ);
+    struct swapz_dm missing={0};struct bio single={0};
+    missing.batch_count=1;missing.batch[0].bio=&single;missing.failed=true;
+    assert(fail_window_before_reservation(&missing,1)==-EIO);
+    assert(single.acknowledgements==1 && single.status==-EIO);
+    puts("R148_ACCEPT_DUPLICATE_FULL_FUA_CLOSE_TERMINAL_GATE_PASS");
+}
+int main(void)
+{
+    test_lz4_witness_and_reused_slot();
+    test_hostile_refusals();
+    test_actual_acceptance_and_flush_fences();
+    puts("ROUND148_DM_WINDOW_OWNERSHIP_SOURCE_COMPOSED_PASS");
+    return 0;
+}
+'''
+
+
+def run() -> None:
+    for compiler in ("gcc", "clang"):
+        assert shutil.which(compiler), f"missing compiler: {compiler}"
+    with tempfile.TemporaryDirectory(prefix="round148-dm-window-") as temporary:
+        work = Path(temporary)
+        for compiler in ("gcc", "clang"):
+            for mutant in ("", "partial-copy", "duplicate", "terminal"):
+                source = work / f"{compiler}-{mutant or 'baseline'}.c"
+                binary = work / f"{compiler}-{mutant or 'baseline'}"
+                source.write_text(compose(mutant), encoding="utf-8")
+                flags = [compiler,"-std=gnu11","-O1","-g","-Wall","-Wextra",
+                         "-Wconversion","-Wshadow","-Werror",
+                         "-fsanitize=address,undefined","-fno-sanitize-recover=all",
+                         "-fno-omit-frame-pointer","-I",str(ROOT/"src/kernel"),
+                         str(source),"-llz4","-o",str(binary)]
+                built = subprocess.run(flags,text=True,capture_output=True,timeout=90,check=False)
+                if built.returncode:
+                    raise AssertionError(f"{compiler}/{mutant} compile: {built.stderr}")
+                executed = subprocess.run([str(binary)],text=True,capture_output=True,
+                        timeout=90,check=False,
+                        env={**os.environ,"ASAN_OPTIONS":"detect_leaks=1:halt_on_error=1",
+                             "UBSAN_OPTIONS":"halt_on_error=1:print_stacktrace=1"})
+                if not mutant:
+                    if executed.returncode or "ROUND148_DM_WINDOW_OWNERSHIP_SOURCE_COMPOSED_PASS" not in executed.stdout:
+                        raise AssertionError(f"{compiler} baseline: {executed.returncode}\n{executed.stdout}\n{executed.stderr}")
+                    print(executed.stdout,end="",flush=True)
+                    print(f"R148_{compiler.upper()}_BASELINE_PASS",flush=True)
+                else:
+                    if executed.returncode != -6 or "Assertion" not in executed.stderr:
+                        raise AssertionError(f"{compiler}/{mutant} not killed by runtime assertion: {executed.returncode}\n{executed.stdout}\n{executed.stderr}")
+                    print(f"R148_{compiler.upper()}_{mutant.upper()}_MUTANT_KILLED",flush=True)
+
+
+if __name__ == "__main__":
+    run()

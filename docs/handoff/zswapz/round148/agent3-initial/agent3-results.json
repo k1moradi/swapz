@@ -1,0 +1,306 @@
+{
+  "round": 148,
+  "agent": 3,
+  "status": "REPORT_READY_SCOPED_SOURCE_COMPOSED_HOST_ONLY",
+  "authorization": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "mode": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90
+  },
+  "source": {
+    "requested_snapshot": "b0c54af42cb351561e135302e1e385a3244ac376",
+    "requested_tree": "d37550c3af3adeca4c6acb293c9f2c2d1bc7e65b",
+    "kernel_tree": "6a1a3596e95ade88dedb76cc9eafc594f5346766",
+    "integrated_parent": "8dab1b201e6ba281f8d4938b9fbffae3d1dc614c",
+    "integrated_current_dm_blob": "6c464c26fec0c10119d658a012de8dcce121051e",
+    "integrated_current_r145_blob": "2e0d3dac006867266a8151c4dbfdeb47cdb7a40b",
+    "source_candidate": "54b73875228d077c0c364f324c678a4bba144b69",
+    "source_candidate_tree": "8effbf3073366e13e3d24cf06d375b36db588629",
+    "source_changes": [
+      "tests/runtime/native/round148-window-ownership-test.py",
+      "docs/testing_standards.md"
+    ],
+    "source_mode": "100755",
+    "source_blob": "d3cf5c25c5ac73f80bc90d206808232c3fc4d598",
+    "source_bytes": 20763,
+    "source_sha256": "40b75c1fcd564dc9d76e5cb421dd1482ff1e9e812fc37cd2819ff3ad66524182",
+    "standards_blob": "4ae8e5638d7d4846f2717a2135f1ba24fecbe0e0",
+    "standards_addendum_bytes": 1874,
+    "standards_addendum_sha256": "8d649f3ea220ed8e7fdc7f7dbb748d9410208a08e96c5921d7e80460a3d6e588",
+    "production_change": false,
+    "remote_ref_updates": 0,
+    "branch_pr_fork_force_push": 0
+  },
+  "restore": {
+    "run": 46935742682,
+    "manifest_artifact": 15637477140,
+    "chunks": 16,
+    "chunks_crc_size_sha256": "PASS",
+    "pack_bytes": 259566371,
+    "pack_sha256": "5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77",
+    "base_commit": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+    "base_tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+    "index_pack_strict": "PASS",
+    "fsck_full_strict": "PASS",
+    "complete_17_postimages_reconstructed_remote_git_tree": "d37550c3af3adeca4c6acb293c9f2c2d1bc7e65b",
+    "all_17_postimages_materialized_locally": false,
+    "remote_integrated_parent_present_in_local_pack": false,
+    "scoped_local_base_with_exact_current_dm_r145_test": true
+  },
+  "toolchain": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "python": "3.13.5",
+    "headers": "6.12.107+deb13-amd64",
+    "sanitizers": "address,undefined",
+    "strict_flags": "-Wall -Wextra -Wconversion -Wshadow -Werror"
+  },
+  "test_results": [
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/round148-window-ownership-test.py",
+      "exit": 0,
+      "gcc_baseline": "PASS",
+      "clang_baseline": "PASS",
+      "g_cc_mutants_killed": 3,
+      "clang_mutants_killed": 3,
+      "wall_seconds": 5.73,
+      "maxrss_kib": 97416,
+      "raw_log": "window-final.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/round145-detached-raw-test.py",
+      "exit": 0,
+      "gcc_scenarios": 9,
+      "clang_scenarios": 9,
+      "additional_fifo_case_per_compiler": 1,
+      "wall_seconds": 12.95,
+      "raw_log": "r145.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/round146-detached-dispatch-test.py",
+      "exit": 0,
+      "gcc_scenarios": 9,
+      "clang_scenarios": 9,
+      "gcc_mutants": 5,
+      "clang_mutants": 5,
+      "wall_seconds": 4.57,
+      "raw_log": "r146-dispatch.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/round146-terminal-prefix-test.py",
+      "exit": 0,
+      "gcc_scenarios": 4,
+      "clang_scenarios": 4,
+      "gcc_mutants": 1,
+      "clang_mutants": 1,
+      "wall_seconds": 1.64,
+      "raw_log": "r146-terminal.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/tools/round038-dm-async-read-verify.py host-test",
+      "exit": 0,
+      "compilers": [
+        "gcc",
+        "clang"
+      ],
+      "wall_seconds": 6.85,
+      "raw_log": "round038.log"
+    },
+    {
+      "command": "timeout 90s python3 -B tests/runtime/native/source-contract-test.py SwapzProductionSourceQualification.test_idle_lane_submitter_dispatch_never_waits_inside_map SwapzProductionSourceQualification.test_completion_handoff_real_bodies_preserve_ownership_and_failure SwapzProductionSourceQualification.test_ack_batch_executes_actual_accounting_helpers",
+      "exit": 0,
+      "tests": 3,
+      "wall_seconds": 1.21,
+      "raw_log": "contracts.log"
+    },
+    {
+      "command": "timeout 90s make -C tests/suites -j4 CC=gcc OUT=/mnt/data/round148-agent3/gcc SANITIZE=1 test-gc test-lower-io",
+      "exit": 0,
+      "wall_seconds": 24.07,
+      "raw_log": "gcc-suite.log"
+    },
+    {
+      "command": "timeout 90s make -C tests/suites -j4 CC=clang OUT=/mnt/data/round148-agent3/clang SANITIZE=1 test-gc test-lower-io",
+      "exit": 0,
+      "wall_seconds": 19.78,
+      "raw_log": "clang-suite-final.log"
+    },
+    {
+      "command": "timeout 90s sh -c 'make -C src/kernel KDIR=/usr/src/linux-headers-6.12.107+deb13-amd64 W=1 clean && make -C src/kernel KDIR=/usr/src/linux-headers-6.12.107+deb13-amd64 W=1 -j2 all'",
+      "exit": 0,
+      "wall_seconds": 7.5,
+      "module_loaded": false,
+      "raw_log": "kbuild.log"
+    },
+    {
+      "command": "GITHUB_SHA=$(git rev-parse HEAD) GITHUB_EVENT_NAME=push SWAPZ_PUSH_BEFORE_SHA=$(git rev-parse HEAD^) timeout 90s python3 -B tests/runtime/native/repository-policy-test.py --enforce",
+      "exit": 0,
+      "local_projection_only": true,
+      "raw_log": "policy-final.log"
+    }
+  ],
+  "new_host_fixture": {
+    "source_bodies": [
+      "swapz_copy_bio",
+      "swapz_prepared_put",
+      "swapz_release_prepared",
+      "swapz_order_window_greedy",
+      "swapz_order_window",
+      "swapz_accept_write duplicate/full branch",
+      "swapz_flush_window close/FUA/early-failure branches"
+    ],
+    "whole_flush_function_executed": false,
+    "host_only_optional_refusal_helper": true,
+    "witness_pages": 16,
+    "block_bytes": 4096,
+    "read_cap_input": 2,
+    "split_record_input": 11,
+    "cost_input_from_r147": {
+      "current": 10,
+      "alternate": 7
+    },
+    "actual_certified_placement_cost": "NOT_MEASURED",
+    "copy_bytes": 65536,
+    "compressed_lz4_bytes": 27289,
+    "compressed_payload_bytes_are_not_allocated_blocks": true,
+    "reused_scratch_bytes": 4096,
+    "additional_retained_page_bytes": 0,
+    "reused_prepared_slot": true,
+    "fragmented_bios": 5,
+    "actual_lower_submissions": 0,
+    "physical_device_io": 0,
+    "mutants_by_compiler": [
+      "partial-copy",
+      "duplicate",
+      "terminal"
+    ],
+    "actual_codec": "liblz4 host"
+  },
+  "first_failures": [
+    "First new source-composed host fixture failed strict GCC diagnostic on extracted greedy signed comparison, fixed only projection warning-scope (no production edit).",
+    "Second fixture attempt failed due unused logical argument introduced by semantic mutant, fixed host wrapper, no skipped assertion.",
+    "Initial repository policy invoked outside repository and failed Git metadata; exact local root rerun PASS; initial stdout retained separately in execution report.",
+    "Initial large shell Clang suite returned before final numeric exit, independently reran full Clang suite exit0; partial log archived.",
+    "Historical standalone R147 raw-snapshot test absent from local frozen base projection, hence NOT_RUN; current R147 DM copy body and R145 test executed and source-index verified."
+  ],
+  "raw_evidence": {
+    "file": "docs/handoff/zswapz/round148/agent3-raw-logs.tar.gz.base64.txt",
+    "git_blob": "672562820b19e5d8429b71ca0fd1679184396713",
+    "encoded_bytes": 7325,
+    "encoded_sha256": "ea2700d0d03148957648a2938ad0d29d5495fee6fee2b6f0206d64366c85d103",
+    "decoded_tar_gz_bytes": 5492,
+    "decoded_tar_gz_sha256": "ce70319cbef6b3ac28ea7d19ce2c1fab5cac32ba527401bb511326f7d21cd6d2",
+    "members": {
+      "clang-suite-final.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "clang-suite-final.log": {
+        "bytes": 3064,
+        "sha256": "b7afab28e61ed1c8784a65459af937359baefd0b08149c8288f4ef3565f3761b"
+      },
+      "clang-suite.log": {
+        "bytes": 9009,
+        "sha256": "7157393b3cf4586af18088b18e3bccb8c5e99345a300e6c808d12cf6abfde476"
+      },
+      "contracts.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "contracts.log": {
+        "bytes": 854,
+        "sha256": "a9ab4f934291b4066ecac0f055f549e7831c5d99456d82e40dfed55e7a28ef04"
+      },
+      "gcc-suite.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "gcc-suite.log": {
+        "bytes": 8950,
+        "sha256": "dd22fe9d52c30e5637efb8185ba4180594f7e555bf1efcc537d6a59a38762a65"
+      },
+      "kbuild.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "kbuild.log": {
+        "bytes": 1445,
+        "sha256": "008abb000e6add3ba68a89f850140a66a0eb929a2c7590f5dce437b73e7c2fee"
+      },
+      "r145.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "r145.log": {
+        "bytes": 827,
+        "sha256": "00f0400c426b3f9285115f554e1eeed3c203ff32d905f903de07397ee4e5115d"
+      },
+      "r146-dispatch.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "r146-dispatch.log": {
+        "bytes": 437,
+        "sha256": "74c5c937b47576cdfc727565f7b2b039c3af0d1ef6582bf7858703851f82be9a"
+      },
+      "r146-terminal.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "r146-terminal.log": {
+        "bytes": 173,
+        "sha256": "2f34bcc37ba43edc6ba2d902a34989996aa00a0ef572bc59346d7a12f1cc7b89"
+      },
+      "restore.log": {
+        "bytes": 622,
+        "sha256": "eeb161f28a7fc1157db51b707870e77d989098f21131f3ccecb48596a054757b"
+      },
+      "round038.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "round038.log": {
+        "bytes": 421,
+        "sha256": "cb6b8603adb9809244d5bd5c26cd7b4a5a88bebaeaad9a70b0289e82f946c045"
+      },
+      "window-final.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "window-final.log": {
+        "bytes": 859,
+        "sha256": "164bdafa72c1f1630a0ef2c7cba57a3244719a1cc2edd1fdf94a605f7c9d2cc7"
+      },
+      "window-first.exit": {
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "window-first.log": {
+        "bytes": 1698,
+        "sha256": "c2e1a2998c0a0e302b267a402845d624f63f782b1bf650843c2bd7345edacbc0"
+      },
+      "window-second.exit": {
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "window-second.log": {
+        "bytes": 1218,
+        "sha256": "b55ece092632711fe4e1d7fa8b6cfaeaeed899374f3068ffc685e42e8feb86d4"
+      }
+    }
+  },
+  "limitations": [
+    "Exact 17-path overlay reconstructed as remote Git tree, but not all postimages installed in local source-only transport. Scoped current DM/R145 exact postimage + older source base was tested; full integrated main hosted CI not run by Agent3.",
+    "No whole production swapz_flush_window execution, only unchanged source snippets. Optional refusal helper exists solely in host fixture; no production gate or reservation decision change.",
+    "Model conditions are host BIO/locks/ACK. No Linux ->map, real dm_io, native FUA, LKMM or physical media verification.",
+    "R147 fixed witness 10→7 only reference input; 27289 compressed payload bytes are not a physical block saving, tail or GC quote.",
+    "No new production code was justified. Archival policy-failure log not included in 24-member tar; exact error text captured in report.",
+    "R147 standalone raw snapshot and R148 hosted combined integration NOT_RUN."
+  ],
+  "candidate_hosted_ci": "NOT_RUN",
+  "production_module_loaded": false
+}

@@ -1,0 +1,92 @@
+{
+  "round": 148,
+  "agent": 4,
+  "status": "BLOCKED",
+  "scoped_engineering": "PASS_HOST_ONLY",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "ordinary": true,
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "watchdog_seconds": 90,
+  "tested_local_commit": "b9c09086c0e51394dea5b36fed460712cdbfe652",
+  "tested_local_tree": "d176a815f84717e04d55309cab1a12742d77e71e",
+  "tested_local_parent": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+  "candidate_parent": "8dab1b201e6ba281f8d4938b9fbffae3d1dc614c",
+  "engineering_snapshot": "b0c54af42cb351561e135302e1e385a3244ac376",
+  "whole_engineering_tree_verified": false,
+  "original_linux_pin": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "original_linux_tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+  "compilers": [
+    "GCC 14.2.0",
+    "Clang 17.0.0"
+  ],
+  "checks": {
+    "held_prefix": {
+      "exit": 77,
+      "executions": 8,
+      "expected_assertions": {
+        "put_before": "terminal_direct_begin",
+        "cond_after": "terminal_direct_begin",
+        "postcleanup": "terminal_direct_begin",
+        "init_clean": "no_dead_shared_lock"
+      }
+    },
+    "r148": {
+      "driver_exit": 0,
+      "scenarios_per_compiler": 24,
+      "total_scenarios": 48,
+      "mutant_exit": 77,
+      "mutants_per_compiler": 12,
+      "total_mutants_killed": 24,
+      "slots": 64,
+      "slot_bytes": 1536,
+      "owner_bytes": 1848
+    },
+    "r094": {
+      "driver_exit": 0,
+      "checks_per_compiler": 2107,
+      "mutants_killed": 10
+    },
+    "r095": {
+      "driver_exit": 0,
+      "checks_per_compiler": 81,
+      "mutants_killed": 10
+    },
+    "r096_canonical": {
+      "driver_exit": 1,
+      "first_error": "invalid actual push before"
+    },
+    "r096_current_compile_join": {
+      "driver_exit": 0,
+      "codecs_per_compiler": 2,
+      "checks_codec1": 12550,
+      "checks_codec2": 16646,
+      "semantic_negatives_killed": 6,
+      "lower_reads": 14,
+      "lifecycle_gets": 2,
+      "lifecycle_puts": 2,
+      "transient_gets": 9,
+      "transient_puts": 9,
+      "exact_compressed_comparisons": 7
+    },
+    "native_headers_compile_only": {
+      "exit": 0,
+      "headers": "6.12.107+deb13-amd64",
+      "warning_level": "W=1",
+      "loaded": false
+    }
+  },
+  "physical_block_savings": "NOT_MEASURED",
+  "blockers": [
+    "Git DNS failure prevented local fetch of exact integrated parent; base transport restored and strict-verified, exact relevant preimages checked, but 17-file engineering overlay not reconstructed as a complete local tree",
+    "Canonical R096 push-before provenance rejected local execution; current source compile_join separately passed, not equivalent to canonical provenance qualification"
+  ],
+  "raw_archive": {
+    "path": "docs/handoff/zswapz/round148/agent4-raw-logs.tar.xz",
+    "bytes": 8584,
+    "git_blob": "60dcf9142eeb7ab0671ac31167069465e969c5d6",
+    "sha256": "8388d3bd4a4e7fc3f7703427dd59dc76da0763ee2d196b5e6f708d00f44c56e6"
+  }
+}

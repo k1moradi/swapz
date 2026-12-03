@@ -4,6 +4,12 @@ on:
     branches: [main]
     paths:
       - 'src/kernel/zswap-original-decoder-bridge.c'
+      - 'src/kernel/zswap-original-decoder-shared.c'
+      - 'src/kernel/zswap-original-decoder-shared.h'
+      - 'src/kernel/zswap-reclaim-credits.h'
+      - 'tests/runtime/native/round148-window-ownership-test.py'
+      - 'tests/runtime/native/fixtures/round147-decoder-shared-failed-put.c'
+      - 'tests/tools/round147-decoder-shared-failed-release-verify.py'
       - 'src/kernel/zswap-original-decoder-bridge.h'
       - 'src/kernel/zswap-original-decode.c'
       - 'src/kernel/zswap-original-decode.h'
@@ -161,6 +167,7 @@ jobs:
           test -z "$(git -C swapz status --porcelain --untracked-files=all)"
           run_case detached-raw timeout 90s python3 -B swapz/tests/runtime/native/round145-detached-raw-test.py
           run_case raw-snapshot timeout 90s python3 -B swapz/tests/runtime/native/round147-raw-snapshot-test.py
+          run_case joint-window timeout 90s python3 -B swapz/tests/runtime/native/round148-window-ownership-test.py
           run_case detached-dispatch timeout 90s python3 -B swapz/tests/runtime/native/round146-detached-dispatch-test.py
           run_case terminal-prefix timeout 90s python3 -B swapz/tests/runtime/native/round146-terminal-prefix-test.py
           run_case typed-owner timeout 90s python3 -B swapz/tests/tools/round145-typed-transfer-owner-verify.py --linux-root original-linux
@@ -168,6 +175,7 @@ jobs:
           run_case profile-admission timeout 90s python3 -B swapz/tests/tools/round146-original-profile-admission-verify.py --self-test
           run_case storage-real-decoder python3 -B swapz/tests/tools/round094-shared-storage-real-decoder-verify.py original-linux "$evidence/r094"
           run_case storage-gated-decoder python3 -B swapz/tests/tools/round096-shared-storage-gated-decoder-verify.py original-linux "$evidence/r096"
+          run_case shared-release python3 -B swapz/tests/tools/round147-decoder-shared-failed-release-verify.py --linux-root original-linux --evidence-dir "$evidence/r148-shared"
           test -z "$(git -C swapz status --porcelain --untracked-files=all)"
           test -z "$(git -C original-linux status --porcelain --untracked-files=all)"
           test "$failed" -eq 0

@@ -1,0 +1,14 @@
+# Agent 2 — Round 148 exact-source closeout
+
+Status: REPORT_READY (assigned local scope). This supplemental evidence closes the local 3/17 overlay limitation in the earlier report; it does not erase historical failures or change the source candidate.
+
+- Frozen snapshot: b0c54af42cb351561e135302e1e385a3244ac376; tree d37550c3af3adeca4c6acb293c9f2c2d1bc7e65b; kernel 6a1a3596e95ade88dedb76cc9eafc594f5346766.
+- Base transport: run 46935742682, manifest 15637477140; 16 chunks; 259566371 bytes, SHA256 5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77. Verified original transport, strict fsck and all 17 exact indexed overlay paths. No peer transport required.
+- Local frozen baseline: a0e855e31e675fe84ec7f38621499f6e6cb476a2. Exact original patch d7c6e7f8d08d013f1997ca1e20fb9d87ef7cec06e8257e6f2e7ad556e7cc14e4 applies cleanly; five postimage identities match published source candidate 634e27a5bc329eddfb96b4ab7cdb9a57becaefde.
+- Local tested commit 9adaa4ca71a4302f0d4ad15de175948662b07f73, tree bb0e4d9d4a1b773309cb47c3442e4e6d0e59551a, kernel 889716de02070d95201ad2b2d13d96f1eadb9aea. Exact source projection matches remote candidate: 22/22 top-level and direct documentation entries checked (subtree identities included); only docs/handoff excluded. Clean worktree; strict fsck passed.
+- GCC 14.2 and Clang 17, UID 1000, six high-warning C23 ASan/UBSan fixture builds and runs passed, byte-identical outputs across compilers and previous final runs. Eight negative-control builds succeeded and executions exited 1 at expected assertions. Credit 4733, policy 52089 + batch 446, scheduling 16656 assertions per compiler; 117 new adverse refusals per compiler. Policy suite 18/18; exact local SHA policy and exact credit workflow passed. Simulated push environment for local policy check, not hosted CI.
+- Initial shell wrapper generation failed before compilation; corrected literal substitutions. Initial Git ownership check rerun as actual owner. No global configuration changes. Raw evidence retains failures.
+- No new source modifications; original correction remains unchanged. This is not whole-project integrated CI or native/physical qualification. No managed replay, full project tests, device access, swap activation or native build/load. AUTH=0, Phase A BLOCKED, ORDINARY, experiments OFF, native/physical NO_GO; 90s watchdog preserved.
+- Archive: agent2-exact-source-raw.tar.xz (13176 bytes, SHA256 802537b6f1f5bcaec98dfade072b3fc4590181915bbc39c5c42edd8db9625ab3). Contains all 71 supplemental members, including internal members.json covering 70 original members. Original 173-member archive remains in parent evidence commit. All evidence is in dedicated Round 148 directory.
+
+Agent 1 retains sole remote-main integration authority. This immutable evidence-only child changes no remote refs.

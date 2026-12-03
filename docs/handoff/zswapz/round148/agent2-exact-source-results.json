@@ -1,0 +1,59 @@
+{
+  "round": 148,
+  "agent": 2,
+  "status": "REPORT_READY",
+  "scope": "assigned exact-source local qualification",
+  "frozen_snapshot": "b0c54af42cb351561e135302e1e385a3244ac376",
+  "frozen_tree": "d37550c3af3adeca4c6acb293c9f2c2d1bc7e65b",
+  "frozen_kernel": "6a1a3596e95ade88dedb76cc9eafc594f5346766",
+  "overlay_verified": 17,
+  "overlay_expected": 17,
+  "base_transport": {
+    "run": 46935742682,
+    "manifest": 15637477140,
+    "chunks": 16,
+    "bytes": 259566371,
+    "sha256": "5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77"
+  },
+  "local_baseline": "a0e855e31e675fe84ec7f38621499f6e6cb476a2",
+  "source_candidate": "634e27a5bc329eddfb96b4ab7cdb9a57becaefde",
+  "tested_commit": "9adaa4ca71a4302f0d4ad15de175948662b07f73",
+  "tested_tree": "bb0e4d9d4a1b773309cb47c3442e4e6d0e59551a",
+  "tested_kernel": "889716de02070d95201ad2b2d13d96f1eadb9aea",
+  "source_projection": {
+    "verified": 22,
+    "expected": 22,
+    "excluded": "docs/handoff"
+  },
+  "strict_fsck": "PASS",
+  "patch_postimages": "5/5",
+  "clean_worktree": true,
+  "compilers": [
+    "GCC 14.2",
+    "Clang 17"
+  ],
+  "uid": 1000,
+  "fixture_builds": "6/6 PASS",
+  "fixture_runs": "6/6 PASS",
+  "negative_controls": "8/8 expected assertion exit 1",
+  "assertions_per_compiler": {
+    "credit": 4733,
+    "policy": 52089,
+    "batch": 446,
+    "scheduling": 16656,
+    "adverse_refusals": 117
+  },
+  "compiler_output_identical": true,
+  "policy_tests": "18/18 PASS",
+  "exact_sha_policy": "PASS, local simulated push",
+  "credit_workflow": "PASS, local",
+  "source_changes": 0,
+  "hosted_integrated_ci": "NOT RUN",
+  "native_physical": "NO_GO",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "watchdog_seconds": 90,
+  "remote_ref_updates": 0
+}

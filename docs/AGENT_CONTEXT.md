@@ -560,6 +560,8 @@ the individual [Agent 2](handoff/zswapz/round143/agent2-evidence.md) and
 Keep AUTH=0, Phase A BLOCKED, observation UNKNOWN, persistence UNPROVEN,
 ORDINARY, production experiments OFF, native/physical NO_GO.
 
+R147 final exact integrated hosted CI 33/33 PASS. R148 integrates the reviewed optional reclaim fresh-issue correction and published decoder terminal-lifetime source under existing inactive guards; newest unpublished A4 follow-up remains unqualified. Joint DM and physical same-window/fixed-cut tests prove refusal, not activation. See [current tracker](handoff/zswapz/rounds.md#active-experiment-tracker) and [R148 consolidated report](handoff/zswapz/round148/agent1-integration.md). Do not repeat retired same-M fixed-cut or managed replay ABBA without new evidence. Current exact-source CI and controlled owner-host preflight/loaded Phase A are separate open gates.
+
 ## Current decision order
 
 Unless evidence changes the order, work on:

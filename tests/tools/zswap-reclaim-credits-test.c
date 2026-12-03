@@ -247,6 +247,8 @@ static void settlement_and_fairness(void)
 	fixture.live.global_limit = 5;
 	first = reserve(&owner, &fixture, 1, 1);
 	second = reserve(&owner, &fixture, 2, 1);
+	/* The authority must identify the exact previously reserved source. */
+	fixture.source = source(1, 1);
 	CHECK(swapz_credit_issue(&owner, first));
 	CHECK(!swapz_credit_issue(&owner, first));
 	CHECK(!swapz_credit_cancel(&owner, first, &returned));
@@ -922,9 +924,10 @@ static void capture_debt(void)
 	start(&owner, &fixture);
 	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_SLOTS - 1U; ++index)
 		tokens[index] = reserve(&owner, &fixture, index + 1U, 1);
+	fixture.source = source(1, 1);
 	CHECK(swapz_credit_issue(&owner, tokens[0]));
-	CHECK(swapz_credit_issue(&owner, tokens[1]));
 	fixture.source = source(2, 1);
+	CHECK(swapz_credit_issue(&owner, tokens[1]));
 	fixture.expected = tokens[1];
 	CHECK(swapz_credit_complete(&owner, tokens[1]).outcome == SWAPZ_CREDIT_UNPROVEN);
 	CHECK(owner.slots[tokens[1].slot].state == SWAPZ_CREDIT_QUARANTINED);
@@ -1368,6 +1371,7 @@ static void batch_held_lease_boundary(void)
 		reservation = reserve_batch(&owner, &fixture, snapshots, sources, 2, 1, 280);
 		cancel(&owner, reservation.token, sources[1]);
 		fixture.source = held_source;
+		fixture.live = external;
 		fixture.expected = held;
 		if (state == SWAPZ_CREDIT_RESERVED)
 			CHECK(swapz_credit_issue(&owner, held));
@@ -1438,6 +1442,220 @@ static void batch_held_lease_bounds(void)
 	CHECK(swapz_credit_shutdown(&owner));
 }
 
+/* An issue refusal is not a settlement or an implicit refund. It may inspect
+ * the authority exactly once, but it must leave the entire owner unchanged. */
+static void refuse_issue(struct swapz_credit_owner *owner, struct fixture *fixture,
+			 struct swapz_credit_token token, unsigned int inspections)
+{
+	unsigned char before[sizeof(*owner)];
+	const unsigned int inspected = fixture->inspections, proofs = fixture->proofs;
+	const unsigned int settlements = fixture->settlements, transfers = fixture->transfers;
+	const unsigned int consumed = fixture->pins_consumed, returned = fixture->pins_returned;
+
+	memcpy(before, owner, sizeof(before));
+	CHECK(!swapz_credit_issue(owner, token));
+	CHECK(!memcmp(before, owner, sizeof(before)));
+	CHECK(fixture->inspections == inspected + inspections);
+	CHECK(fixture->proofs == proofs && fixture->settlements == settlements);
+	CHECK(fixture->transfers == transfers && fixture->pins_consumed == consumed &&
+	      fixture->pins_returned == returned);
+}
+
+static void delayed_issue_facts(void)
+{
+	struct swapz_credit_owner owner = { 0 };
+	struct fixture fixture = fresh();
+	struct swapz_credit_source returned = { 0 };
+	const struct swapz_credit_source selected = source(1, 1);
+	struct swapz_credit_token token, forged;
+	struct swapz_reclaim_snapshot baseline;
+	unsigned int adverse = 0;
+
+	start(&owner, &fixture);
+	fixture.live.eligibility = SWAPZ_RECLAIM_ELIGIBLE_SHMEM;
+	token = reserve(&owner, &fixture, 1, 1);
+	baseline = fixture.live;
+#define LATE_FIELD(field, value) do { fixture.live.field = (value); \
+	refuse_issue(&owner, &fixture, token, 1); ++adverse; fixture.live = baseline; } while (0)
+#define LATE_SOURCE(field) do { ++fixture.source.field; \
+	refuse_issue(&owner, &fixture, token, 1); ++adverse; fixture.source = selected; } while (0)
+	LATE_SOURCE(identity);
+	LATE_SOURCE(generation);
+	LATE_SOURCE(memcg);
+	LATE_SOURCE(pin_lease);
+	fixture.inspect_ok = 0;
+	refuse_issue(&owner, &fixture, token, 1); ++adverse;
+	fixture.inspect_ok = 2;
+	refuse_issue(&owner, &fixture, token, 1); ++adverse;
+	fixture.inspect_ok = 1;
+	/* A new coherent epoch is still stale for this old reservation. */
+	fixture.live.epoch = fixture.live.candidate_epoch = fixture.live.recency_epoch =
+		fixture.live.memcg_epoch = 8;
+	refuse_issue(&owner, &fixture, token, 1); ++adverse; fixture.live = baseline;
+	LATE_FIELD(candidate_epoch, 6);
+	LATE_FIELD(recency_epoch, 6);
+	LATE_FIELD(memcg_epoch, 6);
+	LATE_FIELD(eligibility, SWAPZ_RECLAIM_ELIGIBILITY_UNKNOWN);
+	LATE_FIELD(eligibility, SWAPZ_RECLAIM_EXCLUDED);
+	LATE_FIELD(eligibility, SWAPZ_RECLAIM_ELIGIBLE_ANON);
+	LATE_FIELD(recency, SWAPZ_RECLAIM_REFERENCED);
+	LATE_FIELD(recency, SWAPZ_RECLAIM_RECENCY_UNKNOWN);
+	LATE_FIELD(source_live, 0);
+	LATE_FIELD(mm_selected, 0);
+	LATE_FIELD(profile_valid, 0);
+	LATE_FIELD(facts_valid, 0);
+	LATE_FIELD(release_valid, 0);
+	LATE_FIELD(costs_valid, 0);
+	LATE_FIELD(budgets_valid, 0);
+	LATE_FIELD(feedback_valid, 0);
+	LATE_FIELD(feedback.pressure, 799);
+	LATE_FIELD(feedback.refault, 800);
+	LATE_FIELD(feedback.congestion, 800);
+	LATE_FIELD(foreground_read_pending, 1);
+	LATE_FIELD(peer_memcg_waiting, 2);
+	LATE_FIELD(global_limit, 2);
+	LATE_FIELD(ordinary_reserve, 0);
+	LATE_FIELD(read_reserve, 0);
+	LATE_FIELD(memcg_limit, 0);
+	LATE_FIELD(memcg_used, 1);
+	LATE_FIELD(staging.limit_bytes, 99);
+	LATE_FIELD(workspace.limit_bytes, 99);
+	LATE_FIELD(pins.limit_bytes, 99);
+	LATE_FIELD(gc_debt.limit_bytes, 99);
+	LATE_FIELD(free_storage_blocks, 1);
+	LATE_FIELD(storage_reserve_blocks, 33);
+	LATE_FIELD(payload_bytes, 99);
+	LATE_FIELD(logical_bytes, SWAPZ_BLOCK_BYTES - 1U);
+	LATE_FIELD(extent_blocks, 2);
+	LATE_FIELD(staging_request_bytes, 101);
+	LATE_FIELD(workspace_request_bytes, 101);
+	LATE_FIELD(pin_bytes, 101);
+	LATE_FIELD(additional_gc_debt_bytes, 101);
+	LATE_FIELD(cost.released_bytes, 0);
+	LATE_FIELD(cost.released_bytes, 20);
+	LATE_FIELD(cost.released_bytes, 201); /* changed gain requires new advice */
+	fixture.live.cost.descriptor_bytes = UINT64_MAX;
+	LATE_FIELD(cost.mapping_bytes, 1);
+	/* Active pressure and blocked refault/congestion use exit hysteresis. */
+	fixture.live.feedback.pressure_active = 1;
+	LATE_FIELD(feedback.pressure, 500);
+	fixture.live.feedback.refault_blocked = 1;
+	LATE_FIELD(feedback.refault, 501);
+	fixture.live.feedback.congestion_blocked = 1;
+	LATE_FIELD(feedback.congestion, 501);
+#undef LATE_FIELD
+#undef LATE_SOURCE
+	forged = token; ++forged.owner;
+	refuse_issue(&owner, &fixture, forged, 0);
+	forged = token; ++forged.generation;
+	refuse_issue(&owner, &fixture, forged, 0);
+	forged = token; forged.slot = SWAPZ_RECLAIM_SLOTS;
+	refuse_issue(&owner, &fixture, forged, 0);
+	/* Pressure can disappear without revoking a valid pin. Return it to
+	 * MM exactly once, then obtain a fresh reservation in a new epoch. */
+	fixture.live.feedback.pressure = 0;
+	refuse_issue(&owner, &fixture, token, 1); ++adverse;
+	CHECK(swapz_credit_cancel(&owner, token, &returned));
+	CHECK(swapz_credit_same_source(returned, selected));
+	CHECK(!swapz_credit_cancel(&owner, token, &returned));
+	refuse_issue(&owner, &fixture, token, 0);
+	CHECK(!fixture.proofs && !fixture.settlements && !fixture.transfers);
+	fixture.live = baseline;
+	fixture.live.epoch = fixture.live.candidate_epoch = fixture.live.recency_epoch =
+		fixture.live.memcg_epoch = 8;
+	CHECK(swapz_credit_reserve(&owner, selected, 8, &forged));
+	CHECK(forged.slot == token.slot && forged.generation != token.generation);
+	refuse_issue(&owner, &fixture, token, 0);
+	fixture.live.feedback.pressure_active = 1;
+	fixture.live.feedback.pressure = 501;
+	fixture.live.feedback.refault_blocked = 1;
+	fixture.live.feedback.refault = 500;
+	fixture.live.feedback.congestion_blocked = 1;
+	fixture.live.feedback.congestion = 500;
+	const unsigned int inspected = fixture.inspections;
+	CHECK(swapz_credit_issue(&owner, forged));
+	CHECK(fixture.inspections == inspected + 1U);
+	refuse_issue(&owner, &fixture, forged, 0);
+	CHECK(!swapz_credit_cancel(&owner, forged, &returned));
+	fixture.live.feedback.pressure = 0;
+	fixture.live.foreground_read_pending = 1;
+	fixture.expected = forged;
+	fixture.receipt = (struct swapz_credit_receipt) { SWAPZ_CREDIT_ABORTED, 0, 1 };
+	CHECK(swapz_credit_complete(&owner, forged).outcome == SWAPZ_CREDIT_ABORTED);
+	CHECK(fixture.transfers == 1 && fixture.pins_returned == 1 && !fixture.pins_consumed);
+	CHECK(swapz_credit_shutdown(&owner));
+	printf("PASS delayed_issue_adverse=%u inspections=%u transfers=%u returned=%u\n",
+	       adverse, fixture.inspections, fixture.transfers, fixture.pins_returned);
+}
+
+static void delayed_issue_full_debt(void)
+{
+	struct swapz_credit_owner owner = { 0 };
+	struct fixture fixture = fresh();
+	struct swapz_credit_token tokens[SWAPZ_RECLAIM_SLOTS];
+	struct swapz_reclaim_snapshot baseline;
+	struct swapz_credit_source returned = { 0 };
+	unsigned int adverse = 0;
+
+	start(&owner, &fixture);
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_SLOTS; ++index)
+		tokens[index] = reserve(&owner, &fixture, index + 1U, index == 2U ? 2U : 1U);
+	/* Exact full capacity: own request must not be added as existing debt. */
+	fixture.source = source(1, 1);
+	CHECK(swapz_credit_issue(&owner, tokens[0]));
+	fixture.expected = tokens[0];
+	CHECK(swapz_credit_complete(&owner, tokens[0]).outcome == SWAPZ_CREDIT_UNPROVEN);
+	CHECK(owner.slots[tokens[0].slot].state == SWAPZ_CREDIT_QUARANTINED);
+	fixture.source = source(2, 1);
+	CHECK(swapz_credit_issue(&owner, tokens[1]));
+	fixture.source = source(3, 2);
+	baseline = fixture.live;
+#define LATE_DEBT(field, value) do { fixture.live.field = (value); \
+	refuse_issue(&owner, &fixture, tokens[2], 1); ++adverse; fixture.live = baseline; } while (0)
+	LATE_DEBT(global_limit, 33);
+	LATE_DEBT(global_used, 1);
+	LATE_DEBT(staging.limit_bytes, 3199);
+	LATE_DEBT(workspace.limit_bytes, 3199);
+	LATE_DEBT(pins.limit_bytes, 3199);
+	LATE_DEBT(gc_debt.limit_bytes, 3199);
+	LATE_DEBT(free_storage_blocks, 32);
+	LATE_DEBT(staging.used_bytes, UINT64_MAX);
+	LATE_DEBT(global_used, UINT32_MAX);
+	/* All 31 other slots belong to a different group; no group double-charge. */
+	fixture.live.memcg_limit = 1;
+	fixture.live.memcg_fair_limit = 1;
+	CHECK(swapz_credit_demand(&owner, 0, 1));
+	CHECK(swapz_credit_issue(&owner, tokens[2]));
+	CHECK(owner.slots[tokens[0].slot].state == SWAPZ_CREDIT_QUARANTINED);
+	CHECK(owner.slots[tokens[1].slot].state == SWAPZ_CREDIT_ISSUED);
+	CHECK(!swapz_credit_cancel(&owner, tokens[2], &returned));
+	fixture.live = baseline;
+	fixture.source = source(4, 1);
+	/* This candidate's own group has 30 other debts, including quarantine. */
+	fixture.live.memcg_limit = 30;
+	refuse_issue(&owner, &fixture, tokens[3], 1); ++adverse;
+	fixture.live = baseline;
+	CHECK(swapz_credit_demand(&owner, 0, 2));
+	refuse_issue(&owner, &fixture, tokens[3], 1); ++adverse;
+	CHECK(!swapz_credit_shutdown(&owner));
+	refuse_issue(&owner, &fixture, tokens[3], 0);
+	for (swapz_u32 index = 3; index < SWAPZ_RECLAIM_SLOTS; ++index)
+		cancel(&owner, tokens[index], source(index + 1U, 1));
+	for (swapz_u32 index = 0; index < 3; ++index) {
+		fixture.source = source(index + 1U, index == 2U ? 2U : 1U);
+		fixture.expected = tokens[index];
+		fixture.receipt = (struct swapz_credit_receipt) { SWAPZ_CREDIT_ABORTED, 0, 1 };
+		CHECK(swapz_credit_complete(&owner, tokens[index]).outcome == SWAPZ_CREDIT_ABORTED);
+		CHECK(swapz_credit_complete(&owner, tokens[index]).outcome == SWAPZ_CREDIT_UNPROVEN);
+	}
+	CHECK(fixture.transfers == 3 && fixture.pins_returned == 3 && !fixture.pins_consumed);
+	CHECK(fixture.live.free_storage_blocks == 33);
+	CHECK(swapz_credit_shutdown(&owner));
+	printf("PASS delayed_issue_full_debt_adverse=%u slots=%u inspections=%u transfers=%u returned=%u\n",
+	       adverse, SWAPZ_RECLAIM_SLOTS, fixture.inspections, fixture.transfers, fixture.pins_returned);
+#undef LATE_DEBT
+}
+
 int main(void)
 {
 	stale_and_budgets();
@@ -1471,5 +1689,9 @@ int main(void)
 	batch_held_lease_boundary();
 	batch_held_lease_bounds();
 	printf("PASS held_lease_checks=%u total_checks=%u\n", checks - prior_checks, checks);
+	prior_checks = checks;
+	delayed_issue_facts();
+	delayed_issue_full_debt();
+	printf("PASS delayed_issue_checks=%u total_checks=%u\n", checks - prior_checks, checks);
 	return 0;
 }

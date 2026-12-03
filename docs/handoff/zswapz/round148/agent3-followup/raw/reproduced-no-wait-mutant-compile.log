@@ -1,0 +1,23 @@
+compiler=gcc case=baseline exit=0 assertion_killed=False
+A3_FRAGMENTED_COPY_PREVALIDATION_PASS 4 malformed sizes x both directions
+A3_SELECTED_RAW_LATE_ERROR_PASS 3 negative results and success
+A3_ORDERED_FIRST_ERROR_PASS oldest-first, no-wait fence, once-only ACK
+ROUND148_A3_SCOPED_TERMINAL_FENCES_PASS
+compiler=gcc case=malformed-tail exit=1 assertion_killed=True
+compiler=gcc case=late-producer exit=1 assertion_killed=True
+/tmp/round148-a3-fences-k6ltiowk/gcc-no-wait-order.c: In function ‘swapz_finalize_all_inflight’:
+/tmp/round148-a3-fences-k6ltiowk/gcc-no-wait-order.c:131:46: error: unused variable ‘head’ [-Werror=unused-variable]
+  131 |                 struct swapz_inflight_write *head = swapz_inflight_head_slot(ctx);
+      |                                              ^~~~
+cc1: all warnings being treated as errors
+Traceback (most recent call last):
+  File "/mnt/data/round148-agent3/tests/runtime/native/round148-agent3-mutant-broken-wrapper.py", line 260, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/data/round148-agent3/tests/runtime/native/round148-agent3-mutant-broken-wrapper.py", line 243, in main
+    subprocess.run(command, check=True, timeout=90)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['gcc', '-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror', '-Wconversion', '-Wshadow', '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-fno-omit-frame-pointer', '/tmp/round148-a3-fences-k6ltiowk/gcc-no-wait-order.c', '-o', '/tmp/round148-a3-fences-k6ltiowk/gcc-no-wait-order']' returned non-zero exit status 1.

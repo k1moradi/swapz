@@ -21854,3 +21854,30 @@ and the unchanged 90-second watchdog. No physical or native qualification.
 ## Round147 — exact integrated hosted evidence (AUTH0)
 
 Full product history is required by R091 and R094 historical Git-object preflight; retain the shallow pinned Linux source checkout. Pass the actual push event before SHA into each R090 integrated regression invocation requiring it, and retain sole-parent, clean-tree, historical blob, numeric-exit and 90-second fixture watchdog checks. R147 raw snapshot regression runs in the existing source-composed host lane, never as native qualification. R147 capacity corpus current kernel tree binding follows the independently reviewed integrated tree; original R145 corpus and historical pins stay unchanged. Do not retry partially destroyed shared-decoder primitives; the R147 A4 candidate remains unintegrated pending separation of recoverable read faults from terminal teardown faults.
+
+## Round148 — serialized optional reclaim issue freshness (AUTH0)
+
+Reserve and issue may be separate serialized MM-owner calls. Reinspect the
+exact still-held source incarnation, lease and nonreused reservation epoch at
+issue; the authority must attest the original payload/codec, not substitute a
+new page. Account every other unsettled slot, including quarantine, globally
+and per memcg, then apply the reserved request exactly once through the existing
+policy. Refuse changed payload/eligibility, reserved charges, estimated gain,
+stale or unknown facts, hot/protected/refaulted pages, missing pressure, read
+priority, lost optional budget or nonpositive net RAM gain. Refusal leaves the
+whole ledger and pin unchanged; exact cancellation returns the lease to MM
+without freeing it. Never revoke issued work, duplicate settlement, borrow
+ordinary/read capacity, renew an expired reservation or retry lower I/O.
+Preserve every existing credit/policy/trace assertion, exact full-slot positive
+case and both compiler outputs; add delayed-issue and cooperative-route cases
+plus assertion-killed state-only, self-double-charge, omitted-quarantine and
+charge-resize mutants under GCC/Clang ASan/UBSan. Record actual bounded memory
+and CPU, distinguish modeled codec/MM facts and service counters from native
+behavior. No Kbuild activation, managed interpreter change, native or physical
+claim; existing 90-second watchdog and historical pins remain unchanged.
+
+## Round148 — certified refusal, fresh reclaim and terminal decoder lifetime (AUTH0)
+
+Execute the current actual-source DM joint-window regression in the R090 host lane. The fixed LZ4 witness demonstrates a non-equivalent split: a second lower EIO changes internal committed prefix and a separate DM window changes upper BIO acknowledgements. Preserve current ordinary window, first-error and FIFO semantics; do not activate the alternate plan. Retain the same-window and fixed-cut allocator proofs in the existing offline fixture family; 40934 quote rows per compiler certify no same-M improvement within the sampled fixed cuts. Arithmetic minima are not physical reservations. Rebind current kernel hashes only, preserve frozen historical evidence.
+
+Shared decoder: separate recoverable read faults from terminal/partial teardown before touching provider or shared locks, retain only genuine held references in fixed slots, and retry only under externally joined entrants and intact primitives. Terminal quarantine cannot reopen. Run the published R148 original two-codec failed-release driver in the existing R090 host lane, retaining old R094/R095 and frozen R096 checks. The published candidate is distinct from the latest unpublished local follow-up; no latter qualification is claimed. No native admission or device mutation. Maintain per-fixture watchdogs and actual numeric exits.

@@ -1,0 +1,384 @@
+{
+  "round": 148,
+  "agent": 5,
+  "status": "REPORT_READY_TEST_ONLY_FIXED_CUT_REFUSAL",
+  "previous_complete_candidate": "a14b0aa475af3437fbd63793a81e13ad990327d1",
+  "remote_source_candidate": "117894875b396c8b484fbcc0cd898332536da6a7",
+  "remote_source_tree": "2027059aca344d760ceb8e323633a0210eeb86e8",
+  "local_scoped_base": "1894c3503d315d8d7faa906abf38c63a30721ec8",
+  "local_tested": "8d5dc0166f3f2c9a41f527e7f89385f9a0d64e1f",
+  "local_tested_tree": "4d4f483367ec33b5be764454a83274314ebe2899",
+  "local_kernel_tree": "05d3e2a71b643ae39d0b92658f835a4a52913c98",
+  "full_overlay_rematerialized": false,
+  "actual_dependency_count": 11,
+  "dependencies": [
+    {
+      "path": "tests/runtime/native/mapping/allocator-admission.c",
+      "blob": "e99e05514a21180af6ccf506c8e97723a5ecb6df",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    },
+    {
+      "path": "tests/runtime/native/mapping/online-packing.c",
+      "blob": "1327af0263d70b0122ee89f64315fccb31b136d4",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    },
+    {
+      "path": "src/kernel/engine.c",
+      "blob": "c3d28ea6fbb9459e91f34cafc01e10e2982e2380",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    },
+    {
+      "path": "src/kernel/engine.h",
+      "blob": "8fd95277f77c309a51b7b54b15eff059a75c6bf6",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    },
+    {
+      "path": "src/kernel/authority.c",
+      "blob": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    },
+    {
+      "path": "src/kernel/authority.h",
+      "blob": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    },
+    {
+      "path": "src/kernel/codec.c",
+      "blob": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    },
+    {
+      "path": "src/kernel/codec.h",
+      "blob": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    },
+    {
+      "path": "src/kernel/window-policy.h",
+      "blob": "cb14486a3ef4324761cde8c54b22c5f0e5d89494",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    },
+    {
+      "path": "src/kernel/gc-cost.h",
+      "blob": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    },
+    {
+      "path": "src/kernel/flush-qual.h",
+      "blob": "095d3ef7665ba268f28c2235fbb1c8e26cb8b7d1",
+      "mode": "100644",
+      "matches_remote_candidate": true
+    }
+  ],
+  "strict_fsck_exit": 0,
+  "clean_local_main": true,
+  "fixture": {
+    "path": "tests/runtime/native/mapping/round148-fixed-cut.c",
+    "blob": "0d25589429461a28b4964f7fd93e3678b6f77a31",
+    "sha256": "c2ccd4fa3df2713cc266e68f658131c05bfdb2dbc8a3c0154064cc91c3641e09",
+    "lines": 361
+  },
+  "per_compiler_totals": {
+    "quote_cases": 40934,
+    "two_run_crossing": 12539,
+    "two_run_tail_cases": 1094,
+    "initial_rotation_tail_cases": 1489,
+    "all_tail_cases": 2583,
+    "old_tail_blocks": 3547,
+    "same_cut_max_saved_blocks": 0,
+    "original_partition_groups_checked": 111365,
+    "partition_gaps": 0,
+    "tiny_recursive_minimum_checks": 7841,
+    "actual_ordinary_second_EIO_controls": 5,
+    "actual_initial_rotation_EIO_controls": 1,
+    "new_retained_raw_bytes": 0,
+    "oracle_cost_array_bytes": 260
+  },
+  "directed_faults": [
+    {
+      "ordinary_committed": 3,
+      "previous_actual_alternative_committed": 11,
+      "M": 7,
+      "C_before": 10,
+      "C_after": 7,
+      "ordinary_retry": 13
+    },
+    {
+      "ordinary_committed": 4,
+      "previous_actual_alternative_committed": 5,
+      "M": 7,
+      "C_before": 8,
+      "C_after": 7,
+      "ordinary_retry": 7
+    },
+    {
+      "ordinary_committed": 12,
+      "previous_actual_alternative_committed": 14,
+      "M": 9,
+      "C_before": 10,
+      "C_after": 9,
+      "ordinary_retry": 4
+    },
+    {
+      "ordinary_committed": 3,
+      "previous_actual_alternative_committed": 10,
+      "M": 7,
+      "C_before": 10,
+      "C_after": 7,
+      "ordinary_retry": 13
+    },
+    {
+      "ordinary_committed": 4,
+      "previous_actual_alternative_committed": 5,
+      "M": 7,
+      "C_before": 8,
+      "C_after": 7,
+      "ordinary_retry": 10
+    }
+  ],
+  "compilers": {
+    "gcc": {
+      "compile": {
+        "elapsed_s": 8.25,
+        "maxrss_kib": 195644,
+        "exit": 0,
+        "log": "gcc-compile.log"
+      },
+      "run": {
+        "elapsed_s": 6.2,
+        "maxrss_kib": 22764,
+        "exit": 0,
+        "log": "gcc.log"
+      },
+      "corpus": {
+        "tiny": {
+          "cases": 32736,
+          "crossing": 7841,
+          "with_holes": 171,
+          "strict_gate": 126,
+          "old_holes": 171,
+          "initial_rotations": 975,
+          "initial_rotation_holes": 1137,
+          "suffix_blocks": 345,
+          "lower_bound_gaps": 0,
+          "max_possible_saved": 0,
+          "partition_groups": 23977,
+          "partition_gaps": 0,
+          "tiny_checks": 7841,
+          "hole_check_cpu_s": 0.000216
+        },
+        "matched": {
+          "cases": 3585,
+          "crossing": 1197,
+          "with_holes": 126,
+          "strict_gate": 126,
+          "old_holes": 162,
+          "initial_rotations": 166,
+          "initial_rotation_holes": 274,
+          "suffix_blocks": 528,
+          "lower_bound_gaps": 0,
+          "max_possible_saved": 0,
+          "partition_groups": 5704,
+          "partition_gaps": 0,
+          "tiny_checks": 0,
+          "hole_check_cpu_s": 0.000515
+        },
+        "full63": {
+          "cases": 4608,
+          "crossing": 3496,
+          "with_holes": 792,
+          "strict_gate": 792,
+          "old_holes": 1194,
+          "initial_rotations": 348,
+          "initial_rotation_holes": 600,
+          "suffix_blocks": 21108,
+          "lower_bound_gaps": 0,
+          "max_possible_saved": 0,
+          "partition_groups": 81664,
+          "partition_gaps": 0,
+          "tiny_checks": 0,
+          "hole_check_cpu_s": 0.011824
+        },
+        "directed": {
+          "cases": 5,
+          "crossing": 5,
+          "with_holes": 5,
+          "strict_gate": 5,
+          "old_holes": 9,
+          "initial_rotations": 0,
+          "initial_rotation_holes": 0,
+          "suffix_blocks": 22,
+          "lower_bound_gaps": 0,
+          "max_possible_saved": 0,
+          "partition_groups": 20,
+          "partition_gaps": 0,
+          "tiny_checks": 0,
+          "hole_check_cpu_s": 2.3e-05
+        }
+      },
+      "mutants": {
+        "ignore-read-cap": {
+          "compile": {
+            "elapsed_s": 10.74,
+            "maxrss_kib": 195692,
+            "exit": 0,
+            "log": "gcc-ignore-read-cap-compile.log"
+          },
+          "run": {
+            "elapsed_s": 0.28,
+            "maxrss_kib": 20288,
+            "exit": 1,
+            "log": "gcc-ignore-read-cap.log"
+          },
+          "expected_semantic_assertion": true
+        },
+        "omit-class-two": {
+          "compile": {
+            "elapsed_s": 10.29,
+            "maxrss_kib": 195772,
+            "exit": 0,
+            "log": "gcc-omit-class-two-compile.log"
+          },
+          "run": {
+            "elapsed_s": 0.17,
+            "maxrss_kib": 20160,
+            "exit": 1,
+            "log": "gcc-omit-class-two.log"
+          },
+          "expected_semantic_assertion": true
+        }
+      }
+    },
+    "clang": {
+      "compile": {
+        "elapsed_s": 7.72,
+        "maxrss_kib": 250080,
+        "exit": 0,
+        "log": "clang-compile.log"
+      },
+      "run": {
+        "elapsed_s": 6.31,
+        "maxrss_kib": 21804,
+        "exit": 0,
+        "log": "clang.log"
+      },
+      "corpus": {
+        "tiny": {
+          "cases": 32736,
+          "crossing": 7841,
+          "with_holes": 171,
+          "strict_gate": 126,
+          "old_holes": 171,
+          "initial_rotations": 975,
+          "initial_rotation_holes": 1137,
+          "suffix_blocks": 345,
+          "lower_bound_gaps": 0,
+          "max_possible_saved": 0,
+          "partition_groups": 23977,
+          "partition_gaps": 0,
+          "tiny_checks": 7841,
+          "hole_check_cpu_s": 0.000172
+        },
+        "matched": {
+          "cases": 3585,
+          "crossing": 1197,
+          "with_holes": 126,
+          "strict_gate": 126,
+          "old_holes": 162,
+          "initial_rotations": 166,
+          "initial_rotation_holes": 274,
+          "suffix_blocks": 528,
+          "lower_bound_gaps": 0,
+          "max_possible_saved": 0,
+          "partition_groups": 5704,
+          "partition_gaps": 0,
+          "tiny_checks": 0,
+          "hole_check_cpu_s": 0.000313
+        },
+        "full63": {
+          "cases": 4608,
+          "crossing": 3496,
+          "with_holes": 792,
+          "strict_gate": 792,
+          "old_holes": 1194,
+          "initial_rotations": 348,
+          "initial_rotation_holes": 600,
+          "suffix_blocks": 21108,
+          "lower_bound_gaps": 0,
+          "max_possible_saved": 0,
+          "partition_groups": 81664,
+          "partition_gaps": 0,
+          "tiny_checks": 0,
+          "hole_check_cpu_s": 0.008723
+        },
+        "directed": {
+          "cases": 5,
+          "crossing": 5,
+          "with_holes": 5,
+          "strict_gate": 5,
+          "old_holes": 9,
+          "initial_rotations": 0,
+          "initial_rotation_holes": 0,
+          "suffix_blocks": 22,
+          "lower_bound_gaps": 0,
+          "max_possible_saved": 0,
+          "partition_groups": 20,
+          "partition_gaps": 0,
+          "tiny_checks": 0,
+          "hole_check_cpu_s": 1.8e-05
+        }
+      },
+      "mutants": {
+        "ignore-read-cap": {
+          "compile": {
+            "elapsed_s": 10.22,
+            "maxrss_kib": 250156,
+            "exit": 0,
+            "log": "clang-ignore-read-cap-compile.log"
+          },
+          "run": {
+            "elapsed_s": 0.18,
+            "maxrss_kib": 19372,
+            "exit": 1,
+            "log": "clang-ignore-read-cap.log"
+          },
+          "expected_semantic_assertion": true
+        },
+        "omit-class-two": {
+          "compile": {
+            "elapsed_s": 11.01,
+            "maxrss_kib": 249824,
+            "exit": 0,
+            "log": "clang-omit-class-two-compile.log"
+          },
+          "run": {
+            "elapsed_s": 0.21,
+            "maxrss_kib": 19244,
+            "exit": 1,
+            "log": "clang-omit-class-two.log"
+          },
+          "expected_semantic_assertion": true
+        }
+      }
+    }
+  },
+  "first_mutant_command": "OUTER_TOOL_INTERRUPTED_CLANG_COMPILE_NOT_COUNTED",
+  "canonical_suites": "PRIOR_R148_RECEIPTS_NOT_RERUN",
+  "native_physical": "NOT_RUN_NO_GO",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "watchdog_seconds": 90,
+  "production_source_changes": 0,
+  "remote_ref_updates": 0
+}

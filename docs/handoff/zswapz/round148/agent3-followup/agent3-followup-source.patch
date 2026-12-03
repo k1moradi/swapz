@@ -1,0 +1,125 @@
+diff --git a/tests/runtime/native/round148-agent3-fifo-fence.c b/tests/runtime/native/round148-agent3-fifo-fence.c
+new file mode 100644
+index 0000000..feadca3
+--- /dev/null
++++ b/tests/runtime/native/round148-agent3-fifo-fence.c
+@@ -0,0 +1,119 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Round148 Agent3: selected exact dm-target.c bodies, pinned blob
++ * 6c464c26fec0c10119d658a012de8dcce121051e.
++ * Host-only first-error/RAW-selected fence. NOT the full DM target.
++ */
++#include <assert.h>
++#include <stdbool.h>
++#include <stddef.h>
++#include <stdio.h>
++#include <errno.h>
++#define SWAPZ_PREPARATION_RAW_SELECTED 4
++#define READ_ONCE(value) (value)
++struct completion { bool done; unsigned waits; };
++struct swapz_prepared_page { int state, length; struct completion result_ready; };
++struct swapz_bio_ref { struct swapz_prepared_page *prepared_page; };
++struct bio { struct swapz_bio_ref entry; };
++static void *dm_per_bio_data(struct bio *bio, size_t size)
++{
++    assert(size == sizeof(bio->entry)); return &bio->entry;
++}
++static int swapz_preparation_read_state(int *state) { return *state; }
++static bool completion_done(const struct completion *done) { return done->done; }
++static void wait_for_completion(struct completion *done)
++{
++    ++done->waits; done->done = true;
++}
++struct swapz_inflight_write { struct completion lower_done; int error; bool acknowledged; };
++struct swapz_dm { struct swapz_inflight_write queued[2]; unsigned next, count, acks; };
++static bool swapz_has_inflight(struct swapz_dm *ctx) { return ctx->next < ctx->count; }
++static struct swapz_inflight_write *swapz_inflight_head_slot(struct swapz_dm *ctx)
++{
++    return swapz_has_inflight(ctx) ? &ctx->queued[ctx->next] : NULL;
++}
++static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
++{
++    struct swapz_inflight_write *head = swapz_inflight_head_slot(ctx);
++    assert(head);
++    if (!completion_done(&head->lower_done)) {
++        assert(wait); wait_for_completion(&head->lower_done);
++    }
++    assert(!head->acknowledged);
++    head->acknowledged = true;
++    ++ctx->acks; ++ctx->next;
++    return head->error;
++}
++/* BEGIN exact functions from pinned src/kernel/dm-target.c */
++static int swapz_wait_raw_selected_preparation(struct bio *bio)
++{
++	struct swapz_bio_ref *entry = dm_per_bio_data(bio, sizeof(*entry));
++	struct swapz_prepared_page *prepared = READ_ONCE(entry->prepared_page);
++	int error;
++
++	if (!prepared ||
++	    swapz_preparation_read_state(&prepared->state) !=
++		    SWAPZ_PREPARATION_RAW_SELECTED)
++		return 0;
++	wait_for_completion(&prepared->result_ready);
++	error = READ_ONCE(prepared->length);
++	return error < 0 ? error : 0;
++}
++static int swapz_finalize_all_inflight(struct swapz_dm *ctx, bool wait)
++{
++	int first_error = 0;
++
++	while (swapz_has_inflight(ctx)) {
++		struct swapz_inflight_write *head = swapz_inflight_head_slot(ctx);
++		int error;
++
++		if (!wait && (!head || !completion_done(&head->lower_done)))
++			break;
++		error = swapz_finalize_inflight_write(ctx, wait);
++		if (error && !first_error)
++			first_error = error;
++		if (!wait && error)
++			break;
++	}
++	return first_error;
++}
++/* END exact functions */
++int main(void)
++{
++    struct bio bio = {0};
++    struct swapz_prepared_page prepared = {0};
++    assert(swapz_wait_raw_selected_preparation(&bio) == 0);
++    bio.entry.prepared_page = &prepared;
++    prepared.state = 2; prepared.length = -EIO;
++    assert(swapz_wait_raw_selected_preparation(&bio) == 0);
++    assert(prepared.result_ready.waits == 0);
++    prepared.state = SWAPZ_PREPARATION_RAW_SELECTED;
++    const int results[] = {-EIO, -ENOSPC, -ECANCELED, 4096};
++    for (unsigned index = 0; index < 4; ++index) {
++        prepared.length = results[index];
++        prepared.result_ready.done = false;
++        assert(swapz_wait_raw_selected_preparation(&bio) ==
++               (results[index] < 0 ? results[index] : 0));
++        assert(prepared.result_ready.done && prepared.result_ready.waits == index + 1U);
++    }
++    struct swapz_dm context = {.count = 2};
++    context.queued[0].error = -ENOSPC;
++    context.queued[1].error = -EIO;
++    context.queued[1].lower_done.done = true;
++    assert(swapz_finalize_all_inflight(&context, false) == 0);
++    assert(context.next == 0 && context.acks == 0);
++    assert(swapz_finalize_all_inflight(&context, true) == -ENOSPC);
++    assert(context.next == 2 && context.acks == 2);
++    assert(context.queued[0].lower_done.waits == 1);
++    assert(context.queued[1].lower_done.waits == 0);
++    assert(swapz_finalize_all_inflight(&context, false) == 0 && context.acks == 2);
++    context = (struct swapz_dm){.count = 2};
++    context.queued[0].lower_done.done = true;
++    context.queued[1].lower_done.done = true;
++    context.queued[0].error = -EIO;
++    assert(swapz_finalize_all_inflight(&context, false) == -EIO);
++    assert(context.next == 1 && context.acks == 1);
++    assert(swapz_finalize_all_inflight(&context, false) == 0);
++    assert(context.next == 2 && context.acks == 2);
++    puts("ROUND148_A3_FIFO_FENCE_HOST_PASS");
++    return 0;
++}

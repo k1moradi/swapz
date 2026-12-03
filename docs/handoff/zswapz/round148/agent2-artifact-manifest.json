@@ -1,0 +1,69 @@
+{
+  "round": 148,
+  "agent": 2,
+  "source_candidate": "634e27a5bc329eddfb96b4ab7cdb9a57becaefde",
+  "archive": {
+    "name": "agent2-raw-evidence.tar.xz",
+    "bytes": 16216,
+    "sha256": "f7e89a40e5f0fe342d40f4b9d7348f7aafa078da1f79c4981013bde0e65acc20",
+    "member_count": 173,
+    "parts": [
+      {
+        "path": "agent2-artifacts/part-00.b64.txt",
+        "git_blob": "703c96007dbeb240ec611a50a754cf3b44f11047",
+        "decoded_bytes": 2700,
+        "decoded_sha256": "f6e8ad5866b86210442b3e4f8816cd109e4f0f0a2a9217a6e7875edf9709e9f5",
+        "encoded_bytes": 3601
+      },
+      {
+        "path": "agent2-artifacts/part-01.b64.txt",
+        "git_blob": "dafd564f60ac8a4b0f9698208c687b9d3580bccd",
+        "decoded_bytes": 2700,
+        "decoded_sha256": "12fec65a97e249c36120ccaa57c270441195cad86542b338186ad95afeb5db7c",
+        "encoded_bytes": 3601
+      },
+      {
+        "path": "agent2-artifacts/part-02.b64.txt",
+        "git_blob": "74d0ba15cece5bcd5afd7bbc831c9484b4b1243f",
+        "decoded_bytes": 2700,
+        "decoded_sha256": "26f119f2dc4f821df2f3560167b27bfd5ee96c93dad6c70b9aa4bda8b86ead49",
+        "encoded_bytes": 3601
+      },
+      {
+        "path": "agent2-artifacts/part-03.b64.txt",
+        "git_blob": "7c72012c9c791fb874269807c2ddabfe35563a9a",
+        "decoded_bytes": 2700,
+        "decoded_sha256": "30d7a00a4d33e69acdc0637cc6dd9e66012de4734ce650044fe0fce4be0c80e3",
+        "encoded_bytes": 3601
+      },
+      {
+        "path": "agent2-artifacts/part-04.b64.txt",
+        "git_blob": "584905c820f8d094bb2f68de37a583564ac510ae",
+        "decoded_bytes": 2700,
+        "decoded_sha256": "69c986caefcf9865d3da02158cab910537a243efb3dedbbaa2816e6ba7fbcfa3",
+        "encoded_bytes": 3601
+      },
+      {
+        "path": "agent2-artifacts/part-05.b64.txt",
+        "git_blob": "83dae626bc75f891f368e23edbcd846abc787cde",
+        "decoded_bytes": 2700,
+        "decoded_sha256": "8f530423dc320ce420936cd52edb079666813ca9b9734fda747badda4c017377",
+        "encoded_bytes": 3601
+      },
+      {
+        "path": "agent2-artifacts/part-06.b64.txt",
+        "git_blob": "f2b5762705faa4a0e0a7e8f690479e884004a27c",
+        "decoded_bytes": 16,
+        "decoded_sha256": "150446c073d66ca1618452b1552952d7a998b68b6b315ecea6be826e05f58b23",
+        "encoded_bytes": 25
+      }
+    ]
+  },
+  "patch": {
+    "archive_member": "agent2.patch",
+    "bytes": 29358,
+    "sha256": "d7c6e7f8d08d013f1997ca1e20fb9d87ef7cec06e8257e6f2e7ad556e7cc14e4"
+  },
+  "reassembly": "Decode each part independently and concatenate in manifest order. Verify part lengths and SHA256, then complete archive length and SHA256 before extracting. Contains exact patch, probes, mutation generator, performance harness, restoration script, commands, compiler/run outputs, exit codes, and timing logs.",
+  "verification": "All 173 member lengths and SHA256 checked after local archive reassembly/extraction. All seven remote blobs fetched independently, decoded and matched per-part and complete archive SHA256."
+}

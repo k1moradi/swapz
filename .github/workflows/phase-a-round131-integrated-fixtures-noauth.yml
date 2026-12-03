@@ -66,12 +66,15 @@ jobs:
                 "$compiler" -std=c2x -O2 -g -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie tests/tools/zswap-reclaim-credits-test.c -o "$RUNNER_TEMP/credit-$compiler"
                 ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 "$RUNNER_TEMP/credit-$compiler" > "$RUNNER_TEMP/credit-$compiler.txt"
                 cat "$RUNNER_TEMP/credit-$compiler.txt"
-                grep -Fx 'PASS checks=860 owner=3192 slot=96 peer=8 token=24 snapshot=320' "$RUNNER_TEMP/credit-$compiler.txt"
+                grep -Fx 'PASS checks=860 owner=3704 slot=112 peer=8 token=24 snapshot=320' "$RUNNER_TEMP/credit-$compiler.txt"
                 grep -Fx 'PASS batch_credit_checks=662 total_checks=1522 batch_limit=32 ledger_slots=32 peers=8 reservation=32' "$RUNNER_TEMP/credit-$compiler.txt"
                 grep -Fx 'PASS capture_checks=1628 total_checks=3150 max_capture=32 ledger_slots=32' "$RUNNER_TEMP/credit-$compiler.txt"
                 grep -Fx 'PASS batch_shared_checks=186 total_checks=3336' "$RUNNER_TEMP/credit-$compiler.txt"
                 grep -Fx 'PASS direct_source_checks=209 total_checks=3545' "$RUNNER_TEMP/credit-$compiler.txt"
                 grep -Fx 'PASS held_lease_checks=596 total_checks=4141' "$RUNNER_TEMP/credit-$compiler.txt"
+                grep -Fx 'PASS delayed_issue_adverse=54 inspections=57 transfers=1 returned=1' "$RUNNER_TEMP/credit-$compiler.txt"
+                grep -Fx 'PASS delayed_issue_full_debt_adverse=11 slots=32 inspections=46 transfers=3 returned=3' "$RUNNER_TEMP/credit-$compiler.txt"
+                grep -Fx 'PASS delayed_issue_checks=592 total_checks=4733' "$RUNNER_TEMP/credit-$compiler.txt"
                 for fixture in zswap-reclaim-policy-test zswap-cooperative-schedule-test; do
                   "$compiler" -std=c2x -O2 -g -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie "tests/tools/$fixture.c" -o "$RUNNER_TEMP/$fixture-$compiler"
                   ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 "$RUNNER_TEMP/$fixture-$compiler" > "$RUNNER_TEMP/$fixture-$compiler.txt"
@@ -79,7 +82,9 @@ jobs:
                 done
                 grep -F ' assertions=52089 ' "$RUNNER_TEMP/zswap-reclaim-policy-test-$compiler.txt"
                 grep -F 'PASS batch_assertions=446 ' "$RUNNER_TEMP/zswap-reclaim-policy-test-$compiler.txt"
-                grep -Fx 'PASS cooperative_trace_checks=16333' "$RUNNER_TEMP/zswap-cooperative-schedule-test-$compiler.txt"
+                grep -Fx 'PASS cooperative_trace_checks=16335' "$RUNNER_TEMP/zswap-cooperative-schedule-test-$compiler.txt"
+                grep -Fx 'PASS delayed_schedule_refusals=52 cancelled=4 reads=4 ordinary=4 codecs=2 source_classes=2' "$RUNNER_TEMP/zswap-cooperative-schedule-test-$compiler.txt"
+                grep -Fx 'PASS delayed_schedule_checks=321 total_checks=16656' "$RUNNER_TEMP/zswap-cooperative-schedule-test-$compiler.txt"
               done
               for fixture in credit zswap-reclaim-policy-test zswap-cooperative-schedule-test; do
                 cmp "$RUNNER_TEMP/$fixture-gcc.txt" "$RUNNER_TEMP/$fixture-clang.txt"

@@ -39,6 +39,9 @@ HISTORICAL = {
     PRIOR_PATH: "6beb60c0c42662e11c3fc827dcbdacb1c6167370",
 }
 CURRENT = HISTORICAL | {
+    # Round147 A4 reviewed shared-provider postimages; historical witness untouched.
+    "src/kernel/zswap-original-decoder-shared.c": "8048ae20ce7a34eab8a7615f528217d3575f5ffa",
+    "src/kernel/zswap-original-decoder-shared.h": "eaf01b6a1a1f1e697c0557d303be7e6092b3f95a",
     "src/kernel/zswap-original-decoder-bridge.c": "ddb6621e50075e24a0155060e570772e3cc48f96",
     "src/kernel/zswap-original-decoder-bridge.h": "02cb1952bcdbe4b88dd77af5a65d7382f6db2966",
     "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
@@ -59,7 +62,7 @@ MUTANTS = (
      "failed_epoch_burned"),
     ("entrant_fence", "if (count_read(&gate->entrants))", "if (0)",
      "prelock_busy"),
-    ("close_preflight", "owner->providers[index].active_readers != 1U)",
+    ("close_preflight", "owner->providers[index].active_readers != references[index])",
      "owner->providers[index].active_readers == 0U)", "first_owner_intact"),
 )
 

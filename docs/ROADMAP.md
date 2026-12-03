@@ -12,6 +12,12 @@ ROADMAP is a long evidence reference; retrieve only the active rows/sections
 needed for the current decision so total documentation stays within the 64K-token
 budget defined in AGENT_CONTEXT.
 
+## Active execution priorities — Round148 closeout / Round149
+
+See the [round tracker](handoff/zswapz/rounds.md#active-experiment-tracker) for completed and retired experiments and [R148 integration](handoff/zswapz/round148/agent1-integration.md) for precise evidence. Previous integrated CI 33/33 PASS, not current loaded/physical qualification. New exact-source hosted CI pending. Do not repeat R147/R148 same-M cut search (40934 quote rows/compiler, no sampled fixed-cut saving; 10→7 alternative changes first failure-visible cut); do not re-run managed replay startup ABBA. New allocation work must establish strict M<N and certified total cost including tail/alignment/GC, with unchanged failure semantics. Only reopen a retired experiment on materially changed relevant source or a new concrete counterexample.
+
+Priority order: (1) resolve exact current-source CI and unpublished decoder evidence; (2) close the actual owner-host admission/recovery/owned-RAM evidence gap using existing official entry points and read-only inventory; (3) qualify genuine Phase A original zswap provenance and exact original 4096-byte readback on the separately authorized host, without a routing change; (4) prepare matched physical counters for ordinary RAW/packed trials on the protected owner-selected card, preserving SWAPSPACE2 header and identity; (5) after existing source, loaded and authorization gates pass, run bounded actual-device trial and verify every original byte, real lower allocations, peak RAM, GC, latency and cleanup. No remote worker executes privileged/device operations or enables handoff. Separate authorization/evidence is required before direct compressed transfer. Preserve native MM cold anon/eligible shmem selection, foreground read and ordinary rejected-page reserves, original codec/lease and definitive ordered publication. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+
 ## P0: migrate extent metadata to RAM; preserve SWAPSPACE2
 
 **OPEN / RELEASE BLOCKER (qualification).** Existing SWAPSPACE2 partition

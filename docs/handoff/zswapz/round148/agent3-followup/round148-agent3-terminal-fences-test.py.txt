@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Compile selected actual dm-target.c bodies against bounded host mocks.
+
+This is strictly a scoped helper test, not a whole-target DM/BIO lifetime proof.
+It requires the original functions to exist in the source at the matching
+signatures, and refuses a missing or ambiguous extraction. No I/O is issued.
+"""
+from pathlib import Path
+import os
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[3]
+SOURCE = (ROOT / 'src/kernel/dm-target.c').read_text()
+SIGNATURES = (
+    'static int swapz_wait_raw_selected_preparation(',
+    'static int swapz_copy_bio(',
+    'static int swapz_finalize_all_inflight(',
+)
+
+
+def extract_function(signature):
+    if SOURCE.count(signature) != 1:
+        raise AssertionError(f'non-unique source function: {signature}')
+    start = SOURCE.index(signature)
+    opening = SOURCE.index('{', start)
+    depth = 1
+    for end in range(opening + 1, len(SOURCE)):
+        if SOURCE[end] == '{':
+            depth += 1
+        elif SOURCE[end] == '}':
+            depth -= 1
+        if not depth:
+            return SOURCE[start:end + 1] + '\n'
+    raise AssertionError(f'unclosed function: {signature}')
+
+
+HOST = r'''
+#include <assert.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <errno.h>
+#define SWAPZ_BLOCK_BYTES 4096U
+#define SWAPZ_PREPARATION_RAW_SELECTED 4
+#define READ_ONCE(value) (value)
+#define likely(value) (value)
+typedef uint8_t u8;
+struct page { u8 bytes[4096]; };
+struct bio_vec { struct page *bv_page; size_t bv_offset, bv_len; };
+struct bvec_iter { size_t bi_size, index; };
+struct completion { bool done; unsigned waits; };
+struct swapz_prepared_page { int state, length; struct completion result_ready; };
+struct swapz_bio_ref { struct swapz_prepared_page *prepared_page; };
+struct bio { struct bvec_iter bi_iter; unsigned segments; struct bio_vec vecs[4]; struct swapz_bio_ref entry; };
+#define bio_iter_iovec(bio, iterator) ((bio)->vecs[0])
+#define bio_for_each_segment(vec, bio, iter) \
+    for ((iter).index = 0; (iter).index < (bio)->segments && \
+         (((vec) = (bio)->vecs[(iter).index]), true); ++(iter).index)
+static void *kmap_local_page(struct page *page) { return page->bytes; }
+static void kunmap_local(void *mapped) { (void)mapped; }
+static void *dm_per_bio_data(struct bio *bio, size_t size) {
+    assert(size == sizeof(bio->entry)); return &bio->entry;
+}
+static int swapz_preparation_read_state(int *state) { return *state; }
+static bool completion_done(const struct completion *completion) { return completion->done; }
+static void wait_for_completion(struct completion *completion) {
+    ++completion->waits;
+    /* Simulate a producer or lower callback whose result is now visible. */
+    completion->done = true;
+}
+struct swapz_inflight_write { struct completion lower_done; int error; bool acknowledged; };
+struct swapz_dm {
+    struct swapz_inflight_write queued[2];
+    unsigned next, count, acks, finalize_calls;
+};
+static bool swapz_has_inflight(struct swapz_dm *ctx) { return ctx->next < ctx->count; }
+static struct swapz_inflight_write *swapz_inflight_head_slot(struct swapz_dm *ctx) {
+    return swapz_has_inflight(ctx) ? &ctx->queued[ctx->next] : NULL;
+}
+static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait) {
+    struct swapz_inflight_write *head = swapz_inflight_head_slot(ctx);
+    assert(head);
+    if (!completion_done(&head->lower_done)) {
+        assert(wait);
+        wait_for_completion(&head->lower_done);
+    }
+    assert(!head->acknowledged);
+    head->acknowledged = true;
+    ++ctx->finalize_calls;
+    ++ctx->acks;
+    ++ctx->next;
+    return head->error;
+}
+'''
+
+TESTS = r'''
+#define CHECK(x) do { if (!(x)) { fprintf(stderr, "CHECK failed at %d: %s\n", __LINE__, #x); return 1; } } while (0)
+static int test_copy(void) {
+    struct page source[3] = {0}, destination[3] = {0};
+    struct bio bio = {0};
+    u8 original[4096], copied[4096], untouched[4096];
+    for (unsigned index = 0; index < 4096; ++index)
+        original[index] = (u8)((index * 19U + 13U) & 255U);
+    bio.bi_iter.bi_size = 4096;
+    bio.segments = 1;
+    bio.vecs[0] = (struct bio_vec){ &source[0], 0, 4096 };
+    memcpy(source[0].bytes, original, 4096);
+    CHECK(swapz_copy_bio(&bio, copied, false) == 0);
+    CHECK(memcmp(copied, original, 4096) == 0);
+    memset(source[0].bytes, 0, 4096);
+    CHECK(swapz_copy_bio(&bio, copied, true) == 0);
+    CHECK(memcmp(source[0].bytes, original, 4096) == 0);
+    bio.segments = 3;
+    bio.vecs[0] = (struct bio_vec){ &source[0], 35, 1000 };
+    bio.vecs[1] = (struct bio_vec){ &source[1], 105, 2048 };
+    bio.vecs[2] = (struct bio_vec){ &source[2], 17, 1048 };
+    memcpy(source[0].bytes + 35, original, 1000);
+    memcpy(source[1].bytes + 105, original + 1000, 2048);
+    memcpy(source[2].bytes + 17, original + 3048, 1048);
+    memset(copied, 0, sizeof(copied));
+    CHECK(swapz_copy_bio(&bio, copied, false) == 0);
+    CHECK(memcmp(copied, original, 4096) == 0);
+    memset(destination, 0xa5, sizeof(destination));
+    bio.vecs[0].bv_page = &destination[0];
+    bio.vecs[1].bv_page = &destination[1];
+    bio.vecs[2].bv_page = &destination[2];
+    CHECK(swapz_copy_bio(&bio, copied, true) == 0);
+    CHECK(memcmp(destination[0].bytes + 35, original, 1000) == 0);
+    CHECK(memcmp(destination[1].bytes + 105, original + 1000, 2048) == 0);
+    CHECK(memcmp(destination[2].bytes + 17, original + 3048, 1048) == 0);
+    /* An undersized or oversized tail must touch neither destination. */
+    const size_t malformed_lengths[] = {1047, 1049, 4096, 0};
+    for (unsigned case_index = 0; case_index < 4; ++case_index) {
+        bio.vecs[2].bv_len = malformed_lengths[case_index];
+        memset(untouched, 0x7d, sizeof(untouched));
+        memset(destination, 0xa5, sizeof(destination));
+        CHECK(swapz_copy_bio(&bio, untouched, false) == -EINVAL);
+        for (size_t byte = 0; byte < sizeof(untouched); ++byte)
+            CHECK(untouched[byte] == 0x7d);
+        CHECK(swapz_copy_bio(&bio, untouched, true) == -EINVAL);
+        for (size_t byte = 0; byte < sizeof(destination); ++byte)
+            CHECK(((const u8 *)destination)[byte] == 0xa5);
+    }
+    puts("A3_FRAGMENTED_COPY_PREVALIDATION_PASS 4 malformed sizes x both directions");
+    return 0;
+}
+static int test_late_producer(void) {
+    struct bio bio = {0};
+    struct swapz_prepared_page prepared = {0};
+    CHECK(swapz_wait_raw_selected_preparation(&bio) == 0);
+    bio.entry.prepared_page = &prepared;
+    prepared.state = 2;
+    prepared.length = -EIO;
+    CHECK(swapz_wait_raw_selected_preparation(&bio) == 0);
+    CHECK(prepared.result_ready.waits == 0);
+    prepared.state = SWAPZ_PREPARATION_RAW_SELECTED;
+    int errors[] = {-EIO, -ENOSPC, -ECANCELED, 4096};
+    for (unsigned index = 0; index < 4; ++index) {
+        prepared.result_ready.done = false;
+        prepared.length = errors[index];
+        CHECK(swapz_wait_raw_selected_preparation(&bio) == (errors[index] < 0 ? errors[index] : 0));
+        CHECK(prepared.result_ready.done);
+        CHECK(prepared.result_ready.waits == index + 1U);
+    }
+    bio.entry.prepared_page = NULL;
+    CHECK(swapz_wait_raw_selected_preparation(&bio) == 0);
+    puts("A3_SELECTED_RAW_LATE_ERROR_PASS 3 negative results and success");
+    return 0;
+}
+static int test_ordered_errors(void) {
+    struct swapz_dm context = {.count = 2};
+    context.queued[0].error = -ENOSPC;
+    context.queued[1].error = -EIO;
+    context.queued[1].lower_done.done = true;  /* Out-of-order completion */
+    CHECK(swapz_finalize_all_inflight(&context, false) == 0);
+    CHECK(context.next == 0 && context.acks == 0 && context.finalize_calls == 0);
+    CHECK(swapz_finalize_all_inflight(&context, true) == -ENOSPC);
+    CHECK(context.next == 2 && context.acks == 2 && context.finalize_calls == 2);
+    CHECK(context.queued[0].acknowledged && context.queued[1].acknowledged);
+    CHECK(context.queued[0].lower_done.waits == 1);
+    CHECK(context.queued[1].lower_done.waits == 0);
+    CHECK(swapz_finalize_all_inflight(&context, false) == 0);
+    CHECK(context.acks == 2);
+    context = (struct swapz_dm){.count = 2};
+    context.queued[0].lower_done.done = true;
+    context.queued[1].lower_done.done = true;
+    context.queued[0].error = -EIO;
+    CHECK(swapz_finalize_all_inflight(&context, false) == -EIO);
+    CHECK(context.next == 1 && context.acks == 1);
+    CHECK(swapz_finalize_all_inflight(&context, false) == 0);
+    CHECK(context.next == 2 && context.acks == 2);
+    context = (struct swapz_dm){.count = 2};
+    context.queued[0].lower_done.done = true;
+    context.queued[1].lower_done.done = true;
+    context.queued[1].error = -ECANCELED;
+    CHECK(swapz_finalize_all_inflight(&context, true) == -ECANCELED);
+    CHECK(context.next == 2 && context.acks == 2);
+    puts("A3_ORDERED_FIRST_ERROR_PASS oldest-first, no-wait fence, once-only ACK");
+    return 0;
+}
+int main(void) {
+    if (test_copy() || test_late_producer() || test_ordered_errors()) return 1;
+    puts("ROUND148_A3_SCOPED_TERMINAL_FENCES_PASS");
+    return 0;
+}
+'''
+
+
+def source_for(mutant=None):
+    functions = [extract_function(signature) for signature in SIGNATURES]
+    result = HOST + '\n'.join(functions) + TESTS
+    mutations = {
+        'malformed-tail': ('if (offset != SWAPZ_BLOCK_BYTES)', 'if (false)'),
+        'late-producer': ('return error < 0 ? error : 0;', 'return error < 0 ? 0 : 0;'),
+        'no-wait-order': ('if (!wait && (!head || !completion_done(&head->lower_done)))', 'if (!wait && (!head || completion_done(&head->lower_done)))'),
+        'first-error': ('if (error && !first_error)', 'if (error)'),
+        'stop-on-error': ('if (!wait && error)', 'if (false)'),
+    }
+    if mutant:
+        before, after = mutations[mutant]
+        if result.count(before) != 1:
+            raise AssertionError(f'mutation not unique: {mutant}')
+        result = result.replace(before, after, 1)
+    return result
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix='round148-a3-fences-') as directory:
+        for compiler in ('gcc', 'clang'):
+            for mutant in (None, 'malformed-tail', 'late-producer', 'no-wait-order', 'first-error', 'stop-on-error'):
+                case_name = mutant or 'baseline'
+                source_path = Path(directory) / f'{compiler}-{case_name}.c'
+                executable = Path(directory) / f'{compiler}-{case_name}'
+                source_path.write_text(source_for(mutant))
+                command = [compiler, '-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
+                           '-Wconversion', '-Wshadow', '-fsanitize=address,undefined',
+                           '-fno-sanitize-recover=all', '-fno-omit-frame-pointer',
+                           str(source_path), '-o', str(executable)]
+                subprocess.run(command, check=True, timeout=90)
+                result = subprocess.run([str(executable)], capture_output=True, text=True,
+                                        timeout=90, env={**os.environ,
+                            'ASAN_OPTIONS':'halt_on_error=1:detect_leaks=1',
+                            'UBSAN_OPTIONS':'halt_on_error=1:print_stacktrace=1'})
+                if mutant:
+                    assert result.returncode != 0, (compiler, mutant, result.stdout, result.stderr)
+                    assert 'CHECK failed' in result.stderr or 'Assertion' in result.stderr or 'Assertion' in result.stdout, (compiler, mutant, result.returncode, result.stderr)
+                else:
+                    assert result.returncode == 0, (compiler, result.stdout, result.stderr)
+                print(f'compiler={compiler} case={case_name} exit={result.returncode} '
+                      f'assertion_killed={bool(mutant)}', flush=True)
+                if not mutant:
+                    print(result.stdout, end='', flush=True)
+
+
+if __name__ == '__main__':
+    main()

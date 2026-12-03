@@ -1,0 +1,22 @@
+compiler=gcc case=baseline exit=0 assertion_killed=False
+A3_FRAGMENTED_COPY_PREVALIDATION_PASS 4 malformed sizes x both directions
+A3_SELECTED_RAW_LATE_ERROR_PASS 3 negative results and success
+A3_ORDERED_FIRST_ERROR_PASS oldest-first, no-wait fence, once-only ACK
+ROUND148_A3_SCOPED_TERMINAL_FENCES_PASS
+compiler=gcc case=malformed-tail exit=1 assertion_killed=True
+/tmp/round148-a3-fences-a3i4lcg6/gcc-late-producer.c: In function ‘swapz_wait_raw_selected_preparation’:
+/tmp/round148-a3-fences-a3i4lcg6/gcc-late-producer.c:64:13: error: variable ‘error’ set but not used [-Werror=unused-but-set-variable]
+   64 |         int error;
+      |             ^~~~~
+cc1: all warnings being treated as errors
+Traceback (most recent call last):
+  File "/mnt/data/round148-agent3/tests/runtime/native/round148-agent3-terminal-fences-test.py", line 260, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/data/round148-agent3/tests/runtime/native/round148-agent3-terminal-fences-test.py", line 243, in main
+    subprocess.run(command, check=True, timeout=90)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['gcc', '-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror', '-Wconversion', '-Wshadow', '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-fno-omit-frame-pointer', '/tmp/round148-a3-fences-a3i4lcg6/gcc-late-producer.c', '-o', '/tmp/round148-a3-fences-a3i4lcg6/gcc-late-producer']' returned non-zero exit status 1.

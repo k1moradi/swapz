@@ -1,0 +1,20 @@
+compiler=gcc case=baseline exit=0 assertion_killed=False
+A3_FRAGMENTED_COPY_PREVALIDATION_PASS 4 malformed sizes x both directions
+A3_SELECTED_RAW_LATE_ERROR_PASS 3 negative results and success
+A3_ORDERED_FIRST_ERROR_PASS oldest-first, no-wait fence, once-only ACK
+ROUND148_A3_SCOPED_TERMINAL_FENCES_PASS
+compiler=gcc case=malformed-tail exit=1 assertion_killed=True
+compiler=gcc case=late-producer exit=1 assertion_killed=True
+compiler=gcc case=no-wait-order exit=-6 assertion_killed=True
+compiler=gcc case=first-error exit=1 assertion_killed=True
+compiler=gcc case=stop-on-error exit=1 assertion_killed=True
+compiler=clang case=baseline exit=0 assertion_killed=False
+A3_FRAGMENTED_COPY_PREVALIDATION_PASS 4 malformed sizes x both directions
+A3_SELECTED_RAW_LATE_ERROR_PASS 3 negative results and success
+A3_ORDERED_FIRST_ERROR_PASS oldest-first, no-wait fence, once-only ACK
+ROUND148_A3_SCOPED_TERMINAL_FENCES_PASS
+compiler=clang case=malformed-tail exit=1 assertion_killed=True
+compiler=clang case=late-producer exit=1 assertion_killed=True
+compiler=clang case=no-wait-order exit=-6 assertion_killed=True
+compiler=clang case=first-error exit=1 assertion_killed=True
+compiler=clang case=stop-on-error exit=1 assertion_killed=True

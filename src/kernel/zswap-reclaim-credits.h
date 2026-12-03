@@ -53,7 +53,9 @@ struct swapz_credit_observation {
 struct swapz_credit_slot {
 	struct swapz_credit_source source;
 	swapz_u64 generation, staging, workspace, pins, gc_debt, blocks;
-	swapz_u64 estimated_gain;
+	swapz_u64 estimated_gain, reservation_epoch;
+	swapz_u32 payload_bytes;
+	enum swapz_reclaim_eligibility eligibility;
 	enum swapz_credit_state state;
 };
 
@@ -63,7 +65,9 @@ struct swapz_credit_peer {
 
 /* inspect is a trusted, synchronous MM authority query, not a copy of the
  * submitter's advice. It returns 1 only for the current coherent facts and
- * exact already-held transferable pin lease. External usage excludes ALL
+ * exact already-held transferable pin lease, including one owned by a
+ * RESERVED slot. It must attest the same original source incarnation, not
+ * substitute another page or reconstruct an expired pin. External usage excludes ALL
  * unsettled ledger charges (including quarantined), but includes every
  * other consumer, committed storage and retained persistent costs.
  * prove is read-only: COMMITTED verifies definitive ordered publication;
@@ -180,6 +184,21 @@ static inline int swapz_credit_charge_slot(struct swapz_reclaim_snapshot *snapsh
 	return swapz_credit_charge_slots(snapshot, slot, 1);
 }
 
+/* Account one other slot globally and within its own MM group. The
+ * prospective slot's request is applied by swapz_reclaim_decide instead. */
+static inline int swapz_credit_charge_peer_slot(struct swapz_reclaim_snapshot *snapshot,
+		const struct swapz_credit_slot *slot, swapz_u64 memcg)
+{
+	if (!swapz_credit_charge_slot(snapshot, slot))
+		return 0;
+	if (slot->source.memcg == memcg) {
+		if (snapshot->memcg_used == ~(swapz_u32)0)
+			return 0;
+		++snapshot->memcg_used;
+	}
+	return 1;
+}
+
 static inline void swapz_credit_apply_peer_demand(const struct swapz_credit_owner *owner,
 		struct swapz_reclaim_snapshot *snapshot, swapz_u64 memcg)
 {
@@ -267,13 +286,8 @@ static inline int swapz_credit_reserve_indexed(struct swapz_credit_owner *owner,
 		 */
 		if ((batch ? swapz_credit_batch_alias(batch, slot) :
 		     slot->source.identity == source.identity || slot->source.pin_lease == source.pin_lease) ||
-		    !swapz_credit_charge_slot(&snapshot, slot))
+		    !swapz_credit_charge_peer_slot(&snapshot, slot, source.memcg))
 			return 0;
-		if (slot->source.memcg == source.memcg) {
-			if (snapshot.memcg_used == ~(swapz_u32)0)
-				return 0;
-			++snapshot.memcg_used;
-		}
 	}
 	if (batch) {
 		/* The scan charged zero-based scratch, not the advisory snapshots.
@@ -306,7 +320,9 @@ static inline int swapz_credit_reserve_indexed(struct swapz_credit_owner *owner,
 		.staging = snapshot.staging_request_bytes,
 		.workspace = snapshot.workspace_request_bytes, .pins = snapshot.pin_bytes,
 		.gc_debt = snapshot.additional_gc_debt_bytes, .blocks = snapshot.extent_blocks,
-		.estimated_gain = advice.net_gain_bytes, .state = SWAPZ_CREDIT_RESERVED,
+		.estimated_gain = advice.net_gain_bytes, .reservation_epoch = expected_epoch,
+		.payload_bytes = snapshot.payload_bytes, .eligibility = snapshot.eligibility,
+		.state = SWAPZ_CREDIT_RESERVED,
 	};
 	*token = (struct swapz_credit_token) { owner->identity, owner->last_generation, free_slot };
 	return 1;
@@ -602,12 +618,45 @@ static inline int swapz_credit_cancel(struct swapz_credit_owner *owner,
 	return 1;
 }
 
+/* Reserve and issue may be separated by other serialized owner operations.
+ * Reinspect under that same owner before the irreversible issue boundary.
+ * External usage excludes all ledger debt; add every OTHER occupied slot
+ * (including quarantine), then the scalar policy accounts this slot's exact
+ * already-reserved request once. No renewal, resizing, reranking or refund.
+ * Any refusal leaves RESERVED and its original pin/charges intact so MM can
+ * cancel exactly once. Already ISSUED work is never revoked here.
+ */
 static inline int swapz_credit_issue(struct swapz_credit_owner *owner,
 				     struct swapz_credit_token token)
 {
 	struct swapz_credit_slot *slot = swapz_credit_lookup(owner, token);
+	struct swapz_reclaim_snapshot snapshot = { 0 };
+	struct swapz_credit_source live = { 0 };
+	struct swapz_reclaim_advice advice;
 
 	if (!slot || owner->closing || slot->state != SWAPZ_CREDIT_RESERVED)
+		return 0;
+	if (!swapz_credit_inspect_source(owner, slot->source, slot->reservation_epoch,
+					 &live, &snapshot) ||
+	    snapshot.payload_bytes != slot->payload_bytes ||
+	    snapshot.eligibility != slot->eligibility ||
+	    snapshot.staging_request_bytes != slot->staging ||
+	    snapshot.workspace_request_bytes != slot->workspace ||
+	    snapshot.pin_bytes != slot->pins ||
+	    snapshot.additional_gc_debt_bytes != slot->gc_debt ||
+	    snapshot.extent_blocks != slot->blocks)
+		return 0;
+	for (swapz_u32 index = 0; index < SWAPZ_RECLAIM_SLOTS; ++index) {
+		const struct swapz_credit_slot *other = &owner->slots[index];
+
+		if (index != token.slot && other->state != SWAPZ_CREDIT_FREE &&
+		    !swapz_credit_charge_peer_slot(&snapshot, other, slot->source.memcg))
+			return 0;
+	}
+	advice = swapz_reclaim_decide(&snapshot);
+	/* A changed gain is new advice, not a renewal of this reservation. */
+	if (advice.reason != SWAPZ_RECLAIM_OPTIONAL_ADVICE ||
+	    advice.net_gain_bytes != slot->estimated_gain)
 		return 0;
 	slot->state = SWAPZ_CREDIT_ISSUED;
 	return 1;

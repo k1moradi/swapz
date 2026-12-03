@@ -1,0 +1,253 @@
+{
+  "round": 148,
+  "agent": 2,
+  "status": "REPORT_READY_SCOPED_HOST_CORRECTION",
+  "full_source_materialization": "BLOCKED",
+  "engineering_snapshot": "b0c54af42cb351561e135302e1e385a3244ac376",
+  "engineering_tree": "d37550c3af3adeca4c6acb293c9f2c2d1bc7e65b",
+  "kernel_tree": "6a1a3596e95ade88dedb76cc9eafc594f5346766",
+  "integrated_parent": "8dab1b201e6ba281f8d4938b9fbffae3d1dc614c",
+  "integrated_parent_tree": "41c71c2d3ff33bc98c45b8ddb7d3decb2a15b025",
+  "source_candidate": "634e27a5bc329eddfb96b4ab7cdb9a57becaefde",
+  "source_candidate_tree": "fa3990f316e4752dcf6a456be95d73516208d4c6",
+  "local_scoped_baseline": "430e532b0309c63051d66591ed0800e5acf5bb14",
+  "local_scoped_baseline_tree": "5e14b34bbf4bc0de6ae245d6287ab8fb993b18ed",
+  "local_tested_commit": "9490b7e376d051759c84861f7fe62009d876b9b6",
+  "local_tested_tree": "fa2725ed8118eecb3a70a53ddd41f424e56e64ae",
+  "transport": {
+    "base_commit": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+    "base_tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+    "run": 46935742682,
+    "manifest_artifact": 15637477140,
+    "pack_bytes": 259566371,
+    "pack_sha256": "5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77",
+    "chunks_verified": 16,
+    "strict_index": "PASS",
+    "full_strict_fsck": "PASS",
+    "overlay_paths_expected": 17,
+    "overlay_paths_locally_recovered": 3,
+    "remaining_paths_not_locally_materialized": 14,
+    "blocker": "Local Git transport cannot resolve github.com; no newer completed source pack found; connector patch text available but whole overlay not transferred to local Git object store."
+  },
+  "compiler_dependency_closure": [
+    {
+      "path": "src/kernel/zswap-reclaim-credits.h",
+      "mode": "100644",
+      "baseline_blob": "385b1c3fb2154079582061d80e4b0e9357fd6beb",
+      "candidate_blob": "b0e425393e82827f1fa8ed918b3733096e0caa6c",
+      "verified_on_frozen_snapshot_and_integrated_parent": true,
+      "remote_candidate_readback_matches": true
+    },
+    {
+      "path": "src/kernel/zswap-reclaim-policy.h",
+      "mode": "100644",
+      "baseline_blob": "e93e8839b52658dc2372908ecd5507645bc0a2b0",
+      "candidate_blob": "e93e8839b52658dc2372908ecd5507645bc0a2b0",
+      "verified_on_frozen_snapshot_and_integrated_parent": true,
+      "remote_candidate_readback_matches": true
+    },
+    {
+      "path": "src/kernel/codec.h",
+      "mode": "100644",
+      "baseline_blob": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+      "candidate_blob": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+      "verified_on_frozen_snapshot_and_integrated_parent": true,
+      "remote_candidate_readback_matches": true
+    },
+    {
+      "path": "tests/tools/zswap-reclaim-credits-test.c",
+      "mode": "100644",
+      "baseline_blob": "d4a0014710c6ee84573ad25e7d371dbeea247917",
+      "candidate_blob": "b3bd1dba2a53a0e5ce5100c130d957b5b1ef57c1",
+      "verified_on_frozen_snapshot_and_integrated_parent": true,
+      "remote_candidate_readback_matches": true
+    },
+    {
+      "path": "tests/tools/zswap-reclaim-policy-test.c",
+      "mode": "100644",
+      "baseline_blob": "298a86e02cb368a3e2473f0ba8148684ffd6748e",
+      "candidate_blob": "298a86e02cb368a3e2473f0ba8148684ffd6748e",
+      "verified_on_frozen_snapshot_and_integrated_parent": true,
+      "remote_candidate_readback_matches": true
+    },
+    {
+      "path": "tests/tools/zswap-cooperative-schedule-test.c",
+      "mode": "100644",
+      "baseline_blob": "891ef327319cc421a9939fbc1c65a91816802fc9",
+      "candidate_blob": "421cc9a54996cecce3e9c7aca00133bf6b3431ad",
+      "verified_on_frozen_snapshot_and_integrated_parent": true,
+      "remote_candidate_readback_matches": true
+    }
+  ],
+  "other_verified_inputs": [
+    {
+      "path": ".github/workflows/phase-a-round131-integrated-fixtures-noauth.yml",
+      "old": "d2d29d88da662f7485da22064a3b02df3ffc5fa5",
+      "new": "333cd2a69a4c36a277d560566bbc04ab767e3a29"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "old": "19d901d262a34c34e2cf181988c58137d9e9aab8",
+      "new": "ebba38882c05fefbf0639777c5dce6ffbdf60272"
+    }
+  ],
+  "source_changes": {
+    "files": 5,
+    "added": 391,
+    "deleted": 13,
+    "activation": false
+  },
+  "environment": {
+    "uid": 1000,
+    "gcc": "14.2",
+    "clang": "17",
+    "watchdog_seconds": 90
+  },
+  "execution": {
+    "baseline_sanitized_runs_pass": 6,
+    "baseline_adverse_cases_accepted_per_compiler": 20,
+    "baseline_inspection_delta": 0,
+    "initial_fix_sanitized_runs_pass": 6,
+    "regression_sanitized_runs_pass": 6,
+    "final_sanitized_runs_pass": 6,
+    "final_workflow_fixture_exit": 0,
+    "compiler_output_cmp_exit": 0,
+    "repository_policy_tests": 18,
+    "repository_policy_exit": 0,
+    "diff_check_exit": 0,
+    "per_compiler": {
+      "credit_assertions": 4733,
+      "policy_combinations": 17280,
+      "policy_assertions": 52089,
+      "batch_policy_assertions": 446,
+      "schedule_assertions": 16656,
+      "delayed_fact_refusals": 54,
+      "full_debt_refusals": 11,
+      "delayed_route_refusals": 52,
+      "delayed_schedule_cancelled": 4,
+      "delayed_schedule_reads": 4,
+      "delayed_schedule_ordinary": 4
+    },
+    "mutants": [
+      {
+        "mutant": "state-only",
+        "compiler": "gcc",
+        "compile_exit": 0,
+        "run_exit": 1,
+        "first_failure": "FAIL line 1456: !swapz_credit_issue(owner, token)"
+      },
+      {
+        "mutant": "state-only",
+        "compiler": "clang",
+        "compile_exit": 0,
+        "run_exit": 1,
+        "first_failure": "FAIL line 1456: !swapz_credit_issue(owner, token)"
+      },
+      {
+        "mutant": "double-self",
+        "compiler": "gcc",
+        "compile_exit": 0,
+        "run_exit": 1,
+        "first_failure": "FAIL line 355: swapz_credit_issue(&owner, token)"
+      },
+      {
+        "mutant": "double-self",
+        "compiler": "clang",
+        "compile_exit": 0,
+        "run_exit": 1,
+        "first_failure": "FAIL line 355: swapz_credit_issue(&owner, token)"
+      },
+      {
+        "mutant": "omit-quarantine",
+        "compiler": "gcc",
+        "compile_exit": 0,
+        "run_exit": 1,
+        "first_failure": "FAIL line 1456: !swapz_credit_issue(owner, token)"
+      },
+      {
+        "mutant": "omit-quarantine",
+        "compiler": "clang",
+        "compile_exit": 0,
+        "run_exit": 1,
+        "first_failure": "FAIL line 1456: !swapz_credit_issue(owner, token)"
+      },
+      {
+        "mutant": "allow-resize",
+        "compiler": "gcc",
+        "compile_exit": 0,
+        "run_exit": 1,
+        "first_failure": "FAIL line 1456: !swapz_credit_issue(owner, token)"
+      },
+      {
+        "mutant": "allow-resize",
+        "compiler": "clang",
+        "compile_exit": 0,
+        "run_exit": 1,
+        "first_failure": "FAIL line 1456: !swapz_credit_issue(owner, token)"
+      }
+    ]
+  },
+  "performance": {
+    "iterations_per_sample": 20000,
+    "cpu_affinity": 0,
+    "slots": 32,
+    "owner_bytes": {
+      "baseline": 3192,
+      "candidate": 3704
+    },
+    "slot_bytes": {
+      "baseline": 96,
+      "candidate": 112
+    },
+    "snapshot_bytes": 320,
+    "compiler_reported_issue_stack_bytes": {
+      "gcc": 480,
+      "clang": 424
+    },
+    "heap_allocations_added": 0,
+    "mean_issue_cpu_ns": {
+      "gcc": {
+        "baseline": [
+          122.9,
+          126.11
+        ],
+        "candidate": [
+          211.13,
+          220.11
+        ]
+      },
+      "clang": {
+        "baseline": [
+          119.85,
+          128.03
+        ],
+        "candidate": [
+          230.04,
+          235.51
+        ]
+      }
+    },
+    "inspections": {
+      "baseline": 20031,
+      "candidate": 40031
+    },
+    "transfers_each": 20000,
+    "scope": "Non-sanitized host microbenchmark, full ledger, clock measurement overhead included; no native performance or physical-block inference."
+  },
+  "limitations": [
+    "Full frozen composite tree not restored locally; only verified source dependency closure tested. Integrated candidate tree remotely assembled and readback verified; whole-tree integrated testing NOT_RUN.",
+    "Changed estimated gain conservatively refused even if improved; caller can cancel exact reservation and obtain fresh authority advice.",
+    "Authority must attest unchanged original incarnation/pin/payload/codec under serialized MM owner; host fixtures model authority and scheduling; native authority integration not proven.",
+    "No production deletion justified in assigned helper scope. No managed replay reruns; historical managed environment reliability blocker retained."
+  ],
+  "gates": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "mode": "ORDINARY",
+    "experiments": "OFF",
+    "native_physical": "NO_GO",
+    "watchdog_seconds": 90,
+    "worker_remote_ref_updates": 0
+  },
+  "archive_sha256": "f7e89a40e5f0fe342d40f4b9d7348f7aafa078da1f79c4981013bde0e65acc20"
+}

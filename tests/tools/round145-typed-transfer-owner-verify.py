@@ -17,13 +17,17 @@ FIXTURE = ROOT / 'tests/runtime/native/fixtures/round145-typed-transfer-owner.c'
 PIN = '9402f9cf359bc52d85caf10be183abadb5bf148b'
 # R146 explicitly reviewed bridge postimages; frozen ancestor pins remain intact.
 REVIEWED_POSTIMAGES = {
+    # R148 reviewed host-only freshness and shared-decoder lifetime postimages.
+    'src/kernel/zswap-reclaim-credits.h': 'b0e425393e82827f1fa8ed918b3733096e0caa6c',
+    'src/kernel/zswap-original-decoder-shared.c': '8048ae20ce7a34eab8a7615f528217d3575f5ffa',
+    'src/kernel/zswap-original-decoder-shared.h': 'eaf01b6a1a1f1e697c0557d303be7e6092b3f95a',
     'src/kernel/authority.c': '50c12f856fa4c8f5028d4f0bdd42e804ceaac27c',
     'src/kernel/dm-target.c': '6c464c26fec0c10119d658a012de8dcce121051e',
     'src/kernel/zswap-original-decoder-bridge.c': 'ddb6621e50075e24a0155060e570772e3cc48f96',
     'src/kernel/zswap-original-decoder-bridge.h': '02cb1952bcdbe4b88dd77af5a65d7382f6db2966',
     'src/kernel/zswap-original-storage.c': 'e96523cec505a6d6e822e832f2dc5a5cea589c32',
 }
-KERNEL_TREE = '6a1a3596e95ade88dedb76cc9eafc594f5346766'
+KERNEL_TREE = 'a395df4090499df47f9457b3eb2392f174a66924'
 LINUX_PIN = 'c339f4010dea8b0d754f84ace70cd1b089878ef8'
 PINS = {
     'tests/tools/round047-original-slot-incarnation-source-audit.py': '8bbf83a67b496c3ebcd4bb54211ed671e72a57cc',

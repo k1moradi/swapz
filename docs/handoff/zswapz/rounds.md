@@ -4,7 +4,21 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R130 repaired-source CI 10/10 SUCCESS, #248 closed. R131 all four worker candidates integrated, fresh full product transport independently restored, packed/credit and repaired package fixture jobs PASS; R094 MODEL repair and remaining exact CI pending. [R131 A1 evidence](round131/agent1-evidence.md). R132 [#250](https://github.com/k1moradi/swapz/issues/250) owns observation binding, bounded packed references, signed interpreter closure and coherent MM capture. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO. Execution state is the issue.
+R147 integrated 33/33 hosted PASS. R148 worker dispositions integrated; exact new CI pending; latest local-only A4 supplement remains BLOCKED. See [R148 consolidated report](round148/agent1-integration.md) and [integration index](round148/agent1-integration-index.json). R149 is the next independent round; issue ROUND_OPEN is authoritative. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+
+## Active experiment tracker
+
+| Work / finding | State | Reopen / next action |
+|---|---|---|
+| R147 bounded capture | Source integrated; managed replay watchdog blocked | Do not repeat startup ABBA; investigate only a new actionable source failure |
+| R147/R148 allocation same-M tail rearrangement | RETIRED for sampled fixed cut | 40934 quotes/compiler; no same-M fixed-cut saving, alternative 10→7 cut 3→11. New strict-M or failure-equivalence evidence only |
+| R148 reclaim reserve→issue | Integrated host-scoped | New native MM authority/pin binding, not repeated 117 stale-condition tests |
+| R148 RAW ownership / ordered ACK | Host proof/refusal | Qualify remaining actual lower-I/O and lifecycle boundaries only on materially new conditions |
+| R148 shared decoder | Published candidate integrated, latest local supplement unavailable | Publish complete latest source/evidence, review actual current gated composition, exact CI |
+| Current combined CI | PENDING on integration commit | Agent1 inspect actual run/first failure; no broad repeated reruns |
+| Actual loaded Phase A | BLOCKED | Authentic source/boot/module, owned RAM, original zswap event and 4096-byte readback/cleanup; owner-host only |
+| Real device ordinary physical allocation | NO_GO | Existing admission + loaded prerequisites, matched physical block accounting and owner-authorized target/rollback |
+| Direct original compressed handoff | OFF | Separate Phase B authorization after genuine provenance and ordered ownership proof |
 
 ## Navigation
 
@@ -144,3 +158,19 @@ Each row points to the actual round index (where present) and the retained evide
 | [130](round130/README.md) | [agent1-evidence.md](round130/agent1-evidence.md) · [agent1-results.json](round130/agent1-results.json) |
 | [131](round131/README.md) | [agent1-evidence.md](round131/agent1-evidence.md) · [agent1-results.json](round131/agent1-results.json) |
 | [132](round132/README.md) | [frozen-contract.md](round132/frozen-contract.md) |
+| [133](round133/README.md) | [agent1-evidence.md](round133/agent1-evidence.md) |
+| [134](round134/README.md) | [agent1-evidence.md](round134/agent1-evidence.md) |
+| [135](round135/README.md) | [agent1-evidence.md](round135/agent1-evidence.md) |
+| [136](round136/README.md) | [agent1-evidence.md](round136/agent1-evidence.md) |
+| [137](round137/README.md) | [agent1-evidence.md](round137/agent1-evidence.md) |
+| [138](round138/README.md) | [agent1-evidence.md](round138/agent1-evidence.md) |
+| [139](round139/README.md) | [agent1-evidence.md](round139/agent1-evidence.md) |
+| [140](round140/README.md) | [agent1-evidence.md](round140/agent1-evidence.md) |
+| [141](round141/README.md) | [agent1-evidence.md](round141/agent1-evidence.md) |
+| [142](round142/README.md) | [agent1-evidence.md](round142/agent1-evidence.md) |
+| [143](round143/README.md) | [agent1-evidence.md](round143/agent1-evidence.md) |
+| [144](round144/README.md) | [agent1-evidence.md](round144/agent1-evidence.md) |
+| [145](round145/README.md) | [agent1-evidence.md](round145/agent1-evidence.md) |
+| [146](round146/README.md) | [README.md](round146/README.md) |
+| [147](round147/README.md) | [agent1-integration.md](round147/agent1-integration.md) |
+| [148](round148/README.md) | [agent1-integration.md](round148/agent1-integration.md) |

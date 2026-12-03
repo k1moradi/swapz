@@ -1,0 +1,68 @@
+{
+  "round": 148,
+  "agent": 4,
+  "status": "BLOCKED",
+  "candidate_parent": "8dab1b201e6ba281f8d4938b9fbffae3d1dc614c",
+  "base_tree": "41c71c2d3ff33bc98c45b8ddb7d3decb2a15b025",
+  "tested_local_commit": "b9c09086c0e51394dea5b36fed460712cdbfe652",
+  "tested_local_tree": "d176a815f84717e04d55309cab1a12742d77e71e",
+  "source_postimages": [
+    {
+      "path": "src/kernel/zswap-original-decoder-shared.c",
+      "mode": "100644",
+      "git_blob": "8048ae20ce7a34eab8a7615f528217d3575f5ffa",
+      "sha256": "6ca428d385fc3a4c8849581b3bf779a19845b95e7cfd0ff8e769c26d124a5b88",
+      "snapshot": "docs/handoff/zswapz/round148/agent4-source/zswap-original-decoder-shared.c.txt"
+    },
+    {
+      "path": "src/kernel/zswap-original-decoder-shared.h",
+      "mode": "100644",
+      "git_blob": "eaf01b6a1a1f1e697c0557d303be7e6092b3f95a",
+      "sha256": "9992828c8b1f4872323a869c93d758513cf54e7172e30c7d5523af42bddecf74",
+      "snapshot": "docs/handoff/zswapz/round148/agent4-source/zswap-original-decoder-shared.h.txt"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round147-decoder-shared-failed-put.c",
+      "mode": "100644",
+      "git_blob": "55bbf671d8c00e831b627cd6af89334843fbf927",
+      "sha256": "86917177c11134a0530787be5b5ebf7bf80eb5d4a15a8fbe300bb4561d826402",
+      "snapshot": "docs/handoff/zswapz/round148/agent4-source/round147-decoder-shared-failed-put.c.txt"
+    },
+    {
+      "path": "tests/tools/round094-decoder-shared-provider-verify.py",
+      "mode": "100644",
+      "git_blob": "a315eb92a452ddd9744dd5d01b9c9eece7f81541",
+      "sha256": "8cb2504ed28f2a993390c6bddba091184b66208f2941281ec0e768f30e3c526b",
+      "snapshot": "docs/handoff/zswapz/round148/agent4-source/round094-decoder-shared-provider-verify.py.txt"
+    },
+    {
+      "path": "tests/tools/round095-decoder-shared-lifetime-verify.py",
+      "mode": "100644",
+      "git_blob": "20e90120c889e4c4d380a73e95340e789301a583",
+      "sha256": "cc8d90079dfd478505f6d1841ce401d0b343dfd285f59eca77f066c3e75b1115",
+      "snapshot": "docs/handoff/zswapz/round148/agent4-source/round095-decoder-shared-lifetime-verify.py.txt"
+    },
+    {
+      "path": "tests/tools/round147-decoder-shared-failed-release-verify.py",
+      "mode": "100644",
+      "git_blob": "fa3d8c163a6779b80c2b125ebea6d7ecea8064a2",
+      "sha256": "6548203a29550ba0f229303b8724b8d25913e8209fcadffa99a77ed9f1e6ef09",
+      "snapshot": "docs/handoff/zswapz/round148/agent4-source/round147-decoder-shared-failed-release-verify.py.txt"
+    }
+  ],
+  "raw_archive": {
+    "path": "docs/handoff/zswapz/round148/agent4-raw-logs.tar.xz",
+    "bytes": 8584,
+    "git_blob": "60dcf9142eeb7ab0671ac31167069465e969c5d6",
+    "sha256": "8388d3bd4a4e7fc3f7703427dd59dc76da0763ee2d196b5e6f708d00f44c56e6"
+  },
+  "report": {
+    "path": "docs/handoff/zswapz/round148/agent4-report.md",
+    "git_blob": "8e55479782c4a0993b5baf0c5da27932e7225622"
+  },
+  "results": {
+    "path": "docs/handoff/zswapz/round148/agent4-results.json",
+    "git_blob": "b694b560532209c2a891fd5676d11d85187c20a9"
+  },
+  "scope": "Exact source blob equality; whole integrated tree not locally tested; no refs changed."
+}

@@ -1,0 +1,9 @@
+{
+  "round":148,"agent":3,"status":"BLOCKED","scoped_regression":"PASS","auth":0,"phase_a":"BLOCKED","qualification":"UNKNOWN_UNPROVEN","mode":"ORDINARY","experiments":"OFF","native":"NO_GO","physical":"NO_GO","watchdog_seconds":90,
+  "source_candidate":"11d00608ce8ec304daee9a311914e5cf8c9d09ee","candidate_tree":"4650eaae3dcfa2a505fa0e9824bb0de0734d8b8b","candidate_parent":"8dab1b201e6ba281f8d4938b9fbffae3d1dc614c","tested_local_commit":"07df3c5805d641d47566e6a9233dd6a786810d51","tested_local_tree":"2b49128cc688509a798e0de456e1e0bd4d1f2a01","kernel_tree":"6a1a3596e95ade88dedb76cc9eafc594f5346766","overlay_tree_metadata_verified":true,"all_overlay_bytes_verified":false,
+  "exits":{"r145":0,"r146_dispatch":0,"r146_terminal":0,"r147_raw":0,"r148_joint":0,"w1_compile":0,"strict_fsck":0,"diff_check":0},
+  "fixed_witness":{"N":16,"M":7,"C_before":10,"C_after":7,"requests":2,"cold_reads":20,"split":11,"cap":2,"cursor":251},
+  "actual_dm":{"M":7,"holes":2,"C":9,"requests":2,"copy_counter_bytes":27289,"second_lower_eio_committed":6,"second_lower_eio_ack_success":0,"second_lower_eio_ack_error":16,"split_ack_success":11,"split_ack_error":5},
+  "raw_recopy":{"retained_extra_bytes":0,"scratch_reused_bytes":4096,"copy_bytes_per_RAW":8192,"gcc_ns_per_4k":142.3,"clang_ns_per_4k":149.9},
+  "production_changes":0,"remote_ref_updates":0,"native_runs":0,"physical_runs":0,"separate_window":"REFUSED","same_window_alternative":"UNPROVEN_REFUSED","joint_remaining":["ENOSPC after committed prefix","late RAW producer error and first error","stale or ended BIO preallocation refusal","reordered callbacks beyond K=1"],"full_integrated_ci":"NOT_RUN"
+}

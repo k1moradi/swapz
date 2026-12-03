@@ -1,0 +1,65 @@
+{
+  "scope": "Direct local artifact copies, no new engineering claims",
+  "members": [
+    {
+      "path": "agent3-followup-source.patch",
+      "bytes": 5081,
+      "sha256": "2724c460874a57f88ce57879f8c98da6d6a18bfe5372cdd1fbf1e51ae1beaf9e",
+      "git_blob": "c3bd57370d187927e89326d5e0667ab438c2ff39"
+    },
+    {
+      "path": "raw/commands.txt",
+      "bytes": 1964,
+      "sha256": "4f5d5a01f2957371fa31996831988e06354f4aa3d01d42b475d4d8ef4359ad7d",
+      "git_blob": "a5a2fc520aaa0fc41f6c99cb856f9a80cbdc365d"
+    },
+    {
+      "path": "raw/final-python-sanitzer-mutants.log",
+      "bytes": 1232,
+      "sha256": "0a353e618dad381d6eed5994ead49084504900887859196debb2be883050884c",
+      "git_blob": "a76f2ae15073454f8238754c57857e8109adf075"
+    },
+    {
+      "path": "raw/final-standalone-compiler.log",
+      "bytes": 116,
+      "sha256": "97b081a581e6c1611fea59f7c261ef2260d5cc83b4593f9e43b0929bc0d27178",
+      "git_blob": "80d5a7571e48ff5a34f49f3cc9f817adb7f9918a"
+    },
+    {
+      "path": "raw/initial-mutant-compile-failure.log",
+      "bytes": 1649,
+      "sha256": "a6e6fef5af018a8657cd66f7fecc7cdb9c1eda4dbc90a70a8426aec58cfbd475",
+      "git_blob": "5bd893745eb371451ffd1d8ae5a6c075e9deacfb"
+    },
+    {
+      "path": "raw/reproduced-no-wait-mutant-compile.log",
+      "bytes": 1782,
+      "sha256": "51547ad81f5242c9c9bf5e20d16b4260ace592bfc83ac6cc9ae6c2600a64ca69",
+      "git_blob": "26bc5496d84d82dafa2a23cd6b6696dd39c63c35"
+    },
+    {
+      "path": "round148-agent3-fifo-fence.c.txt",
+      "bytes": 4715,
+      "sha256": "12e1d75ac0d8364c8aea6fd9e484d6189851556e5afcb2ca7922904874a1da12",
+      "git_blob": "feadca3ce56166154e17c1a94af3c2e914318fdb"
+    },
+    {
+      "path": "round148-agent3-terminal-fences-test.py.txt",
+      "bytes": 11922,
+      "sha256": "7f7a7a4517299d5f1fe978212fe39fc6fb92531f2e6f6c6ea0897208bb47d8bb",
+      "git_blob": "f5ef5ec6e6fca426292076ed240b2786f61d7eb5"
+    },
+    {
+      "path": "source/dm-target-selected.c.txt",
+      "bytes": 2529,
+      "sha256": "c820e889358d2fe1c480551fe21c3adf5235aed00d0cc3374046e7020cacf86b",
+      "git_blob": "cf76adab629e0568c2242c465ee9f0896a6cab77"
+    },
+    {
+      "path": "raw/round148-agent3-mutant-broken-wrapper.py.txt",
+      "bytes": 11873,
+      "sha256": "6a264374d4f04002b4b1e79f40e2fc83045352c12b70d01aa2b7cfe3ff452529",
+      "git_blob": "6df7d57ff4a7a091e0529e270184d694765bb96d"
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "round": 148,
+  "agent": 5,
+  "source_candidate": "117894875b396c8b484fbcc0cd898332536da6a7",
+  "archive": {
+    "path": "agent5-followup-artifacts/raw-logs.tar.gz.b64.txt",
+    "encoding": "base64(gzip(tar))",
+    "decoded_bytes": 13895,
+    "decoded_sha256": "1dbdb6819de8e63187da1330485f46bea2de81e626a0c2dd99481fb7c04338d1",
+    "encoded_bytes": 18529,
+    "encoded_sha256": "946c550700cf25bd06d7f9ac586ec8bb84d9034a934ac4a5e1a48509e1cc7674",
+    "git_blob": "c25911639121a5c3dffb04bf0fdbbef9659bf8e8",
+    "members": [
+      {
+        "name": "agent5-followup.patch",
+        "bytes": 16332,
+        "sha256": "2f40016654e819ba2662d3e7549dbe03442cffd926c2e32ae506bdd9a48a78a4"
+      },
+      {
+        "name": "base-checkout-reset.log",
+        "bytes": 134,
+        "sha256": "2a3cb710f38c1de7bbf45eb45e328c656d2d39a84cc3adb098b3f80c5875c565"
+      },
+      {
+        "name": "clang-compile.log",
+        "bytes": 38,
+        "sha256": "e290bd30de8f45f43238e9f1239972a6e500cce3703eef46db0b7e0d62379e31"
+      },
+      {
+        "name": "clang-cut-only-compile.log",
+        "bytes": 38,
+        "sha256": "b7e54d4ce6ea8f7b844ef09d677858762a386ab509db1f7e873a4a157dbdfbcb"
+      },
+      {
+        "name": "clang-cut-only.log",
+        "bytes": 1423,
+        "sha256": "33aa605f044c28b2cf365291513f543496024ed6a8546ef35d381b8e7ac1950d"
+      },
+      {
+        "name": "clang-exploratory.log",
+        "bytes": 1423,
+        "sha256": "bee0d665e06455eee4503a5b5d7fea549fedd64a9739d3720b16413cb4d710c7"
+      },
+      {
+        "name": "clang-ignore-read-cap-compile.log",
+        "bytes": 39,
+        "sha256": "bbe2b1602bd88914466430fb37ac3a286a4fd8cc26035c609a0ee68e8f9b165f"
+      },
+      {
+        "name": "clang-ignore-read-cap-interrupted-compile.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "clang-ignore-read-cap.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "name": "clang-ignore-read-cap.log",
+        "bytes": 438,
+        "sha256": "b9714808c825096fb62c6179d854c59ca6bf50c9bc785ed1044469b9ad227646"
+      },
+      {
+        "name": "clang-omit-class-two-compile.log",
+        "bytes": 39,
+        "sha256": "647f9439f7a66b3d6460ddaf7dd4de17ef2d1c1300f297b66a969b1010112ca9"
+      },
+      {
+        "name": "clang-omit-class-two.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "name": "clang-omit-class-two.log",
+        "bytes": 364,
+        "sha256": "f70781911f0269c103be16dc9ba2542fd6e5cdc77d00e3ada8c14f6d6d336902"
+      },
+      {
+        "name": "clang.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "clang.log",
+        "bytes": 1720,
+        "sha256": "c46e7a6ffdd5acebbfac585b5e98272b265991f614f743d1ed6587fc8982dba0"
+      },
+      {
+        "name": "commands.log",
+        "bytes": 4392,
+        "sha256": "a8e52fad5c2e1966c8afc7a4eab2018e8af367c0f80220efa8ee33298cbaf14b"
+      },
+      {
+        "name": "cut-only-commands.log",
+        "bytes": 3798,
+        "sha256": "c96dd38e33a1837fac068272641ada7dadf53f00f61f5c316230fcd3ae458e2c"
+      },
+      {
+        "name": "dependencies.txt",
+        "bytes": 668,
+        "sha256": "79f84b94d803be12cb52fca4bf1b7965685471e7bdd7e5a3c674853e0a641edb"
+      },
+      {
+        "name": "final-fsck.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "final-fsck.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "gcc-compile.log",
+        "bytes": 38,
+        "sha256": "83986992dd4bdc4edf558720524b3b8f1ae6b31d451fcf5595f472a04a8d6071"
+      },
+      {
+        "name": "gcc-cut-only-compile.log",
+        "bytes": 38,
+        "sha256": "2464d4037a05aa0973477a731a3720e7b2c9afd181fbbac13554048b171659e1"
+      },
+      {
+        "name": "gcc-cut-only.log",
+        "bytes": 1423,
+        "sha256": "c3eeca01bf2a4e968fe53192b904a37c1eeb17817ea8b8facede1ec05ab158ff"
+      },
+      {
+        "name": "gcc-exploratory.log",
+        "bytes": 1423,
+        "sha256": "66b3ee15daaa813fb4cfe056d85c838025a38bb94c58f0b9c4a9b30fa001f9c1"
+      },
+      {
+        "name": "gcc-ignore-read-cap-compile.log",
+        "bytes": 39,
+        "sha256": "665984b8e0f991c75ebc28f699b58bbd08ccffb53a1c76509dd9e62c121117c9"
+      },
+      {
+        "name": "gcc-ignore-read-cap.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "name": "gcc-ignore-read-cap.log",
+        "bytes": 438,
+        "sha256": "fdb690f8f4d15e4061bd2075c81b8003f3b1f388f3920eee6a033e54997780b0"
+      },
+      {
+        "name": "gcc-omit-class-two-compile.log",
+        "bytes": 39,
+        "sha256": "84965a7700c41847eb90a67154c961d59dce12e7bc0a2c4839fb6fb3bb5acaf4"
+      },
+      {
+        "name": "gcc-omit-class-two.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "name": "gcc-omit-class-two.log",
+        "bytes": 364,
+        "sha256": "22424cbb94eb1fe764cca2e51943bd05e76245a0c84bc925d7ea231efa3066e7"
+      },
+      {
+        "name": "gcc.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "name": "gcc.log",
+        "bytes": 1720,
+        "sha256": "db72094e9050bc7849210aa0e4f05a5201005a8b59065a5b65966dd3dd9f4bca"
+      },
+      {
+        "name": "ignore-read-cap.c.txt",
+        "bytes": 15735,
+        "sha256": "5010c6692a085f5040411c91dc29008191f56ec27eb7d057a7fd5c231e4a28ae"
+      },
+      {
+        "name": "local-identity.log",
+        "bytes": 205,
+        "sha256": "89f0bd9e686dd0ab9377648641887bb0feccffacbd9bff11e000937f8db4dfb0"
+      },
+      {
+        "name": "mutant-clang-commands.log",
+        "bytes": 1903,
+        "sha256": "ae41813f49b5bb2a5fdc901905cd3a0ba3e76e37ea556684a8c36fb5344baec5"
+      },
+      {
+        "name": "mutant-initial-interrupted.log",
+        "bytes": 2259,
+        "sha256": "bfb8cfa41dfa95047d25c988a1fd072e98e441f898cf56b84ad4cc769edfca98"
+      },
+      {
+        "name": "omit-class-two.c.txt",
+        "bytes": 15722,
+        "sha256": "9e4b5fe1d4e29e8a5224c13657993944741cc10e463a90160479876970b0d798"
+      },
+      {
+        "name": "round148-fixed-cut.c.txt",
+        "bytes": 15722,
+        "sha256": "c2ccd4fa3df2713cc266e68f658131c05bfdb2dbc8a3c0154064cc91c3641e09"
+      },
+      {
+        "name": "run-mutants.sh",
+        "bytes": 1090,
+        "sha256": "a5d9b5de1c6aec2c214f0c2d69ec04a72c25aa3c8d206c043930624c66193302"
+      },
+      {
+        "name": "run.sh",
+        "bytes": 772,
+        "sha256": "d1012bbcaf6c0616e37ff9818d91b7e7f74d2243ba68599be62f361c4645b20c"
+      },
+      {
+        "name": "source-identities.txt",
+        "bytes": 744,
+        "sha256": "4e1cd3ec72bb75aa2489187f0d10f748376886559098efa47d2ae94c88de36de"
+      }
+    ]
+  },
+  "standalone": [
+    {
+      "path": "agent5-followup-evidence.md",
+      "bytes": 9089,
+      "sha256": "222e9e08aa231f0ca0b1068cd1154b8c915d5209c680d5162114c6528ccd8d94",
+      "git_blob": "029766ce58d91ecd1676abe24ec30172684459d8"
+    },
+    {
+      "path": "agent5-followup-results.json",
+      "bytes": 10944,
+      "sha256": "a19956c318028e87a5bc8a548b9543aa202c49d1a7d8e0de94a862950a3aa375",
+      "git_blob": "7546a2fff51951322aca888bfdafff0d9cadb089"
+    },
+    {
+      "path": "round148-fixed-cut.c.txt",
+      "bytes": 15722,
+      "sha256": "c2ccd4fa3df2713cc266e68f658131c05bfdb2dbc8a3c0154064cc91c3641e09",
+      "git_blob": "0d25589429461a28b4964f7fd93e3678b6f77a31"
+    },
+    {
+      "path": "raw-logs.tar.gz.b64.txt",
+      "bytes": 18529,
+      "sha256": "946c550700cf25bd06d7f9ac586ec8bb84d9034a934ac4a5e1a48509e1cc7674",
+      "git_blob": "c25911639121a5c3dffb04bf0fdbbef9659bf8e8"
+    }
+  ],
+  "excluded": "Already-published exact R147 source dependency (identified by Git blob), transient compiled binaries, intermediate transport copies; all new raw execution receipts preserved."
+}

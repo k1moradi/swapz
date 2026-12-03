@@ -1,0 +1,73 @@
+{
+  "round": 148,
+  "agent": 3,
+  "pass": "supplemental",
+  "qualification": "BLOCKED",
+  "baseline": "8dab1b201e6ba281f8d4938b9fbffae3d1dc614c",
+  "source_candidate": "6204fee3a82f843840ead8c6a0172cf4358991cd",
+  "candidate_tree": "90e34aca6e5c6c8a1c518a5f03059cf2388dacb2",
+  "dm_blob": "6c464c26fec0c10119d658a012de8dcce121051e",
+  "test_blob": "feadca3ce56166154e17c1a94af3c2e914318fdb",
+  "host_local_full_integrated_restored": false,
+  "compilers": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0"
+  },
+  "sanitizers": [
+    "ASan",
+    "UBSan",
+    "leak"
+  ],
+  "watchdog_seconds": 90,
+  "exits": {
+    "gcc_compile": 0,
+    "gcc_test": 0,
+    "clang_compile": 0,
+    "clang_test": 0,
+    "python_source_composed": 0
+  },
+  "semantic_mutants": {
+    "gcc_killed": 5,
+    "clang_killed": 5
+  },
+  "historical_wrapper_failures": 2,
+  "malformed_tail_cases_per_compiler": 4,
+  "malformed_directions": 2,
+  "raw_negative_errors": [
+    "EIO",
+    "ENOSPC",
+    "ECANCELED"
+  ],
+  "host_queue_slots": 2,
+  "production_depth": 1,
+  "scoped_function_identity": {
+    "swapz_wait_raw_selected_preparation": {
+      "length": 462,
+      "fnv64": "342158c949caf3c3"
+    },
+    "swapz_copy_bio": {
+      "length": 1404,
+      "fnv64": "668c54d069fa1fc0"
+    },
+    "swapz_finalize_all_inflight": {
+      "length": 451,
+      "fnv64": "04722d6485309db9"
+    }
+  },
+  "production_changed": false,
+  "remote_ref_changed": false,
+  "native_runs": 0,
+  "physical_runs": 0,
+  "actual_lower_io_runs": 0,
+  "reported_physical_savings": 0,
+  "full_integrated_ci": "NOT_RUN",
+  "w1_new": "NOT_RUN",
+  "same_window_alternative": "UNPROVEN_REFUSED",
+  "separate_window_equivalent": "REFUSED",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO"
+}

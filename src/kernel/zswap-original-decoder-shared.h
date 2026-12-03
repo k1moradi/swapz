@@ -44,6 +44,17 @@ typedef atomic_uint swapz_shared_decoder_count;
 typedef atomic_t swapz_shared_decoder_count;
 #endif
 
+/* Fixed slots preserve a *real* owner_get lease if a fallible owner_put
+ * leaves it held. No per-read allocation and no lease-address reuse during
+ * an in-flight call. A failed slot is never offered to another reader. */
+#define SWAPZ_ORIGINAL_DECODER_SHARED_READ_SLOTS 64U
+struct swapz_original_decoder_shared_read_slot {
+	struct swapz_zswap_import_decoder_lease lease;
+	swapz_u8 busy;
+	/* Provenance from a successful real owner_get, not just a pointer. */
+	swapz_u8 lease_acquired;
+};
+
 struct swapz_original_decoder_shared {
 #ifdef SWAPZ_ZSWAP_IMPORT_DECODER_HOST_TEST
 	pthread_mutex_t lock;
@@ -52,11 +63,18 @@ struct swapz_original_decoder_shared {
 #endif
 	struct swapz_zswap_import_decoder_owner providers[2];
 	struct swapz_zswap_import_decoder_lease retained[2];
+	struct swapz_original_decoder_shared_read_slot reads[
+		SWAPZ_ORIGINAL_DECODER_SHARED_READ_SLOTS];
 	struct swapz_original_decoder_shared_ops ops;
 	swapz_u64 epoch;
 	swapz_u32 capacity;
 	swapz_shared_decoder_count active_reads;
-	swapz_u8 state;
+	/* Latched on any failed read release, even if a wrapper reports failure
+	 * after consuming the lease. A drained faulted epoch never reopens. */
+	swapz_u8 faulted;
+	/* Lock-lifetime fence; atomic host access and native acquire/release.
+	 * Gate state remains separately protected by its stable lock. */
+	swapz_shared_decoder_count state;
 };
 
 /* Exclusive zeroed owner and trusted, retained authority; no allocation.
@@ -77,6 +95,9 @@ int swapz_original_decoder_shared_init(
  * return, including entrants paused before the owner lock. All callback
  * context, metadata and byte ranges must be separate from writable buffers.
  * No allocation or module_get per record/read; no output on error.
+ * At most 64 source-linked concurrent reads retain genuine decoder leases.
+ * A failed owner_put fences new admissions and retains its exact lease in
+ * the owner until externally quiescent close; the faulted epoch is terminal.
  */
 int swapz_original_decoder_shared_read(
 	struct swapz_original_decoder_shared *, swapz_u64 pin,
@@ -92,6 +113,15 @@ int swapz_original_decoder_shared_read(
  * paused before the lock or after its final decrement. A busy finish leaves
  * closing state intact. Invariant/release failures
  * quarantine the owner; never free or reuse it on failed finish.
+ * If a read owner_put left a genuine lease held, finish makes one bounded
+ * release attempt per held slot AFTER all entrants and readers drain. A
+ * still-held failure returns -EAGAIN with closing intact for explicit retry.
+ * Successful faulted draining returns -EUCLEAN, leaves the epoch permanently
+ * quarantined and does not destroy any provider lock or wait primitive.
+ * Only a pre-teardown read fault can enter this recovery path; invariant
+ * failures, partial init/teardown and drained faults are terminal. Even
+ * a retained terminal owner refuses further entry without touching a
+ * potentially destroyed lock. No retry is inferred from errno alone.
  */
 int swapz_original_decoder_shared_begin_close(
 	struct swapz_original_decoder_shared *, swapz_u64 epoch);

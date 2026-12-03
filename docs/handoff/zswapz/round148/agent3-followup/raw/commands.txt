@@ -1,0 +1,26 @@
+Local synthetic scoped source checkout only, NOT full integrated main.
+Original actual function bodies: src/kernel/dm-target.c Git blob 6c464c26fec0c10119d658a012de8dcce121051e
+Source candidate parent: 8dab1b201e6ba281f8d4938b9fbffae3d1dc614c
+Candidate test: tests/runtime/native/round148-agent3-fifo-fence.c
+Compilation:
+timeout 90s gcc -std=c23 -O1 -g -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer tests/runtime/native/round148-agent3-fifo-fence.c -o logs/a3-fifo-gcc
+  exit=0
+timeout 90s env ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 logs/a3-fifo-gcc
+  exit=0
+timeout 90s clang -std=c23 -O1 -g -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer tests/runtime/native/round148-agent3-fifo-fence.c -o logs/a3-fifo-clang
+  exit=0
+timeout 90s env ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 logs/a3-fifo-clang
+  exit=0
+Supplemental test (selected exact C functions and host shims):
+timeout 90s python3 -B tests/runtime/native/round148-agent3-terminal-fences-test.py
+  initial exit=1 mutation wrapper compile -Werror=unused-but-set-variable; fixed mutation, not production
+  second exit=1 mutation wrapper compile -Werror=unused-variable; fixed mutation, not production
+  final exit=0; GCC + Clang both baseline exit0, 5/5 semantic mutants assertion killed per compiler
+GCC compiler: Debian gcc 14.2.0-19
+Clang compiler: 17.0.0
+Python: 3.13.5
+Original DM functions exact independently compared with connector extract length/FNV64:
+swapz_wait_raw_selected_preparation length=462 FNV64=342158c949caf3c3
+swapz_copy_bio length=1404 FNV64=668c54d069fa1fc0
+swapz_finalize_all_inflight length=451 FNV64=04722d6485309db9
+No native kernel module, physical device, real BIO, real lower I/O or module load.

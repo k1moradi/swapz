@@ -1,0 +1,675 @@
+{
+  "previous_main": "c9ed526823465ce039c19abfd5421d1ac80f90ff",
+  "prior_integrated": "8dab1b201e6ba281f8d4938b9fbffae3d1dc614c",
+  "prior_engineering_snapshot": "b0c54af42cb351561e135302e1e385a3244ac376",
+  "engineering_snapshot": "11c0f628d7a26c6068182d7c310f9036237bb16c",
+  "engineering_tree": "63fe1c471a592de731a65ad97d100351b9d95fc4",
+  "kernel_tree": "a395df4090499df47f9457b3eb2392f174a66924",
+  "code": [
+    {
+      "path": ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml",
+      "mode": "100644",
+      "preimage": "91900351f84f2eb61b503401548093e9798eda09",
+      "postimage_blob": "4b42969ab4f60efc1ff3c851fb26338243ddfb8b"
+    },
+    {
+      "path": ".github/workflows/phase-a-round131-integrated-fixtures-noauth.yml",
+      "mode": "100644",
+      "preimage": "d2d29d88da662f7485da22064a3b02df3ffc5fa5",
+      "postimage_blob": "333cd2a69a4c36a277d560566bbc04ab767e3a29"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "mode": "100644",
+      "preimage": "19d901d262a34c34e2cf181988c58137d9e9aab8",
+      "postimage_blob": "448aa2dba3ba6db9976370677379554bde922c3e"
+    },
+    {
+      "path": "src/kernel/zswap-original-decoder-shared.c",
+      "mode": "100644",
+      "preimage": "3b48a4f6f31ef9c45034db7e0509efe92583e404",
+      "postimage_blob": "8048ae20ce7a34eab8a7615f528217d3575f5ffa"
+    },
+    {
+      "path": "src/kernel/zswap-original-decoder-shared.h",
+      "mode": "100644",
+      "preimage": "19bce03addcee7a2eeb0983ea360d4e2a5df0912",
+      "postimage_blob": "eaf01b6a1a1f1e697c0557d303be7e6092b3f95a"
+    },
+    {
+      "path": "src/kernel/zswap-reclaim-credits.h",
+      "mode": "100644",
+      "preimage": "385b1c3fb2154079582061d80e4b0e9357fd6beb",
+      "postimage_blob": "b0e425393e82827f1fa8ed918b3733096e0caa6c"
+    },
+    {
+      "path": "tests/runtime/native/codec/round147-capacity-corpus.py",
+      "mode": "100644",
+      "preimage": "160339109a437913a3ea87e2e3e1e395a1b9c78c",
+      "postimage_blob": "55197194a078b7da8927c20749ec4a1b3343c56a"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round147-decoder-shared-failed-put.c",
+      "mode": "100644",
+      "preimage": null,
+      "postimage_blob": "55bbf671d8c00e831b627cd6af89334843fbf927"
+    },
+    {
+      "path": "tests/runtime/native/mapping/round148-fixed-cut.c",
+      "mode": "100644",
+      "preimage": null,
+      "postimage_blob": "0d25589429461a28b4964f7fd93e3678b6f77a31"
+    },
+    {
+      "path": "tests/runtime/native/mapping/round148-same-window.h",
+      "mode": "100644",
+      "preimage": null,
+      "postimage_blob": "417110b60d7fdece67c54a2b01e0612458e998ca"
+    },
+    {
+      "path": "tests/runtime/native/round148-window-ownership-test.py",
+      "mode": "100644",
+      "preimage": null,
+      "postimage_blob": "eef3434fa3311ee7b35656e157e24a0c7862c24e"
+    },
+    {
+      "path": "tests/tools/round094-decoder-shared-provider-verify.py",
+      "mode": "100644",
+      "preimage": "948feea3d12eef70a9b48c9c5835e07aff1c7205",
+      "postimage_blob": "a315eb92a452ddd9744dd5d01b9c9eece7f81541"
+    },
+    {
+      "path": "tests/tools/round095-decoder-shared-lifetime-verify.py",
+      "mode": "100644",
+      "preimage": "3e9c6ea12299c749fe4b2f22c7e5dcc7d687ff6d",
+      "postimage_blob": "20e90120c889e4c4d380a73e95340e789301a583"
+    },
+    {
+      "path": "tests/tools/round145-decoder-bridge-drain-verify.py",
+      "mode": "100644",
+      "preimage": "32c22e4d403c1eeb9656e562ed170169c11f867b",
+      "postimage_blob": "7d6b08b9925be2cbdb769115693a9c75efd013b3"
+    },
+    {
+      "path": "tests/tools/round145-typed-transfer-owner-verify.py",
+      "mode": "100644",
+      "preimage": "abb9c0aaa8abb683ef0832344925432934eba0bb",
+      "postimage_blob": "232cd8bc3f36c12d8a531fe241a3a423a9fb4482"
+    },
+    {
+      "path": "tests/tools/round146-original-profile-admission-verify.py",
+      "mode": "100644",
+      "preimage": "34e61c61be2e2a90d92df31d938ba15b18138d51",
+      "postimage_blob": "7363a6885cd5aa07dffbdd691f62286ec133ef37"
+    },
+    {
+      "path": "tests/tools/round147-decoder-shared-failed-release-verify.py",
+      "mode": "100644",
+      "preimage": null,
+      "postimage_blob": "fa3d8c163a6779b80c2b125ebea6d7ecea8064a2"
+    },
+    {
+      "path": "tests/tools/zswap-cooperative-schedule-test.c",
+      "mode": "100644",
+      "preimage": "891ef327319cc421a9939fbc1c65a91816802fc9",
+      "postimage_blob": "421cc9a54996cecce3e9c7aca00133bf6b3431ad"
+    },
+    {
+      "path": "tests/tools/zswap-reclaim-credits-test.c",
+      "mode": "100644",
+      "preimage": "d4a0014710c6ee84573ad25e7d371dbeea247917",
+      "postimage_blob": "b3bd1dba2a53a0e5ce5100c130d957b5b1ef57c1"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-artifact-manifest.json",
+      "sha": "40fa46dafa49adad9f8d2e341c9d9b6492ee52fe",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-artifacts/part-00.b64.txt",
+      "sha": "703c96007dbeb240ec611a50a754cf3b44f11047",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-artifacts/part-01.b64.txt",
+      "sha": "dafd564f60ac8a4b0f9698208c687b9d3580bccd",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-artifacts/part-02.b64.txt",
+      "sha": "74d0ba15cece5bcd5afd7bbc831c9484b4b1243f",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-artifacts/part-03.b64.txt",
+      "sha": "7c72012c9c791fb874269807c2ddabfe35563a9a",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-artifacts/part-04.b64.txt",
+      "sha": "584905c820f8d094bb2f68de37a583564ac510ae",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-artifacts/part-05.b64.txt",
+      "sha": "83dae626bc75f891f368e23edbcd846abc787cde",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-artifacts/part-06.b64.txt",
+      "sha": "f2b5762705faa4a0e0a7e8f690479e884004a27c",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-evidence.md",
+      "sha": "5e01372f6cb4372653f4cac8273481ad437be73d",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-exact-source-artifact-manifest.json",
+      "sha": "24dacb6f51f977ca6e2324f189d3504d45016a6e",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-exact-source-closeout.md",
+      "sha": "4122ee46d90731590dda2db935ca2c5f0ce70a9e",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-exact-source-raw.tar.xz",
+      "sha": "43e87f3ff53e046be6f34dde262c8adb627b5afd",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-exact-source-results.json",
+      "sha": "04556f99d16077a08f0b42250c74dba609dfcbfb",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-member-manifest.json",
+      "sha": "9935763fb7b5269fcd01db88162d8097cced188d",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-raw-evidence.tar.xz",
+      "sha": "9f5d712985b6f568aec88f88a932e28dc33f9920",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent2-results.json",
+      "sha": "fe88c1e386b223a68538eceae9c2de2069c7c845",
+      "mode": "100644",
+      "type": "blob",
+      "source": "e4e31cd9c7cd85e8a0c195f50d3603bd8c40b23f",
+      "agent": 2
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-SHA256SUMS",
+      "sha": "1d0da883c8dedbc96c27e5163374fe6bc767e3ab",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-artifact-index.md",
+      "sha": "a72d02a21e556343526f2aff91d42de274f0d9e8",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-evidence.md",
+      "sha": "271a325fa317502bbfdbab18431c4badcd7ba465",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup-evidence.md",
+      "sha": "f598ea9f8113729b80e6960f1140b9b7178dbad5",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup-manifest.json",
+      "sha": "4225aadb70f6e07b6c5528a848adddeac6a94ab3",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup-raw-evidence.tar.gz",
+      "sha": "a2a980ccad0bb4b3190e1c0a85764790579264fc",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup-results.json",
+      "sha": "484af4cbe5b798cf26fbaf53100e87be8754b2cf",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/agent3-followup-source.patch",
+      "sha": "c3bd57370d187927e89326d5e0667ab438c2ff39",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/manifest.json",
+      "sha": "20ea52f860ddc6c14ce0c018feb7948554f8b4c6",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/raw/commands.txt",
+      "sha": "a5a2fc520aaa0fc41f6c99cb856f9a80cbdc365d",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/raw/final-python-sanitzer-mutants.log",
+      "sha": "a76f2ae15073454f8238754c57857e8109adf075",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/raw/final-standalone-compiler.log",
+      "sha": "80d5a7571e48ff5a34f49f3cc9f817adb7f9918a",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/raw/initial-mutant-compile-failure.log",
+      "sha": "5bd893745eb371451ffd1d8ae5a6c075e9deacfb",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/raw/reproduced-no-wait-mutant-compile.log",
+      "sha": "26bc5496d84d82dafa2a23cd6b6696dd39c63c35",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/raw/round148-agent3-mutant-broken-wrapper.py.txt",
+      "sha": "6df7d57ff4a7a091e0529e270184d694765bb96d",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/round148-agent3-fifo-fence.c.txt",
+      "sha": "feadca3ce56166154e17c1a94af3c2e914318fdb",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/round148-agent3-terminal-fences-test.py.txt",
+      "sha": "f5ef5ec6e6fca426292076ed240b2786f61d7eb5",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-followup/source/dm-target-selected.c.txt",
+      "sha": "cf76adab629e0568c2242c465ee9f0896a6cab77",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-initial/agent3-evidence.md",
+      "sha": "e2b29d1607aaa847f9c29411b2cc3ae786df5571",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-initial/agent3-raw-logs.tar.gz",
+      "sha": "abc5eaa3378c0eb7349e79fbd6573b771b8df262",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-initial/agent3-raw-logs.tar.gz.base64.txt",
+      "sha": "672562820b19e5d8429b71ca0fd1679184396713",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-initial/agent3-results.json",
+      "sha": "654e75e95c9e4bec30347719b9156339c1af43ba",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-initial/agent3-window-ownership-test.py.txt",
+      "sha": "d3cf5c25c5ac73f80bc90d206808232c3fc4d598",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-raw-logs.tar.gz",
+      "sha": "6530abf453fe21023be2de34a2ada177491ed6a8",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-raw-logs.tar.gz.base64.txt",
+      "sha": "d6929d90c71789164b30acc0b1225a84708e521a",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-results.json",
+      "sha": "ca2c668e7e423810c1ac095ce67f81605f845e6f",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3-window-ownership.py.txt",
+      "sha": "eef3434fa3311ee7b35656e157e24a0c7862c24e",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3.patch",
+      "sha": "1645ee332a62b0d7b8c6355ee0f6cac20fb2778d",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent3.patch.b64",
+      "sha": "752a3cbeafce8384096a057f3c13d465ea9c04fa",
+      "mode": "100644",
+      "type": "blob",
+      "source": "66d152beda3994d8bfd36905e5df0be0b59e44a6",
+      "agent": 3
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent4-artifact-manifest.json",
+      "sha": "562c9aa8c5adeacd9184e24b21920419a13a709b",
+      "mode": "100644",
+      "type": "blob",
+      "source": "f16c0bbac836b63be64586f26ae65e80da8db149",
+      "agent": 4
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent4-raw-logs.tar.xz",
+      "sha": "60dcf9142eeb7ab0671ac31167069465e969c5d6",
+      "mode": "100644",
+      "type": "blob",
+      "source": "f16c0bbac836b63be64586f26ae65e80da8db149",
+      "agent": 4
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent4-report.md",
+      "sha": "8e55479782c4a0993b5baf0c5da27932e7225622",
+      "mode": "100644",
+      "type": "blob",
+      "source": "f16c0bbac836b63be64586f26ae65e80da8db149",
+      "agent": 4
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent4-results.json",
+      "sha": "b694b560532209c2a891fd5676d11d85187c20a9",
+      "mode": "100644",
+      "type": "blob",
+      "source": "f16c0bbac836b63be64586f26ae65e80da8db149",
+      "agent": 4
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent4-source/round094-decoder-shared-provider-verify.py.txt",
+      "sha": "a315eb92a452ddd9744dd5d01b9c9eece7f81541",
+      "mode": "100644",
+      "type": "blob",
+      "source": "f16c0bbac836b63be64586f26ae65e80da8db149",
+      "agent": 4
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent4-source/round095-decoder-shared-lifetime-verify.py.txt",
+      "sha": "20e90120c889e4c4d380a73e95340e789301a583",
+      "mode": "100644",
+      "type": "blob",
+      "source": "f16c0bbac836b63be64586f26ae65e80da8db149",
+      "agent": 4
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent4-source/round147-decoder-shared-failed-put.c.txt",
+      "sha": "55bbf671d8c00e831b627cd6af89334843fbf927",
+      "mode": "100644",
+      "type": "blob",
+      "source": "f16c0bbac836b63be64586f26ae65e80da8db149",
+      "agent": 4
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent4-source/round147-decoder-shared-failed-release-verify.py.txt",
+      "sha": "fa3d8c163a6779b80c2b125ebea6d7ecea8064a2",
+      "mode": "100644",
+      "type": "blob",
+      "source": "f16c0bbac836b63be64586f26ae65e80da8db149",
+      "agent": 4
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent4-source/zswap-original-decoder-shared.c.txt",
+      "sha": "8048ae20ce7a34eab8a7615f528217d3575f5ffa",
+      "mode": "100644",
+      "type": "blob",
+      "source": "f16c0bbac836b63be64586f26ae65e80da8db149",
+      "agent": 4
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent4-source/zswap-original-decoder-shared.h.txt",
+      "sha": "eaf01b6a1a1f1e697c0557d303be7e6092b3f95a",
+      "mode": "100644",
+      "type": "blob",
+      "source": "f16c0bbac836b63be64586f26ae65e80da8db149",
+      "agent": 4
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-artifact-manifest.json",
+      "sha": "d0c45a496801c69483189a344480ceb81f5cb7cd",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-artifacts/agent5-raw-evidence.tar.gz",
+      "sha": "9170b5cbbdcbb2a3fe698f4a7c437c50ecf5254c",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-artifacts/agent5.patch.txt.base64.txt",
+      "sha": "96680a5ce3b4f8f3b5dfa124410357b09121dd68",
+      "mode": "100644",
+      "type": "blob",
+      "original_path": "docs/handoff/zswapz/round148/agent5-artifacts/agent5.patch.txt",
+      "original_blob": "41207f7d7b7489b6c3f38c2301e8ca7f760b5050",
+      "encoding": "base64",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-artifacts/round147-capacity-corpus.py.txt",
+      "sha": "12445aa6b0c0a35844856d94bfecc59e3c4d1abc",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-artifacts/round148-same-window.h.txt",
+      "sha": "417110b60d7fdece67c54a2b01e0612458e998ca",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-evidence.md",
+      "sha": "e51bad4953a03dac9ad71164665854a308bafab0",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-followup-artifact-manifest.json",
+      "sha": "3ef289b8a096a705a79b56be3b94dde0f4728ed7",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-followup-artifacts/raw-logs.tar.gz.b64.txt",
+      "sha": "c25911639121a5c3dffb04bf0fdbbef9659bf8e8",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-followup-artifacts/round148-fixed-cut.c.txt",
+      "sha": "0d25589429461a28b4964f7fd93e3678b6f77a31",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-followup-evidence.md",
+      "sha": "029766ce58d91ecd1676abe24ec30172684459d8",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-followup-results.json",
+      "sha": "7546a2fff51951322aca888bfdafff0d9cadb089",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    },
+    {
+      "path": "docs/handoff/zswapz/round148/agent5-results.json",
+      "sha": "3b5582f9a348c7add49695986dbcbbd28961b380",
+      "mode": "100644",
+      "type": "blob",
+      "source": "659e028ab09d60774192ee0abb767591a62d90eb",
+      "agent": 5
+    }
+  ],
+  "latest_a4_unpublished": [
+    "e38d5b355d26daadf453b5e014d1908b5e45477b",
+    "cd42f11f321f39fbae6b8a107b268e47f8d15cd1"
+  ],
+  "prior_ci": {
+    "source": "8dab1b201e6ba281f8d4938b9fbffae3d1dc614c",
+    "success": 33,
+    "total": 33
+  },
+  "qualification": "Remote object review, prior transport independently restored, worker scoped execution; new exact integrated CI pending"
+}

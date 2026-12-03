@@ -232,10 +232,13 @@ static void overlap(void)
 	refuse(&owner, trace.pages[1].source, 1);
 	CHECK(swapz_credit_reserve(&owner, trace.pages[2].source, 1, &second));
 	CHECK(first.slot != second.slot && first.generation != second.generation);
+	/* The first transfer was issued before foreground demand arrived. */
+	CHECK(swapz_credit_issue(&owner, first));
 	trace.ordinary_pending = 1; trace.read_pending = 1;
 	CHECK(2U + trace.ordinary_pending + trace.read_pending == trace.pages[0].snapshot.global_limit);
 	refuse(&owner, trace.pages[1].source, 1);
-	CHECK(swapz_credit_issue(&owner, first));
+	CHECK(!swapz_credit_issue(&owner, second));
+	CHECK(swapz_credit_lookup(&owner, second)->state == SWAPZ_CREDIT_RESERVED);
 	CHECK(swapz_credit_complete(&owner, first).outcome == SWAPZ_CREDIT_UNPROVEN);
 	CHECK(swapz_credit_lookup(&owner, first)->state == SWAPZ_CREDIT_QUARANTINED);
 	CHECK(swapz_credit_cancel(&owner, second, &returned));
@@ -372,6 +375,81 @@ static void run(uint32_t seed, int ranking)
 	       read_service, ordinary_service, debt_proxy);
 }
 
+/* Model MM reclassification of a reserved original, not a Linux shrinker.
+ * No source is freed or copied when the issue gate refuses. Both original
+ * codecs and both eligible source classes use the same authority boundary. */
+static void delayed_schedule(void)
+{
+	unsigned int rejected = 0, cancelled = 0, read_service = 0, ordinary_service = 0;
+
+	for (unsigned int codec = 1; codec <= 2; ++codec) {
+		for (unsigned int shmem = 0; shmem <= 1; ++shmem) {
+			struct trace trace = { .transfer_ok = 1, .release_valid = 1 };
+			struct swapz_credit_owner owner = { 0 };
+			struct swapz_credit_token token;
+			struct swapz_credit_source returned = { 0 };
+			unsigned char before[sizeof(owner)];
+			struct candidate baseline;
+
+			trace.pages[0] = candidate(1, 1, 7);
+			trace.pages[1] = candidate(2, 2, 7);
+			trace.pages[0].original_codec = codec;
+			trace.pages[0].snapshot.eligibility = shmem ?
+				SWAPZ_RECLAIM_ELIGIBLE_SHMEM : SWAPZ_RECLAIM_ELIGIBLE_ANON;
+			baseline = trace.pages[0];
+			CHECK(swapz_credit_start(&owner, 11, (struct swapz_credit_authority){inspect, prove, settle}, &trace));
+			CHECK(swapz_credit_reserve(&owner, baseline.source, 7, &token));
+			memcpy(before, &owner, sizeof(before));
+#define DELAYED_ROUTE(field, value, expected) do { \
+	trace.pages[0].field = (value); CHECK(route(&trace.pages[0]) == (expected)); \
+	const unsigned int prior = trace.inspections; \
+	CHECK(!swapz_credit_issue(&owner, token)); CHECK(trace.inspections == prior + 1U); \
+	CHECK(!memcmp(before, &owner, sizeof(before))); \
+	CHECK(!trace.proofs && !trace.transfers && !trace.storage_used); \
+	CHECK(!memcmp(trace.pages[0].original, baseline.original, sizeof(baseline.original))); \
+	++rejected; trace.pages[0] = baseline; } while (0)
+			DELAYED_ROUTE(noswap, 1, BLOCKED);
+			DELAYED_ROUTE(locked, 1, BLOCKED);
+			DELAYED_ROUTE(pinned, 1, BLOCKED);
+			DELAYED_ROUTE(unevictable, 1, BLOCKED);
+			DELAYED_ROUTE(swap_available, 0, BLOCKED);
+			DELAYED_ROUTE(snapshot.recency, SWAPZ_RECLAIM_REFERENCED, RETAIN);
+			DELAYED_ROUTE(snapshot.feedback.refault, 800, RETAIN);
+			/* A pool rejection takes the independent ordinary route. */
+			DELAYED_ROUTE(accepted, 0, ORDINARY);
+			DELAYED_ROUTE(writeback_permitted, 0, RETAIN);
+			DELAYED_ROUTE(original_codec, 0, RETAIN);
+			DELAYED_ROUTE(decoder_live, 0, RETAIN);
+#undef DELAYED_ROUTE
+			trace.pages[1].accepted = 0;
+			CHECK(route(&trace.pages[1]) == ORDINARY);
+			trace.ordinary_pending = 1;
+			trace.read_pending = 1;
+			CHECK(!swapz_credit_issue(&owner, token));
+			CHECK(!memcmp(before, &owner, sizeof(before)));
+			++rejected;
+			/* Protected service does not wait for the optional reservation. */
+			++read_service; trace.read_pending = 0;
+			++ordinary_service; trace.ordinary_pending = 0;
+			trace.pages[0].snapshot.feedback.pressure = 0;
+			CHECK(!swapz_credit_issue(&owner, token));
+			CHECK(!memcmp(before, &owner, sizeof(before)));
+			++rejected;
+			CHECK(swapz_credit_cancel(&owner, token, &returned));
+			CHECK(swapz_credit_same_source(returned, baseline.source));
+			CHECK(!swapz_credit_cancel(&owner, token, &returned));
+			++cancelled;
+			CHECK(!trace.proofs && !trace.transfers && !trace.storage_used);
+			CHECK(trace.pages[0].original_codec == codec && trace.pages[0].snapshot.source_live);
+			CHECK(!memcmp(trace.pages[0].original, baseline.original, sizeof(baseline.original)));
+			CHECK(swapz_credit_shutdown(&owner));
+		}
+	}
+	CHECK(rejected == 52 && cancelled == 4 && read_service == 4 && ordinary_service == 4);
+	printf("PASS delayed_schedule_refusals=%u cancelled=%u reads=%u ordinary=%u codecs=2 source_classes=2\n",
+	       rejected, cancelled, read_service, ordinary_service);
+}
+
 int main(void)
 {
 	gates();
@@ -381,5 +459,8 @@ int main(void)
 		run(0x137a4U, ranking);
 	}
 	printf("PASS cooperative_trace_checks=%u\n", checks);
+	const unsigned int prior = checks;
+	delayed_schedule();
+	printf("PASS delayed_schedule_checks=%u total_checks=%u\n", checks - prior, checks);
 	return 0;
 }

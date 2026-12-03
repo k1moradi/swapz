@@ -1,0 +1,15 @@
+{
+  "archive": "agent2-exact-source-raw.tar.xz",
+  "bytes": 13176,
+  "sha256": "802537b6f1f5bcaec98dfade072b3fc4590181915bbc39c5c42edd8db9625ab3",
+  "git_blob": "43e87f3ff53e046be6f34dde262c8adb627b5afd",
+  "members": 71,
+  "internal_member_manifest": {
+    "path": "members.json",
+    "bytes": 9649,
+    "sha256": "fb415a1e3fa512e82b7ec532e28e53d3b05cf1508e420c3d3df400af9e3d6517",
+    "covered_members": 70
+  },
+  "local_extraction_verified": true,
+  "original_evidence_parent": "947035e54bac3503fef3f9eacf4611c7ad84cbbf"
+}

@@ -25,10 +25,10 @@ MUTANTS = (
      "wrong_generation"),
     ("index", "snapshot.handle.slot_index != expected->slot_index ||", "0 ||",
      "wrong_pin_index"),
-    ("admission", "if (owner->state != SHARED_OPEN)", "if (owner->state == SHARED_FAULTED)",
+    ("admission", "if (shared_owner_state(owner) != SHARED_OPEN)", "if (shared_owner_state(owner) == SHARED_FAULTED)",
      "closing_refuses"),
-    ("read_release", "release_result = swapz_zswap_import_decoder_owner_put(&lease);",
-     "release_result = 0;", "constant_refs"),
+    ("read_release", "release_result = swapz_zswap_import_decoder_owner_put(&read_slot->lease);",
+     "release_result = 0;", "indexed_read"),
 )
 
 def require(ok, label):

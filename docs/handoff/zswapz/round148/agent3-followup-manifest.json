@@ -1,0 +1,44 @@
+{
+  "archive": "docs/handoff/zswapz/round148/agent3-followup-raw-evidence.tar.gz",
+  "bytes": 5948,
+  "sha256": "6fc28039b0b33c75503760baf82a49390d76aaa40e1992196948688b2ec608b0",
+  "git_blob": "a2a980ccad0bb4b3190e1c0a85764790579264fc",
+  "source_test": {
+    "path": "tests/runtime/native/round148-agent3-fifo-fence.c",
+    "bytes": 4715,
+    "sha256": "12e1d75ac0d8364c8aea6fd9e484d6189851556e5afcb2ca7922904874a1da12",
+    "git_blob": "feadca3ce56166154e17c1a94af3c2e914318fdb"
+  },
+  "members": [
+    {
+      "path": "raw/commands.txt",
+      "bytes": 1964,
+      "sha256": "4f5d5a01f2957371fa31996831988e06354f4aa3d01d42b475d4d8ef4359ad7d"
+    },
+    {
+      "path": "raw/final-python-sanitzer-mutants.log",
+      "bytes": 1232,
+      "sha256": "0a353e618dad381d6eed5994ead49084504900887859196debb2be883050884c"
+    },
+    {
+      "path": "raw/final-standalone-compiler.log",
+      "bytes": 116,
+      "sha256": "97b081a581e6c1611fea59f7c261ef2260d5cc83b4593f9e43b0929bc0d27178"
+    },
+    {
+      "path": "raw/initial-mutant-compile-failure.log",
+      "bytes": 1649,
+      "sha256": "a6e6fef5af018a8657cd66f7fecc7cdb9c1eda4dbc90a70a8426aec58cfbd475"
+    },
+    {
+      "path": "round148-agent3-fifo-fence.c.txt",
+      "bytes": 4715,
+      "sha256": "12e1d75ac0d8364c8aea6fd9e484d6189851556e5afcb2ca7922904874a1da12"
+    },
+    {
+      "path": "round148-agent3-terminal-fences-test.py.txt",
+      "bytes": 11922,
+      "sha256": "7f7a7a4517299d5f1fe978212fe39fc6fb92531f2e6f6c6ea0897208bb47d8bb"
+    }
+  ]
+}

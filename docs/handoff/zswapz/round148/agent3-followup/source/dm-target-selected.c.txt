@@ -1,0 +1,88 @@
+/* Exact pinned dm-target.c function bodies selected for scoped host compilation.
+ * THIS IS AN EXTRACT ONLY, NOT A REPLACEMENT PRODUCTION SOURCE.
+ * Original blob: 6c464c26fec0c10119d658a012de8dcce121051e
+ */
+static int swapz_wait_raw_selected_preparation(struct bio *bio)
+{
+	struct swapz_bio_ref *entry = dm_per_bio_data(bio, sizeof(*entry));
+	struct swapz_prepared_page *prepared = READ_ONCE(entry->prepared_page);
+	int error;
+
+	if (!prepared ||
+	    swapz_preparation_read_state(&prepared->state) !=
+		    SWAPZ_PREPARATION_RAW_SELECTED)
+		return 0;
+	wait_for_completion(&prepared->result_ready);
+	error = READ_ONCE(prepared->length);
+	return error < 0 ? error : 0;
+}
+
+static int swapz_copy_bio(struct bio *bio, void *buffer, bool to_bio)
+{
+	struct bio_vec vec;
+	struct bvec_iter iter;
+	size_t offset = 0;
+
+	if (likely(bio->bi_iter.bi_size == SWAPZ_BLOCK_BYTES)) {
+		struct bio_vec bv = bio_iter_iovec(bio, bio->bi_iter);
+		if (likely(bv.bv_len == SWAPZ_BLOCK_BYTES)) {
+			void *mapped = kmap_local_page(bv.bv_page);
+			if (to_bio)
+				memcpy((u8 *)mapped + bv.bv_offset,
+				       buffer, SWAPZ_BLOCK_BYTES);
+			else
+				memcpy(buffer,
+				       (u8 *)mapped + bv.bv_offset, SWAPZ_BLOCK_BYTES);
+			kunmap_local(mapped);
+			return 0;
+		}
+	}
+
+	/*
+	 * Validate the complete fragmented iterator before modifying either
+	 * destination. A malformed tail must not leave an upper READ BIO or a
+	 * candidate RAW staging buffer partially overwritten. This extra pass
+	 * is confined to the uncommon non-single-vector path above.
+	 */
+	bio_for_each_segment(vec, bio, iter) {
+		if (vec.bv_len > SWAPZ_BLOCK_BYTES - offset)
+			return -EINVAL;
+		offset += vec.bv_len;
+	}
+	if (offset != SWAPZ_BLOCK_BYTES)
+		return -EINVAL;
+
+	offset = 0;
+	bio_for_each_segment(vec, bio, iter) {
+		void *mapped = kmap_local_page(vec.bv_page);
+
+		if (to_bio)
+			memcpy((u8 *)mapped + vec.bv_offset,
+			       (u8 *)buffer + offset, vec.bv_len);
+		else
+			memcpy((u8 *)buffer + offset,
+			       (u8 *)mapped + vec.bv_offset, vec.bv_len);
+		kunmap_local(mapped);
+		offset += vec.bv_len;
+	}
+	return 0;
+}
+
+static int swapz_finalize_all_inflight(struct swapz_dm *ctx, bool wait)
+{
+	int first_error = 0;
+
+	while (swapz_has_inflight(ctx)) {
+		struct swapz_inflight_write *head = swapz_inflight_head_slot(ctx);
+		int error;
+
+		if (!wait && (!head || !completion_done(&head->lower_done)))
+			break;
+		error = swapz_finalize_inflight_write(ctx, wait);
+		if (error && !first_error)
+			first_error = error;
+		if (!wait && error)
+			break;
+	}
+	return first_error;
+}
