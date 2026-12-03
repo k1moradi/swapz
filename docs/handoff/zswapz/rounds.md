@@ -13,7 +13,7 @@ R154 [#272](https://github.com/k1moradi/swapz/issues/272) [closeout](round154/ag
 | R147 startup ABBA / R148 fixed cut and stale credits | Retired sampled bounds | New actual native owner evidence only |
 | R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1, decoder hosted PASS | Phase B OFF; no repeated matrix |
 | R152/R153 source and MM retirement | Exact guarded composition PASS, previous engineering CI 10/10 | R154 closeout retains prior references |
-| R154 native directed compile | 10/12 lower+target; independent zsmalloc PASS; zswap missing shrink_memcg; nine zswap conflicts resolved, owner header staged | b2a6c17afee5 corrected [run 47214706686](https://github.com/k1moradi/swapz/actions/runs/47214706686); A1 full link not proven |
+| R154 native directed compile | 10/12 lower+target; independent zsmalloc PASS; zswap missing shrink_memcg; nine zswap conflicts resolved, owner header staged | b2a6c17afee5 corrected [run 47214706686](https://github.com/k1moradi/swapz/actions/runs/47214706686); 15/15 corrected directed objects and relocatable link PASS; full link not proven |
 | Exact source restoration | Existing product+Linux transport artifacts unexpired at checkpoint | [R155 frozen inputs](round155/README.md); no transport-only round |
 | Physical allocation | R154 host N6 M6→3 C1295→1034, peak 1024 both, 262 cuts/compiler, four-block positive | A4 actual independent byte owner; physical N/M/C UNKNOWN |
 | Native observation and cooperation | R154 host joined receipts, 32 visit K1 resource contract, no actual native owners | A2 actual receipt providers; A3 actual resource/terminal providers; independent work |

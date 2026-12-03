@@ -33,5 +33,15 @@
   "current_delta_path": "source-tree-delta.json",
   "r154_recovery_artifact": 15774759736,
   "r154_product_receipt_artifact": 15779450065,
-  "r154_native_lower_artifact": 15777732924
+  "r154_native_lower_artifact": 15777732924,
+  "r154_corrected_native_artifact": 15778232626,
+  "r154_corrected_product_artifact": 15777822734,
+  "r154_corrected_build": {
+    "run": 47214706686,
+    "native_job": 144641030466,
+    "product_job": 144641031131,
+    "directed_objects_pass": 15,
+    "relocatable_link": "PASS",
+    "full_link": "NOT_RUN"
+  }
 }
