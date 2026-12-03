@@ -4,23 +4,23 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R153 [#271](https://github.com/k1moradi/swapz/issues/271) [closeout](round153/agent1-integration.md): six reports archived, 38 archive parts/274 inner checksums verified, seven exact product overlays composed both orders, 21 resulting paths. A1 immutable retirement verifier and missing Make fixture dependency corrected; hosted original lower and MM directed objects, Make and policy passed at their exact source scopes. Active src unchanged; combined native link/load unavailable. R154 [#272](https://github.com/k1moradi/swapz/issues/272) three independent paired integration lanes. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+R154 [#272](https://github.com/k1moradi/swapz/issues/272) [closeout](round154/agent1-integration.md): three reports, 16 parts/75 hashes verified, 13 new guarded product paths composed exactly. R155 [#273](https://github.com/k1moradi/swapz/issues/273) three native provider lanes. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF native/physical NO_GO.
 
 ## Active experiment tracker
 
 | Work / finding | State | Reopen / next action |
 |---|---|---|
-| R147 startup ABBA / R148 fixed-cut / 117 stale-credit checks | Retired for sampled bounds; 40934 quotes/compiler no smaller M/C gap | New actual combined producer evidence only |
-| R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1; ENOSPC six committed/ten old then retry; decoder hosted PASS | No repeat same fixture, K>1 not proven |
-| R152 lower and retirement | Hosted lower four objects PASS; A1 immutable baseline correction, R152 MM two objects PASS | R154 combined original overlays and native ownership, not loaded |
-| Current exact CI | R153 recovery/retirement [47198117811](https://github.com/k1moradi/swapz/actions/runs/47198117811) and combined source [47198879159](https://github.com/k1moradi/swapz/actions/runs/47198879159) PASS; Make/policy fixed 7962a14, native rootless pending at checkpoint | A1 final exact run/job/first failure; no broad retries |
-| Exact source restoration | Completed 09b3e9e pack, all 17 unexpired; exact current delta | [R154 inputs](round154/README.md); no transport-only round |
-| Physical allocation | R153 host strict N5/M5→3/C545→540, 542 matched cuts/compiler; 2KiB indexed census | A4 one native owner cut with useful byte oracle and allocation ledger; physical N/M/C UNKNOWN |
-| Actual Phase A | R153 staged lower WRITE/export, per-page migration/release, owner leases and scheduler candidates composed; native owner/refusal/hard visit bound missing | A2+A3 independently join actual interfaces; A1 exact build/link, no load |
-| RAM admission | Private v2 boot/kernel binding active, Make fixture repaired | Owner-host exact loaded RAM qualification still required |
-| Real device ordinary trial | NO_GO | Existing admission + loaded prerequisites, matched physical block accounting and owner-authorized target/rollback |
-| Direct original compressed handoff | OFF | Phase B separate authorization after genuine provenance and ordered ownership proof |
-| Dead-code census | R151 968 non-doc paths, 31 declarations/17 unlinked units still users | No justified deletion; only specific new dependency proof |
+| R147 startup ABBA / R148 fixed cut and stale credits | Retired sampled bounds | New actual native owner evidence only |
+| R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1, decoder hosted PASS | Phase B OFF; no repeated matrix |
+| R152/R153 source and MM retirement | Exact guarded composition PASS, previous engineering CI 10/10 | R154 closeout retains prior references |
+| R154 native directed compile | 10/12 lower+target; independent zsmalloc PASS; zswap missing shrink_memcg; nine zswap conflicts resolved, owner header staged | b2a6c17afee5 corrected [run 47214706686](https://github.com/k1moradi/swapz/actions/runs/47214706686); A1 full link not proven |
+| Exact source restoration | Existing product+Linux transport artifacts unexpired at checkpoint | [R155 frozen inputs](round155/README.md); no transport-only round |
+| Physical allocation | R154 host N6 M6→3 C1295→1034, peak 1024 both, 262 cuts/compiler, four-block positive | A4 actual independent byte owner; physical N/M/C UNKNOWN |
+| Native observation and cooperation | R154 host joined receipts, 32 visit K1 resource contract, no actual native owners | A2 actual receipt providers; A3 actual resource/terminal providers; independent work |
+| RAM admission | Private v2 boot/kernel binding active | Owner-host exact loaded RAM qualification required |
+| Real device ordinary trial | NO_GO | Existing admission + loaded prerequisites + matched blocks and rollback |
+| Direct original compressed handoff | OFF | Phase B separate authorization and provenance/codec lease |
+| Dead-code census | R151 968 non-doc paths; 31 declarations/17 unlinked units still users | No justified deletion without new exact dependency proof |
 
 ## Navigation
 
@@ -182,3 +182,4 @@ Each row points to the actual round index (where present) and the retained evide
 | [152](round152/README.md) | [verified pack](round152/source-pack-receipt.json) · [#270](https://github.com/k1moradi/swapz/issues/270) |
 | [153](round153/README.md) | [verified pack manifest](round153/source-pack-receipt.json) · [#271](https://github.com/k1moradi/swapz/issues/271) |
 | [154](round154/README.md) | [source delta](round154/source-tree-delta.json) · [#272](https://github.com/k1moradi/swapz/issues/272) |
+| [155](round155/README.md) | [R154 closeout](round154/agent1-integration.md) · [issue #273](https://github.com/k1moradi/swapz/issues/273) |

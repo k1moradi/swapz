@@ -1,0 +1,1572 @@
+{
+  "schema": 1,
+  "base_commit": "09b3e9ee99858f94695487feee770f6a1b8cf920",
+  "base_tree": "7a4485eb45398b90ec7b93f1ec0c45fb7519f3b7",
+  "engineering_parent": "b2a6c17afee519bc8e0f996073533430f664fcff",
+  "engineering_tree": "a9cb4d932e9efbb8d8c62f6c746cbed366f3ad8c",
+  "changes": [
+    {
+      "path": ".github/workflows/phase-a-round152-evidence-producers-noauth.yml",
+      "before": null,
+      "after": {
+        "blob": "1b3a8c63354d6c421390ac124335099aa52ec05f",
+        "mode": "100644",
+        "size": 12002
+      }
+    },
+    {
+      "path": ".github/workflows/phase-a-round153-combined-source-noauth.yml",
+      "before": null,
+      "after": {
+        "blob": "d66843aac5d79bd1332cf198dc2f452037af85b2",
+        "mode": "100644",
+        "size": 1301
+      }
+    },
+    {
+      "path": ".github/workflows/phase-a-round153-handoff-recovery-noauth.yml",
+      "before": null,
+      "after": {
+        "blob": "910456c4c6dd6abad797f625e633f78eb53bc6da",
+        "mode": "100644",
+        "size": 8410
+      }
+    },
+    {
+      "path": ".github/workflows/phase-a-round154-combined-build-noauth.yml",
+      "before": null,
+      "after": {
+        "blob": "f776f09766af156567357968002d35c46b3ea2e5",
+        "mode": "100644",
+        "size": 10413
+      }
+    },
+    {
+      "path": ".github/workflows/phase-a-round154-recovery-noauth.yml",
+      "before": null,
+      "after": {
+        "blob": "a5a611565418c5817555c7d1514c99b245065338",
+        "mode": "100644",
+        "size": 1147
+      }
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "before": {
+        "blob": "b3c9c9779d1968adaa1a3a3357cef5e6cdfdb215",
+        "mode": "100644",
+        "size": 176274
+      },
+      "after": {
+        "blob": "ccabb5cc3ca03d7e1987d12c147f60e34e1b2d29",
+        "mode": "100644",
+        "size": 176106
+      }
+    },
+    {
+      "path": "docs/coding_standards.md",
+      "before": {
+        "blob": "287e694e3d940b8c4cd4aee618c771a7c77a35ab",
+        "mode": "100644",
+        "size": 274375
+      },
+      "after": {
+        "blob": "ddd8aa44cdf298255e2a2cc645298476af732356",
+        "mode": "100644",
+        "size": 275850
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent1-integration.md",
+      "before": null,
+      "after": {
+        "blob": "d84c760db1cc7f680bd9ed5b55d19ca5ac4a96ce",
+        "mode": "100644",
+        "size": 7562
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent1-source-index.json",
+      "before": null,
+      "after": {
+        "blob": "136c0ec2346613a9889903bc00ef4870e90a53fa",
+        "mode": "100644",
+        "size": 13463
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent1-staged-product.json",
+      "before": null,
+      "after": {
+        "blob": "43690a191cde2b578f0cf866854e88e318439f38",
+        "mode": "100644",
+        "size": 1945
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/SHA256SUMS.txt",
+      "before": null,
+      "after": {
+        "blob": "ad5ebad8271329497e17114058917aee304c177f",
+        "mode": "100644",
+        "size": 986
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/agent2-evidence.tar.xz.b64.part-00.txt",
+      "before": null,
+      "after": {
+        "blob": "96a7b63b94ccf730e1d27cd2cf55fd89c5a31e8e",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/agent2-evidence.tar.xz.b64.part-01.txt",
+      "before": null,
+      "after": {
+        "blob": "c837108fb1fcbb07933ada6b4cbb215d0940d60a",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/agent2-evidence.tar.xz.b64.part-02.txt",
+      "before": null,
+      "after": {
+        "blob": "e2f776581a7ae1e2ef0c63dec647498a215c604c",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/agent2-evidence.tar.xz.b64.part-03.txt",
+      "before": null,
+      "after": {
+        "blob": "fb32209393d5b246cc40dc13c1cec7c75be6c3bf",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/agent2-evidence.tar.xz.b64.part-04.txt",
+      "before": null,
+      "after": {
+        "blob": "2d9eaa4805941f453ad1944cbda2b8353fadc11e",
+        "mode": "100644",
+        "size": 128
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/remote-readback.json",
+      "before": null,
+      "after": {
+        "blob": "0bdc62520415f8aaa5a02ada58bb2cd915f175eb",
+        "mode": "100644",
+        "size": 1748
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/report.md",
+      "before": null,
+      "after": {
+        "blob": "fd463318cfbedad66feeae3096dcf1cbb67cb24f",
+        "mode": "100644",
+        "size": 5836
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/SHA256SUMS.txt",
+      "before": null,
+      "after": {
+        "blob": "d94dbad87662d9303c82c36b415b360bd126bb56",
+        "mode": "100644",
+        "size": 520
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/raw-evidence.tar.xz.base64.part00.txt",
+      "before": null,
+      "after": {
+        "blob": "3ea687dd49db66bea10f8a77af47cd88c78ace53",
+        "mode": "100644",
+        "size": 6000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/raw-evidence.tar.xz.base64.part01.txt",
+      "before": null,
+      "after": {
+        "blob": "0f1758a054fa9b4a85ce394563501b3f036d8d56",
+        "mode": "100644",
+        "size": 6000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/raw-evidence.tar.xz.base64.part02.txt",
+      "before": null,
+      "after": {
+        "blob": "9bb2156571a38be7ea287d6b7d6ae6f69c0ef2b3",
+        "mode": "100644",
+        "size": 6000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/raw-evidence.tar.xz.base64.part03.txt",
+      "before": null,
+      "after": {
+        "blob": "0ee58850474f9fa020823ae885441b92f90647c8",
+        "mode": "100644",
+        "size": 6000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/raw-evidence.tar.xz.base64.part04.txt",
+      "before": null,
+      "after": {
+        "blob": "4c1047a087e87018d846e306427328b8944c02bf",
+        "mode": "100644",
+        "size": 4477
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/remote-readback.json",
+      "before": null,
+      "after": {
+        "blob": "e274ecb6e48908709600aed32b19b1a94574b9b4",
+        "mode": "100644",
+        "size": 1994
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/report.md",
+      "before": null,
+      "after": {
+        "blob": "79ceb62c5a772a88faad0d9c26ec0cbeb629fa20",
+        "mode": "100644",
+        "size": 2693
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/SHA256SUMS.txt",
+      "before": null,
+      "after": {
+        "blob": "ae71edbf75c6c7584acf57424b3c88bb48193836",
+        "mode": "100644",
+        "size": 711
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/raw-evidence.part00.txt",
+      "before": null,
+      "after": {
+        "blob": "aece4304a0819058383bf6ade1384f6ab1a13932",
+        "mode": "100644",
+        "size": 4000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/raw-evidence.part01.txt",
+      "before": null,
+      "after": {
+        "blob": "8a15515ed596e57b3eb770bd94ba1bc058e73cde",
+        "mode": "100644",
+        "size": 4000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/raw-evidence.part02.txt",
+      "before": null,
+      "after": {
+        "blob": "0db2ec1ff04b7afbbe6086aae05ade652c25ac78",
+        "mode": "100644",
+        "size": 4000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/raw-evidence.part03.txt",
+      "before": null,
+      "after": {
+        "blob": "2a28f33b475f604df48b1e2a82f706d5dcd5f0df",
+        "mode": "100644",
+        "size": 3781
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/report.md",
+      "before": null,
+      "after": {
+        "blob": "4f54925a778800feea04bf3ca4f7a1eed62eddc5",
+        "mode": "100644",
+        "size": 5605
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent5/SHA256SUMS.txt",
+      "before": null,
+      "after": {
+        "blob": "40c8ed08193747e11febd01e7ff294e7e2a4c3a2",
+        "mode": "100644",
+        "size": 1138
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent5/archive-sha256.txt",
+      "before": null,
+      "after": {
+        "blob": "157c7cd01aa5564dfb9525a4c6be18125c0d5853",
+        "mode": "100644",
+        "size": 264
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent5/raw-evidence.tar.xz.base64.txt",
+      "before": null,
+      "after": {
+        "blob": "f25f07583310964880b4fcb81ff6cc2495fa0a90",
+        "mode": "100644",
+        "size": 22176
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent5/remote-readback.json",
+      "before": null,
+      "after": {
+        "blob": "114827288d16c2e23f985ea28ba702721774c32f",
+        "mode": "100644",
+        "size": 1562
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent5/report.md",
+      "before": null,
+      "after": {
+        "blob": "8e2490419c7ca2754e9ff936a2cf8bd84ad3c473",
+        "mode": "100644",
+        "size": 4381
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/SHA256SUMS.txt",
+      "before": null,
+      "after": {
+        "blob": "768ec01fb02991572df3f9f71a35d0bc3ba8c3cb",
+        "mode": "100644",
+        "size": 837
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/agent6.patch.xz.base64.txt",
+      "before": null,
+      "after": {
+        "blob": "8434b899684a50a4f7cdb4cb18f9b1c249fbb76c",
+        "mode": "100644",
+        "size": 12376
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/numeric-receipts.json",
+      "before": null,
+      "after": {
+        "blob": "da9011eae6b00fbae02b04f66c700956f4bcfdde",
+        "mode": "100644",
+        "size": 755
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/raw-evidence.tar.xz.base64.txt",
+      "before": null,
+      "after": {
+        "blob": "2c70ef746784c0cfd7ef87b9c3436c1970064337",
+        "mode": "100644",
+        "size": 26028
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/remote-readback.json",
+      "before": null,
+      "after": {
+        "blob": "83120cbe05a48f6e0237cdecdd846ad89f343e5c",
+        "mode": "100644",
+        "size": 2177
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/report.md",
+      "before": null,
+      "after": {
+        "blob": "0c1ecc7dda7f3bb51ccb6db38d58fbfa56ae4e39",
+        "mode": "100644",
+        "size": 5172
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/source-identities.json",
+      "before": null,
+      "after": {
+        "blob": "6a598174dd10f928207edee0bd40ddb63ca04c5f",
+        "mode": "100644",
+        "size": 5904
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/README.md",
+      "before": null,
+      "after": {
+        "blob": "a01dc929776e56bb1f2fd0e08992b25824b47952",
+        "mode": "100644",
+        "size": 17279
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent1-ci-followup.md",
+      "before": null,
+      "after": {
+        "blob": "d9b50a6c66271e9d764a37342c9079aacdcf58f6",
+        "mode": "100644",
+        "size": 3375
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent1-composition.json",
+      "before": null,
+      "after": {
+        "blob": "14092b45ee739f77254839f637cc08d2caa71158",
+        "mode": "100644",
+        "size": 3828
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent1-handoff-index.json",
+      "before": null,
+      "after": {
+        "blob": "4014166ecc74ee2e9803c4021027c4731045e2af",
+        "mode": "100644",
+        "size": 17763
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent1-integration.md",
+      "before": null,
+      "after": {
+        "blob": "7289dcb2e0387be5683c943f351178c807252ed5",
+        "mode": "100644",
+        "size": 6277
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/SHA256SUMS.txt",
+      "before": null,
+      "after": {
+        "blob": "4ea531a2f28afcc4a245011db7099fa2aa2f9a58",
+        "mode": "100644",
+        "size": 1127
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/agent2-evidence.tar.xz.b64.part-00.txt",
+      "before": null,
+      "after": {
+        "blob": "3119d8504aba5ae338f755b2f815b2886b5c02bf",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/agent2-evidence.tar.xz.b64.part-01.txt",
+      "before": null,
+      "after": {
+        "blob": "5aaedca001816f02f1ef7b76fab433996a29576a",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/agent2-evidence.tar.xz.b64.part-02.txt",
+      "before": null,
+      "after": {
+        "blob": "0c2c0cb6050aa2746b60187c6e10fd55599062bf",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/agent2-evidence.tar.xz.b64.part-03.txt",
+      "before": null,
+      "after": {
+        "blob": "e6b3dc4bc0f6f0f92101db664fd91144953b39ba",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/agent2-evidence.tar.xz.b64.part-04.txt",
+      "before": null,
+      "after": {
+        "blob": "2b0baa18b6dab1550de95181f51fe6a5cb3ea117",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/agent2-evidence.tar.xz.b64.part-05.txt",
+      "before": null,
+      "after": {
+        "blob": "ee32167fba383a16dc92fcaec01fcc336e07715d",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/agent2-evidence.tar.xz.b64.part-06.txt",
+      "before": null,
+      "after": {
+        "blob": "1512775d8f7c25433c615a61c6072da5ae3afddf",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/agent2-evidence.tar.xz.b64.part-07.txt",
+      "before": null,
+      "after": {
+        "blob": "0d466e926e1b1506c30f614f9501b45a8c11804d",
+        "mode": "100644",
+        "size": 7000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/agent2-evidence.tar.xz.b64.part-08.txt",
+      "before": null,
+      "after": {
+        "blob": "1ed355a0ea4d6733b1c7f69d80bdc9bcc8c6a49d",
+        "mode": "100644",
+        "size": 4060
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/remote-readback.json",
+      "before": null,
+      "after": {
+        "blob": "18c8c73bd1db480e29ababb885e6267b15b75021",
+        "mode": "100644",
+        "size": 2658
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent2/report.md",
+      "before": null,
+      "after": {
+        "blob": "ab5814ef43ee9cd09c9352f6bf1c3fdce7c51fc4",
+        "mode": "100644",
+        "size": 3387
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent3/SHA256SUMS.txt",
+      "before": null,
+      "after": {
+        "blob": "7c97f49dcc4b4071fcba8367ecde194746837257",
+        "mode": "100644",
+        "size": 624
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent3/raw-evidence.tar.xz.base64.part00.txt",
+      "before": null,
+      "after": {
+        "blob": "1fe7316cc151328c8b342246eeccef5a061f43a1",
+        "mode": "100644",
+        "size": 5000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent3/raw-evidence.tar.xz.base64.part01.txt",
+      "before": null,
+      "after": {
+        "blob": "a4503a21621778853a06b8f6a5d9ac8e06d751b0",
+        "mode": "100644",
+        "size": 5000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent3/raw-evidence.tar.xz.base64.part02.txt",
+      "before": null,
+      "after": {
+        "blob": "da6a65c18dd06cfe64e124f8f00df5d02c8d1fe7",
+        "mode": "100644",
+        "size": 5000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent3/raw-evidence.tar.xz.base64.part03.txt",
+      "before": null,
+      "after": {
+        "blob": "f137019b9c85b746c8a95cd676ac7c6e7104313d",
+        "mode": "100644",
+        "size": 5000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent3/raw-evidence.tar.xz.base64.part04.txt",
+      "before": null,
+      "after": {
+        "blob": "e416b5aa732f7030f1cfd408932ee354f1668a55",
+        "mode": "100644",
+        "size": 5000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent3/raw-evidence.tar.xz.base64.part05.txt",
+      "before": null,
+      "after": {
+        "blob": "e851013f57d1ec7562017208345614afb7b9227e",
+        "mode": "100644",
+        "size": 2548
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent3/remote-readback.json",
+      "before": null,
+      "after": {
+        "blob": "c88bf6a4fa9e8bb118ec68d9fc66b7c49b82e1d2",
+        "mode": "100644",
+        "size": 2056
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent3/report.md",
+      "before": null,
+      "after": {
+        "blob": "ce590c98ed3ca4e529f13421cc99b82b06e2fd3c",
+        "mode": "100644",
+        "size": 3285
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent4/SHA256SUMS.txt",
+      "before": null,
+      "after": {
+        "blob": "309633a00b19027f0d8b9e186afa44b9e5370492",
+        "mode": "100644",
+        "size": 896
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent4/raw-evidence.part00.txt",
+      "before": null,
+      "after": {
+        "blob": "5739711c56f0bf15215f588ca27d5e307c39fc3f",
+        "mode": "100644",
+        "size": 4000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent4/raw-evidence.part01.txt",
+      "before": null,
+      "after": {
+        "blob": "1cf5933ea843193004af7942590b0eebaa723e81",
+        "mode": "100644",
+        "size": 4000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent4/raw-evidence.part02.txt",
+      "before": null,
+      "after": {
+        "blob": "740838580c232f6d2713119324ca4f9a2224d3eb",
+        "mode": "100644",
+        "size": 4000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent4/raw-evidence.part03.txt",
+      "before": null,
+      "after": {
+        "blob": "22f97f5e0de0afbc6a4a2199cc25164bfd3ce420",
+        "mode": "100644",
+        "size": 4000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent4/raw-evidence.part04.txt",
+      "before": null,
+      "after": {
+        "blob": "2941a054e4babcace0ae45aa656055c5ba62e08b",
+        "mode": "100644",
+        "size": 4000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent4/raw-evidence.part05.txt",
+      "before": null,
+      "after": {
+        "blob": "977767156c32d67735c81b38d5411f09dc3c9f78",
+        "mode": "100644",
+        "size": 4000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent4/raw-evidence.part06.txt",
+      "before": null,
+      "after": {
+        "blob": "18389b4d02a9119e5ebcffe837ca2871f21273bb",
+        "mode": "100644",
+        "size": 1448
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent4/report.md",
+      "before": null,
+      "after": {
+        "blob": "0f0c566d35810c20383db6f0c6d2ec2db3496a3d",
+        "mode": "100644",
+        "size": 7131
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/SHA256SUMS.txt",
+      "before": null,
+      "after": {
+        "blob": "13966ab2ce46b8e03e2fc774aa42c51055377c57",
+        "mode": "100644",
+        "size": 6051
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/archive-transport-manifest.json",
+      "before": null,
+      "after": {
+        "blob": "d04e1d48ab9a854d5e49b48f0c6443140d486a6e",
+        "mode": "100644",
+        "size": 3401
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/numeric-receipts.json",
+      "before": null,
+      "after": {
+        "blob": "33c7531ad10fd3c668cc7e158f4f7e3b6720e1a4",
+        "mode": "100644",
+        "size": 5155
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part00.txt",
+      "before": null,
+      "after": {
+        "blob": "d8d3936c8c802fbedd6d4a02f4251ca15a56071b",
+        "mode": "100644",
+        "size": 7201
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part01.txt",
+      "before": null,
+      "after": {
+        "blob": "3e2f05399be5feef8fb1668962987945fe94e192",
+        "mode": "100644",
+        "size": 7201
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part02.txt",
+      "before": null,
+      "after": {
+        "blob": "cc3e56ed018965c69e97ea1b56c3ed7495e3ff42",
+        "mode": "100644",
+        "size": 7201
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part03.txt",
+      "before": null,
+      "after": {
+        "blob": "f99a49fd5d9e9ffb74c8bc37484727d8d4ba50f5",
+        "mode": "100644",
+        "size": 7201
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part04.txt",
+      "before": null,
+      "after": {
+        "blob": "3f4b7776ec16fefd754fbe54bcba91eb4b87fe21",
+        "mode": "100644",
+        "size": 7201
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part05.txt",
+      "before": null,
+      "after": {
+        "blob": "50f17d534fe5812b33eb4b1c4f2e8af984207566",
+        "mode": "100644",
+        "size": 7201
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part06.txt",
+      "before": null,
+      "after": {
+        "blob": "41242023a72851f0f3a4189cd8a730923dfed1f3",
+        "mode": "100644",
+        "size": 7201
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part07.txt",
+      "before": null,
+      "after": {
+        "blob": "2ed6f14c3e23feac9d8b0e231e6225f4d3e7e20b",
+        "mode": "100644",
+        "size": 7201
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part08.txt",
+      "before": null,
+      "after": {
+        "blob": "4a1f1bc0bc2cd0010808a5cafb7ff74c5030e8ae",
+        "mode": "100644",
+        "size": 7201
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part09.txt",
+      "before": null,
+      "after": {
+        "blob": "05feb163ba5bdfff76dc34f3aff6b9915dcdb987",
+        "mode": "100644",
+        "size": 7201
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/raw-evidence.tar.xz.base64.part10.txt",
+      "before": null,
+      "after": {
+        "blob": "de85b99a9c0391f3ffb0d70a8788c195a1b585e7",
+        "mode": "100644",
+        "size": 2985
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/remote-readback.json",
+      "before": null,
+      "after": {
+        "blob": "5caf265dc7e7a64bd59d6120a3ff6d510e0222a7",
+        "mode": "100644",
+        "size": 2803
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/report.md",
+      "before": null,
+      "after": {
+        "blob": "43a7e9b6e210dce1d555b8fe328b0f5c2ebc86a5",
+        "mode": "100644",
+        "size": 4243
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/source-identities.json",
+      "before": null,
+      "after": {
+        "blob": "81e0e899bdab50bea4e2bb775f7993bef6b3e198",
+        "mode": "100644",
+        "size": 2115
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent5/standards-delta.txt",
+      "before": null,
+      "after": {
+        "blob": "d2946421b2bd581999f3b6baa0cbaa4ef428c9c4",
+        "mode": "100644",
+        "size": 1302
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent6/SHA256SUMS.txt",
+      "before": null,
+      "after": {
+        "blob": "a378b943adad1939bc500feb6f93a54614bf0909",
+        "mode": "100644",
+        "size": 558
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent6/agent6-product.patch.xz.base64.txt",
+      "before": null,
+      "after": {
+        "blob": "242ed736ff6d8d9a4953ec6cb5012d90c06d6ba6",
+        "mode": "100644",
+        "size": 12776
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent6/agent6-r126-terminal.patch.xz.base64.txt",
+      "before": null,
+      "after": {
+        "blob": "4ce23a4e3c9414f8bff8c10ee0ad7f618d364310",
+        "mode": "100644",
+        "size": 2780
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent6/numeric-receipts.json",
+      "before": null,
+      "after": {
+        "blob": "1ef8b06837ea24f03774a9e9b72aa1ef5d1de477",
+        "mode": "100644",
+        "size": 911
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent6/raw-evidence.tar.xz.base64.txt",
+      "before": null,
+      "after": {
+        "blob": "8d261b1a29a10ac52c5b527f7973ea325f0ef687",
+        "mode": "100644",
+        "size": 42352
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent6/remote-readback.json",
+      "before": null,
+      "after": {
+        "blob": "82e9d0f11ef49995ae921f9e87d8fb8162ed51e4",
+        "mode": "100644",
+        "size": 3569
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent6/report.md",
+      "before": null,
+      "after": {
+        "blob": "8405f61e2c6ba6f317e60cdf78ac44d8b261a577",
+        "mode": "100644",
+        "size": 4526
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent6/source-identities.json",
+      "before": null,
+      "after": {
+        "blob": "40180ee026bce7bff14e55f376f77f04b0cfe5da",
+        "mode": "100644",
+        "size": 3708
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent7/raw-evidence.tar.xz.base64.part-00.txt",
+      "before": null,
+      "after": {
+        "blob": "7189652b6eac39a7070ff8d837b2cbf29a181d40",
+        "mode": "100644",
+        "size": 5000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent7/raw-evidence.tar.xz.base64.part-01.txt",
+      "before": null,
+      "after": {
+        "blob": "85e8f9d70b1f2ca614801482d7fb1827293965d7",
+        "mode": "100644",
+        "size": 5000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent7/raw-evidence.tar.xz.base64.part-02.txt",
+      "before": null,
+      "after": {
+        "blob": "aed2619dc121937c5e322d4955dad6fc85672ffd",
+        "mode": "100644",
+        "size": 5000
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent7/raw-evidence.tar.xz.base64.part-03.txt",
+      "before": null,
+      "after": {
+        "blob": "617e36f4a3cf8e1c66d0625054594c677f9fd54e",
+        "mode": "100644",
+        "size": 3328
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent7/remote-readback.json",
+      "before": null,
+      "after": {
+        "blob": "fb58c9784b4403407dad240783d6f3d1ab9aacaa",
+        "mode": "100644",
+        "size": 1238
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/agent7/report.md",
+      "before": null,
+      "after": {
+        "blob": "0a8fdf7b327cd05d3be9e63e4ec9e79cb225469d",
+        "mode": "100644",
+        "size": 3441
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/source-pack-receipt.json",
+      "before": null,
+      "after": {
+        "blob": "57d6b3f654b7d5dc592fd1e4a54e923c2dfc16a5",
+        "mode": "100644",
+        "size": 1187
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/source-transport-request.md",
+      "before": null,
+      "after": {
+        "blob": "e939ec93d9ab5d9dadc932a707990c1054162b91",
+        "mode": "100644",
+        "size": 476
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round153/source-tree-delta.json",
+      "before": null,
+      "after": {
+        "blob": "198b015a493f5102f54ec9541f49283be59d19d3",
+        "mode": "100644",
+        "size": 15745
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/README.md",
+      "before": null,
+      "after": {
+        "blob": "7cc9adc0a33668d1bfefe06f3b679301eeae5e83",
+        "mode": "100644",
+        "size": 12429
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent1-handoff-index.json",
+      "before": null,
+      "after": {
+        "blob": "4912b438ea1534f03914e5545866be8afb0feafa",
+        "mode": "100644",
+        "size": 2938
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent2/raw-evidence.part00.txt",
+      "before": null,
+      "after": {
+        "blob": "1ce6186036feeaa45b9e3c0d782c211ca864b322",
+        "mode": "100644",
+        "size": 4001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent2/raw-evidence.part01.txt",
+      "before": null,
+      "after": {
+        "blob": "b3bf329d1b3dba980d604f70454482133c8c5cc7",
+        "mode": "100644",
+        "size": 4001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent2/raw-evidence.part02.txt",
+      "before": null,
+      "after": {
+        "blob": "b0be048acf24392386409cf5bed224947446e1d0",
+        "mode": "100644",
+        "size": 4001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent2/raw-evidence.part03.txt",
+      "before": null,
+      "after": {
+        "blob": "f8bf511a3e2e42460f3e91a4e4c5cc40a06c5a51",
+        "mode": "100644",
+        "size": 4001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent2/raw-evidence.part04.txt",
+      "before": null,
+      "after": {
+        "blob": "e040c94dea7acece186cc7dee38106bd6fc4b753",
+        "mode": "100644",
+        "size": 4001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent2/raw-evidence.part05.txt",
+      "before": null,
+      "after": {
+        "blob": "5114589758373f1e72ced193431598ba5817678d",
+        "mode": "100644",
+        "size": 336
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent2/report.md",
+      "before": null,
+      "after": {
+        "blob": "6b9aa8092186efbf7f4a71970497735a92fddab7",
+        "mode": "100644",
+        "size": 3596
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent3/part-00.txt",
+      "before": null,
+      "after": {
+        "blob": "33e861e496ae8f6a014d2d6f8e42371ce83cce48",
+        "mode": "100644",
+        "size": 5390
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent3/part-01.txt",
+      "before": null,
+      "after": {
+        "blob": "d0ae2e4dfa7bf51622e7d8050a110c3951db9472",
+        "mode": "100644",
+        "size": 5390
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent3/part-02.txt",
+      "before": null,
+      "after": {
+        "blob": "5707e2d648241486b7e7762defd60a7d303f3419",
+        "mode": "100644",
+        "size": 5390
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent3/part-03.txt",
+      "before": null,
+      "after": {
+        "blob": "47e224b8fda82b2a10b96c8a24bf0a076f7b876c",
+        "mode": "100644",
+        "size": 5390
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent3/part-04.txt",
+      "before": null,
+      "after": {
+        "blob": "1919bf733488ce231aa39209fb2d7ed08aad227c",
+        "mode": "100644",
+        "size": 5390
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent3/part-05.txt",
+      "before": null,
+      "after": {
+        "blob": "1b0d8f33cdc3b251a3eacb5eecac1013b273c855",
+        "mode": "100644",
+        "size": 3360
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent3/report.md",
+      "before": null,
+      "after": {
+        "blob": "a4d64df92b8c93d80a103e0ac4fff2c7a60a6493",
+        "mode": "100644",
+        "size": 6871
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent4/agent4-evidence.tar.xz.b64.part-00.txt",
+      "before": null,
+      "after": {
+        "blob": "5db84876bae648dab178b020105e875e02a0866c",
+        "mode": "100644",
+        "size": 7700
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent4/agent4-evidence.tar.xz.b64.part-01.txt",
+      "before": null,
+      "after": {
+        "blob": "c7f8c2e7cc1a9df74de25499190c58fc35691b06",
+        "mode": "100644",
+        "size": 7700
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent4/agent4-evidence.tar.xz.b64.part-02.txt",
+      "before": null,
+      "after": {
+        "blob": "561399e7f0067b9bfe3d52933b0b93cbe0a894f1",
+        "mode": "100644",
+        "size": 7700
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent4/agent4-evidence.tar.xz.b64.part-03.txt",
+      "before": null,
+      "after": {
+        "blob": "4b890c477929c0441c45fbafb83ba6dac168a181",
+        "mode": "100644",
+        "size": 7214
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent4/archive-manifest.json",
+      "before": null,
+      "after": {
+        "blob": "d63d75cad0bd0ecccf148b4c5797f6ecfc861e9e",
+        "mode": "100644",
+        "size": 1680
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent4/numeric-results.json",
+      "before": null,
+      "after": {
+        "blob": "60bf311f21509114c5aa160a782258bd61ac24d2",
+        "mode": "100644",
+        "size": 1353
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/agent4/report.md",
+      "before": null,
+      "after": {
+        "blob": "97d8a9b0eefe2f23bae525ef0b39d31e12a47455",
+        "mode": "100644",
+        "size": 5143
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/source-pack-receipt.json",
+      "before": null,
+      "after": {
+        "blob": "54495ab669f05e945f7b12612cf3f0db2f7b50d0",
+        "mode": "100644",
+        "size": 1292
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round154/source-tree-delta.json",
+      "before": null,
+      "after": {
+        "blob": "f9f6e6642fd4ea8644d6af84f8b69674d36901a2",
+        "mode": "100644",
+        "size": 34185
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/rounds.md",
+      "before": {
+        "blob": "26c9f4d7d5bee56739d52972fa5973538f12fdd8",
+        "mode": "100644",
+        "size": 20829
+      },
+      "after": {
+        "blob": "976543fff5bf163944342e9ed90e27d76cbfd72c",
+        "mode": "100644",
+        "size": 20623
+      }
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "before": {
+        "blob": "22f95e8469466286ce04e8a7fedd3fa4475688c9",
+        "mode": "100644",
+        "size": 2097974
+      },
+      "after": {
+        "blob": "b5ea39c969afcb2ddc1084c107666c63f8257e86",
+        "mode": "100644",
+        "size": 2107436
+      }
+    },
+    {
+      "path": "tests/runtime/benchmark/physical-campaign-evidence-test.py",
+      "before": {
+        "blob": "1270281ccf3437359cb3a4844614b99d03d5fdfc",
+        "mode": "100755",
+        "size": 85354
+      },
+      "after": {
+        "blob": "931802784253b9c0904432919a526c063e26bddf",
+        "mode": "100755",
+        "size": 85501
+      }
+    },
+    {
+      "path": "tests/runtime/benchmark/physical-campaign-evidence.py",
+      "before": {
+        "blob": "e3e34fdf1dd3aa3091eea426b4c00c847d1f9f98",
+        "mode": "100644",
+        "size": 93744
+      },
+      "after": {
+        "blob": "7ae864dc7ef665d47f3038e25cd698551d172e13",
+        "mode": "100644",
+        "size": 93876
+      }
+    },
+    {
+      "path": "tests/runtime/native/algorithm-physical-test.py",
+      "before": {
+        "blob": "c3ba60117cab66c56dc0b315a74d73ce8daa8965",
+        "mode": "100644",
+        "size": 48107
+      },
+      "after": {
+        "blob": "59c53775a3dce1c1df6eb919b7747db7a481338b",
+        "mode": "100644",
+        "size": 48624
+      }
+    },
+    {
+      "path": "tests/runtime/native/algorithm-ram-source-lease-test.py",
+      "before": {
+        "blob": "10c251756edfaa39fec709d865ea0e679e17ffd0",
+        "mode": "100644",
+        "size": 16661
+      },
+      "after": {
+        "blob": "c2cbfcdba60548b8313dc3b6990771d8e2a0a8f6",
+        "mode": "100644",
+        "size": 26677
+      }
+    },
+    {
+      "path": "tests/runtime/native/make-interface-test.py",
+      "before": {
+        "blob": "8e018a8d878a9c2ec588e8d90e83a2e2f0779a61",
+        "mode": "100644",
+        "size": 179600
+      },
+      "after": {
+        "blob": "866f13cf284f6423eaea43b2651d3c4fc1176d76",
+        "mode": "100644",
+        "size": 179761
+      }
+    },
+    {
+      "path": "tests/runtime/native/mapping/round152-live-census.c",
+      "before": null,
+      "after": {
+        "blob": "d030308f4b82922352d31994b44ac9a968fc7a83",
+        "mode": "100644",
+        "size": 5070
+      }
+    },
+    {
+      "path": "tests/runtime/native/physical-swap-probe-test.py",
+      "before": {
+        "blob": "5aa2c2e65e788b20e06c3542d608c755956f798f",
+        "mode": "100644",
+        "size": 440406
+      },
+      "after": {
+        "blob": "97c60fc2a4eda9a640e409fdbac73e9f76bb4de7",
+        "mode": "100644",
+        "size": 441152
+      }
+    },
+    {
+      "path": "tests/runtime/native/round152-mixed-outcomes-test.py",
+      "before": null,
+      "after": {
+        "blob": "2bcd420c3f15c121e20ad95df901929cf435430a",
+        "mode": "100644",
+        "size": 9737
+      }
+    },
+    {
+      "path": "tests/runtime/native/round152-mm-retirement-release-test.py",
+      "before": null,
+      "after": {
+        "blob": "cac12aad8d9b9f9d382026d7a2552b7afd474f53",
+        "mode": "100644",
+        "size": 19723
+      }
+    },
+    {
+      "path": "tests/runtime/native/round152-ordinary-lower-test.py",
+      "before": null,
+      "after": {
+        "blob": "37d2e212a8eaa4c975864cd0dc392fde28740697",
+        "mode": "100644",
+        "size": 16742
+      }
+    },
+    {
+      "path": "tests/runtime/native/round152-ordinary-owner-test.py",
+      "before": null,
+      "after": {
+        "blob": "22263477c8fe69716f749b41ce8b5e14cf86c288",
+        "mode": "100644",
+        "size": 1986
+      }
+    },
+    {
+      "path": "tests/runtime/native/test-report-test.py",
+      "before": {
+        "blob": "874fe31ca3da44982046d6e2c6c690cf3260962d",
+        "mode": "100644",
+        "size": 702606
+      },
+      "after": {
+        "blob": "5aa9d638a73abac6ad7d2e5a5315f7104bd2e0c2",
+        "mode": "100644",
+        "size": 704481
+      }
+    },
+    {
+      "path": "tests/tools/algorithm-physical.py",
+      "before": {
+        "blob": "f2a35cc56b6ab764fb38bd17bd4bdfc72152dcb5",
+        "mode": "100644",
+        "size": 26590
+      },
+      "after": {
+        "blob": "ecb916c6916268c88f611621dad8761a7ed08ae0",
+        "mode": "100644",
+        "size": 26734
+      }
+    },
+    {
+      "path": "tests/tools/phase-a-live-workload.py",
+      "before": {
+        "blob": "3ef54135cfda8e2a790fd2fc63fc1937aee41ef6",
+        "mode": "100644",
+        "size": 13763
+      },
+      "after": {
+        "blob": "99a548f342084f64fe014ea0019a385cdc31e58b",
+        "mode": "100644",
+        "size": 25468
+      }
+    },
+    {
+      "path": "tests/tools/physical-swap-probe.py",
+      "before": {
+        "blob": "41a2385a593791f9514bcb3a8452666c0525a9ba",
+        "mode": "100644",
+        "size": 313994
+      },
+      "after": {
+        "blob": "8989c24e4c500414779b5608bc295d918a61b967",
+        "mode": "100644",
+        "size": 314629
+      }
+    },
+    {
+      "path": "tests/tools/ram_qualification_identity.py",
+      "before": null,
+      "after": {
+        "blob": "ce24e1731d8d537515d319403ec2ce76d9741628",
+        "mode": "100644",
+        "size": 3603
+      }
+    },
+    {
+      "path": "tests/tools/round152-guarded-product.patch.base64.txt",
+      "before": null,
+      "after": {
+        "blob": "f09f47ba0975d7d7cbc6ad8eb8fc75b9c41c26d7",
+        "mode": "100644",
+        "size": 30959
+      }
+    },
+    {
+      "path": "tests/tools/round152-original-mm-retirement-release.patch",
+      "before": null,
+      "after": {
+        "blob": "1eb22d9d315bc1f0ccfa8941b33f098ff5641d76",
+        "mode": "100644",
+        "size": 9822
+      }
+    },
+    {
+      "path": "tests/tools/round152-original-ordinary-lower.patch.base64.txt",
+      "before": null,
+      "after": {
+        "blob": "c2795463dedde221a38b10e6e3c65eeb07de0b87",
+        "mode": "100644",
+        "size": 29382
+      }
+    },
+    {
+      "path": "tests/tools/round152-stage-guarded-product.py",
+      "before": null,
+      "after": {
+        "blob": "7bef351410e9d0f7c4f55f4107e0082ca76e454c",
+        "mode": "100644",
+        "size": 2598
+      }
+    },
+    {
+      "path": "tests/tools/round153-stage-product.py",
+      "before": null,
+      "after": {
+        "blob": "a15fa8298894765558bad519b0894afd804a4775",
+        "mode": "100644",
+        "size": 6883
+      }
+    },
+    {
+      "path": "tests/tools/round153-verify-handoffs.py",
+      "before": null,
+      "after": {
+        "blob": "8fa6151ab0978078b3e343cd56513d2e0ba4c720",
+        "mode": "100644",
+        "size": 4454
+      }
+    },
+    {
+      "path": "tests/tools/round154-compose-native.py",
+      "before": null,
+      "after": {
+        "blob": "b1c4f1622d245e29e1153d0c6d863a6d35c98fa2",
+        "mode": "100644",
+        "size": 10792
+      }
+    },
+    {
+      "path": "tests/tools/round154-resolve-zswap.py",
+      "before": null,
+      "after": {
+        "blob": "9232e1ad02e14fb0cba6ba4098fc62b615af7c3f",
+        "mode": "100644",
+        "size": 4289
+      }
+    },
+    {
+      "path": "tests/tools/round154-verify-handoffs.py",
+      "before": null,
+      "after": {
+        "blob": "85ead6c92013d28ca0008aeaf0d2c8ef8059b5d3",
+        "mode": "100644",
+        "size": 1613
+      }
+    },
+    {
+      "path": "tests/tools/run-tests.py",
+      "before": {
+        "blob": "7637513f3ff03b07e5c6a67387e06c97813c9374",
+        "mode": "100644",
+        "size": 710805
+      },
+      "after": {
+        "blob": "f0ba8b0b8eb4d0852929ed244fd813fed8da7c6b",
+        "mode": "100644",
+        "size": 712287
+      }
+    }
+  ]
+}
