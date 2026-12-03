@@ -21945,3 +21945,41 @@ another transport implementation or repeated integrity-only experiment.
 This does not qualify subsequent main revisions, native execution or real
 storage. AUTH0, Phase A BLOCKED, ORDINARY, experiments OFF, native/physical
 NO_GO and unchanged 90-second watchdog.
+
+
+## Round151 Agent1 — mapped overwrite capacity and exact RAM admission
+
+The source-composed Round148 window ownership lane now includes a distinct
+actual allocator ENOSPC case with sixteen existing RAW mappings. Require six
+successful new generations and ten refused overwrites in the fixed witness;
+each refused suffix entry retains the original generation, live reference
+and all 4096 old bytes. Retry only the ten unpublished entries with new BIOs
+after an actual discard; keep the six committed prefix mappings unchanged.
+Verify all final bytes and exactly-once ACKs (16 successful and ten ENOSPC),
+balanced preparation/authority credits, and no ACK before lower completion.
+ASan-poison ended host BIOs during discard/retry; a mutation acknowledging
+the suffix incorrectly must fail under GCC and Clang. Preserve the existing
+90-second case bound. RAM lower transport and host GC refusal are not actual
+lower-media I/O or GC relocation. Production K=1 makes K>1 reordering
+inapplicable unless the compiled configuration changes.
+
+For the private five-stage RAM qualification receipt require a JSON object,
+exact ordered stage dictionaries and strict integer exit zero (not bool,
+floating zero, string or null). Reuse the strict stage predicate and reject
+non-object input through the controlled ProbeError path. Retain all original
+source, nonce, artifact, protected-file and ownership checks. Rootless
+admission checks do not prove current boot or loaded kernel qualification;
+the boot/kernel binding producer and consumer must be independently qualified.
+
+Phase A observation is not authorization. The pinned original READ SIO has
+REQ_OP_READ without REQ_SWAP; do not manufacture flags or infer native origin
+from target acceptance. Native source retirement, definitive lower completion,
+original upper ACK and actual allocator backing-page release are separate
+facts, with independent identity and ordinals. Handle free is not page relief.
+Mixed stored/rejected/hot-control outcomes require an independent all-page
+ledger; existing v3 diagnostic subset must not fabricate missing STORED or
+eviction records. Keep ordinary route and AUTH0 unchanged. For allocation,
+advisory status remains nonblocking with respect to ordered_owner; only an
+explicit bounded consistent census may support live extent counts. A dead
+extent class alone does not establish liveness. No physical or native PASS
+from these source/host results.

@@ -11,6 +11,7 @@ import os
 import re
 import runpy
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -266,6 +267,7 @@ static int swapz_discard(struct swapz_dm *ctx, struct bio *bio) { return swapz_d
 '''
 
 MAIN = r'''
+#include <sanitizer/asan_interface.h>
 static struct swapz_dm context;
 static struct backing backing;
 static struct swapz_prepared_page preparation[16];
@@ -463,7 +465,134 @@ static int fences(void) {
     CHECK(!swapz_flush_window(&context) && !context.batch_count);
     puts("DM_DUPLICATE_CONFLICT_FUA_PREFLUSH_ZERO_MALFORMED_SHUTDOWN_PASS"); return 0;
 }
-int main(void) {
+/* The R148 supplemental case began with absent logical maps. Exercise a
+ * different boundary: overwrite a fully mapped cohort, exhaust actual
+ * foreground capacity after a committed prefix, then retry only the suffix.
+ * Lower transport is RAM; GC refusal is the existing host shim. */
+static int capacity_read_expected(unsigned logical, const u8 *expected) {
+    struct bio read_bio;
+    u8 decoded[SWAPZ_BLOCK_BYTES];
+    init_bio(&read_bio, logical, REQ_OP_READ, decoded);
+    swapz_engine_invalidate_read_cache(&context.engine);
+    swapz_process(&context, &read_bio);
+    CHECK(read_bio.acks == 1 && !read_bio.status);
+    CHECK(!memcmp(decoded, expected, sizeof(decoded)));
+    return 0;
+}
+static int capacity_overwrite_prefix(void) {
+    struct swapz_map before[16], after_failure[16], sentinels[2];
+    u8 old_page[SWAPZ_BLOCK_BYTES];
+    struct bio discard, retry[16];
+    unsigned committed = 0, retried = 0;
+    CHECK(start_fixture(0) == 0);
+    /* Real stage/finish fills two foreground segments, retaining a sentinel
+     * in each and all sixteen old RAW generations in segment one. */
+    for (unsigned index = 0; index < 507; ++index) {
+        struct swapz_tx tx;
+        swapz_u32 logical = index < SWAPZ_SEGMENT_BLOCKS ? 126U :
+            (index < SWAPZ_SEGMENT_BLOCKS + 16U ? index - SWAPZ_SEGMENT_BLOCKS : 127U);
+        CHECK(!swapz_stage(&context.authority, &logical, 1, 1, &tx));
+        CHECK(tx.start_block == index);
+        u8 *stored = media + (size_t)tx.start_block * SWAPZ_BLOCK_BYTES;
+        memset(stored, (int)logical + 1, SWAPZ_BLOCK_BYTES);
+        CHECK(!swapz_finish_raw(&context.authority, &tx, stored, 1, 0));
+    }
+    CHECK(context.authority.next_block == 507 && context.authority.open_segment == 1);
+    CHECK(maps[126].valid && maps[126].start_block < SWAPZ_SEGMENT_BLOCKS);
+    CHECK(maps[127].valid && maps[127].start_block >= SWAPZ_SEGMENT_BLOCKS);
+    memcpy(before, maps, sizeof(before));
+    memcpy(sentinels, maps + 126, sizeof(sentinels));
+    for (unsigned index = 0; index < 16; ++index) {
+        CHECK(before[index].valid && before[index].raw && live[before[index].start_block] == 1);
+        memset(old_page, (int)index + 1, sizeof(old_page));
+        CHECK(!capacity_read_expected(index, old_page));
+    }
+    CHECK(!admit_all(0));
+    context.next_window_close = SWAPZ_CLOSE_FULL;
+    CHECK(swapz_flush_window(&context) == -ENOSPC);
+    CHECK(gc_calls == 1 && write_requests == 1 && write_blocks == 3);
+    CHECK(!context.failed && !context.last_error && !context.io_failures);
+    CHECK(!request_pending && !context.batch_count && !context.inflight_count);
+    CHECK(!context.authority.batch_pending && !context.authority.in_flight && !first_ack_during_io);
+    CHECK(!context.preparation_slots_in_use && !context.preparation_ready_current && !context.preparation_tail_credit);
+    CHECK((context.preparation_free_mask & UINT64_C(0xffff)) == UINT64_C(0xffff));
+    CHECK(!memcmp(maps + 126, sentinels, sizeof(sentinels)));
+    memcpy(after_failure, maps, sizeof(after_failure));
+    for (unsigned index = 0; index < 16; ++index) {
+        CHECK(bios[index].acks == 1 && !bios[index].entry.prepared_page && maps[index].valid);
+        if (maps[index].generation == before[index].generation + 1U) {
+            CHECK(!bios[index].status && !live[before[index].start_block]);
+            CHECK(!capacity_read_expected(index, originals[index]));
+            ++committed;
+        } else {
+            CHECK(bios[index].status == -ENOSPC && !memcmp(&maps[index], &before[index], sizeof(before[index])));
+            CHECK(live[before[index].start_block] == 1);
+            memset(old_page, (int)index + 1, sizeof(old_page));
+            CHECK(!capacity_read_expected(index, old_page));
+        }
+    }
+    CHECK(committed == 6 && context.upper_write_completed_ok == committed);
+    CHECK(context.upper_write_completed_err == 16U - committed);
+    /* Every original upper BIO has completed. Poison the host BIO array
+     * before discard/retry; ASan must catch any residual production access. */
+    tracked_bios = NULL; tracked_count = 0;
+    __asan_poison_memory_region(bios, sizeof(bios));
+    CHECK(__asan_address_is_poisoned(&bios[0].entry));
+    CHECK(__asan_address_is_poisoned(&bios[15].entry));
+    init_bio(&discard, 126, REQ_OP_DISCARD, originals[0]);
+    swapz_process(&context, &discard);
+    CHECK(discard.acks == 1 && !discard.status && !maps[126].valid);
+    context.async_prepare = false;
+    tracked_bios = retry;
+    for (unsigned index = 0; index < 16; ++index) {
+        if (after_failure[index].generation != before[index].generation) continue;
+        init_bio(&retry[retried], index, REQ_OP_WRITE, originals[index]);
+        swapz_process(&context, &retry[retried]);
+        CHECK(!retry[retried].acks);
+        tracked_count = ++retried;
+    }
+    context.next_window_close = SWAPZ_CLOSE_FULL;
+    CHECK(!swapz_flush_window(&context));
+    if (request_pending) {
+        deliver_lower(0, 0);
+        CHECK(!swapz_finalize_all_inflight(&context, false));
+    }
+    CHECK(!swapz_finalize_all_inflight(&context, false));
+    CHECK(!context.failed && !first_ack_during_io && gc_calls == 1);
+    CHECK(write_requests == 2 && write_blocks == 7);
+    CHECK(retried == 16U - committed && context.upper_write_completed_ok == 16U);
+    CHECK(context.upper_write_completed_err == retried);
+    CHECK(!request_pending && !context.batch_count && !context.inflight_count);
+    CHECK(!context.authority.batch_pending && !context.authority.in_flight);
+    CHECK(!context.preparation_slots_in_use && !context.preparation_ready_current && !context.preparation_tail_credit);
+    CHECK((context.preparation_free_mask & UINT64_C(0xffff)) == UINT64_C(0xffff));
+    for (unsigned index = 0; index < retried; ++index)
+        CHECK(retry[index].acks == 1 && !retry[index].status);
+    for (unsigned index = 0; index < 16; ++index) {
+        CHECK(maps[index].generation == before[index].generation + 1U);
+        CHECK(!live[before[index].start_block]);
+        if (after_failure[index].generation != before[index].generation)
+            CHECK(!memcmp(&maps[index], &after_failure[index], sizeof(maps[index])));
+        CHECK(!capacity_read_expected(index, originals[index]));
+    }
+    CHECK(!memcmp(&maps[127], &sentinels[1], sizeof(maps[127])));
+    memset(old_page, 128, sizeof(old_page));
+    CHECK(!capacity_read_expected(127, old_page));
+    unsigned live_count = 0;
+    for (unsigned block = 0; block < PHYSICAL; ++block) live_count += live[block];
+    CHECK(live_count == 17);
+    __asan_unpoison_memory_region(bios, sizeof(bios));
+    for (unsigned index = 0; index < 16; ++index) CHECK(bios[index].acks == 1);
+    printf("DM_CAPACITY_OVERWRITE_PREFIX committed=%u suffix_retry=%u ok_ACK=%llu error_ACK=%llu live=%u lower_requests=%u lower_blocks=%u\n",
+           committed, retried, (unsigned long long)context.upper_write_completed_ok,
+           (unsigned long long)context.upper_write_completed_err, live_count, write_requests, write_blocks);
+    tracked_bios = NULL; tracked_count = 0;
+    return 0;
+}
+int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--capacity-overwrite"))
+        return capacity_overwrite_prefix();
+    CHECK(argc == 1);
     unsigned witness;
     CHECK(find_witness(&witness) == 0);
     CHECK(dm_witness(witness, 0) == 0);
@@ -471,6 +600,7 @@ int main(void) {
     CHECK(split_ack_boundary() == 0);
     CHECK(detached() == 0);
     CHECK(fences() == 0);
+    CHECK(capacity_overwrite_prefix() == 0);
     puts("ROUND148_WINDOW_OWNERSHIP_PASS"); return 0;
 }
 '''
@@ -490,7 +620,7 @@ def main():
                        '-llz4', '-o', str(executable)]
             print(' '.join(command), flush=True)
             subprocess.run(command, check=True, timeout=90)
-            subprocess.run([str(executable)], check=True, timeout=90, env={**os.environ,
+            subprocess.run([str(executable), *sys.argv[1:]], check=True, timeout=90, env={**os.environ,
                 'ASAN_OPTIONS':'halt_on_error=1:detect_leaks=1','UBSAN_OPTIONS':'halt_on_error=1:print_stacktrace=1'})
 
 

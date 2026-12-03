@@ -1,0 +1,73 @@
+{
+  "round": 151,
+  "agent": 2,
+  "status": "REPORT_READY_MISSING_PRODUCER_CONTRACT",
+  "native_capture": "BLOCKED",
+  "frozen": {
+    "commit": "82f2fd48eb0c404f6535639f2b4172cba72075f9",
+    "tree": "e41e9457f8aa1fc5e2060f8ab110052dfa348c00"
+  },
+  "task": "760432b8da5d9619816244be3db1d7287628df9d",
+  "source_changes": 0,
+  "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "audit": {
+    "uid": 65534,
+    "source_checks_pass": 8,
+    "source_checks_failed": 0,
+    "exit": 0,
+    "stderr_bytes": 0,
+    "python_ast": "PASS",
+    "frozen_dependency_blobs": 17,
+    "product_fsck_exit": 0,
+    "linux_fsck_exit": 0,
+    "full_frozen_checkout": false,
+    "hosted": "NOT_RUN",
+    "loaded": "NOT_RUN",
+    "physical": "NOT_RUN"
+  },
+  "product": {
+    "commit": "dc47d8c6a6a12f936dcc9f6d02ac904b4ceca3ff",
+    "tree": "7c4f5ee46f26ded638620f7063063216d27fe3b9",
+    "run": 47095571443,
+    "manifest_artifact": 15712344279,
+    "chunks": 16,
+    "pack_bytes": 261824798,
+    "sha256": "118d95fa9643e29372ca99ed39a94e68c3639e71dd02ccb94f4343f68c59b39c"
+  },
+  "linux": {
+    "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "run": 46170807374,
+    "manifest_artifact": 15272669102,
+    "chunks": 18,
+    "pack_bytes": 300837789,
+    "sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "shallow": true
+  },
+  "archive": {
+    "file": "audit-raw.tar.gz.base64.txt",
+    "encoding": "base64+gzip+USTAR",
+    "blob": "4b6d6fbdf0486c1968cd5cf5bf362e89039d096d",
+    "encoded_bytes": 9793,
+    "encoded_sha256": "5ab5afae594b529a868bae3f5eb9fac3396b2e85f9408a3057f31c36aa27ca30",
+    "decoded_bytes": 7344,
+    "decoded_sha256": "21b2cee013834c6a87f24feecdd1ba1a53611e01ae81f17bb107d9eef0da203d"
+  },
+  "first_failures": [
+    "root-level docs lookup 404 resolved",
+    "streaming exec unavailable, synchronous restore succeeded",
+    "frozen commit absent from dc47 pack: exit 128; unchanged reviewed dependencies matched"
+  ],
+  "gates": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "actual_route": "ORDINARY",
+    "experiments": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90
+  },
+  "remote_ref_update": false
+}

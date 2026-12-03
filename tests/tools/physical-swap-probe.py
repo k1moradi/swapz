@@ -1236,15 +1236,20 @@ def _read_algorithm_ram_development_evidence(
         if descriptor >= 0:
             _close_fd_preserving_active_error(descriptor)
 
-    stages = record.get("stages") if isinstance(record, dict) else None
+    if not isinstance(record, dict):
+        raise ProbeError("algorithm RAM evidence does not match this qualification")
+    stages = record.get("stages")
     expected_stages = [
         {"name": name, "status": "PASS", "exit_code": 0}
         for name in QUALIFICATION_STAGE_NAMES
     ]
-    artifacts = record.get("artifact_sha256") if isinstance(record, dict) else None
+    artifacts = record.get("artifact_sha256")
+    # Dict equality alone treats false and floating-point zero as integer zero.
+    # Retain exact stage shape and reuse the strict owner-report exit check.
     if (record.get("schema") != "swapz-algorithm-ram-development-evidence-v1" or
             record.get("head") != head or record.get("source_sha") != source_sha or
-            record.get("nonce") != nonce or stages != expected_stages or
+            record.get("nonce") != nonce or not _has_five_passing_stages(record) or
+            stages != expected_stages or
             not isinstance(artifacts, dict) or
             set(artifacts) != {key for key, _, _ in PHYSICAL_ARTIFACTS} or
             any(not isinstance(value, str) or

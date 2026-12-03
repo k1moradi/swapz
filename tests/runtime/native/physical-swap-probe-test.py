@@ -338,6 +338,49 @@ class PhysicalSwapProbeTests(unittest.TestCase):
                 probe._read_algorithm_ram_development_evidence(
                     canonical, expected_uid, head, source, nonce)
 
+    def test_make_test_ram_evidence_requires_exact_integer_exit_and_object(self):
+        head, source, nonce = "a" * 40, "b" * 40, "c" * 32
+        temporary_root = self.recovery_base / "root"
+        canonical = temporary_root / "build/tests/algorithm-ram-evidence.json"
+        canonical.parent.mkdir(parents=True)
+        record = {
+            "schema": "swapz-algorithm-ram-development-evidence-v1",
+            "head": head, "source_sha": source, "nonce": nonce,
+            "stages": [
+                {"name": name, "status": "PASS", "exit_code": 0}
+                for name in probe.QUALIFICATION_STAGE_NAMES
+            ],
+            "artifact_sha256": {
+                key: "d" * 64 for key, _, _ in probe.PHYSICAL_ARTIFACTS
+            },
+        }
+        with mock.patch.object(probe, "ROOT", temporary_root):
+            def read_record(payload):
+                canonical.write_text(json.dumps(payload), encoding="utf-8")
+                canonical.chmod(0o600)
+                return probe._read_algorithm_ram_development_evidence(
+                    canonical, os.getuid(), head, source, nonce)
+
+            self.assertEqual(read_record(record)["outcome"], "MAKE_TEST_RAM_PASS")
+            for invalid_exit in (False, 0.0, -0.0, "0", None, 1):
+                with self.subTest(exit_code=repr(invalid_exit)):
+                    invalid = {**record, "stages": [
+                        {**record["stages"][0], "exit_code": invalid_exit},
+                        *record["stages"][1:],
+                    ]}
+                    with self.assertRaisesRegex(probe.ProbeError, "does not match"):
+                        read_record(invalid)
+            for invalid in (None, [], 0, "record"):
+                with self.subTest(record=invalid):
+                    with self.assertRaisesRegex(probe.ProbeError, "does not match"):
+                        read_record(invalid)
+            invalid = {**record, "stages": [
+                {**record["stages"][0], "extra": True}, *record["stages"][1:],
+            ]}
+            with self.assertRaisesRegex(probe.ProbeError, "does not match"):
+                read_record(invalid)
+            self.assertEqual(read_record(record)["outcome"], "MAKE_TEST_RAM_PASS")
+
     def test_make_test_ram_admission_ignores_remote_but_checks_artifacts(self):
         """Only the make-test nonce-bound record permits local-only admission."""
         import pwd
