@@ -104,7 +104,8 @@ def mm(root, previous, current):
             "1eb22d9d315bc1f0ccfa8941b33f098ff5641d76", "R152 MM patch identity")
     exact(root, p, rows_linux(p), "--unidiff-zero")
     p = (previous / "agent3/round153-mm-page-lifetimes.patch.txt").read_bytes()
-    exact(root, p, rows_linux(p))
+    # The retained lifetime overlay uses zero-context hunks against exact bytes.
+    exact(root, p, rows_linux(p), "--unidiff-zero")
     p = (previous / "agent7/original-scheduler.patch").read_bytes()
     require(identity(root / "mm/zswap.c")[0] == "af8fab6e04d9aed817c2e1be03101a544236bf3b",
             "R153 MM retirement preimage")

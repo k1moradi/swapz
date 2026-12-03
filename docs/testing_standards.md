@@ -22119,3 +22119,9 @@ independent lanes and preserve first actual compiler errors and symbol
 identities. A relocatable directed object link is not vmlinux or module
 modpost, never loaded qualification. No placeholder providers or suppressed
 unresolved symbols. AUTH0, ordinary route and runtime watchdog unchanged.
+
+R154 A1 first native-MM staging failure (run 47212557049, job 144633511938):
+retained R153 per-page lifetime patch is zero-context, including zsmalloc.c
+line 1544. Use --unidiff-zero only for the exact pinned pre/postimage and
+reverse verification, not relaxed application onto arbitrary sources. This
+corrects staging, not native compilation or historical failure status.
