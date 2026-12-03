@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R147 integrated 33/33 hosted PASS. R148 worker dispositions integrated; exact new CI pending; latest local-only A4 supplement remains BLOCKED. See [R148 consolidated report](round148/agent1-integration.md) and [integration index](round148/agent1-integration-index.json). R149 [#267](https://github.com/k1moradi/swapz/issues/267) has five independent lanes: MM provenance, actual DM lower failures, decoder publication/current composition, physical measurement and owner-host readiness/dead-code census. Issue ROUND_OPEN is authoritative. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+R147 integrated 33/33 hosted PASS. R148 worker dispositions integrated; exact-source CI snapshot 10 PASS / 1 FAIL / 2 running; [first failure and focused receipt](round148/agent1-ci-supplement.md); latest local-only A4 supplement remains BLOCKED. See [R148 consolidated report](round148/agent1-integration.md) and [integration index](round148/agent1-integration-index.json). R149 [#267](https://github.com/k1moradi/swapz/issues/267) has five independent lanes: MM provenance, actual DM lower failures, decoder publication/current composition, physical measurement and owner-host readiness/dead-code census. Issue ROUND_OPEN is authoritative. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
 
 ## Active experiment tracker
 
@@ -15,7 +15,7 @@ R147 integrated 33/33 hosted PASS. R148 worker dispositions integrated; exact ne
 | R148 reclaim reserve→issue | Integrated host-scoped | New native MM authority/pin binding, not repeated 117 stale-condition tests |
 | R148 RAW ownership / ordered ACK | Host proof/refusal | Qualify remaining actual lower-I/O and lifecycle boundaries only on materially new conditions |
 | R148 shared decoder | Published candidate integrated, latest local supplement unavailable | Publish complete latest source/evidence, review actual current gated composition, exact CI |
-| Current combined CI | PENDING on integration commit | Agent1 inspect actual run/first failure; no broad repeated reruns |
+| Current combined CI | BLOCKED: native rootless sustained interruption missing failure JSON | [Exact failure and focused reproduction](round148/agent1-ci-supplement.md); Agent1 owns triage, no broad repeated reruns |
 | Actual loaded Phase A | BLOCKED | Authentic source/boot/module, owned RAM, original zswap event and 4096-byte readback/cleanup; owner-host only |
 | Real device ordinary physical allocation | NO_GO | Existing admission + loaded prerequisites, matched physical block accounting and owner-authorized target/rollback |
 | Direct original compressed handoff | OFF | Separate Phase B authorization after genuine provenance and ordered ownership proof |
