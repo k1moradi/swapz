@@ -35,6 +35,9 @@ import threading
 import time
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ram_qualification_identity  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 PAGE_BYTES = 4096
 SWAP_SIGNATURE = b"SWAPSPACE2"
@@ -1246,7 +1249,9 @@ def _read_algorithm_ram_development_evidence(
     artifacts = record.get("artifact_sha256")
     # Dict equality alone treats false and floating-point zero as integer zero.
     # Retain exact stage shape and reuse the strict owner-report exit check.
-    if (record.get("schema") != "swapz-algorithm-ram-development-evidence-v1" or
+    if (set(record) != {"schema", "head", "source_sha", "nonce", "stages",
+                        "artifact_sha256", "boot_kernel_identity"} or
+            record.get("schema") != ram_qualification_identity.SCHEMA or
             record.get("head") != head or record.get("source_sha") != source_sha or
             record.get("nonce") != nonce or not _has_five_passing_stages(record) or
             stages != expected_stages or
@@ -1256,6 +1261,13 @@ def _read_algorithm_ram_development_evidence(
                 re.fullmatch(r"[0-9a-f]{64}", value) is None
                 for value in artifacts.values())):
         raise ProbeError("algorithm RAM evidence does not match this qualification")
+    binding = record.get("boot_kernel_identity")
+    try:
+        if (not ram_qualification_identity.valid_identity(binding) or
+                ram_qualification_identity.current_identity() != binding):
+            raise ValueError("RAM identity mismatch")
+    except ValueError as exc:
+        raise ProbeError("algorithm RAM evidence boot/kernel identity mismatch or unavailable") from exc
     return {
         "outcome": "MAKE_TEST_RAM_PASS",
         "source_sha": source_sha,

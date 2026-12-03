@@ -383,9 +383,11 @@ def _canonical_source_preflight(algorithm_ram_evidence: list[str]) -> str | None
             return "local_checkout_changed_kind_" + kinds.replace(",", "_")
         head = probe._git("rev-parse", "HEAD")
         source = probe._development_code_source_sha(head)
-        probe._read_algorithm_ram_development_evidence(
+        evidence = probe._read_algorithm_ram_development_evidence(
             Path(algorithm_ram_evidence[1]), os.getuid(), head,
             source, algorithm_ram_evidence[3])
+        if evidence["artifact_digests"] != probe._artifact_digests():
+            return "canonical_source_verification_unavailable"
     except (OSError, RuntimeError, TypeError, ValueError, AttributeError) as error:
         # Child Git failures may contain remote URLs or authentication output.
         # Only publish an exact, source-defined classification, never str(error).

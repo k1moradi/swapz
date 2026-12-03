@@ -62,5 +62,20 @@ u32 swapz_ordinary_facts_export(struct swapz_ordinary_fact_record *output,
 			       u32 capacity);
 bool swapz_ordinary_facts_lost(void);
 bool swapz_ordinary_facts_release(void);
+#ifdef SWAPZ_ROUND152_OWNER_TEST
+/* Source-composed test owner only. Cold calls are serialized by the caller.
+ * Acquire a single-use lease BEFORE scheduling a callback (including deferred
+ * work); transfer it exclusively, return it after the last callback access.
+ * The permanent gate outlives refused entrants. No native caller installed.
+ * Join failure is terminal for evidence, retry only permits safe release.
+ */
+#define SWAPZ_ORD_OWNER_MAX_ENTRANTS 64U
+bool swapz_ordinary_test_owner_start(u64 area_epoch, u64 target, u32 swap_type,
+                                    u32 capacity);
+u32 swapz_ordinary_test_owner_enter(void);
+bool swapz_ordinary_test_owner_leave(u32 lease);
+bool swapz_ordinary_test_owner_stop(void);
+bool swapz_ordinary_test_owner_join(void);
+#endif
 #endif /* SWAPZ_ROUND120_ORDINARY_FACTS_TEST */
 #endif /* SWAPZ_NATIVE_ORDINARY_FACTS_H */

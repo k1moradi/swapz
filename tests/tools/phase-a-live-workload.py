@@ -166,13 +166,14 @@ def owned_backing():
 
 class LiveHandle:
     """Private metadata only; valid exclusively within the single callback."""
-    __slots__ = ("__bindings", "__nonce", "__digest", "__check")
+    __slots__ = ("__bindings", "__nonce", "__digest", "__check", "__commitment_digest")
 
-    def __init__(self, bindings, nonce, mapping_digest, check):
+    def __init__(self, bindings, nonce, mapping_digest, check, commitment_digest):
         self.__bindings = bindings
         self.__nonce = nonce
         self.__digest = mapping_digest
         self.__check = check
+        self.__commitment_digest = commitment_digest
 
     def _expire(self):
         self.__check = None
@@ -196,6 +197,10 @@ class LiveHandle:
         self._require_active()
         return self.__digest
 
+    def _validate_commitment(self, commitment):
+        self._require_active()
+        require(digest(commitment) == self.__commitment_digest, "mixed_plan_scope")
+
     def validate(self, binding, run_nonce, mapping_sha256):
         self._require_active()
         require(type(run_nonce) is str and run_nonce == self.__nonce and
@@ -207,6 +212,202 @@ class LiveHandle:
                 type(binding.backing) is str and binding == self.__bindings[binding.logical - 1],
                 "binding_mismatch")
         return True
+
+
+# Private diagnostic outcome ledger. The mapping owner and independent folio
+# association owner must be trusted, live and exclusive; this does not attest
+# native folio provenance. Never derive an association from capture bytes or
+# from a swap slot. Existing native lower/allocator receipts remain absent.
+Association = namedtuple("Association", "binding folio slot store cookie generation")
+OUTCOMES = ("selected-stored-eviction", "rejected-direct-ordinary", "hot-not-selected",
+            "excluded", "error-unknown")
+
+
+class MixedOutcomeLedger:
+    """One exclusive, cooperative owner; no native authority or public path.
+
+    Register independent mapping/folio associations before classifying pages.
+    Seal exact all-page outcomes and selected subset before projecting facts.
+    Missing or inconsistent evidence cannot promote the unchanged gates.
+    """
+    def __init__(self, handle, commitment):
+        handle._require_active()
+        require(type(commitment) is dict and commitment.keys() == {"plan", "scope"},
+                "mixed_commitment_shape")
+        handle._validate_commitment(commitment)
+        plan, scope = commitment["plan"], commitment["scope"]
+        require(scope["run_nonce"] == handle.run_nonce and digest(plan) == scope["workload_sha256"],
+                "mixed_plan_scope")
+        require(len(plan["pages"]) == len(handle.bindings) and
+                all(type(row["logical"]) is int and row["logical"] == binding.logical
+                    for row, binding in zip(plan["pages"], handle.bindings, strict=True)),
+                "mixed_plan_coverage")
+        self._handle = handle
+        self._scope = dict(scope)
+        self._pages = tuple(row["expected_page"] for row in plan["pages"])
+        self._associations = {}
+        self._outcomes = {}
+        self._sealed = None
+        self._failed = False
+
+    def _open(self):
+        self._handle._require_active()
+        require(not self._failed and self._sealed is None, "mixed_closed")
+
+    def associate(self, association):
+        """Receipt supplied by the independent association owner, not capture.
+
+        Folio token is a run-local owner token, never a pointer. Excluded or
+        unknown pages may lack a folio; every page retains its mapping key.
+        """
+        self._open()
+        try:
+            require(not self._outcomes and type(association) is Association, "mixed_association_order")
+            binding = association.binding
+            self._handle.validate(binding, self._handle.run_nonce, self._handle.mapping_sha256)
+            require(binding.logical not in self._associations, "mixed_duplicate_association")
+            for field in ("folio", "slot", "store", "cookie", "generation"):
+                value = getattr(association, field)
+                limit = (1 << 32) - 1 if field == "generation" else producer.U64
+                require(value is None or producer.integer(value, 1, limit), "mixed_association_token")
+                if value is not None and field != "generation":
+                    require(all(getattr(old, field) != value for old in self._associations.values()),
+                            "mixed_duplicate_token")
+            if association.store is not None:
+                require(all(value not in (old.store, old.cookie)
+                            for old in self._associations.values()
+                            for value in (association.store, association.cookie)), "mixed_duplicate_token")
+            require((association.store is None) == (association.cookie is None) ==
+                    (association.generation is None) and
+                    (association.store is None or (association.slot is not None and
+                                                    association.store != association.cookie)),
+                    "mixed_store_identity")
+            self._associations[binding.logical] = association
+        except BaseException:
+            self._failed = True
+            raise
+
+    def outcome(self, binding, folio, outcome):
+        self._open()
+        try:
+            require(len(self._associations) == len(self._pages), "mixed_association_coverage")
+            self._handle.validate(binding, self._handle.run_nonce, self._handle.mapping_sha256)
+            association = self._associations[binding.logical]
+            require(type(folio) is type(association.folio) and folio == association.folio,
+                    "mixed_folio_binding")
+            require(type(outcome) is str and outcome in OUTCOMES and
+                    binding.logical not in self._outcomes, "mixed_outcome")
+            if outcome == OUTCOMES[0]:
+                require(folio is not None and association.slot is not None and
+                        association.store is not None, "mixed_selected_identity")
+            elif outcome == OUTCOMES[1]:
+                require(folio is not None and association.slot is not None and
+                        association.store is None, "mixed_direct_identity")
+            elif outcome == OUTCOMES[2]:
+                require(folio is not None, "mixed_hot_identity")
+            self._outcomes[binding.logical] = outcome
+        except BaseException:
+            self._failed = True
+            raise
+
+    def commit(self):
+        """Return immutable bytes; caller retains them independently before projection."""
+        self._open()
+        try:
+            require(len(self._outcomes) == len(self._pages), "mixed_outcome_coverage")
+            rows = []
+            for logical in range(1, len(self._pages) + 1):
+                association = self._associations[logical]
+                row = association._asdict()
+                row["binding"] = association.binding._asdict()
+                row["outcome"] = self._outcomes[logical]
+                rows.append(row)
+            selected = [logical for logical in range(1, len(self._pages) + 1)
+                        if self._outcomes[logical] == OUTCOMES[0]]
+            self._sealed = canonical(dict(schema="swapz-mixed-outcome-commitment", version=1,
+                                          scope=self._scope, mapping_sha256=self._handle.mapping_sha256,
+                                          rows=rows, selected=selected))
+            return self._sealed
+        except BaseException:
+            self._failed = True
+            raise
+
+    def project(self, retained_commitment, records):
+        """Match existing R120 facts only; never synthesize STORED/SELECTED.
+
+        Projection is single use and may run after the live handle expires.
+        The trusted owner must independently retain the returned commit bytes
+        before obtaining records, and provide only a joined, private snapshot.
+        No lower completion, retirement or allocator credit is inferred.
+        """
+        require(not self._failed, "mixed_not_committed")
+        self._failed = True  # One projection attempt, including failures.
+        require(self._sealed is not None, "mixed_not_committed")
+        require(type(retained_commitment) is bytes and retained_commitment == self._sealed,
+                "mixed_commitment_changed")
+        require(type(records) is list and len(records) <= 274, "mixed_fact_bounds")
+        by_slot = {association.slot: logical for logical, association in self._associations.items()
+                   if association.slot is not None}
+        stages = {logical: [] for logical in self._associations}
+        writes = {}
+        operations = {token for association in self._associations.values()
+                      for token in (association.store, association.cookie) if token is not None}
+        fields = {"area_epoch", "target", "swap_type", "slot", "store", "cookie", "generation",
+                  "operation", "map_generation", "stage", "status", "logical_bytes", "sequence",
+                  "page_length", "page"}
+        for ordinal, row in enumerate(records, 1):
+            require(type(row) is dict and row.keys() == fields, "mixed_fact_shape")
+            require(all(type(row[key]) is type(self._scope[key]) and row[key] == self._scope[key]
+                        for key in ("area_epoch", "target", "swap_type")) and
+                    producer.integer(row["sequence"], ordinal, ordinal) and
+                    producer.integer(row["status"], 0, 0) and
+                    producer.integer(row["logical_bytes"], PAGE_BYTES, PAGE_BYTES) and
+                    producer.integer(row["slot"], 1, producer.U64) and row["slot"] in by_slot and
+                    producer.integer(row["stage"], 1, 5), "mixed_fact_identity")
+            logical = by_slot[row["slot"]]
+            association, outcome = self._associations[logical], self._outcomes[logical]
+            stage = row["stage"]
+            allowed = (1, 2, 3, 4, 5) if outcome == OUTCOMES[0] else (
+                (3, 4, 5) if outcome == OUTCOMES[1] else ((1,) if outcome == OUTCOMES[2] else ()))
+            seen = stages[logical]
+            require(len(seen) < len(allowed) and stage == allowed[len(seen)], "mixed_fact_order")
+            if stage <= 2:
+                require(association.store is not None and
+                        all(type(row[key]) is int and row[key] == getattr(association, key)
+                            for key in ("store", "cookie", "generation")) and
+                        all(producer.integer(row[key], 0, 0) for key in ("operation", "map_generation")),
+                        "mixed_fact_store")
+            else:
+                require(all(producer.integer(row[key], 0, 0) for key in ("store", "cookie", "generation")) and
+                        all(producer.integer(row[key], 1, producer.U64) for key in ("operation", "map_generation")),
+                        "mixed_fact_operation")
+                operation = row["operation"]
+                if stage == 4:
+                    require(writes.get(logical) == (operation, row["map_generation"]), "mixed_write_binding")
+                else:
+                    require(operation not in operations, "mixed_duplicate_operation")
+                    operations.add(operation)
+                    if stage == 3:
+                        writes[logical] = (operation, row["map_generation"])
+                    else:
+                        require(writes[logical][1] == row["map_generation"], "mixed_read_generation")
+            if stage == 5:
+                require(producer.integer(row["page_length"], PAGE_BYTES, PAGE_BYTES) and
+                        type(row["page"]) is str and row["page"] == self._pages[logical - 1], "mixed_readback")
+            else:
+                require(producer.integer(row["page_length"], 0, 0) and type(row["page"]) is str and row["page"] == "", "mixed_fact_payload")
+            seen.append(stage)
+        for logical, outcome in self._outcomes.items():
+            if outcome in OUTCOMES[:2]:
+                require(stages[logical] == ([1, 2, 3, 4, 5] if outcome == OUTCOMES[0] else [3, 4, 5]),
+                        "mixed_fact_coverage")
+        outcomes = tuple(self._outcomes.values())
+        return dict(status="MIXED_DIAGNOSTIC_ONLY",
+                    outcome_counts={outcome: outcomes.count(outcome) for outcome in OUTCOMES},
+                    fact_records=len(records), lower="UNKNOWN",
+                    source_retirement="UNKNOWN", allocator_release="UNKNOWN", native_owner="UNKNOWN",
+                    native_rejection="UNKNOWN",
+                    persistence="UNPROVEN", **producer.GATES)
 
 
 def run_live_workload(private_directory, request, observe):
@@ -269,7 +470,7 @@ def run_live_workload(private_directory, request, observe):
                     verify_pages(range(hot))  # No cold read before observation.
                     verify_artifacts()
                     handle = LiveHandle(bindings, commitment["scope"]["run_nonce"],
-                                        envelope["mapping_sha256"], check_live)
+                                        envelope["mapping_sha256"], check_live, digest(commitment))
                     first_error = None
                     try:
                         observe(handle)  # Ignore the result; no mapping or fd is exported.

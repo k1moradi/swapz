@@ -816,6 +816,8 @@ def physical_allocation_report(pair_records: list[dict]) -> dict:
             "incremental_foreground_tail_alignment_and_gc_allocation_cost",
         ],
         "page_bytes": 4096,
+        # The R152 guarded authority fixture is not a native drained-owner receipt.
+        "live_census_authority": "UNAVAILABLE",
         "matched_final_image": False,
         "matched_operation_counts": False,
         "logical_n": None,

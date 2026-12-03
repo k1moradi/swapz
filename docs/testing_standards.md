@@ -21983,3 +21983,60 @@ advisory status remains nonblocking with respect to ordered_owner; only an
 explicit bounded consistent census may support live extent counts. A dead
 extent class alone does not establish liveness. No physical or native PASS
 from these source/host results.
+
+
+## Round152 Agent1 — guarded evidence producer successor, exact archive recovery
+
+The R152 worker candidate patches were reconstructed from their exact
+immutable GitHub archives, all five archive hashes and 172 manifest payload
+hashes checked, each hunk context/preimage and mode checked, and all 24
+original engineering postimage Git identities verified. The direct original
+READ overlay contains significant unified-diff context whitespace; its
+active successor input is the reversible base64 text file. Decode and verify
+the original Git blob f19adf5aab54b12620b60b8459b7f09c9adafb2d and SHA256
+5858d6f652051760262235b3970262e5ae98e3116b25a882ea0ab8aca0770150 before
+apply; do not strip patch context or exempt committed diff checks. R152 MM
+retirement overlay is zero-context, requiring exact original preimages and
+--unidiff-zero. Keep historical R120/R121/R126 inputs and results immutable.
+
+A distinct source-only hosted lane verifies exact successor blobs, runs the
+new directed owner/ledger and authority census host tests with strict
+compiler diagnostics and sanitizers, restores pinned original Linux, applies
+each original overlay against its own correct source stage, and attempts
+directed original Linux object compilation without loading or linking a
+native producer. Host-extracted calls and actual source objects are distinct
+qualification levels. Preserve first failure, actual config and raw receipts;
+runtime/test watchdog stays 90 seconds; bounded kernel build preparation and
+object compilation use separate existing-style build timeouts. Do not equate
+successful olddefconfig, directed object or synthetic service tests with
+native concurrency, authenticated observation, or physical qualification.
+
+R152 direct singleton RAW READ lineage requires genuine native SIO ownership,
+unchanged REQ_OP_READ, actual lower submit and terminal completion tokens,
+exact aggregate and current map generation, and original 4096 bytes; refuse
+unsupported lineage as evidence, not a new data-path policy. WRITE lower
+receipt export and compressed/multi-child lineage remain incomplete. Original
+zswap retirement is separately observed after actual erase/free, before
+ordinary lower completion. Only actual backing-page reference release plus
+allocator accounting is relief; selected attribution must be proven, never
+infer from handle count, shared/deferred/migrated/compaction releases.
+
+The R152 live census is guarded host-only and uses actual maps/live_records/
+extent_classes under exclusive caller ownership, exact multiplicity, legal
+1/2/4 classes, nonoverlap and geometry; pending transactions, stale sequence,
+typed or invalid state and insufficient scratch refuse without partial result.
+Nmap is not independently verified nonzero N. Native quiescent owner and
+large-device scratch design, byte oracle and matched allocation consumption C
+are missing. No ordinary status scanning and no physical saving claim.
+
+R152 owner tests require one-shot leases before callback publication, admission
+closure, terminal failed join and safe release; mixed outcomes require
+independent mapping association and all planned pages, selected subset
+retained before projection, never synthetic STORED for rejected/hot outcomes.
+v3 remains diagnostic. Private v2 five-stage RAM receipt requires same boot and
+running kernel identity at stage starts, stage five completion, publication,
+preconsent and privileged revalidation; exact valid GNU build ID required.
+Reject old v1 or unknown/mismatched identity without weakening private source
+lease, artifact digest, owner/recovery/consent checks. Continuity does not
+replace signed module or loaded proof. No public raw identity/digests.
+AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.

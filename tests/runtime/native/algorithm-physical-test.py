@@ -271,6 +271,9 @@ class AlgorithmPhysicalTest(unittest.TestCase):
         probe._git.side_effect = local_git
         probe._has_non_report_worktree_changes.return_value = False
         probe._development_code_source_sha.return_value = expected_head
+        probe._read_algorithm_ram_development_evidence.return_value = {
+            "artifact_digests": {"module_sha256": "d" * 64}}
+        probe._artifact_digests.return_value = {"module_sha256": "d" * 64}
         probe._require_development_canonical_main.side_effect = AssertionError(
             "make test must not query remote canonical main")
         specification = SimpleNamespace(loader=mock.Mock())
@@ -290,6 +293,10 @@ class AlgorithmPhysicalTest(unittest.TestCase):
                 expected_head, "f" * 32)
             self.assertFalse(remote_reads)
             probe._require_development_canonical_main.assert_not_called()
+            probe._artifact_digests.return_value = {"module_sha256": "e" * 64}
+            self.assertEqual(subject._canonical_source_preflight(arguments),
+                             "canonical_source_verification_unavailable")
+            probe._artifact_digests.return_value = {"module_sha256": "d" * 64}
             probe._has_non_report_worktree_changes.return_value = True
             probe._development_dirty_worktree_kinds.return_value = "tracked_source"
             self.assertEqual(

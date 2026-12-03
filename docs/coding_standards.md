@@ -3954,3 +3954,19 @@ fail closed if the BIO or its required source ownership is no longer valid.
 No new heap allocation, synchronous lower wait in ->map, optional admission,
 FUA bypass, or rollback of a published prefix. AUTH=0, Phase A BLOCKED,
 ORDINARY, experiments OFF, native and physical NO_GO.
+
+
+## Round152 Agent1 — cold guarded evidence ownership
+
+Guarded evidence producers must not affect ordinary I/O when disabled. Copy
+bounded value identity before owner lifetime ends; preserve actual original
+SIO/DM aggregate, lower terminal status and generation, no fabricated request
+flags. Never claim source retirement as definitive lower completion or
+zsmalloc object release as backing-page relief. Recorder entrant leases are
+single-use, acquired before scheduling, released after last access, and
+joined before sealing; lost or failed join is terminal for evidence. Live
+allocation census requires the real ordered owner and independent drain;
+preallocated disjoint bounded scratch, no hot-path allocation or ordinary
+status lock/full scan. No production activation from a test guard, no new
+native owner installed by the R152 host fixture. No deletion of still-used
+source. AUTH0, ordinary route and all existing admission gates unchanged.

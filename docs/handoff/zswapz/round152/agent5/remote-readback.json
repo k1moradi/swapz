@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "artifact_commit": "6d7177ec3a209c5005abb0ae88d2b46665a98812",
+  "artifact_tree": "9aeb1feb75b50d9cf4ca42af6def5b861a7627fa",
+  "parent": "5f70e6955cea2f034fcaa52d86060e74f7f4652a",
+  "scope": "Detached artifact-only Git object; no ref updated; direct immutable connector readback",
+  "readback": [
+    {
+      "path": "raw-evidence.tar.xz.base64.txt",
+      "blob": "f25f07583310964880b4fcb81ff6cc2495fa0a90",
+      "exact_bytes": true
+    },
+    {
+      "path": "report.md",
+      "blob": "8e2490419c7ca2754e9ff936a2cf8bd84ad3c473",
+      "exact_bytes": true
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "blob": "40c8ed08193747e11febd01e7ff294e7e2a4c3a2",
+      "exact_bytes": true
+    },
+    {
+      "path": "archive-sha256.txt",
+      "blob": "157c7cd01aa5564dfb9525a4c6be18125c0d5853",
+      "exact_bytes": true
+    }
+  ],
+  "decoded_archive": {
+    "bytes": 16416,
+    "sha256": "bb5c57a9c4ada83cef0ef5af6cd400144f86c5e5dcd4897f4d3e712516c30235",
+    "base64_bytes": 22176,
+    "base64_sha256": "df89e6358aed2086ef5ec6132af0da0b8b890287f607a3cebd7b569836cf8623",
+    "local_tar_extract_exit": 0,
+    "manifest_verified": 14,
+    "manifest_total": 14,
+    "remote_content_verification": "Remote base64 text exactly equals the locally decoded, extracted and SHA256-verified archive; immutable readback Git blob identity also equals local git hash-object."
+  },
+  "gates": {
+    "AUTH": 0,
+    "phase_a": "BLOCKED",
+    "routing": "ORDINARY",
+    "experiments": "OFF",
+    "native_physical": "NO_GO",
+    "watchdog_seconds": 90
+  }
+}

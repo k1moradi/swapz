@@ -311,6 +311,22 @@ struct swapz_authority {
 #endif
 };
 
+#if defined(SWAPZ_ROUND152_LIVE_CENSUS_TEST) && !defined(__KERNEL__)
+/* Fixture-only ordered-owner cut. Caller owns the authority, scratch and
+ * result exclusively for the entire call; no concurrent writers or readers
+ * of scratch. Native use requires a drained ordered DM owner and lifetime
+ * fence, not status polling. No allocation and no partial result on failure. */
+#define SWAPZ_CENSUS_MAX_BLOCKS (1U << 20)
+struct swapz_live_census {
+	swapz_u32 raw_pages, packed_pages, zero_or_unmapped_pages;
+	swapz_u32 extents_1, extents_2, extents_4, live_blocks;
+	swapz_u64 generation_sum; /* diagnostic, not a unique cut identity */
+};
+int swapz_live_census(const struct swapz_authority *a,
+		      swapz_u32 expected_sequence, swapz_u64 *scratch,
+		      swapz_u32 scratch_blocks, struct swapz_live_census *result);
+#endif
+
 /*
  * Enable rotating GC reserve ownership, using a preallocated segment_count
  * byte array. Must be called on a fresh authority before staging any write.

@@ -1,0 +1,248 @@
+diff --git a/mm/zsmalloc.c b/mm/zsmalloc.c
+index 7ef80e0da6267661cea4d48a4a615444724782e7..204cdf457114e83aa31d436f06eea5be0fd34307 100644
+--- a/mm/zsmalloc.c
++++ b/mm/zsmalloc.c
+@@ -46,0 +47,9 @@
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++/* Fixture owner must supply unique nonzero tokens and loss detection. */
++extern u64 swapz_r152_mint(void);
++extern void swapz_r152_loss(void);
++void swapz_r152_zs_free(struct zs_pool *pool, unsigned long handle, u64 store);
++extern void swapz_r152_backing(u64 pool, u64 chain, unsigned int pages,
++			       unsigned int reason, u64 store);
++/* reason: 0 allocation, 1 immediate, 2 deferred, 3 compaction. */
++#endif
+@@ -270,0 +280,3 @@ struct zs_pool {
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	u64 r152_pool;
++#endif
+@@ -327,0 +340,4 @@ struct zspage {
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	u64 r152_chain;
++	bool r152_migrated;
++#endif
+@@ -889,0 +906,3 @@ static int trylock_zspage(struct zspage *zspage)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++static inline int __free_zspage_lockless(struct zspage *zspage)
++#else
+@@ -890,0 +910 @@ static inline void __free_zspage_lockless(struct zspage *zspage)
++#endif
+@@ -892,0 +913,3 @@ static inline void __free_zspage_lockless(struct zspage *zspage)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	int released = 0;
++#endif
+@@ -904,0 +928,3 @@ static inline void __free_zspage_lockless(struct zspage *zspage)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++		released++;
++#endif
+@@ -908,0 +935,3 @@ static inline void __free_zspage_lockless(struct zspage *zspage)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	return released;
++#endif
+@@ -912 +941,5 @@ static void __free_zspage(struct zs_pool *pool, struct size_class *class,
+-			  struct zspage *zspage)
++			  struct zspage *zspage
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++			  , unsigned int reason
++#endif
++			  )
+@@ -913,0 +947,4 @@ static void __free_zspage(struct zs_pool *pool, struct size_class *class,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	u64 chain = zspage->r152_chain;
++	int released;
++#endif
+@@ -914,0 +952,3 @@ static void __free_zspage(struct zs_pool *pool, struct size_class *class,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	released = __free_zspage_lockless(zspage);
++#else
+@@ -915,0 +956 @@ static void __free_zspage(struct zs_pool *pool, struct size_class *class,
++#endif
+@@ -917,0 +959,5 @@ static void __free_zspage(struct zs_pool *pool, struct size_class *class,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	/* Zero pages is a loss marker, not a successful release. */
++	swapz_r152_backing(pool->r152_pool, chain,
++		released == class->pages_per_zspage ? released : 0, reason, 0);
++#endif
+@@ -936,0 +983,3 @@ static void free_zspage(struct zs_pool *pool, struct size_class *class,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	__free_zspage(pool, class, zspage, 3);
++#else
+@@ -937,0 +987 @@ static void free_zspage(struct zs_pool *pool, struct size_class *class,
++#endif
+@@ -1352,0 +1403,6 @@ unsigned long zs_malloc(struct zs_pool *pool, size_t size, gfp_t gfp,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	zspage->r152_chain = swapz_r152_mint();
++	zspage->r152_migrated = false;
++	swapz_r152_backing(pool->r152_pool, zspage->r152_chain,
++			   class->pages_per_zspage, 0, 0);
++#endif
+@@ -1449,0 +1506,3 @@ static inline void obj_class_get_and_lock(struct zs_pool *pool, unsigned long ha
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++void swapz_r152_zs_free(struct zs_pool *pool, unsigned long handle, u64 store)
++#else
+@@ -1450,0 +1510 @@ void zs_free(struct zs_pool *pool, unsigned long handle)
++#endif
+@@ -1480,0 +1541,5 @@ void zs_free(struct zs_pool *pool, unsigned long handle)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++		u64 chain = zspage_to_free->r152_chain;
++		bool migrated = zspage_to_free->r152_migrated;
++		int released = __free_zspage_lockless(zspage_to_free);
++#else
+@@ -1481,0 +1547 @@ void zs_free(struct zs_pool *pool, unsigned long handle)
++#endif
+@@ -1482,0 +1549,8 @@ void zs_free(struct zs_pool *pool, unsigned long handle)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++		/* Only a never-shareable class proves this selected store owns
++		 * the entire chain. Deferred/compaction releases stay unattributed.
++		 */
++		swapz_r152_backing(pool->r152_pool, chain,
++			released == class->pages_per_zspage ? released : 0, 1,
++			!migrated && class->objs_per_zspage == 1 ? store : 0);
++#endif
+@@ -1485,0 +1560,6 @@ void zs_free(struct zs_pool *pool, unsigned long handle)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++void zs_free(struct zs_pool *pool, unsigned long handle)
++{
++	swapz_r152_zs_free(pool, handle, 0);
++}
++#endif
+@@ -1838,0 +1919,7 @@ static int zs_page_migrate(struct page *newpage, struct page *page,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	/* The chain remains charged, but backing-page lifetime changed.
++	 * Refuse attribution until the migration producer is qualified.
++	 */
++	zspage->r152_migrated = true;
++	swapz_r152_loss();
++#endif
+@@ -1899,0 +1987,3 @@ static void async_free_zspage(struct work_struct *work)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++		__free_zspage(pool, class, zspage, 2);
++#else
+@@ -1900,0 +1991 @@ static void async_free_zspage(struct work_struct *work)
++#endif
+@@ -2150,0 +2242,3 @@ struct zs_pool *zs_create_pool(const char *name)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	pool->r152_pool = swapz_r152_mint();
++#endif
+diff --git a/mm/zswap.c b/mm/zswap.c
+index ae19e301fced7e357a4c7587dfdd6abb890b9163..af8fab6e04d9aed817c2e1be03101a544236bf3b 100644
+--- a/mm/zswap.c
++++ b/mm/zswap.c
+@@ -42,0 +43,10 @@
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++/* Fixture-owned, bounded value receipts; no installed native owner. */
++extern u64 swapz_r152_mint(void);
++extern void swapz_r152_stored(u64 store, unsigned long slot);
++extern void swapz_r152_selected(u64 store, unsigned long slot);
++extern void swapz_r152_retired(u64 store, unsigned long slot);
++extern void swapz_r152_loss(void);
++extern void swapz_r152_zs_free(struct zs_pool *pool, unsigned long handle,
++			       u64 store);
++#endif
+@@ -202,0 +213,3 @@ struct zswap_entry {
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	u64 r152_store;
++#endif
+@@ -776,0 +790,3 @@ static void zswap_entry_cache_free(struct zswap_entry *entry)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++static bool zswap_entry_free_selected(struct zswap_entry *entry, u64 store)
++#else
+@@ -777,0 +794 @@ static void zswap_entry_free(struct zswap_entry *entry)
++#endif
+@@ -779,0 +797,8 @@ static void zswap_entry_free(struct zswap_entry *entry)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	bool valid = pool && !IS_ERR_OR_NULL((void *)entry->handle);
++
++	if (store && !valid) {
++		swapz_r152_loss();
++		store = 0;
++	}
++#endif
+@@ -782,0 +808,3 @@ static void zswap_entry_free(struct zswap_entry *entry)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++		swapz_r152_zs_free(pool->zs_pool, entry->handle, store);
++#else
+@@ -783,0 +812 @@ static void zswap_entry_free(struct zswap_entry *entry)
++#endif
+@@ -793,0 +823,8 @@ static void zswap_entry_free(struct zswap_entry *entry)
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	return valid;
++#endif
++}
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++static void zswap_entry_free(struct zswap_entry *entry)
++{
++	zswap_entry_free_selected(entry, 0);
+@@ -794,0 +832 @@ static void zswap_entry_free(struct zswap_entry *entry)
++#endif
+@@ -1006 +1044,5 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
+-				 swp_entry_t swpentry)
++				 swp_entry_t swpentry
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++				 , u64 selected
++#endif
++				 )
+@@ -1014,0 +1057,3 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	bool retired;
++#endif
+@@ -1017,0 +1063,4 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	if (IS_ERR_OR_NULL(si))
++		swapz_r152_loss();
++#endif
+@@ -1032,0 +1082,4 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	if (IS_ERR(folio))
++		swapz_r152_loss();
++#endif
+@@ -1057,0 +1111,12 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	/* The LRU snapshot must still name this exact stored lifetime. */
++	if (!selected || selected != entry->r152_store) {
++		swapz_r152_loss();
++		selected = 0;
++	} else {
++		swapz_r152_selected(selected, swpentry.val);
++	}
++	retired = xa_erase(tree, offset) == entry;
++	if (!retired)
++		swapz_r152_loss();
++#else
+@@ -1058,0 +1124 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
++#endif
+@@ -1063,0 +1130,5 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	retired = zswap_entry_free_selected(entry, retired ? selected : 0) && retired;
++	if (retired && selected)
++		swapz_r152_retired(selected, swpentry.val);
++#else
+@@ -1064,0 +1136 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
++#endif
+@@ -1090,0 +1163,3 @@ static int zswap_writeback_entry(struct zswap_entry *entry,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	swapz_r152_loss();
++#endif
+@@ -1129,0 +1205,3 @@ static enum lru_status shrink_memcg_cb(struct list_head *item, struct list_lru_o
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	u64 selected;
++#endif
+@@ -1173,0 +1252,3 @@ static enum lru_status shrink_memcg_cb(struct list_head *item, struct list_lru_o
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	selected = entry->r152_store;
++#endif
+@@ -1180,0 +1262,3 @@ static enum lru_status shrink_memcg_cb(struct list_head *item, struct list_lru_o
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	writeback_result = zswap_writeback_entry(entry, swpentry, selected);
++#else
+@@ -1181,0 +1266 @@ static enum lru_status shrink_memcg_cb(struct list_head *item, struct list_lru_o
++#endif
+@@ -1511,0 +1597,8 @@ static bool zswap_store_page(struct folio *folio, long index,
++#ifdef SWAPZ_ROUND152_MM_FIXTURE
++	/* Published successfully; the folio lock excludes invalidation. */
++	entry->r152_store = swapz_r152_mint();
++	if (entry->r152_store)
++		swapz_r152_stored(entry->r152_store, page_swpentry.val);
++	else
++		swapz_r152_loss();
++#endif

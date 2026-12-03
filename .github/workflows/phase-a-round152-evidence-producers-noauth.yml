@@ -1,0 +1,201 @@
+name: Round152 actual evidence producers HOST and directed Linux objects NO_AUTH
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase-a-round152-evidence-producers-noauth.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact source and standards policy
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git branch --show-current)" = main
+          git diff --check HEAD^ HEAD
+          python3 -B tests/runtime/native/repository-policy-test.py --enforce
+          python3 -B - <<'PY'
+          import base64, hashlib, json, subprocess
+          from pathlib import Path
+          index = json.loads(Path("docs/handoff/zswapz/round152/agent1-source-index.json").read_text())
+          assert len(index["paths"]) == 24 and index["all_members_pass"]
+          for row in index["paths"]:
+              path = row.get("publishedPath", row["path"])
+              mode, kind, blob = subprocess.check_output(["git", "ls-tree", "HEAD", "--", path], text=True).split("\t")[0].split()
+              assert mode == row["mode"] and kind == "blob" and blob == row.get("publishedBlob", row["post"]), path
+              if row.get("encoding") == "base64":
+                  raw = base64.b64decode(Path(path).read_bytes().replace(b"\n", b""), validate=True)
+                  assert hashlib.sha256(raw).hexdigest() == "5858d6f652051760262235b3970262e5ae98e3116b25a882ea0ab8aca0770150"
+                  assert subprocess.check_output(["git", "hash-object", "--stdin"], input=raw).decode().strip() == row["post"]
+          for path in ("docs/testing_standards.md", "docs/coding_standards.md"):
+              old = subprocess.check_output(["git", "show", "HEAD^:" + path])
+              new = Path(path).read_bytes()
+              assert new.startswith(old) and new[len(old):].strip()
+          PY
+      - name: Hosted compiler prerequisites
+        run: |
+          set -Eeuo pipefail
+          sudo -n apt-get update -qq
+          sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential clang binutils
+      - name: Actual authority census and guarded recorder owner
+        run: |
+          set -Eeuo pipefail
+          mkdir -p build/r152
+          for cc in gcc clang; do
+            timeout 90s "$cc" -std=c17 -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie -g -O1 -DSWAPZ_ROUND152_LIVE_CENSUS_TEST -Isrc/kernel src/kernel/authority.c src/kernel/codec.c tests/runtime/native/mapping/round152-live-census.c -o "build/r152/census-$cc"
+            timeout 90s "build/r152/census-$cc" 2>&1 | tee "build/r152/census-$cc.log"
+          done
+          timeout 90s gcc -std=c17 -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wshadow -Isrc/kernel -c src/kernel/authority.c -o build/r152/authority-normal.o
+          if nm build/r152/authority-normal.o | grep swapz_live_census; then exit 1; fi
+          timeout 90s python3 -B tests/runtime/benchmark/physical-campaign-evidence-test.py AdversarialPhysicalCampaign.test_allocation_report_refuses_proxy_savings 2>&1 | tee build/r152/proxy-refusal.log
+          python3 -B tests/runtime/native/round152-ordinary-owner-test.py 2>&1 | tee build/r152/owner.log
+          python3 -B tests/runtime/native/round152-mixed-outcomes-test.py 2>&1 | tee build/r152/mixed.log
+          timeout 90s python3 -B tests/runtime/native/algorithm-ram-source-lease-test.py 2>&1 | tee build/r152/ram-receipt.log
+          timeout 90s python3 -B tests/runtime/native/algorithm-physical-test.py 2>&1 | tee build/r152/selector.log
+          git diff --check
+      - name: Retain host-only receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r152-host-boundaries
+          path: build/r152/*.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  linux-directed:
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [lower, retirement]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: swapz
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Policy and hosted compile prerequisites
+        run: |
+          set -Eeuo pipefail
+          git -C swapz diff --check HEAD^ HEAD
+          (cd swapz && python3 -B tests/runtime/native/repository-policy-test.py --enforce)
+          sudo -n apt-get update -qq
+          sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential clang binutils bc bison flex libelf-dev libssl-dev pkg-config openssl perl python3 xz-utils cpio kmod
+          command -v flex
+          flex --version
+          bison --version
+      - name: Restore pinned original Linux
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46170807374
+          pattern: round119-source-*
+          merge-multiple: true
+          path: transport
+      - name: Verify source and retained R126 stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          mkdir -p evidence
+          printf '%s  %s\n' 9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336 transport/manifest.json | sha256sum --check
+          python3 -B swapz/tests/tools/round119-pinned-source-transport.py restore transport linux > evidence/restore.json
+          test "$(git -C linux rev-parse HEAD)" = c339f4010dea8b0d754f84ace70cd1b089878ef8
+          test "$(git -C linux rev-parse 'HEAD^{tree}')" = 7494ea078a05b0b824c3f263260e45c1f78bcfd3
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/k1moradi/swapz/actions/artifacts/15311676273/zip" -o r126.zip
+          printf '%s  %s\n' eba4b6da070a133e1f2ab70442624d536b51a2d84fa5ecdb0c107e394743051f r126.zip | sha256sum --check
+          unzip -p r126.zip r126-evidence/on.config > evidence/original.config
+          printf '%s  %s\n' baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d evidence/original.config | sha256sum --check
+          unzip -p r126.zip r126-evidence/results.json > evidence/r126-results.json
+          printf '%s  %s\n' 78828b51f79e60668ff1ba7e9e41df264cb7d9aa77228406b65191f7f97ca4e2 evidence/r126-results.json | sha256sum --check
+      - name: Exact successor application and actual host extraction
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          root="$PWD"
+          if [ "$LANE" = lower ]; then
+            unzip -p r126.zip r126-evidence/r126-connected-source.diff > r126.diff
+            printf '%s  %s\n' 7966fd99006b55c9536578c53734b0721afed633aa5fdeda2626215c5aa7a1ce r126.diff | sha256sum --check
+            git -C linux apply --check --index "$root/r126.diff"
+            git -C linux apply --index "$root/r126.diff"
+            base64 -d swapz/tests/tools/round152-original-ordinary-lower.patch.base64.txt > r152.patch
+            test "$(git hash-object r152.patch)" = f19adf5aab54b12620b60b8459b7f09c9adafb2d
+            printf '%s  %s\n' 5858d6f652051760262235b3970262e5ae98e3116b25a882ea0ab8aca0770150 r152.patch | sha256sum --check
+            git -C linux apply --check --index "$root/r152.patch"
+            git -C linux apply --index "$root/r152.patch"
+            for cc in gcc clang; do
+              timeout 90s python3 -B swapz/tests/runtime/native/round152-ordinary-lower-test.py linux "$cc" 2>&1 | tee "evidence/host-$cc.log"
+            done
+          else
+            patch="$root/swapz/tests/tools/round152-original-mm-retirement-release.patch"
+            test "$(git hash-object "$patch")" = 1eb22d9d315bc1f0ccfa8941b33f098ff5641d76
+            test "$(git -C linux hash-object mm/zswap.c)" = ae19e301fced7e357a4c7587dfdd6abb890b9163
+            test "$(git -C linux hash-object mm/zsmalloc.c)" = 7ef80e0da6267661cea4d48a4a615444724782e7
+            git -C linux apply --unidiff-zero --check --index "$patch"
+            git -C linux apply --unidiff-zero --index "$patch"
+            test "$(git -C linux hash-object mm/zswap.c)" = af8fab6e04d9aed817c2e1be03101a544236bf3b
+            test "$(git -C linux hash-object mm/zsmalloc.c)" = 204cdf457114e83aa31d436f06eea5be0fd34307
+            python3 -B swapz/tests/runtime/native/round152-mm-retirement-release-test.py linux 2>&1 | tee evidence/host-mm.log
+          fi
+          git -C linux diff --cached --check
+          git -C linux diff --cached --binary > evidence/staged.diff
+      - name: Directed original Linux object compilation only
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -Eeuo pipefail
+          root="$PWD"
+          mkdir -p "$root/kbuild"
+          cp evidence/original.config "$root/kbuild/.config"
+          if [ "$LANE" = lower ]; then
+            flags=$(python3 -B - <<'PY'
+          import json, re
+          from pathlib import Path
+          flags = json.loads(Path("evidence/r126-results.json").read_text())["on_flags"]
+          assert "-DSWAPZ_ROUND121_ORDINARY_ORIGIN_TEST" in flags and "-Werror" in flags
+          print(re.sub(r"-I\S+/mm/round098-swapz", "-I" + str(Path("linux/mm/round098-swapz").resolve()), flags) + " -DSWAPZ_ROUND152_ORDINARY_LOWER_TEST")
+          PY
+            )
+            objects=(block/bio.o drivers/md/dm.o drivers/md/dm-io.o mm/page_io.o)
+          else
+            flags="-Werror -DSWAPZ_ROUND152_MM_FIXTURE"
+            objects=(mm/zswap.o mm/zsmalloc.o)
+          fi
+          printf '%s\n' "$flags" > evidence/flags.txt
+          make_command=(make -C "$root/linux" "O=$root/kbuild" ARCH=x86_64 CC=gcc "KCFLAGS=$flags")
+          timeout 1200s "${make_command[@]}" olddefconfig 2>&1 | tee evidence/olddefconfig.log
+          cp "$root/kbuild/.config" evidence/effective.config
+          if [ "$LANE" = lower ]; then cmp evidence/original.config evidence/effective.config; fi
+          grep -Fxq 'CONFIG_SWAP=y' evidence/effective.config
+          grep -Fxq 'CONFIG_ZSWAP=y' evidence/effective.config
+          timeout 1200s "${make_command[@]}" -j2 modules_prepare 2>&1 | tee evidence/prepare.log
+          for object in "${objects[@]}"; do
+            name="${object//\//-}"
+            timeout 1200s "${make_command[@]}" -j2 W=1 "$object" 2>&1 | tee "evidence/$name.log"
+            test -s "$root/kbuild/$object"
+            sha256sum "$root/kbuild/$object" >> evidence/object-sha256.txt
+            nm "$root/kbuild/$object" > "evidence/$name.symbols.txt"
+          done
+          printf '%s\n' 'DIRECTED_OBJECTS_ONLY_NO_AUTH; no target link/load or native observation claim' > evidence/scope.txt
+      - name: Preserve source-bound compile receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r152-linux-${{ matrix.lane }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14

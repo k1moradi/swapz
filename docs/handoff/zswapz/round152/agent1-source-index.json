@@ -1,0 +1,405 @@
+{
+  "schema": 1,
+  "frozen_parent": "5f70e6955cea2f034fcaa52d86060e74f7f4652a",
+  "integration_parent": "4219a94f778d36723958ec52529f9e22952cc559",
+  "scope": "Exact reconstructed worker postimages; guard-only C and private diagnostic/admission changes, not native or physical qualification. A2 nested patch encoded reversibly, exact original Git blob retained by decoded identity.",
+  "archives": [
+    {
+      "agent": 2,
+      "ref": "e320df2c89e3ef3557fd89f6c9854a457b3bb63e",
+      "sha256": "1f0d1bb52d3d2323b8a7f2ce6680541688b0c405c4e1ae664428f9b186c940da",
+      "members": 51,
+      "patch_sha256": "294fc2aec5e3ccc0388015c61f38242067b6e4544ecb15f795b685b42450a431"
+    },
+    {
+      "agent": 3,
+      "ref": "9437484b408fcc0e007a0c3fb397294a2a0286ad",
+      "sha256": "fdca7cc1a71a8051ea9df4da7e84f42f51146e2e1460b922f79bc82591d70a25",
+      "members": 45,
+      "patch_sha256": "cb901cb5950a3a5fa89ec9ad9a984d822adaf4a1286f15e72b8c68a0dc84f35e"
+    },
+    {
+      "agent": 4,
+      "ref": "338dd9e021ea57b3f4b8edd38ba3cbc6cb337378",
+      "sha256": "75a25d25a26614f68f191621b1b6918481b956ff162cc1700c04e9f6ecd05afb",
+      "members": 17,
+      "patch_sha256": "ac16555eefba112cf430e357e9f17082c8d956a17f25217ca538023bcfcc64c9"
+    },
+    {
+      "agent": 5,
+      "ref": "187508937e6e8bc73403c08cf8f4911b81cb4f76",
+      "sha256": "bb5c57a9c4ada83cef0ef5af6cd400144f86c5e5dcd4897f4d3e712516c30235",
+      "members": 14,
+      "patch_sha256": "8702df1edc078bc8c016738038041737ea71ddee51a22b934eea6e7f74de4960"
+    },
+    {
+      "agent": 6,
+      "ref": "4219a94f778d36723958ec52529f9e22952cc559",
+      "sha256": "6c1b6ae8e4c65185a3ba4e1fbbf9f8634064a9ff53180e262398521ab508612d",
+      "members": 45,
+      "patch_sha256": "8916b6ed794a8c69713bc614e3f0870bbd5b4677917845fb47d144c7a2942c08"
+    }
+  ],
+  "independent_archive_internal_checks": 172,
+  "all_members_pass": true,
+  "paths": [
+    {
+      "agent": 2,
+      "path": "src/kernel/dm-target.c",
+      "old": "6c464c26fec0c10119d658a012de8dcce121051e",
+      "post": "ce993dee99e549acafb038493b7c79897158f991",
+      "mode": "100644",
+      "bytes": 780700,
+      "whitespace": 0
+    },
+    {
+      "agent": 2,
+      "path": "tests/runtime/native/round152-ordinary-lower-test.py",
+      "old": null,
+      "post": "37d2e212a8eaa4c975864cd0dc392fde28740697",
+      "mode": "100644",
+      "bytes": 16742,
+      "whitespace": 0
+    },
+    {
+      "agent": 2,
+      "path": "tests/tools/round152-original-ordinary-lower.patch",
+      "old": null,
+      "post": "f19adf5aab54b12620b60b8459b7f09c9adafb2d",
+      "mode": "100644",
+      "bytes": 21748,
+      "whitespace": 21,
+      "publishedPath": "tests/tools/round152-original-ordinary-lower.patch.base64.txt",
+      "publishedBlob": "c2795463dedde221a38b10e6e3c65eeb07de0b87",
+      "encoding": "base64"
+    },
+    {
+      "agent": 3,
+      "path": "tests/runtime/native/round152-mm-retirement-release-test.py",
+      "old": null,
+      "post": "a48088e061f2bd1028a3eef1d0194598187fc467",
+      "mode": "100644",
+      "bytes": 19390,
+      "whitespace": 0
+    },
+    {
+      "agent": 3,
+      "path": "tests/tools/round152-original-mm-retirement-release.patch",
+      "old": null,
+      "post": "1eb22d9d315bc1f0ccfa8941b33f098ff5641d76",
+      "mode": "100644",
+      "bytes": 9822,
+      "whitespace": 0
+    },
+    {
+      "agent": 4,
+      "path": "src/kernel/authority.c",
+      "old": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+      "post": "843a4a61f6ed43a922d37ce7a43d0c8c50d52532",
+      "mode": "100644",
+      "bytes": 195075,
+      "whitespace": 0
+    },
+    {
+      "agent": 4,
+      "path": "src/kernel/authority.h",
+      "old": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+      "post": "752bb5d8471c616eb468f3f9ac08cff6275245b1",
+      "mode": "100644",
+      "bytes": 41428,
+      "whitespace": 0
+    },
+    {
+      "agent": 4,
+      "path": "tests/runtime/benchmark/physical-campaign-evidence-test.py",
+      "old": "1270281ccf3437359cb3a4844614b99d03d5fdfc",
+      "post": "931802784253b9c0904432919a526c063e26bddf",
+      "mode": "100755",
+      "bytes": 85501,
+      "whitespace": 0
+    },
+    {
+      "agent": 4,
+      "path": "tests/runtime/benchmark/physical-campaign-evidence.py",
+      "old": "e3e34fdf1dd3aa3091eea426b4c00c847d1f9f98",
+      "post": "7ae864dc7ef665d47f3038e25cd698551d172e13",
+      "mode": "100644",
+      "bytes": 93876,
+      "whitespace": 0
+    },
+    {
+      "agent": 4,
+      "path": "tests/runtime/native/mapping/round152-live-census.c",
+      "old": null,
+      "post": "d030308f4b82922352d31994b44ac9a968fc7a83",
+      "mode": "100644",
+      "bytes": 5070,
+      "whitespace": 0
+    },
+    {
+      "agent": 5,
+      "path": "tests/runtime/native/algorithm-physical-test.py",
+      "old": "c3ba60117cab66c56dc0b315a74d73ce8daa8965",
+      "post": "59c53775a3dce1c1df6eb919b7747db7a481338b",
+      "mode": "100644",
+      "bytes": 48622,
+      "whitespace": 0
+    },
+    {
+      "agent": 5,
+      "path": "tests/runtime/native/algorithm-ram-source-lease-test.py",
+      "old": "10c251756edfaa39fec709d865ea0e679e17ffd0",
+      "post": "c2cbfcdba60548b8313dc3b6990771d8e2a0a8f6",
+      "mode": "100644",
+      "bytes": 26677,
+      "whitespace": 0
+    },
+    {
+      "agent": 5,
+      "path": "tests/runtime/native/physical-swap-probe-test.py",
+      "old": "5aa2c2e65e788b20e06c3542d608c755956f798f",
+      "post": "97c60fc2a4eda9a640e409fdbac73e9f76bb4de7",
+      "mode": "100644",
+      "bytes": 441152,
+      "whitespace": 0
+    },
+    {
+      "agent": 5,
+      "path": "tests/runtime/native/test-report-test.py",
+      "old": "874fe31ca3da44982046d6e2c6c690cf3260962d",
+      "post": "5aa9d638a73abac6ad7d2e5a5315f7104bd2e0c2",
+      "mode": "100644",
+      "bytes": 704478,
+      "whitespace": 0
+    },
+    {
+      "agent": 5,
+      "path": "tests/tools/algorithm-physical.py",
+      "old": "f2a35cc56b6ab764fb38bd17bd4bdfc72152dcb5",
+      "post": "ecb916c6916268c88f611621dad8761a7ed08ae0",
+      "mode": "100644",
+      "bytes": 26734,
+      "whitespace": 0
+    },
+    {
+      "agent": 5,
+      "path": "tests/tools/physical-swap-probe.py",
+      "old": "41a2385a593791f9514bcb3a8452666c0525a9ba",
+      "post": "8989c24e4c500414779b5608bc295d918a61b967",
+      "mode": "100644",
+      "bytes": 314629,
+      "whitespace": 0
+    },
+    {
+      "agent": 5,
+      "path": "tests/tools/ram_qualification_identity.py",
+      "old": null,
+      "post": "ce24e1731d8d537515d319403ec2ce76d9741628",
+      "mode": "100644",
+      "bytes": 3603,
+      "whitespace": 0
+    },
+    {
+      "agent": 5,
+      "path": "tests/tools/run-tests.py",
+      "old": "7637513f3ff03b07e5c6a67387e06c97813c9374",
+      "post": "f0ba8b0b8eb4d0852929ed244fd813fed8da7c6b",
+      "mode": "100644",
+      "bytes": 712183,
+      "whitespace": 0
+    },
+    {
+      "agent": 6,
+      "path": "src/kernel/native-ordinary-facts.c",
+      "old": "e11728d441a6cb87b9ac7a7ef65467c595753041",
+      "post": "c69a71fd054e24b85898f83af8891f6c960b9773",
+      "mode": "100644",
+      "bytes": 13979,
+      "whitespace": 0
+    },
+    {
+      "agent": 6,
+      "path": "src/kernel/native-ordinary-facts.h",
+      "old": "345e22a9df7ca1146aa253c34137784043833d9a",
+      "post": "e097fe3922ee4658788c6fbd00422f89c9b45ca2",
+      "mode": "100644",
+      "bytes": 3498,
+      "whitespace": 0
+    },
+    {
+      "agent": 6,
+      "path": "tests/runtime/native/fixtures/native-ordinary-facts-host.c",
+      "old": "c5f566f95dc5f40e355f8fa622a1c46baaf53e63",
+      "post": "34df7930b46f479a1263a1d8d1a9c6ccf4cb0c55",
+      "mode": "100644",
+      "bytes": 23834,
+      "whitespace": 0
+    },
+    {
+      "agent": 6,
+      "path": "tests/runtime/native/round152-mixed-outcomes-test.py",
+      "old": null,
+      "post": "2bcd420c3f15c121e20ad95df901929cf435430a",
+      "mode": "100644",
+      "bytes": 9737,
+      "whitespace": 0
+    },
+    {
+      "agent": 6,
+      "path": "tests/runtime/native/round152-ordinary-owner-test.py",
+      "old": null,
+      "post": "22263477c8fe69716f749b41ce8b5e14cf86c288",
+      "mode": "100644",
+      "bytes": 1986,
+      "whitespace": 0
+    },
+    {
+      "agent": 6,
+      "path": "tests/tools/phase-a-live-workload.py",
+      "old": "3ef54135cfda8e2a790fd2fc63fc1937aee41ef6",
+      "post": "99a548f342084f64fe014ea0019a385cdc31e58b",
+      "mode": "100644",
+      "bytes": 25468,
+      "whitespace": 0
+    }
+  ],
+  "artifact_count": 34,
+  "artifact_paths": [
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/agent2-evidence.tar.xz.b64.part-00.txt",
+      "blob": "96a7b63b94ccf730e1d27cd2cf55fd89c5a31e8e"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/agent2-evidence.tar.xz.b64.part-01.txt",
+      "blob": "c837108fb1fcbb07933ada6b4cbb215d0940d60a"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/agent2-evidence.tar.xz.b64.part-02.txt",
+      "blob": "e2f776581a7ae1e2ef0c63dec647498a215c604c"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/agent2-evidence.tar.xz.b64.part-03.txt",
+      "blob": "fb32209393d5b246cc40dc13c1cec7c75be6c3bf"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/agent2-evidence.tar.xz.b64.part-04.txt",
+      "blob": "2d9eaa4805941f453ad1944cbda2b8353fadc11e"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/remote-readback.json",
+      "blob": "0bdc62520415f8aaa5a02ada58bb2cd915f175eb"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/report.md",
+      "blob": "fd463318cfbedad66feeae3096dcf1cbb67cb24f"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent2/SHA256SUMS.txt",
+      "blob": "ad5ebad8271329497e17114058917aee304c177f"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/raw-evidence.tar.xz.base64.part00.txt",
+      "blob": "3ea687dd49db66bea10f8a77af47cd88c78ace53"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/raw-evidence.tar.xz.base64.part01.txt",
+      "blob": "0f1758a054fa9b4a85ce394563501b3f036d8d56"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/raw-evidence.tar.xz.base64.part02.txt",
+      "blob": "9bb2156571a38be7ea287d6b7d6ae6f69c0ef2b3"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/raw-evidence.tar.xz.base64.part03.txt",
+      "blob": "0ee58850474f9fa020823ae885441b92f90647c8"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/raw-evidence.tar.xz.base64.part04.txt",
+      "blob": "4c1047a087e87018d846e306427328b8944c02bf"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/remote-readback.json",
+      "blob": "e274ecb6e48908709600aed32b19b1a94574b9b4"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/report.md",
+      "blob": "79ceb62c5a772a88faad0d9c26ec0cbeb629fa20"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent3/SHA256SUMS.txt",
+      "blob": "d94dbad87662d9303c82c36b415b360bd126bb56"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/raw-evidence.part00.txt",
+      "blob": "aece4304a0819058383bf6ade1384f6ab1a13932"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/raw-evidence.part01.txt",
+      "blob": "8a15515ed596e57b3eb770bd94ba1bc058e73cde"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/raw-evidence.part02.txt",
+      "blob": "0db2ec1ff04b7afbbe6086aae05ade652c25ac78"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/raw-evidence.part03.txt",
+      "blob": "2a28f33b475f604df48b1e2a82f706d5dcd5f0df"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/report.md",
+      "blob": "4f54925a778800feea04bf3ca4f7a1eed62eddc5"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent4/SHA256SUMS.txt",
+      "blob": "ae71edbf75c6c7584acf57424b3c88bb48193836"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent5/archive-sha256.txt",
+      "blob": "157c7cd01aa5564dfb9525a4c6be18125c0d5853"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent5/raw-evidence.tar.xz.base64.txt",
+      "blob": "f25f07583310964880b4fcb81ff6cc2495fa0a90"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent5/remote-readback.json",
+      "blob": "114827288d16c2e23f985ea28ba702721774c32f"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent5/report.md",
+      "blob": "8e2490419c7ca2754e9ff936a2cf8bd84ad3c473"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent5/SHA256SUMS.txt",
+      "blob": "40c8ed08193747e11febd01e7ff294e7e2a4c3a2"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/agent6.patch.xz.base64.txt",
+      "blob": "8434b899684a50a4f7cdb4cb18f9b1c249fbb76c"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/numeric-receipts.json",
+      "blob": "da9011eae6b00fbae02b04f66c700956f4bcfdde"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/raw-evidence.tar.xz.base64.txt",
+      "blob": "2c70ef746784c0cfd7ef87b9c3436c1970064337"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/remote-readback.json",
+      "blob": "83120cbe05a48f6e0237cdecdd846ad89f343e5c"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/report.md",
+      "blob": "0c1ecc7dda7f3bb51ccb6db38d58fbfa56ae4e39"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/SHA256SUMS.txt",
+      "blob": "768ec01fb02991572df3f9f71a35d0bc3ba8c3cb"
+    },
+    {
+      "path": "docs/handoff/zswapz/round152/agent6/source-identities.json",
+      "blob": "6a598174dd10f928207edee0bd40ddb63ca04c5f"
+    }
+  ]
+}

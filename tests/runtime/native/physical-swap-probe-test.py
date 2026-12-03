@@ -298,7 +298,9 @@ class PhysicalSwapProbeTests(unittest.TestCase):
         expected_uid = os.getuid()
         path = self.recovery_base / "algorithm-ram-evidence.json"
         record = {
-            "schema": "swapz-algorithm-ram-development-evidence-v1",
+            "schema": "swapz-algorithm-ram-development-evidence-v2",
+            "boot_kernel_identity": {"boot_sha256": "1" * 64,
+                                     "kernel_sha256": "2" * 64},
             "head": head,
             "source_sha": source,
             "nonce": nonce,
@@ -325,7 +327,9 @@ class PhysicalSwapProbeTests(unittest.TestCase):
         canonical.parent.mkdir(parents=True)
         canonical.write_text(json.dumps(record), encoding="utf-8")
         canonical.chmod(0o600)
-        with mock.patch.object(probe, "ROOT", temporary_root):
+        with mock.patch.object(probe, "ROOT", temporary_root), \
+             mock.patch.object(probe.ram_qualification_identity, "current_identity",
+                               return_value=record["boot_kernel_identity"]):
             parsed = probe._read_algorithm_ram_development_evidence(
                 canonical, expected_uid, head, source, nonce)
         self.assertEqual(parsed["outcome"], "MAKE_TEST_RAM_PASS")
@@ -333,7 +337,9 @@ class PhysicalSwapProbeTests(unittest.TestCase):
         record["stages"][0]["status"] = "FAIL"
         canonical.write_text(json.dumps(record), encoding="utf-8")
         canonical.chmod(0o600)
-        with mock.patch.object(probe, "ROOT", temporary_root):
+        with mock.patch.object(probe, "ROOT", temporary_root), \
+             mock.patch.object(probe.ram_qualification_identity, "current_identity",
+                               return_value=record["boot_kernel_identity"]):
             with self.assertRaisesRegex(probe.ProbeError, "does not match"):
                 probe._read_algorithm_ram_development_evidence(
                     canonical, expected_uid, head, source, nonce)
@@ -344,7 +350,9 @@ class PhysicalSwapProbeTests(unittest.TestCase):
         canonical = temporary_root / "build/tests/algorithm-ram-evidence.json"
         canonical.parent.mkdir(parents=True)
         record = {
-            "schema": "swapz-algorithm-ram-development-evidence-v1",
+            "schema": "swapz-algorithm-ram-development-evidence-v2",
+            "boot_kernel_identity": {"boot_sha256": "1" * 64,
+                                     "kernel_sha256": "2" * 64},
             "head": head, "source_sha": source, "nonce": nonce,
             "stages": [
                 {"name": name, "status": "PASS", "exit_code": 0}
@@ -354,7 +362,9 @@ class PhysicalSwapProbeTests(unittest.TestCase):
                 key: "d" * 64 for key, _, _ in probe.PHYSICAL_ARTIFACTS
             },
         }
-        with mock.patch.object(probe, "ROOT", temporary_root):
+        with mock.patch.object(probe, "ROOT", temporary_root), \
+             mock.patch.object(probe.ram_qualification_identity, "current_identity",
+                               return_value=record["boot_kernel_identity"]):
             def read_record(payload):
                 canonical.write_text(json.dumps(payload), encoding="utf-8")
                 canonical.chmod(0o600)

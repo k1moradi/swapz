@@ -22,6 +22,7 @@ import time
 # The per-device-class goal module is shared with the private history plotter.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import product_goals  # noqa: E402
+import ram_qualification_identity  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 GIT_RESULT = "test_results.json"
@@ -2297,19 +2298,20 @@ def run_algorithm_physical_selector_if_leased(
     return trial, None, True
 
 
-def write_algorithm_ram_development_evidence(result):
-    """Publish one private nonce-bound record from this completed RAM run."""
+def write_algorithm_ram_development_evidence(result, qualification_identity):
+    """Publish one private nonce/boot/kernel-bound record from this RAM run."""
+    stages = result.get("stages") if isinstance(result, dict) else None
     if (not isinstance(result, dict) or
+            not isinstance(stages, list) or
+            any(not isinstance(stage, dict) for stage in stages) or
             result.get("source_sha") != result.get("tested_commit_sha") or
             not re.fullmatch(r"[0-9a-f]{40}", str(result.get("source_sha", ""))) or
-            [stage.get("name") for stage in result.get("stages", [])
-             if isinstance(stage, dict)] != list(OFFICIAL_STAGE_NAMES) or
+            [stage.get("name") for stage in stages] != list(OFFICIAL_STAGE_NAMES) or
             any(stage.get("status") != "PASS" or
                 type(stage.get("exit_code")) is not int or
                 stage["exit_code"] != 0
-                for stage in result.get("stages", [])
-                if isinstance(stage, dict)) or
-            len(result.get("stages", [])) != len(OFFICIAL_STAGE_NAMES) or
+                for stage in stages) or
+            len(stages) != len(OFFICIAL_STAGE_NAMES) or
             not owner_qualification_artifacts_available(
                 result.get("qualified_artifacts"))):
         raise ValueError("algorithm RAM evidence requires five exact PASS stages")
@@ -2328,11 +2330,15 @@ def write_algorithm_ram_development_evidence(result):
     artifacts = result["qualified_artifacts"]
     if artifacts != qualification_artifact_digests():
         raise ValueError("algorithm RAM evidence artifact digests changed")
+    if (not ram_qualification_identity.valid_identity(qualification_identity) or
+            ram_qualification_identity.current_identity() != qualification_identity):
+        raise ValueError("algorithm RAM boot/kernel identity changed or unavailable")
     nonce = os.urandom(16).hex()
     if re.fullmatch(r"[0-9a-f]{32}", nonce) is None:
         raise ValueError("algorithm RAM evidence nonce unavailable")
     record = {
-        "schema": "swapz-algorithm-ram-development-evidence-v1",
+        "schema": ram_qualification_identity.SCHEMA,
+        "boot_kernel_identity": qualification_identity,
         "head": head,
         "source_sha": source_sha,
         "nonce": nonce,
@@ -13296,6 +13302,8 @@ def _run_qualification(args, sync_result):
     rootless_cached_suites = []
     rootless_recorded_suites = []
     rootless_cache_context = None
+    # Private only: never attach boot/kernel identity to the public result.
+    qualification_identity = None
 
     def record_completed_rootless_suite(name):
         nonlocal rootless_cache_context, rootless_recorded_suites
@@ -13364,6 +13372,17 @@ def _run_qualification(args, sync_result):
                 result["source_stability"] = stability
                 exit_code = 2
                 break
+            if tier == "algorithm":
+                # A refusal is sticky: a later matching sample cannot repair
+                # an unavailable or different earlier stage boundary.
+                try:
+                    current_identity = ram_qualification_identity.current_identity()
+                except ValueError:
+                    current_identity = None
+                if i == 0:
+                    qualification_identity = current_identity
+                elif current_identity != qualification_identity:
+                    qualification_identity = None
             if i == 1:
                 # Build/provenance checks always run on the current checkout.
                 checkpoint_context = development_resume_context(
@@ -13417,6 +13436,13 @@ def _run_qualification(args, sync_result):
             if code:
                 exit_code = code
                 break
+            if i == 4 and tier == "algorithm":
+                try:
+                    if (ram_qualification_identity.current_identity() !=
+                            qualification_identity):
+                        qualification_identity = None
+                except ValueError:
+                    qualification_identity = None
             stability = source_checkout_stability(
                 expected_head, expected_source)
             if not stability.get("stable"):
@@ -13603,7 +13629,8 @@ def _run_qualification(args, sync_result):
                     raise ValueError(
                         "algorithm RAM evidence source changed after qualification")
                 evidence_path, evidence_nonce = (
-                    write_algorithm_ram_development_evidence(result))
+                    write_algorithm_ram_development_evidence(
+                        result, qualification_identity))
                 physical_env = os.environ.copy()
                 physical_env["SWAPZ_ALGORITHM_RAM_EVIDENCE"] = str(evidence_path)
                 physical_env["SWAPZ_ALGORITHM_RAM_NONCE"] = evidence_nonce

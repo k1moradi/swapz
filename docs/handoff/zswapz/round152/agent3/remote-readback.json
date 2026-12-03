@@ -1,0 +1,53 @@
+{
+  "verified_commit": "fbe3933ba2e87adb4b26cc3e928754cd3ad00453",
+  "parts": [
+    {
+      "name": "raw-evidence.tar.xz.base64.part00.txt",
+      "blob": "3ea687dd49db66bea10f8a77af47cd88c78ace53",
+      "bytes": 6000,
+      "sha256": "018b2b723f240e1e20424922ddab1852b4ca698dc714395a0d36b393135816d8"
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part01.txt",
+      "blob": "0f1758a054fa9b4a85ce394563501b3f036d8d56",
+      "bytes": 6000,
+      "sha256": "e6cf8a6dea5405b3ab93b79b17b0f730cf975a18dfa54fea678dc59aecc611e5"
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part02.txt",
+      "blob": "9bb2156571a38be7ea287d6b7d6ae6f69c0ef2b3",
+      "bytes": 6000,
+      "sha256": "dfeb8135859d1869c4e51a4f2b5932dbd157eba092c9112de2216461721a2b24"
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part03.txt",
+      "blob": "0ee58850474f9fa020823ae885441b92f90647c8",
+      "bytes": 6000,
+      "sha256": "660cff0e831d3b856598c47c8971b8e98406905c0c833a84e25c4f5b65df0a6b"
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part04.txt",
+      "blob": "4c1047a087e87018d846e306427328b8944c02bf",
+      "bytes": 4477,
+      "sha256": "b671b400764fd260910d48c73073d383fc2f373cac60dd1fbb59910eada0ed91"
+    }
+  ],
+  "base64_bytes": 28477,
+  "base64_sha256": "d7b70beb3ced38d0efeb6cbcd8a6b1eb0fe534dbfbb922b39ac6f60d82d42760",
+  "archive_bytes": 21356,
+  "archive_sha256": "fdca7cc1a71a8051ea9df4da7e84f42f51146e2e1460b922f79bc82591d70a25",
+  "other_files": [
+    {
+      "name": "report.md",
+      "blob": "79ceb62c5a772a88faad0d9c26ec0cbeb629fa20",
+      "sha256": "a81e4d5845fc9b3d9d49f9160147910d85721b1ee97ddc471407591a8dcfb8dc"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "blob": "d94dbad87662d9303c82c36b415b360bd126bb56",
+      "sha256": "180442f6b6d25411a88a9f0f6255d915ed1aa160f2829aa97df904f86e117cfd"
+    }
+  ],
+  "inner_manifest_local_verified": true,
+  "verification": "Remote archive bytes SHA256 match locally extracted and member-verified archive."
+}

@@ -1,0 +1,41 @@
+{
+  "method": "GitHub fetch_blob actual content, SHA256 verified against independent local manifest, concatenate and decode base64, verify exact archive SHA256; local archive independently extracted and all member SHA256 verified",
+  "encodedBytes": 28128,
+  "archiveBytes": 21096,
+  "encodedSHA256": "4e1fa256c954ee68f7adc31fcea8df303400d3855c6d9682f79d565ec266511d",
+  "archiveSHA256": "1f0d1bb52d3d2323b8a7f2ce6680541688b0c405c4e1ae664428f9b186c940da",
+  "parts": [
+    {
+      "name": "agent2-evidence.tar.xz.b64.part-00.txt",
+      "blob": "96a7b63b94ccf730e1d27cd2cf55fd89c5a31e8e",
+      "sha256": "72fb06f0b9005877e1b95550904cbbaa311ae2e1793614aa58a778376288a8fe",
+      "bytes": 7000
+    },
+    {
+      "name": "agent2-evidence.tar.xz.b64.part-01.txt",
+      "blob": "c837108fb1fcbb07933ada6b4cbb215d0940d60a",
+      "sha256": "e9312d0bf4d969e4bcf78c0d975bdcc8607ea077885a546175516b587de8d62b",
+      "bytes": 7000
+    },
+    {
+      "name": "agent2-evidence.tar.xz.b64.part-02.txt",
+      "blob": "e2f776581a7ae1e2ef0c63dec647498a215c604c",
+      "sha256": "a75ce3297b081fd5f5e3b90439e6df388003372eba41e1167e355b0bcef71432",
+      "bytes": 7000
+    },
+    {
+      "name": "agent2-evidence.tar.xz.b64.part-03.txt",
+      "blob": "fb32209393d5b246cc40dc13c1cec7c75be6c3bf",
+      "sha256": "239fac2c0bc2ad8a8bbc30c08712605d221dd9126cd087a2f7b767dc334575c9",
+      "bytes": 7000
+    },
+    {
+      "name": "agent2-evidence.tar.xz.b64.part-04.txt",
+      "blob": "2d9eaa4805941f453ad1944cbda2b8353fadc11e",
+      "sha256": "22310a53d932a3045829df894b715d3bc3782d8e6a0532b578c291a51d320f1b",
+      "bytes": 128
+    }
+  ],
+  "localPatchSHA256": "294fc2aec5e3ccc0388015c61f38242067b6e4544ecb15f795b685b42450a431",
+  "remoteMainChanged": false
+}

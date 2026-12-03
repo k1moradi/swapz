@@ -4,6 +4,9 @@
  */
 #include "../../../../src/kernel/native-ordinary-facts.c"
 #include <stdio.h>
+#ifdef SWAPZ_ROUND152_OWNER_TEST
+#include <inttypes.h>
+#endif
 
 static void *allocation;
 static size_t allocation_size;
@@ -516,6 +519,163 @@ static void late_export(void)
 	release();
 }
 
+#ifdef SWAPZ_ROUND152_OWNER_TEST
+struct owner_work {
+	u32 lease;
+	bool late, canceled;
+};
+
+static void *owner_callback(void *context)
+{
+	struct owner_work *work = context;
+
+	if (work->late) {
+		mutex_lock(&pause_lock);
+		waiting = true;
+		assert(!pthread_cond_broadcast(&pause_condition));
+		while (!resume)
+			assert(!pthread_cond_wait(&pause_condition, &pause_lock));
+		mutex_unlock(&pause_lock);
+		if (!work->canceled)
+			assert(!swapz_ordinary_facts_mint());
+	} else {
+		struct swapz_ordinary_fact fact = stored(7);
+
+		assert(swapz_ordinary_facts_append(&fact, NULL, 0));
+	}
+	assert(swapz_ordinary_test_owner_leave(work->lease));
+	return NULL;
+}
+
+static void owner_lifecycle(const char *scenario)
+{
+	struct swapz_ordinary_fact_record *output = calloc(1, sizeof(*output));
+	struct owner_work work = {0};
+	pthread_t thread;
+	bool clean = !strcmp(scenario, "owner-positive") || !strcmp(scenario, "owner-canceled-deferred");
+
+	assert(output);
+	assert(!swapz_ordinary_test_owner_start(0, 2, 3, 1));
+	assert(swapz_ordinary_test_owner_start(1, 2, 3, 1));
+	assert(!swapz_ordinary_test_owner_start(1, 2, 3, 1));
+	work.lease = swapz_ordinary_test_owner_enter();
+	assert(work.lease);
+	assert(!pthread_create(&thread, NULL, owner_callback, &work));
+	assert(!pthread_join(thread, NULL));
+	if (!strcmp(scenario, "owner-record-overflow")) {
+		u32 lease = swapz_ordinary_test_owner_enter();
+		struct swapz_ordinary_fact fact;
+
+		assert(lease);
+		fact = stored(8);
+		assert(!swapz_ordinary_facts_append(&fact, NULL, 0));
+		assert(swapz_ordinary_test_owner_leave(lease));
+	}
+	work.canceled = !strcmp(scenario, "owner-canceled-deferred");
+	work.late = work.canceled || !strcmp(scenario, "owner-deferred") ||
+		    !strcmp(scenario, "owner-failed-join");
+	if (work.late) {
+		work.lease = swapz_ordinary_test_owner_enter();
+		assert(work.lease);
+		assert(!pthread_create(&thread, NULL, owner_callback, &work));
+		mutex_lock(&pause_lock);
+		while (!waiting)
+			assert(!pthread_cond_wait(&pause_condition, &pause_lock));
+		mutex_unlock(&pause_lock);
+	}
+	if (!strcmp(scenario, "owner-duplicate"))
+		assert(!swapz_ordinary_test_owner_leave(work.lease));
+	if (!strcmp(scenario, "owner-overflow")) {
+		for (u32 index = 1; index < SWAPZ_ORD_OWNER_MAX_ENTRANTS; ++index) {
+			u32 lease = swapz_ordinary_test_owner_enter();
+
+			assert(lease && swapz_ordinary_test_owner_leave(lease));
+		}
+		assert(!swapz_ordinary_test_owner_enter());
+	}
+	assert(swapz_ordinary_test_owner_stop());
+	assert(!swapz_ordinary_facts_seal());
+	if (!strcmp(scenario, "owner-late-entrant"))
+		assert(!swapz_ordinary_test_owner_enter());
+	if (work.late) {
+		if (!strcmp(scenario, "owner-failed-join")) {
+			assert(!swapz_ordinary_test_owner_join());
+			assert(!swapz_ordinary_facts_release());
+		}
+		mutex_lock(&pause_lock);
+		resume = true;
+		assert(!pthread_cond_broadcast(&pause_condition));
+		mutex_unlock(&pause_lock);
+		assert(!pthread_join(thread, NULL));
+	}
+	assert(swapz_ordinary_test_owner_join());
+	assert(swapz_ordinary_facts_lost() == !clean);
+	assert(swapz_ordinary_facts_seal() == clean);
+	assert(swapz_ordinary_facts_export(output, 1) == (clean ? 1U : 0U));
+	if (clean)
+		assert(output->fact.stage == SWAPZ_ORD_FACT_STORED && output->fact.slot == 7);
+	memzero_explicit(output, sizeof(*output));
+	free(output);
+	release();
+	assert(!swapz_ordinary_test_owner_start(1, 2, 3, 1));
+}
+/* Actual recorder projection of four fixture-owned logical pages. Inputs are
+ * independently precommitted synthetic page bytes, not native readback. The
+ * Python live mapping owner independently supplies the mapping associations.
+ */
+static void owner_mixed_projection(void)
+{
+	struct swapz_ordinary_fact_record *output = calloc(16, sizeof(*output));
+	u32 lease;
+
+	assert(output);
+	assert(swapz_ordinary_test_owner_start(1, 2, 3, 16));
+	lease = swapz_ordinary_test_owner_enter();
+	assert(lease);
+	for (u64 slot = 7; slot <= 10; ++slot) {
+		struct swapz_ordinary_fact fact;
+
+		if (slot & 1U) {
+			fact = stored(slot);
+			assert(swapz_ordinary_facts_append(&fact, NULL, 0));
+			fact.stage = SWAPZ_ORD_FACT_EVICT_SELECTED;
+			assert(swapz_ordinary_facts_append(&fact, NULL, 0));
+		}
+		fact = target_fact(SWAPZ_ORD_FACT_MAP_PUBLISHED, slot);
+		assert(swapz_ordinary_facts_append(&fact, NULL, 0));
+		fact.stage = SWAPZ_ORD_FACT_WRITE_COMPLETE;
+		assert(swapz_ordinary_facts_append(&fact, NULL, 0));
+		fact = target_fact(SWAPZ_ORD_FACT_READ_COMPLETE, slot);
+		assert(fread(page, 1, sizeof(page), stdin) == sizeof(page));
+		assert(swapz_ordinary_facts_append(&fact, page, sizeof(page)));
+	}
+	assert(fgetc(stdin) == EOF && !ferror(stdin));
+	assert(swapz_ordinary_test_owner_leave(lease));
+	assert(swapz_ordinary_test_owner_stop());
+	assert(swapz_ordinary_test_owner_join());
+	assert(swapz_ordinary_facts_seal());
+	assert(swapz_ordinary_facts_export(output, 16) == 16);
+	for (u32 index = 0; index < 16; ++index) {
+		const struct swapz_ordinary_fact_record *record = &output[index];
+		const struct swapz_ordinary_fact *fact = &record->fact;
+
+		printf("%" PRIu32 " %" PRIu64 " %" PRIu64 " %" PRIu32 " %" PRIu64
+		       " %" PRIu64 " %" PRIu64 " %" PRIu32 " %" PRIu64 " %" PRIu64
+		       " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " ",
+		       record->sequence, fact->area_epoch, fact->target, fact->swap_type,
+		       fact->slot, fact->store, fact->cookie, fact->generation,
+		       fact->operation, fact->map_generation, fact->stage, fact->status,
+		       fact->logical_bytes, record->page_length);
+		for (u32 offset = 0; offset < record->page_length; ++offset)
+			printf("%02x", (unsigned int)record->page[offset]);
+		puts("");
+	}
+	memzero_explicit(output, 16 * sizeof(*output));
+	free(output);
+	release();
+}
+#endif
+
 int main(int argc, char **argv)
 {
 	assert(argc >= 2);
@@ -533,6 +693,10 @@ int main(int argc, char **argv)
 	else if (!strcmp(argv[1], "append-racing")) append_racing();
 	else if (!strcmp(argv[1], "canceled")) canceled();
 	else if (!strcmp(argv[1], "late-export")) late_export();
+	#ifdef SWAPZ_ROUND152_OWNER_TEST
+	else if (!strcmp(argv[1], "owner-mixed-projection")) owner_mixed_projection();
+	else if (!strncmp(argv[1], "owner-", 6)) owner_lifecycle(argv[1]);
+#endif
 	else abort();
 	puts("PASS: actual recorder host scenario only");
 	return 0;

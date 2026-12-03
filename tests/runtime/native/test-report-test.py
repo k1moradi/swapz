@@ -10727,14 +10727,18 @@ class ReportContract(unittest.TestCase):
                      mock.patch.object(
                          runner, "qualification_artifact_digests",
                          return_value=artifacts):
-                    path, nonce = runner.write_algorithm_ram_development_evidence(
-                        result)
+                    identity = {"boot_sha256": "1" * 64, "kernel_sha256": "2" * 64}
+                    with mock.patch.object(runner.ram_qualification_identity,
+                                           "current_identity", return_value=identity):
+                        path, nonce = runner.write_algorithm_ram_development_evidence(
+                            result, identity)
                 self.assertEqual(path.parent, runner.ROOT / "build/tests")
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
                 record = json.loads(path.read_text(encoding="utf-8"))
                 self.assertEqual(
                     record["schema"],
-                    "swapz-algorithm-ram-development-evidence-v1")
+                    "swapz-algorithm-ram-development-evidence-v2")
+                self.assertEqual(record["boot_kernel_identity"], identity)
                 self.assertEqual(record["head"], head)
                 self.assertEqual(record["source_sha"], source)
                 self.assertEqual(record["nonce"], nonce)
@@ -10745,7 +10749,7 @@ class ReportContract(unittest.TestCase):
                 broken = dict(result)
                 broken["stages"] = stages[:-1]
                 with self.assertRaisesRegex(ValueError, "five exact PASS"):
-                    runner.write_algorithm_ram_development_evidence(broken)
+                    runner.write_algorithm_ram_development_evidence(broken, identity)
             finally:
                 runner.ROOT = old_root
 
@@ -13064,8 +13068,15 @@ class AlgorithmLocalOnlyQualificationContract(unittest.TestCase):
     """Remote publication must not gate local physical handoff."""
 
     def test_local_physical_handoff_does_not_publish_or_sync(self):
+        self._exercise_local_physical_handoff(False)
+
+    def test_stage_five_identity_drift_blocks_physical_handoff(self):
+        self._exercise_local_physical_handoff(True)
+
+    def _exercise_local_physical_handoff(self, drift):
         source = "a" * 40
         events = []
+        identity = {"boot_sha256": "1" * 64, "kernel_sha256": "2" * 64}
 
         class OperatorConsole(io.StringIO):
             def isatty(self):
@@ -13085,8 +13096,24 @@ class AlgorithmLocalOnlyQualificationContract(unittest.TestCase):
             events.append("physical")
             return subprocess.CompletedProcess(command, 2)
 
+        def write_evidence(report, observed_identity):
+            self.assertNotIn("boot_kernel_identity", report)
+            if drift:
+                self.assertIsNone(observed_identity)
+                # Invoke the actual writer with otherwise valid five-stage data.
+                return real_writer(report, observed_identity)
+            self.assertEqual(observed_identity, identity)
+            return ROOT / "build/tests/nonexistent-local-only-fixture", "b" * 32
+
+        real_writer = runner.write_algorithm_ram_development_evidence
+        artifacts = {"status": "AVAILABLE", "formatter_sha256": "d" * 64,
+                     "module_sha256": "e" * 64, "oracle_sha256": "f" * 64}
         console = OperatorConsole()
         with contextlib.ExitStack() as patches:
+            samples = patches.enter_context(mock.patch.object(
+                runner.ram_qualification_identity, "current_identity",
+                side_effect=[identity] * 5 + ([{**identity, "kernel_sha256": "3" * 64}]
+                                              if drift else [identity])))
             patches.enter_context(mock.patch.dict(os.environ, {"RESUME": ""}))
             substitutions = (
                 ("report_host_identity", lambda: {"status": "AVAILABLE"}),
@@ -13101,16 +13128,16 @@ class AlgorithmLocalOnlyQualificationContract(unittest.TestCase):
                 ("algorithm_ram_source_lease_refusal", lambda *args: None),
                 ("run_stage", stage_pass),
                 ("qualification_artifact_digests",
-                 lambda: {"status": "AVAILABLE"}),
+                 lambda: artifacts),
+                ("git_result", lambda args: subprocess.CompletedProcess(
+                    args, 0, stdout=(source + "\n").encode())),
                 ("owner_qualification_artifacts_available", lambda value: True),
                 ("required_benchmark_gates_pass", lambda value: True),
                 ("lane_gap_attribution_rows", lambda value: []),
                 ("goal_scorecard",
                  lambda value: {"overall": "UNAVAILABLE"}),
                 ("write_algorithm_ram_development_evidence",
-                 lambda value: (
-                     ROOT / "build/tests/nonexistent-local-only-fixture",
-                     "b" * 32)),
+                 write_evidence),
                 ("write_local_ram_checkpoint",
                  lambda value: events.append("checkpoint")),
                 ("write_report", lambda value: events.append("final_report")),
@@ -13136,8 +13163,11 @@ class AlgorithmLocalOnlyQualificationContract(unittest.TestCase):
                 {"status": "PASS", "reason": "local_source_pinned",
                  "head_sha": source, "source_sha": source})
         self.assertEqual(status, 2)
-        self.assertEqual(events,
-                         ["checkpoint", "physical", "final_report"])
+        self.assertEqual(samples.call_count, 6)
+        self.assertEqual(events, (["checkpoint", "final_report"] if drift else
+                                  ["checkpoint", "physical", "final_report"]))
+        if drift:
+            self.assertIn("reason=algorithm_ram_evidence_unavailable", console.getvalue())
         self.assertIn("Pretrial RAM checkpoint: LOCAL_VERIFIED", console.getvalue())
         self.assertIn("Git result: SKIPPED_GIT_SYNC: local_source_pinned",
                       console.getvalue())

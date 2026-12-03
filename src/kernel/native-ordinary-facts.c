@@ -394,4 +394,101 @@ bool swapz_ordinary_facts_release(void)
 	mutex_unlock(&owner_lock);
 	return accepted;
 }
+#ifdef SWAPZ_ROUND152_OWNER_TEST
+/* Separate permanent lifetime fence; never acquire it under facts_lock.
+ * This test owner is one-shot. It does not publish to native MM or DM.
+ * Bounded leases are never recycled, including after a failed join.
+ */
+static DEFINE_RAW_SPINLOCK(entrant_lock);
+static bool entrant_open, entrant_started;
+static u32 entrant_high, entrant_count;
+static bool entrant_live[SWAPZ_ORD_OWNER_MAX_ENTRANTS];
+
+bool swapz_ordinary_test_owner_start(u64 area_epoch, u64 target, u32 swap_type,
+                                    u32 capacity)
+{
+	unsigned long flags;
+
+	if (entrant_started || !swapz_ordinary_facts_init(area_epoch, target,
+							 swap_type, capacity))
+		return false;
+	entrant_started = true;
+	if (!swapz_ordinary_facts_start()) {
+		(void)swapz_ordinary_facts_release();
+		return false;
+	}
+	raw_spin_lock_irqsave(&entrant_lock, flags);
+	entrant_open = true;
+	raw_spin_unlock_irqrestore(&entrant_lock, flags);
+	return true;
+}
+
+u32 swapz_ordinary_test_owner_enter(void)
+{
+	unsigned long flags;
+	u32 lease = 0;
+
+	if (!raw_spin_trylock_irqsave(&entrant_lock, flags)) {
+		swapz_ordinary_facts_invalidate();
+		return 0;
+	}
+	if (!entrant_open || entrant_high == SWAPZ_ORD_OWNER_MAX_ENTRANTS) {
+		swapz_ordinary_facts_invalidate();
+	} else {
+		lease = ++entrant_high;
+		entrant_live[lease - 1] = true;
+		++entrant_count;
+	}
+	raw_spin_unlock_irqrestore(&entrant_lock, flags);
+	return lease;
+}
+
+bool swapz_ordinary_test_owner_leave(u32 lease)
+{
+	unsigned long flags;
+	bool accepted = false;
+
+	/* Test-only short fence, after the last callback access. No lock is held
+	 * across a recorder callback or scheduling operation. */
+	raw_spin_lock_irqsave(&entrant_lock, flags);
+	if (lease && lease <= entrant_high && entrant_live[lease - 1]) {
+		entrant_live[lease - 1] = false;
+		--entrant_count;
+		accepted = true;
+	} else {
+		swapz_ordinary_facts_invalidate();
+	}
+	raw_spin_unlock_irqrestore(&entrant_lock, flags);
+	return accepted;
+}
+
+bool swapz_ordinary_test_owner_stop(void)
+{
+	unsigned long flags;
+
+	/* Revoke scheduling before stopping the recorder. Already leased work
+	 * can be delayed before its first mint/append and must still return. */
+	raw_spin_lock_irqsave(&entrant_lock, flags);
+	entrant_open = false;
+	raw_spin_unlock_irqrestore(&entrant_lock, flags);
+	return swapz_ordinary_facts_stop();
+}
+
+static bool test_owner_drained(void *context)
+{
+	unsigned long flags;
+	bool drained;
+
+	(void)context;
+	raw_spin_lock_irqsave(&entrant_lock, flags);
+	drained = !entrant_open && !entrant_count;
+	raw_spin_unlock_irqrestore(&entrant_lock, flags);
+	return drained;
+}
+
+bool swapz_ordinary_test_owner_join(void)
+{
+	return swapz_ordinary_facts_join(test_owner_drained, NULL);
+}
+#endif /* SWAPZ_ROUND152_OWNER_TEST */
 #endif /* SWAPZ_ROUND120_ORDINARY_FACTS_TEST */

@@ -181,9 +181,11 @@ class AdversarialPhysicalCampaign(unittest.TestCase):
             arm["lower_io"]["lower_write_bytes"] = (
                 8 if label == "raw" else 2) * 4096
         record["swapz"].update(target_status_after={"cursor": 2},
-                               allocated_m=2, packed_cost_c=2)
+                               allocated_m=2, packed_cost_c=2,
+                               live_census_authority="HOST_FIXTURE_ONLY")
         report = EVIDENCE.physical_allocation_report([record])
         self.assertEqual(report["status"], "BLOCKED")
+        self.assertEqual(report["live_census_authority"], "UNAVAILABLE")
         self.assertTrue(report["matched_final_image"])
         self.assertTrue(report["matched_operation_counts"])
         self.assertEqual(report["arms"]["swapz"]["lower_write_4k_blocks"], 2)

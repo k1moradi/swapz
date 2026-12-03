@@ -7,12 +7,16 @@ Git call, artifact read, remote observation and physical selector is mocked.
 
 from __future__ import annotations
 
-from contextlib import redirect_stdout
+from contextlib import ExitStack, redirect_stdout
 import importlib.util
 import io
+import hashlib
+import pwd
 import json
 from pathlib import Path
 import stat
+import struct
+import os
 import subprocess
 import sys
 import tempfile
@@ -27,6 +31,7 @@ ARCHIVE = "c" * 40
 RESTORED = "d" * 40
 ARCHIVE_PARENT = "e" * 40
 DIGEST = "f" * 64
+IDENTITY = {"boot_sha256": "1" * 64, "kernel_sha256": "2" * 64}
 
 
 def load_driver():
@@ -41,6 +46,16 @@ def load_driver():
 
 
 runner = load_driver()
+probe_spec = importlib.util.spec_from_file_location(
+    "ram_receipt_physical_probe", ROOT / "tests/tools/physical-swap-probe.py")
+probe = importlib.util.module_from_spec(probe_spec)
+probe_spec.loader.exec_module(probe)
+selector_spec = importlib.util.spec_from_file_location(
+    "ram_receipt_selector", ROOT / "tests/tools/algorithm-physical.py")
+selector = importlib.util.module_from_spec(selector_spec)
+selector_spec.loader.exec_module(selector)
+identity_reader = runner.ram_qualification_identity
+REAL_IDENTITY = identity_reader.current_identity
 
 
 def completed(command, *, output=b"", exit_code=0):
@@ -203,6 +218,8 @@ class EvidencePublicationTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.result = ram_result()
+        self.patch(runner.ram_qualification_identity, "current_identity",
+                   return_value=IDENTITY)
         self.patches = []
         self.patch(runner, "ROOT", self.root)
         self.patch(runner, "git_result", return_value=completed(
@@ -223,12 +240,13 @@ class EvidencePublicationTests(unittest.TestCase):
 
     def test_private_create_only_evidence_and_noncandidate_metadata(self):
         evidence, nonce = runner.write_algorithm_ram_development_evidence(
-            self.result)
+            self.result, IDENTITY)
         self.assertEqual(len(nonce), 32)
         self.assertEqual(stat.S_IMODE(evidence.stat().st_mode), 0o600)
         record = json.loads(evidence.read_text())
         self.assertEqual(record["schema"],
-                         "swapz-algorithm-ram-development-evidence-v1")
+                         "swapz-algorithm-ram-development-evidence-v2")
+        self.assertEqual(record["boot_kernel_identity"], IDENTITY)
         self.assertEqual(record["source_sha"], TESTED)
         self.assertEqual(len(record["stages"]), 5)
         self.assertEqual(record["artifact_sha256"]["module_sha256"], DIGEST)
@@ -239,6 +257,159 @@ class EvidencePublicationTests(unittest.TestCase):
                          [])
         evidence.unlink()
 
+    def test_actual_producer_reader_same_boot_and_kernel_only(self):
+        # Mock read-only OS boundaries, not identity collection or receipt I/O.
+        boot = b"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\n"
+        build_id = b"\xa1" * 20
+        kernel = os.uname_result(("Linux", "private-host", "6.12.0", "#1", "x86_64"))
+
+        def read_source(path, limit):
+            if path == identity_reader._BOOT_ID:
+                return boot
+            if path == identity_reader._KERNEL_NOTES:
+                return struct.pack("=III", 4, len(build_id), 3) + b"GNU\0" + build_id
+            raise AssertionError("unexpected identity source")
+
+        with mock.patch.object(identity_reader, "current_identity", wraps=REAL_IDENTITY), \
+             mock.patch.object(identity_reader, "_read_bounded", side_effect=read_source), \
+             mock.patch.object(identity_reader.os, "uname", return_value=kernel), \
+             mock.patch.object(probe, "ROOT", self.root):
+            binding = identity_reader.current_identity()
+            self.assertTrue(identity_reader.valid_identity(binding))
+            evidence, nonce = runner.write_algorithm_ram_development_evidence(
+                self.result, binding)
+            original = evidence.read_bytes()
+            self.assertNotIn(boot.strip(), original)
+            self.assertNotIn(build_id.hex().encode(), original)
+            self.assertNotIn(b"private-host", original)
+
+            def admit():
+                return probe._read_algorithm_ram_development_evidence(
+                    evidence, os.getuid(), TESTED, TESTED, nonce)
+
+            self.assertEqual(admit()["outcome"], "MAKE_TEST_RAM_PASS")
+            for replacement in (b"bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee\n", b"unknown"):
+                with self.subTest(boot=replacement == b"unknown"):
+                    old_boot, boot = boot, replacement
+                    with self.assertRaisesRegex(probe.ProbeError, "boot/kernel"):
+                        admit()
+                    with self.assertRaisesRegex(ValueError, "boot/kernel"):
+                        runner.write_algorithm_ram_development_evidence(self.result, binding)
+                    self.assertEqual(evidence.read_bytes(), original)
+                    boot = old_boot
+            build_id = b"\xb2" * 20
+            with self.assertRaisesRegex(probe.ProbeError, "boot/kernel"):
+                admit()
+            build_id = b"\xa1" * 20
+            record = json.loads(original)
+            for malformed in (None, {}, {"boot_sha256": "0" * 64,
+                                         "kernel_sha256": "2" * 64},
+                              {**binding, "extra": True}):
+                evidence.write_text(json.dumps({**record, "boot_kernel_identity": malformed}))
+                with self.assertRaisesRegex(probe.ProbeError, "boot/kernel"):
+                    admit()
+            del record["boot_kernel_identity"]
+            record["schema"] = "swapz-algorithm-ram-development-evidence-v1"
+            evidence.write_text(json.dumps(record))
+            with self.assertRaisesRegex(probe.ProbeError, "does not match"):
+                admit()
+            evidence.write_bytes(original[:len(original) // 2])
+            with self.assertRaisesRegex(probe.ProbeError, "unreadable"):
+                admit()
+            evidence.write_bytes(original)
+            self.assertEqual(admit()["outcome"], "MAKE_TEST_RAM_PASS")
+
+    def test_missing_malformed_or_torn_os_identity_refuses(self):
+        boot = b"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\n"
+        build_id = b"\xa1" * 20
+        note = struct.pack("=III", 4, len(build_id), 3) + b"GNU\0" + build_id
+        kernel = os.uname_result(("Linux", "private-host", "6.12.0", "#1", "x86_64"))
+        for responses in ((boot, OSError("fixture unreadable notes")),
+                          (boot, note[:-1]), (boot, note + note),
+                          (boot, b"\0" * 12),
+                          (boot, note, b"bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee\n")):
+            with self.subTest(case=len(responses)), \
+                 mock.patch.object(identity_reader, "current_identity", wraps=REAL_IDENTITY), \
+                 mock.patch.object(identity_reader, "_read_bounded", side_effect=responses), \
+                 mock.patch.object(identity_reader.os, "uname", return_value=kernel):
+                with self.assertRaisesRegex(ValueError, "boot/kernel identity unavailable"):
+                    identity_reader.current_identity()
+
+    def test_actual_preconsent_and_privileged_reader_revalidate_artifacts_and_identity(self):
+        # Files, receipt writer and reader are real; all privileged/host and
+        # Git boundaries are mocked. Never discover or mutate a block device.
+        artifacts = {"status": "AVAILABLE"}
+        for key, relative, executable in probe.PHYSICAL_ARTIFACTS:
+            path = self.root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            payload = key.encode()
+            path.write_bytes(payload)
+            path.chmod(0o700 if executable else 0o600)
+            artifacts[key] = hashlib.sha256(payload).hexdigest()
+        self.result["qualified_artifacts"] = artifacts
+        info = self.root / "build/source-build-info.h"
+        info.write_text(f'#define SWAPZ_BUILD_SOURCE_SHA "{TESTED}"\n'
+                        '#define SWAPZ_BUILD_SOURCE_CLEAN 1\n')
+        with ExitStack() as patches:
+            patch = lambda obj, name, **kwargs: patches.enter_context(
+                mock.patch.object(obj, name, **kwargs))
+            patch(runner, "qualification_artifact_digests", return_value=artifacts)
+            evidence, nonce = runner.write_algorithm_ram_development_evidence(
+                self.result, IDENTITY)
+            patches.enter_context(mock.patch.object(probe, "ROOT", self.root))
+            patches.enter_context(mock.patch.object(selector, "ROOT", self.root))
+            patch(probe, "_git", side_effect=lambda *args: "main" if args[0] ==
+                  "symbolic-ref" else TESTED)
+            patch(probe, "_has_non_report_worktree_changes", return_value=False)
+            patch(probe, "_development_code_source_sha", return_value=TESTED)
+            patch(probe, "_require_development_linux_abi")
+            patch(probe, "_require_physical_host")
+            patch(probe, "_require_development_canonical_main",
+                  side_effect=AssertionError("remote lookup forbidden"))
+            # Use actual reader via the selector's dynamic-import boundary.
+            specification = mock.Mock()
+            patch(selector.importlib.util, "spec_from_file_location",
+                  return_value=specification)
+            patch(selector.importlib.util, "module_from_spec", return_value=probe)
+            owner = pwd.getpwuid(os.getuid()).pw_name
+            # The suite is normally executed unprivileged. A root-only CI
+            # wrapper may still test the owner comparison using a synthetic name.
+            if owner == "root":
+                owner = "fixture-owner"
+                patch(pwd, "getpwnam", return_value=mock.Mock(pw_uid=os.getuid()))
+            patches.enter_context(mock.patch.dict(os.environ, {"SUDO_USER": owner}))
+            patch(probe.os, "geteuid", return_value=0)
+            binding = patch(identity_reader, "current_identity", return_value=IDENTITY)
+            args = ["--algorithm-ram-evidence", str(evidence),
+                    "--algorithm-ram-nonce", nonce]
+
+            def privileged():
+                return probe.current_development_evidence(nonce, evidence)
+
+            self.assertIsNone(selector._canonical_source_preflight(args))
+            self.assertEqual(privileged()["development_evidence"]["outcome"],
+                             "MAKE_TEST_RAM_PASS")
+            for field in ("boot_sha256", "kernel_sha256"):
+                binding.return_value = {**IDENTITY, field: "3" * 64}
+                self.assertEqual(selector._canonical_source_preflight(args),
+                                 "canonical_source_verification_unavailable")
+                with self.assertRaisesRegex(probe.ProbeError, "boot/kernel"):
+                    privileged()
+            binding.return_value = IDENTITY
+            artifact_path = self.root / probe.PHYSICAL_ARTIFACTS[0][1]
+            artifact_path.write_bytes(b"drift")
+            self.assertEqual(selector._canonical_source_preflight(args),
+                             "canonical_source_verification_unavailable")
+            with self.assertRaisesRegex(probe.ProbeError, "artifact digests differ"):
+                privileged()
+
+    def test_unavailable_or_drifted_stage_binding_never_creates_receipt(self):
+        for binding in (None, {}, {**IDENTITY, "kernel_sha256": "3" * 64}):
+            with self.subTest(binding=binding):
+                with self.assertRaisesRegex(ValueError, "boot/kernel"):
+                    runner.write_algorithm_ram_development_evidence(self.result, binding)
+                self.assertFalse((self.root / "build/tests/algorithm-ram-evidence.json").exists())
+
     def test_missing_or_malformed_artifact_refused_without_file(self):
         for artifact in ({"status": "UNAVAILABLE"},
                          {**self.result["qualified_artifacts"],
@@ -247,21 +418,21 @@ class EvidencePublicationTests(unittest.TestCase):
                 self.result["qualified_artifacts"] = artifact
                 with self.assertRaises(ValueError):
                     runner.write_algorithm_ram_development_evidence(
-                        self.result)
+                        self.result, IDENTITY)
                 self.assertFalse(
                     (self.root / "build/tests/algorithm-ram-evidence.json").exists())
 
     def test_digest_drift_after_ram_stage_refused(self):
         self.result["qualified_artifacts"]["module_sha256"] = "1" * 64
         with self.assertRaisesRegex(ValueError, "artifact digests changed"):
-            runner.write_algorithm_ram_development_evidence(self.result)
+            runner.write_algorithm_ram_development_evidence(self.result, IDENTITY)
         self.assertFalse(
             (self.root / "build/tests/algorithm-ram-evidence.json").exists())
 
     def test_invalid_nonce_refused_without_evidence(self):
         self.patch(runner.os, "urandom", return_value=b"")
         with self.assertRaisesRegex(ValueError, "nonce unavailable"):
-            runner.write_algorithm_ram_development_evidence(self.result)
+            runner.write_algorithm_ram_development_evidence(self.result, IDENTITY)
         self.assertFalse(
             (self.root / "build/tests/algorithm-ram-evidence.json").exists())
 
@@ -269,7 +440,7 @@ class EvidencePublicationTests(unittest.TestCase):
         self.patch(runner, "algorithm_ram_source_lease_refusal",
                    return_value="source_advanced_after_ram")
         with self.assertRaisesRegex(ValueError, "source lease refused"):
-            runner.write_algorithm_ram_development_evidence(self.result)
+            runner.write_algorithm_ram_development_evidence(self.result, IDENTITY)
         self.assertFalse(
             (self.root / "build/tests/algorithm-ram-evidence.json").exists())
 
@@ -277,7 +448,7 @@ class EvidencePublicationTests(unittest.TestCase):
         self.patch(runner, "algorithm_ram_source_lease_refusal",
                    side_effect=(None, "source_raced_after_ram"))
         evidence, _ = runner.write_algorithm_ram_development_evidence(
-            self.result)
+            self.result, IDENTITY)
         selector = mock.Mock()
         try:
             with mock.patch.object(runner.subprocess, "run", selector):
@@ -295,7 +466,7 @@ class EvidencePublicationTests(unittest.TestCase):
     def test_boolean_exit_code_is_not_an_integer_zero_stage(self):
         self.result["stages"][0]["exit_code"] = False
         with self.assertRaisesRegex(ValueError, "five exact PASS stages"):
-            runner.write_algorithm_ram_development_evidence(self.result)
+            runner.write_algorithm_ram_development_evidence(self.result, IDENTITY)
 
     def test_atomic_replace_exception_never_leaks_temporary(self):
         original_report = self.root / "build/tests/algorithm-ram-evidence.json"
@@ -304,7 +475,7 @@ class EvidencePublicationTests(unittest.TestCase):
         self.patch(runner.os, "replace",
                    side_effect=OSError("synthetic publication failed"))
         with self.assertRaises(OSError):
-            runner.write_algorithm_ram_development_evidence(self.result)
+            runner.write_algorithm_ram_development_evidence(self.result, IDENTITY)
         self.assertEqual(original_report.read_text(), "prior complete record\n")
         self.assertEqual([p for p in original_report.parent.iterdir()
                           if p.name.startswith(".algorithm-ram-evidence.")],
@@ -313,7 +484,7 @@ class EvidencePublicationTests(unittest.TestCase):
     def test_source_git_unavailable_never_creates_evidence(self):
         self.patch(runner, "git_result", return_value=None)
         with self.assertRaisesRegex(ValueError, "cannot identify current HEAD"):
-            runner.write_algorithm_ram_development_evidence(self.result)
+            runner.write_algorithm_ram_development_evidence(self.result, IDENTITY)
         self.assertFalse(
             (self.root / "build/tests/algorithm-ram-evidence.json").exists())
 
