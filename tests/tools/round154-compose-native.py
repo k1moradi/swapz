@@ -176,9 +176,17 @@ def lower(linux, previous, current, product_root, r126, evidence):
     # Retain conflict output rather than choose one side or compile markers.
     joined = merge_file(linux / "mm/zswap.c", original, mm_root / "mm/zswap.c",
                         evidence / "zswap-merge.c", "mm/zswap.c")
+    if not joined:
+        run([sys.executable, "-B", str(ROOT / "tests/tools/round154-resolve-zswap.py"),
+             str(evidence / "zswap-merge.c"), str(linux / "mm/zswap.c")], ROOT)
+        require(identity(linux / "mm/zswap.c")[0] ==
+                "88938f562116c87383965cd87e4d697f10b38962", "resolved zswap identity")
+        joined = True
+        print("EXACT_NINE_CONFLICTS_RESOLVED", flush=True)
     shutil.copy2(mm_root / "mm/zsmalloc.c", linux / "mm/zsmalloc.c")
     builtin = linux / "mm/round098-swapz"
-    for filename in ("native-observation-controller.c", "native-ordinary-facts.c"):
+    for filename in ("native-observation-controller.c", "native-ordinary-facts.c",
+                     "native-ordinary-facts.h"):
         ok = merge_file(builtin / filename, ROOT / "src/kernel" / filename,
                         product_root / "src/kernel" / filename,
                         evidence / (filename + ".merge"), filename)
@@ -196,6 +204,7 @@ def lower(linux, previous, current, product_root, r126, evidence):
                                   "drivers/md/dm.c", "drivers/md/dm-io.c", "mm/page_io.c",
                                   "mm/round098-swapz/native-observation-controller.c",
                                   "mm/round098-swapz/native-ordinary-facts.c",
+                                  "mm/round098-swapz/native-ordinary-facts.h",
                                   "mm/round098-swapz/native-observation-recorder.c")]}
     (evidence / "linux-composition.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))

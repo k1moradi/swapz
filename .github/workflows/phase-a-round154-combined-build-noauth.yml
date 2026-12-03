@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/phase-a-round154-combined-build-noauth.yml'
       - 'tests/tools/round154-compose-native.py'
+      - 'tests/tools/round154-resolve-zswap.py'
 permissions:
   contents: read
   actions: read
@@ -41,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [lower, mm]
+        lane: [lower]
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -123,10 +124,10 @@ jobs:
           flags = re.sub(r"-I\S+/mm/round098-swapz", "-I" + str(Path("linux/mm/round098-swapz").resolve()), flags)
           flags = re.sub(r"-DSWAPZ_BUILD_SOURCE_SHA=\S+", '-DSWAPZ_BUILD_SOURCE_SHA=\\\"' + os.environ["GITHUB_SHA"] + '\\\"', flags)
           flags = flags.replace("-DSWAPZ_BUILD_SOURCE_CLEAN=1", "-DSWAPZ_BUILD_SOURCE_CLEAN=0")
-          print(flags + " -DSWAPZ_ROUND152_ORDINARY_LOWER_TEST -DSWAPZ_ROUND153_ORDINARY_EXPORT_TEST -DSWAPZ_ROUND152_OWNER_TEST -DSWAPZ_ROUND153_NATIVE_OWNER_TEST -DSWAPZ_ROUND154_NATIVE_JOIN_TEST -DSWAPZ_ROUND152_LIVE_CENSUS_TEST -DSWAPZ_ROUND153_LIVE_CENSUS_TEST -DSWAPZ_ROUND154_JOINED_CENSUS_TEST -DSWAPZ_ALLOCATION_LEDGER_TEST")
+          print(flags + " -DSWAPZ_ROUND152_ORDINARY_LOWER_TEST -DSWAPZ_ROUND153_ORDINARY_EXPORT_TEST -DSWAPZ_ROUND152_OWNER_TEST -DSWAPZ_ROUND153_NATIVE_OWNER_TEST -DSWAPZ_ROUND154_NATIVE_JOIN_TEST -DSWAPZ_ROUND152_LIVE_CENSUS_TEST -DSWAPZ_ROUND153_LIVE_CENSUS_TEST -DSWAPZ_ROUND154_JOINED_CENSUS_TEST -DSWAPZ_ALLOCATION_LEDGER_TEST -DSWAPZ_ROUND152_MM_FIXTURE -DSWAPZ_COOPERATIVE_OWNER_TEST")
           PY
             )
-            objects=(block/bio.o drivers/md/dm.o drivers/md/dm-io.o mm/page_io.o mm/round098-swapz/native-observation-controller.o mm/round098-swapz/native-ordinary-facts.o mm/round098-swapz/native-observation-recorder.o)
+            objects=(block/bio.o drivers/md/dm.o drivers/md/dm-io.o mm/page_io.o mm/zswap.o mm/zsmalloc.o mm/swapfile.o mm/round098-swapz/native-observation-controller.o mm/round098-swapz/native-ordinary-facts.o mm/round098-swapz/native-observation-recorder.o)
           fi
           printf '%s\n' "$flags" > evidence/flags.txt
           make_command=(make -C "$root/linux" "O=$root/kbuild" ARCH=x86_64 CC=gcc "KCFLAGS=$flags")
@@ -169,7 +170,7 @@ jobs:
             # A relocatable object link is explicitly not module modpost or vmlinux.
             # Do not hide missing definitions or introduce placeholder providers.
             if [ "$failed" = 0 ]; then
-              ld -r -o evidence/joined-directed.o kbuild/block/bio.o kbuild/drivers/md/dm.o kbuild/drivers/md/dm-io.o kbuild/mm/page_io.o kbuild/mm/round098-swapz/native-observation-{controller,recorder}.o kbuild/mm/round098-swapz/native-ordinary-facts.o product/src/kernel/{dm-target,authority,engine,codec,predictor}.o
+              ld -r -o evidence/joined-directed.o kbuild/block/bio.o kbuild/drivers/md/dm.o kbuild/drivers/md/dm-io.o kbuild/mm/page_io.o kbuild/mm/zswap.o kbuild/mm/zsmalloc.o kbuild/mm/swapfile.o kbuild/mm/round098-swapz/native-observation-{controller,recorder}.o kbuild/mm/round098-swapz/native-ordinary-facts.o product/src/kernel/{dm-target,authority,engine,codec,predictor}.o
               nm -u evidence/joined-directed.o > evidence/joined-undefined.txt
               printf '%s\n' 'RELOCATABLE_DIRECTED_OBJECTS_ONLY; native module and vmlinux link NOT_RUN' > evidence/link-scope.txt
             fi

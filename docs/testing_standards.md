@@ -22125,3 +22125,8 @@ retained R153 per-page lifetime patch is zero-context, including zsmalloc.c
 line 1544. Use --unidiff-zero only for the exact pinned pre/postimage and
 reverse verification, not relaxed application onto arbitrary sources. This
 corrects staging, not native compilation or historical failure status.
+
+
+### R154 original-kernel composition correction
+
+Preserve exact three-way conflict inputs and resolve only the pinned nine-hunk conflict SHA256; verify the resolved postimage before compiling. Keep ordinary memcg-limit shrink callable with cooperative guards enabled. Carry the exact staged owner header into built-in Linux alongside its implementation. Report relocatable directed-object linking separately from kernel/module link and never substitute fixture providers for native ownership.
