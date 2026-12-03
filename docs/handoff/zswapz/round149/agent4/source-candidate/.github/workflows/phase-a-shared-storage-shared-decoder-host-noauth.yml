@@ -1,0 +1,98 @@
+name: "R096 shared storage gated original stream HOST ONLY NO_AUTH"
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/kernel/authority.c"
+      - "src/kernel/authority.h"
+      - "src/kernel/codec.c"
+      - "src/kernel/codec.h"
+      - "src/kernel/gc-cost.h"
+      - "src/kernel/zswap-import-codec.h"
+      - "src/kernel/zswap-import-decoder-owner.c"
+      - "src/kernel/zswap-import-decoder-owner.h"
+      - "src/kernel/zswap-original-decode.c"
+      - "src/kernel/zswap-original-decode.h"
+      - "src/kernel/zswap-original-decoder-handles.h"
+      - "src/kernel/zswap-original-extent.c"
+      - "src/kernel/zswap-original-extent.h"
+      - "src/kernel/zswap-original-storage.c"
+      - "src/kernel/zswap-original-storage.h"
+      - "src/kernel/zswap-original-storage-value.c"
+      - "src/kernel/zswap-original-storage-value.h"
+      - "tests/runtime/native/fixtures/round092-shared-storage-value.c"
+      - "tests/runtime/native/fixtures/round085-original-decode.c"
+      - "tests/runtime/native/repository-policy-test.py"
+      - "tests/tools/round092-shared-storage-value-verify.py"
+      - "tests/tools/round085-original-decode-verify.py"
+      - "tests/tools/round080-original-lzo1x-independent-decoder-verify.py"
+      - "tests/tools/current_source_qualification.py"
+      - "src/kernel/zswap-original-decoder-shared.c"
+      - "src/kernel/zswap-original-decoder-shared.h"
+      - "src/kernel/zswap-original-storage-shared-decoder.c"
+      - "src/kernel/zswap-original-storage-shared-decoder.h"
+      - "tests/runtime/native/fixtures/round096-shared-storage-gated-decoder.c"
+      - "tests/tools/round096-shared-storage-gated-decoder-verify.py"
+      - "tests/tools/round149-current-gated-decoder-verify.py"
+      - "tests/runtime/native/fixtures/round149-current-gated-decoder.c"
+      - ".github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml"
+permissions:
+  contents: read
+jobs:
+  shared-storage-authoritative-pin-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: swapz
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: torvalds/linux
+          ref: c339f4010dea8b0d754f84ace70cd1b089878ef8
+          path: original-linux
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            mm/zswap.c
+            crypto/lzo.c
+            crypto/lz4.c
+            include/linux/lzo.h
+            include/linux/lz4.h
+            lib/lzo/lzo1x_compress.c
+            lib/lzo/lzo1x_compress_safe.c
+            lib/lzo/lzo1x_decompress_safe.c
+            lib/lzo/lzodefs.h
+            lib/lz4/lz4_compress.c
+            lib/lz4/lz4_decompress.c
+            lib/lz4/lz4defs.h
+      - name: Actual pinned storage gate and original codecs, RAM lower only
+        working-directory: swapz
+        env:
+          SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: python3 -B tests/tools/round096-shared-storage-gated-decoder-verify.py ../original-linux "$RUNNER_TEMP/agent5-shared"
+      - name: Retain private first cause and real join verdict
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: round096-agent5-shared-storage-gated-exact-stream
+          path: ${{ runner.temp }}/agent5-shared
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Current exact storage and shared decoder composition (separate R149 lane)
+        if: ${{ !cancelled() }}
+        working-directory: swapz
+        env:
+          SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: timeout 90s python3 -B tests/tools/round149-current-gated-decoder-verify.py ../original-linux "$RUNNER_TEMP/agent4-current-gate"
+      - name: Retain current composition evidence independently of frozen R096
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: round149-agent4-current-storage-gate
+          path: ${{ runner.temp }}/agent4-current-gate
+          if-no-files-found: warn
+          retention-days: 14

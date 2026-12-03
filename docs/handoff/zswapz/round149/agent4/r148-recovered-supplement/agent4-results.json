@@ -1,0 +1,157 @@
+{
+  "agent": 4,
+  "auth": 0,
+  "engineering_overlay_17_paths_restored": false,
+  "engineering_snapshot": "b0c54af42cb351561e135302e1e385a3244ac376",
+  "experiments": "OFF",
+  "first_failures": [
+    "earlier exploratory semantic-mutant runner refused dirty repo; corrected with in-memory execution",
+    "first attempted double-failure scenario incorrectly counted put attempts as boolean; corrected witness",
+    "R096 canonical invalid actual push before"
+  ],
+  "full_strict_fsck_exit": 0,
+  "held_r147_six_path_exact_overlay": "NOT_RESTORED",
+  "kernel_w1_compile_exit": 0,
+  "native": "NO_GO",
+  "native_and_physical_evidence": "NOT_RUN",
+  "ordinary": "ORDINARY",
+  "owner_bytes": 1848,
+  "patch_check_exit": 0,
+  "per_read_heap_allocations": 0,
+  "phase_a": "BLOCKED",
+  "physical": "NO_GO",
+  "pinned_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "r094": {
+    "checks_per_compiler": 2107,
+    "exit": 0,
+    "mutants_killed_total": 10
+  },
+  "r095": {
+    "checks_per_compiler": 81,
+    "exit": 0,
+    "mutants_killed_total": 10
+  },
+  "r096_canonical": {
+    "exit": 1,
+    "first_error": "invalid actual push before"
+  },
+  "r148": {
+    "details": {
+      "agent": 4,
+      "auth": 0,
+      "compilers": {
+        "clang": {
+          "scenarios": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "status": "PASS"
+        },
+        "gcc": {
+          "scenarios": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "status": "PASS"
+        }
+      },
+      "first_error": null,
+      "native": "NOT_RUN",
+      "phase_a": "BLOCKED",
+      "physical": "NO_GO",
+      "round": 148,
+      "status": "PASS_HOST_ONLY"
+    },
+    "exit": 0,
+    "scenarios_per_compiler": 11,
+    "total_scenarios": 22
+  },
+  "r148_semantic_negative": {
+    "details": {
+      "all_mutants_killed": true,
+      "tests": {
+        "refuse_valid_begin-clang": {
+          "error": {
+            "kind": "RuntimeError",
+            "reason": "clang case=1: exit=77 FIRST_ERROR round148-a4 direct_begin line=175"
+          },
+          "exit": 1,
+          "killed": true
+        },
+        "refuse_valid_begin-gcc": {
+          "error": {
+            "kind": "RuntimeError",
+            "reason": "gcc case=1: exit=77 FIRST_ERROR round148-a4 direct_begin line=174"
+          },
+          "exit": 1,
+          "killed": true
+        },
+        "terminalize_recoverable_read-clang": {
+          "error": {
+            "kind": "RuntimeError",
+            "reason": "clang case=1: exit=77 FIRST_ERROR round148-a4 direct_begin line=175"
+          },
+          "exit": 1,
+          "killed": true
+        },
+        "terminalize_recoverable_read-gcc": {
+          "error": {
+            "kind": "RuntimeError",
+            "reason": "gcc case=1: exit=77 FIRST_ERROR round148-a4 direct_begin line=174"
+          },
+          "exit": 1,
+          "killed": true
+        },
+        "wrong_retry_classification-clang": {
+          "error": {
+            "kind": "RuntimeError",
+            "reason": "clang case=9: exit=77 FIRST_ERROR round148-a4 retry_consumes_exact line=194"
+          },
+          "exit": 1,
+          "killed": true
+        },
+        "wrong_retry_classification-gcc": {
+          "error": {
+            "kind": "RuntimeError",
+            "reason": "gcc case=9: exit=77 FIRST_ERROR round148-a4 retry_consumes_exact line=193"
+          },
+          "exit": 1,
+          "killed": true
+        }
+      }
+    },
+    "exit": 0,
+    "mutants_killed_total": 6
+  },
+  "raw_archive_bytes": 22520,
+  "raw_archive_sha256": "8d4a54501d9bb448166eab71d981f4e607aa02f0cab194fad6797b37513e543f",
+  "required_integrated_parent": "8dab1b201e6ba281f8d4938b9fbffae3d1dc614c",
+  "required_integrated_parent_restored": false,
+  "round": 148,
+  "scoped_status": "PASS_HOST_ONLY",
+  "slots": 64,
+  "source_commit_local_main": "e38d5b355d26daadf453b5e014d1908b5e45477b",
+  "source_parent_local": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+  "source_tree": "8e39b6471ee0b4f602e288bec5a127d547857450",
+  "status": "BLOCKED_FULL_QUALIFICATION",
+  "watchdog_seconds": 90,
+  "whole_integrated_current_only_pins": "NOT_QUALIFIED"
+}

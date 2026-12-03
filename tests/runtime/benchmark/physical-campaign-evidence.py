@@ -800,6 +800,95 @@ def campaign_capacity_and_ram(
     }
 
 
+def physical_allocation_report(pair_records: list[dict]) -> dict:
+    """Separate physical allocation acceptance from the frozen I/O verdict.
+
+    Current producer records have final byte-oracle coverage and lower I/O,
+    but no authoritative live extent census or incremental allocator cost.
+    Report diagnostics only; never promote supplied allocation-like fields.
+    """
+    report = {
+        "status": "BLOCKED",
+        "scope": "reported diagnostics, not the frozen performance verdict",
+        "missing_evidence": [
+            "matched_exact_logical_operation_stream",
+            "live_extent_census_by_representation",
+            "incremental_foreground_tail_alignment_and_gc_allocation_cost",
+        ],
+        "page_bytes": 4096,
+        "matched_final_image": False,
+        "matched_operation_counts": False,
+        "logical_n": None,
+        "allocated_m": None,
+        "raw_cost_c": None,
+        "packed_cost_c": None,
+        "arms": None,
+    }
+    pairs = [pair for pair in pair_records
+             if pair.get("workload") == "sd-high-occupancy-churn" and
+             pair.get("status") == "PASS" and pair.get("excluded") is False and
+             pair.get("analysis_usable") is True]
+    if len(pairs) != 1:
+        return report
+
+    def count(value):
+        return value if type(value) is int and 0 <= value < 1 << 64 else None
+
+    def blocks(value):
+        value = count(value)
+        return value // 4096 if value is not None and value % 4096 == 0 else None
+
+    arms = {}
+    identities = []
+    for label in ("raw", "swapz"):
+        arm = pairs[0].get(label)
+        if (not isinstance(arm, dict) or arm.get("candidate") != label or
+                arm.get("verdict") != "PASS"):
+            return report
+        oracle = arm.get("oracle")
+        oracle = oracle if isinstance(oracle, dict) else {}
+        lower = arm.get("lower_io")
+        lower = lower if isinstance(lower, dict) else {}
+        gc = arm.get("gc")
+        gc = gc if isinstance(gc, dict) else {}
+        status = arm.get("target_status_after")
+        status = status if isinstance(status, dict) else {}
+        pages = count(oracle.get("verified_pages"))
+        digest = oracle.get("actual_sha256")
+        if (not pages or pages != count(arm.get("occupied_pages")) or
+                count(oracle.get("mismatches")) != 0 or
+                not isinstance(digest, str) or
+                not re.fullmatch(r"[0-9a-f]{64}", digest) or
+                digest != oracle.get("expected_sha256")):
+            pages, digest = None, None
+        identities.append((pages, digest, arm.get("operation_recipe_sha256")))
+        arms[label] = {
+            "oracle_verified_pages": pages,
+            "read_ops": count(arm.get("read_ops")),
+            "write_ops": count(arm.get("write_ops")),
+            "lower_write_4k_blocks": blocks(lower.get("lower_write_bytes")),
+            "lower_read_4k_blocks": blocks(lower.get("lower_read_bytes")),
+            "lower_write_requests": count(lower.get("lower_write_requests")),
+            "lower_read_requests": count(lower.get("lower_read_requests")),
+            "gc_write_4k_blocks": blocks(gc.get("gc_write")),
+            "gc_read_4k_blocks": blocks(gc.get("gc_read")),
+            "allocator_cursor_end": count(status.get("cursor")),
+        }
+    pages, digest, recipe = identities[0]
+    report["matched_final_image"] = bool(
+        pages and digest and isinstance(recipe, str) and
+        re.fullmatch(r"[0-9a-f]{64}", recipe) and
+        identities[0] == identities[1])
+    report["matched_operation_counts"] = all(
+        arms["raw"][field] is not None and
+        arms["raw"][field] == arms["swapz"][field]
+        for field in ("read_ops", "write_ops"))
+    report["arms"] = arms
+    # Equal end images and counts are diagnostics, not a certified matching
+    # operation stream. Logical N, live M and incremental C remain unknown.
+    return report
+
+
 def metadata_ram_trace_within_host_window(
         capacity: dict, before: dict, after: dict) -> bool:
     """Require samples in the same physical boot and snapshot time envelope."""
@@ -1806,6 +1895,7 @@ def seal_campaign(source_sha: str, before_path: Path, after_path: Path,
         "qualification_target_binding": target_binding,
         "arm_boot_consistent": arm_boot_consistent,
         "physical_evidence_audit": physical_audit,
+        "physical_allocation": physical_allocation_report(pair_records),
         "capacity_and_ram": capacity_and_ram,
         "host_stability": stability,
         "admitted_device_boundary": {

@@ -1,0 +1,120 @@
+{
+  "schema": "swapz-round149-agent5-results-v1",
+  "agent": 5,
+  "report_disposition": "REPORT_READY_SCOPED_ROOTLESS",
+  "physical_allocation": "BLOCKED",
+  "auth": 0,
+  "phase_a": "BLOCKED_UNKNOWN_UNPROVEN",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "watchdog_seconds": 90,
+  "source": {
+    "integrated_parent": "6b8d7413bc134852ac370fd3eed41e453b9ab8bb",
+    "integrated_tree": "145382e9f7b48fc7f15f40b5af722100ccc2e016",
+    "engineering_snapshot": "11c0f628d7a26c6068182d7c310f9036237bb16c",
+    "engineering_tree": "63fe1c471a592de731a65ad97d100351b9d95fc4",
+    "local_base_commit": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+    "local_base_tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+    "full_local_projection": "BLOCKED_NOT_MATERIALIZED",
+    "dependency_preimages": "MATCH_INTEGRATED_AND_ENGINEERING",
+    "candidate_commit": "2c6c6aa14d02e47f20642342bb34308699c8e5da",
+    "candidate_tree": "f27a1974fe916f1fc505acafb6fedbca7235006e",
+    "candidate_remote_readback": "PASS",
+    "files": [
+      {
+        "path": "tests/runtime/benchmark/physical-campaign-evidence.py",
+        "mode": "100644",
+        "preimage": "30f1e79df52860f32ce6c9d7120abcaeeb136b10",
+        "postimage": "e3e34fdf1dd3aa3091eea426b4c00c847d1f9f98",
+        "sha256": "fe4ffc0e94b18a33d2c001c9377459ed7bf9f22d88294e86dd7d40345b457135"
+      },
+      {
+        "path": "tests/runtime/benchmark/physical-campaign-evidence-test.py",
+        "mode": "100755",
+        "preimage": "daae997192f9616d3cc7608a0f0a785ebab3e90a",
+        "postimage": "1270281ccf3437359cb3a4844614b99d03d5fdfc",
+        "sha256": "2c87652746c27f2c2bdb7c4912231ed28c1dc2831081423cbe428d62eeb568d8"
+      }
+    ]
+  },
+  "transport": {
+    "run": 46935742682,
+    "manifest_artifact": 15637477140,
+    "chunks": 16,
+    "zip_crc": "PASS",
+    "member_size_sha256": "PASS",
+    "pack_bytes": 259566371,
+    "pack_sha256": "5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77",
+    "strict_index_pack": "PASS",
+    "strict_fsck": "PASS",
+    "restore_exit": 0,
+    "first_failure": {
+      "command": "git ls-remote https://github.com/k1moradi/swapz.git HEAD",
+      "exit": 128,
+      "stderr": "fatal: unable to access 'https://github.com/k1moradi/swapz.git/': Could not resolve host: github.com"
+    },
+    "dm_stage1_part00_blob": "9b647839d2bab62a0cd31a14de1ca97a7eb9d709",
+    "dm_stage1_hunks": [
+      8825,
+      8840
+    ],
+    "dm_stage2_changed": false
+  },
+  "regression": {
+    "toolchain": "Python 3.13.5; git 2.47.3",
+    "focused": {
+      "tests": 2,
+      "pass": 2,
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "full": {
+      "tests": 49,
+      "pass": 49,
+      "exit": 0,
+      "seconds": 0.261
+    },
+    "diff_check_exit": 0,
+    "preliminary": {
+      "focused_pass": 2,
+      "focused_exit": 0,
+      "full_pass": 49,
+      "full_exit": 0,
+      "patch_sha256": "a4f2e1c1f81d7260e5ff5765a05c9fb65a7b1f2d4abc4ea30ca14d3e520df18e"
+    },
+    "retired_fixed_cut_repeated": false,
+    "physical_io": false,
+    "c_changed": false,
+    "hosted_ci": "NOT_RUN"
+  },
+  "measurement": {
+    "logical_n": null,
+    "allocated_m": null,
+    "raw_cost_c": null,
+    "packed_cost_c": null,
+    "device_data": false,
+    "synthetic_proxy_witness": {
+      "oracle_pages_per_arm": 8,
+      "raw_lower_write_4k_equivalents": 8,
+      "packed_lower_write_4k_equivalents": 2,
+      "packed_cursor": 2,
+      "allocation_verdict": "BLOCKED"
+    },
+    "tail_is_subset_of_alignment": true,
+    "required": [
+      "matched_exact_logical_operation_stream",
+      "live_extent_census_by_representation",
+      "incremental_foreground_tail_alignment_and_gc_allocation_cost"
+    ]
+  },
+  "artifacts": {
+    "patch_blob": "f497e52fd974e8b8804f847dbbddae884105ed5d",
+    "patch_sha256": "779cc9fda2b7b039332a33f6d7efe72786ba9fc4a0d296377fbb71e4e14c70dd",
+    "raw_archive_blob": "8cbd7add991cd1edf2eb6c156264eae2f6828bb3",
+    "raw_archive_sha256": "e4fed8754dd0f668cff6d13298c1518d2be63e9e03bfaaaaf3e1e8936bc162f9",
+    "raw_archive_bytes": 7004
+  },
+  "remote_reference_updates": false
+}

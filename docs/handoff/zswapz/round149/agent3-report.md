@@ -1,0 +1,31 @@
+# Round149 / Agent3 — detached RAW producer and lower-I/O ownership
+
+**BLOCKED for full-tree materialization and remaining qualification; scoped actual-source regression ready for Agent1 review.** No production edit is warranted. AUTH=0, Phase A BLOCKED, UNKNOWN/UNPROVEN, ORDINARY, experiments OFF, native/physical NO_GO, watchdog 90 seconds unchanged. No device I/O, module load, pressure, VM, branch, PR, fork or worker remote ref update.
+
+## Source provenance
+
+Integrated parent `6b8d7413bc134852ac370fd3eed41e453b9ab8bb` tree `145382e9f7b48fc7f15f40b5af722100ccc2e016`; engineering source snapshot `11c0f628d7a26c6068182d7c310f9036237bb16c` tree `63fe1c471a592de731a65ad97d100351b9d95fc4`, kernel `a395df4090499df47f9457b3eb2392f174a66924`. Direct Git DNS failed (128). Existing transport restored all 16 ZIP chunks, verified member CRC, lengths and SHA256; exact pack 259566371 bytes SHA256 `5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77`, strict index-pack and fsck exit0, base commit/tree exact. Two-stage temporary index reconstructed 17 and 19 mode/postimage entries and both expected trees plus final kernel tree, **metadata only**. All 14 executed source dependencies match current integrated and engineering identities; all bytes materialized locally, including full R148 fixture (the prefix used during execution was separately blob-verified; full restoration regenerated all four exact composed SHA256 values). Full overlay byte restoration was not completed; no full-tree local PASS. Local main remained restored base with scoped exact postimages; immutable remote candidate is constructed on required integrated parent, not a local full-tree claim.
+
+One new test-only file `tests/runtime/native/round149-detached-producer-test.py` mode 100644, 303 lines, Git blob `b60028755bb2acdee679a949129ded1eab827cae`, SHA256 `d5a846b85b5f9dd4613c326ea9686d01cbb245bcb54faf59cbada10ce004b36f`. Exact patch and source snapshot adjacent. No production modification, no workflow/pin edits, no dormant production API. Agent1 owns integration and workflow binding.
+
+## New evidence
+
+Reuse R148's actual DM accept/process/flush/ordered finalizer plus production engine/authority/codec, R145 RAM transport. No fixed 16-page witness repeat. Compose actual preparation state transitions from preparation-slots.h; execute exact worker result-publication region and actual producer/consumer ref drops. Enable only the original callback's __KERNEL__ failure-election block in the host translation unit, not other kernel guards. Inject codec result and deterministic scheduling; kernel atomics, BIO lifetime and RAM lower delivery are host shims. Prior FUA+PREFLUSH RAW mapping and ACK established; five detached ordinary RAW overwrites/new pages, one speculative RAW_SELECTED producer, four READY_RAW slots freed before lower I/O. Poison freed preparation and batch storage; verify actual immutable lower image indirectly by full 4096-byte readback. One actual callback, no retry; before lower completion no ACK or new mapping. Terminal election charged once, exact target first errno retained, all five upper BIOs exactly once, no pending/inflight reservation, slot mask restored. K=1 refuses a second slot; native concurrency and K>1 are not proven.
+
+| Mode | Event order | Run/BIO errno | First target errno | New maps |
+|---|---|---:|---:|---:|
+| 0 | success callback; selected producer fails during real wait | -84 | -84 | 5 |
+| 1 | producer fails before successful callback | -84 | -84 | 0 |
+| 2 | lower error callback before producer error | -5 | -5 | 0 |
+| 3 | producer error before lower error callback | -5 | -84 | 0 |
+| 4 | successful callback and selected producer | 0 | 0 | 5 |
+| 5 | lower error; upper ends before final producer ref | -5 | -5 | 0 |
+| 6 | independent error during selected producer's successful wait | -84 | -84 | 5 |
+
+Modes 0/6 preserve already replayed mappings despite failed upper ACK; modes 1/2/3/5 preserve old mapping/generation/bytes. Mode 5 verifies upper entry poisoned after endio remains untouched, producer slot remains charged until last ref drops. Mode 3 deliberately distinguishes per-run lower error from first global terminal error; subsequent incoming BIO receives first global error. No new source defect reproduced. No claim of physical savings; host RAW blocks 5 for 5 logical pages (M=N). No actual capacity ENOSPC-after-prefix qualification, K>1 callback ordering, actual deferred ACK workqueue, Linux memory ordering or device/native qualification; do not extend policy or activate.
+
+## Regression execution
+
+GCC14.2 and Clang17 strict high warnings, ASan/UBSan, leak detection, liblz4 1.10.0. 14/14 baseline modes PASS; six mutant executions exit1 at specific expected assertions (callback election removal, selected result wait removal, terminal gate removal; both compilers). Initial aggregate outer 90s wrapper over eight compiles expired in final Clang mutant compile; retained incomplete log, no fabricated numeric outer receipt. Exact remaining case independently run under 90s and expected failure confirmed, outer exit0. Every individual compile/execution watchdog remains 90s. No production change, so W=1 compile-only not required; not run. `-Wno-sign-compare` is inherited R148 kernel extraction flag, no new suppression. Reproduce on integrated source + exact patch: `timeout 90s python3 -B reproduce.py baseline gcc` (repeat case `baseline`, `callback-election`, `wait-result`, `post-wait-gate` for each `gcc`/`clang`). The standalone case runner is in raw evidence archive. Candidate script also runs all cases, each subprocess 90s; do not put one aggregate 90s wrapper around all eight compiles.
+
+Raw archive includes initial/development/final logs and exact numeric observed receipts, source transport restoration and overlay metadata scripts, exact dependency ledger, reproduction script and first failures. Historical R148 source and all transport chunks are already immutable on GitHub; no unpublished peer evidence used. Exclude only temporary binaries, generated composed translation units (reproducible SHA256), duplicate full pack/ZIP transport and irrelevant untouched overlay bytes. No user transfer required. Publication uses immutable Git objects only; Agent1 alone may advance remote main.

@@ -1,0 +1,183 @@
+{
+  "round": 148,
+  "agent": 4,
+  "scope": "evidence-only supplement; original artifacts byte-identical; no production edits",
+  "prior_candidate": "f16c0bbac836b63be64586f26ae65e80da8db149",
+  "original_local_source_commit": "e38d5b355d26daadf453b5e014d1908b5e45477b",
+  "original_local_evidence_commit": "cd42f11f321f39fbae6b8a107b268e47f8d15cd1",
+  "original_manifest_path_prefix": "docs/handoff/zswapz/round148/",
+  "published_path_prefix": "docs/handoff/zswapz/round148/agent4-local-supplement/",
+  "artifacts": [
+    {
+      "path": "agent4-raw-evidence.tar.xz",
+      "sha": "ea15be9b688257a49e57b6c2fe17d545293a3cc3",
+      "bytes": 22520,
+      "sha256": "8d4a54501d9bb448166eab71d981f4e607aa02f0cab194fad6797b37513e543f",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-raw-evidence.tar.xz"
+    },
+    {
+      "path": "agent4-report.md",
+      "sha": "69be68d013a88ce11465e5a326a5657861e2708d",
+      "bytes": 5976,
+      "sha256": "a6fc2fe2dc0ccdb8c38d26abc8a5a54f2f0aa52420cd6338beaa53f5110e956b",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-report.md"
+    },
+    {
+      "path": "agent4-results.json",
+      "sha": "2c1ba56e908a6d429a75e0931edc05bbf893ca13",
+      "bytes": 4389,
+      "sha256": "90358166e4834c2b9c72d8958329b45fabb83dcbb37d71c9ab9019cfebe7d92d",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-results.json"
+    },
+    {
+      "path": "agent4-source/round094-decoder-shared-provider-verify.py.txt",
+      "sha": "e561683fff1706544427fb71084eadb26845a559",
+      "bytes": 9977,
+      "sha256": "dda857355078f11c24e2ee7f3cb461ca1d70630215910ba58c059f692b25ff68",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-source/round094-decoder-shared-provider-verify.py.txt"
+    },
+    {
+      "path": "agent4-source/round095-decoder-shared-lifetime-verify.py.txt",
+      "sha": "67b975c0fc6498ea33879be1a89ecf4c578013e3",
+      "bytes": 14222,
+      "sha256": "c5ed41cca82284939e491dca0b308621bd6b59ec45c0ac27812cc80590e9407a",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-source/round095-decoder-shared-lifetime-verify.py.txt"
+    },
+    {
+      "path": "agent4-source/round148-decoder-terminal-fault-verify.py.txt",
+      "sha": "ddff2798ff6f32389055394697891472ff259c54",
+      "bytes": 6691,
+      "sha256": "a275fd4f94ce38a5ce969be2b48247a2249e430b45ecfbdbe854ef51de12fb92",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-source/round148-decoder-terminal-fault-verify.py.txt"
+    },
+    {
+      "path": "agent4-source/round148-decoder-terminal-fault.c.txt",
+      "sha": "b18284323204f20540a737b204a80426aebe4db7",
+      "bytes": 9422,
+      "sha256": "cdfaa312a822a616ff7755a36bf22ead8fd64b2317c542743beb6f45a5cf3d89",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-source/round148-decoder-terminal-fault.c.txt"
+    },
+    {
+      "path": "agent4-source/zswap-original-decoder-shared.c.txt",
+      "sha": "1bc61091c8ede5b3eca99e426ad83609502a9996",
+      "bytes": 24020,
+      "sha256": "b69eae1af7d076d12d982df35b0a69fad3b8e5554d3ebd98b96d52830035fa0c",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-source/zswap-original-decoder-shared.c.txt"
+    },
+    {
+      "path": "agent4-source/zswap-original-decoder-shared.h.txt",
+      "sha": "e5f5d36a830c0c9db426b303d4584d3a3352c574",
+      "bytes": 7759,
+      "sha256": "774a81a9642d84af27ce9c8403d6e046f31f40cbe0983717b762ef6e4afe6e9a",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-source/zswap-original-decoder-shared.h.txt"
+    },
+    {
+      "path": "agent4-source.patch.txt",
+      "sha": "bc686c8dedec1a6b1aafef621dd873957765bce1",
+      "bytes": 39877,
+      "sha256": "855353110d73eea528571c751537ae1945ab4af7be4c0c63ed92699c37c5c6ed",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-source.patch.txt"
+    },
+    {
+      "path": "agent4-artifact-manifest.json",
+      "sha": "ca1704b554705acb3e2df67a0f1cd25da10c04be",
+      "bytes": 2852,
+      "sha256": "24083a804c4af90b2030f64308db389ac196ebc0b865fb818b505f254568208b",
+      "published_path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-artifact-manifest.json"
+    }
+  ],
+  "original_outer_bundle": {
+    "filename": "round148-agent4-complete-evidence.tar.gz",
+    "sha256": "3eba262ad6ea047bd7e8ad3389749c47492e7b0a96a2de8210f7255f8d35ab71",
+    "bytes": 58847,
+    "note": "All 11 individual archive member files published with original bytes, including direct original raw evidence archive. Outer duplicate wrapper not required for access."
+  },
+  "status": "BLOCKED full qualification; publication does not alter status or authorize native execution",
+  "remote_refs_updated": false,
+  "complete_evidence_zip": {
+    "path": "docs/handoff/zswapz/round148/agent4-local-supplement/agent4-complete-evidence.zip",
+    "git_blob": "39cea91367114327c8ab44a3ed17b6df05c1cd30",
+    "bytes": 149445,
+    "format": "ZIP (store); all 11 original member files preserved byte-for-byte; outer tar.gz wrapper not duplicated",
+    "member_verification": "all local records parsed and byte/CRC checked",
+    "members": [
+      {
+        "path": "agent4-raw-evidence.tar.xz",
+        "git_blob": "ea15be9b688257a49e57b6c2fe17d545293a3cc3",
+        "sha256": "8d4a54501d9bb448166eab71d981f4e607aa02f0cab194fad6797b37513e543f",
+        "bytes": 22520,
+        "crc32": "137c0475"
+      },
+      {
+        "path": "agent4-report.md",
+        "git_blob": "69be68d013a88ce11465e5a326a5657861e2708d",
+        "sha256": "a6fc2fe2dc0ccdb8c38d26abc8a5a54f2f0aa52420cd6338beaa53f5110e956b",
+        "bytes": 5976,
+        "crc32": "ffcd6c23"
+      },
+      {
+        "path": "agent4-results.json",
+        "git_blob": "2c1ba56e908a6d429a75e0931edc05bbf893ca13",
+        "sha256": "90358166e4834c2b9c72d8958329b45fabb83dcbb37d71c9ab9019cfebe7d92d",
+        "bytes": 4389,
+        "crc32": "1edf76ae"
+      },
+      {
+        "path": "agent4-source/round094-decoder-shared-provider-verify.py.txt",
+        "git_blob": "e561683fff1706544427fb71084eadb26845a559",
+        "sha256": "dda857355078f11c24e2ee7f3cb461ca1d70630215910ba58c059f692b25ff68",
+        "bytes": 9977,
+        "crc32": "463fa419"
+      },
+      {
+        "path": "agent4-source/round095-decoder-shared-lifetime-verify.py.txt",
+        "git_blob": "67b975c0fc6498ea33879be1a89ecf4c578013e3",
+        "sha256": "c5ed41cca82284939e491dca0b308621bd6b59ec45c0ac27812cc80590e9407a",
+        "bytes": 14222,
+        "crc32": "63f0cfdc"
+      },
+      {
+        "path": "agent4-source/round148-decoder-terminal-fault-verify.py.txt",
+        "git_blob": "ddff2798ff6f32389055394697891472ff259c54",
+        "sha256": "a275fd4f94ce38a5ce969be2b48247a2249e430b45ecfbdbe854ef51de12fb92",
+        "bytes": 6691,
+        "crc32": "278c8302"
+      },
+      {
+        "path": "agent4-source/round148-decoder-terminal-fault.c.txt",
+        "git_blob": "b18284323204f20540a737b204a80426aebe4db7",
+        "sha256": "cdfaa312a822a616ff7755a36bf22ead8fd64b2317c542743beb6f45a5cf3d89",
+        "bytes": 9422,
+        "crc32": "7b10880e"
+      },
+      {
+        "path": "agent4-source/zswap-original-decoder-shared.c.txt",
+        "git_blob": "1bc61091c8ede5b3eca99e426ad83609502a9996",
+        "sha256": "b69eae1af7d076d12d982df35b0a69fad3b8e5554d3ebd98b96d52830035fa0c",
+        "bytes": 24020,
+        "crc32": "09f2153a"
+      },
+      {
+        "path": "agent4-source/zswap-original-decoder-shared.h.txt",
+        "git_blob": "e5f5d36a830c0c9db426b303d4584d3a3352c574",
+        "sha256": "774a81a9642d84af27ce9c8403d6e046f31f40cbe0983717b762ef6e4afe6e9a",
+        "bytes": 7759,
+        "crc32": "2b40fb61"
+      },
+      {
+        "path": "agent4-source.patch.txt",
+        "git_blob": "bc686c8dedec1a6b1aafef621dd873957765bce1",
+        "sha256": "855353110d73eea528571c751537ae1945ab4af7be4c0c63ed92699c37c5c6ed",
+        "bytes": 39877,
+        "crc32": "b2f6392b"
+      },
+      {
+        "path": "agent4-artifact-manifest.json",
+        "git_blob": "ca1704b554705acb3e2df67a0f1cd25da10c04be",
+        "sha256": "24083a804c4af90b2030f64308db389ac196ebc0b865fb818b505f254568208b",
+        "bytes": 2852,
+        "crc32": "77e7a936"
+      }
+    ]
+  }
+}

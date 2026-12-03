@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Compose the unchanged R094 actual-codec authority and fixtures with the
+ * production shared-provider path. Every invocation owns one fresh epoch. */
+#define main round094_existing_fixture_main
+#include "round094-decoder-shared-provider.c"
+#undef main
+#undef CHECK
+
+#define CHECK(label, condition) do { ++checks; if (!(condition)) { \
+	fprintf(stderr, "FIRST_ERROR round148-a4 %s line=%d\n", label, __LINE__); \
+	return 77; } } while (0)
+
+enum fault_mode {
+	NO_FAULT,
+	PUT_BEFORE,
+	PUT_BEFORE_TWICE,
+	PUT_AFTER,
+	FIRST_COND_DESTROY,
+	SECOND_COND_DESTROY,
+	SECOND_INIT_FAILURE,
+	UNACCOUNTED_REFERENCE,
+};
+
+static enum fault_mode injected_fault;
+static unsigned int selected_profile, owner_put_calls, destroy_calls;
+static unsigned int owner_lock_calls;
+static unsigned int put_triggered;
+
+int __real_swapz_zswap_import_decoder_owner_put(
+	struct swapz_zswap_import_decoder_lease *lease);
+int __wrap_swapz_zswap_import_decoder_owner_put(
+	struct swapz_zswap_import_decoder_lease *lease)
+{
+	if ((put_triggered == 0U ||
+	     (injected_fault == PUT_BEFORE_TWICE && put_triggered == 1U)) &&
+	    lease->owner == &owner.providers[selected_profile] &&
+	    owner.providers[selected_profile].active_readers == 2U &&
+	    (injected_fault == PUT_BEFORE || injected_fault == PUT_BEFORE_TWICE ||
+	     injected_fault == PUT_AFTER)) {
+		++put_triggered;
+		++owner_put_calls;
+		if (injected_fault == PUT_BEFORE || injected_fault == PUT_BEFORE_TWICE)
+			return -EIO;
+		(void)__real_swapz_zswap_import_decoder_owner_put(lease);
+		return -EIO;
+	}
+	++owner_put_calls;
+	return __real_swapz_zswap_import_decoder_owner_put(lease);
+}
+
+int __real_pthread_cond_destroy(pthread_cond_t *condition);
+int __wrap_pthread_cond_destroy(pthread_cond_t *condition)
+{
+	if (condition == &owner.providers[0].drained ||
+	    condition == &owner.providers[1].drained) {
+		++destroy_calls;
+		if ((injected_fault == FIRST_COND_DESTROY &&
+		     condition == &owner.providers[0].drained) ||
+		    (injected_fault == SECOND_COND_DESTROY &&
+		     condition == &owner.providers[1].drained))
+			return EBUSY;
+	}
+	return __real_pthread_cond_destroy(condition);
+}
+
+int __real_pthread_cond_init(pthread_cond_t *, const pthread_condattr_t *);
+int __wrap_pthread_cond_init(pthread_cond_t *condition,
+	const pthread_condattr_t *attributes)
+{
+	if (injected_fault == SECOND_INIT_FAILURE &&
+	    condition == &owner.providers[1].drained)
+		return EAGAIN;
+	return __real_pthread_cond_init(condition, attributes);
+}
+
+int __real_pthread_mutex_lock(pthread_mutex_t *mutex);
+int __wrap_pthread_mutex_lock(pthread_mutex_t *mutex)
+{
+	if (mutex == &owner.lock)
+		++owner_lock_calls;
+	return __real_pthread_mutex_lock(mutex);
+}
+
+static int run_case(int scenario)
+{
+	const struct swapz_original_decoder_shared_ops ops = {
+		.reserve_epoch = reserve_epoch,
+		.snapshot = snapshot,
+	};
+	struct swapz_original_decoder_shared_gate admission = {0};
+	struct swapz_original_decoder_value_handle value;
+	swapz_u8 output[SWAPZ_BLOCK_BYTES], unchanged[SWAPZ_BLOCK_BYTES];
+	swapz_u64 epoch = 0U;
+	unsigned int index, profile, before, put_before;
+	int result;
+	const int gate_path = scenario == 5 || scenario == 6 || scenario == 10;
+
+	injected_fault = scenario == 0 ? NO_FAULT :
+		scenario == 1 || scenario == 5 ? PUT_BEFORE :
+		scenario == 9 || scenario == 10 ? PUT_BEFORE_TWICE :
+		scenario == 2 || scenario == 6 ? PUT_AFTER :
+		scenario == 3 ? FIRST_COND_DESTROY :
+		scenario == 4 ? SECOND_COND_DESTROY :
+		scenario == 7 ? SECOND_INIT_FAILURE :
+		UNACCOUNTED_REFERENCE;
+	selected_profile = scenario == 6 || scenario == 10 ? 1U : 0U;
+	/* Original R094 independently authenticates both original codecs. */
+	for (profile = 0U; profile < 2U; ++profile) {
+		for (index = 0U; index < SWAPZ_BLOCK_BYTES; ++index)
+			pages[profile][index] = (swapz_u8)
+				(index % 127U ? 0U : (swapz_u8)(0x5aU + profile));
+		descriptors[profile] = (struct swapz_original_decode_record){
+			.decoded_length = SWAPZ_BLOCK_BYTES,
+			.representation = SWAPZ_ZSWAP_IMPORT_REPRESENTATION,
+			.codec = (swapz_u8)(profile + 1U), .version = 1U,
+		};
+		CHECK("compress", !round085_compress((swapz_u8)(profile + 1U),
+			pages[profile], SWAPZ_BLOCK_BYTES, compressed[profile],
+			sizeof(compressed[profile]),
+			&descriptors[profile].compressed_length));
+		descriptors[profile].compressed_crc32c = swapz_crc32c_bytes(
+			compressed[profile], descriptors[profile].compressed_length);
+		CHECK("sha", !swapz_zswap_import_sha256(pages[profile],
+			descriptors[profile].original_sha256));
+	}
+	for (index = 0U; index < CAPACITY; ++index)
+		records[index] = (struct sidecar){1U, 1U,
+			(swapz_u8)(index % 2U + 1U), 1U};
+	if (gate_path) {
+		CHECK("gate_init", !swapz_original_decoder_shared_gate_init(&admission));
+		CHECK("gate_open", !swapz_original_decoder_shared_gate_open(
+			&admission, &owner, &ops, CAPACITY, 1U, 1U));
+		epoch = 1U;
+	} else {
+		result = swapz_original_decoder_shared_init(&owner, &ops,
+			CAPACITY, &epoch);
+		if (scenario == 7) {
+			CHECK("init_fault", result == -EAGAIN || result == -EIO);
+			before = owner_lock_calls;
+			CHECK("init_terminal_begin", swapz_original_decoder_shared_begin_close(
+				&owner, 1U) == -ESHUTDOWN);
+			CHECK("init_terminal_finish", swapz_original_decoder_shared_finish_close(
+				&owner, 1U) == -ESHUTDOWN);
+			CHECK("init_no_dead_lock", before == owner_lock_calls);
+			return 0;
+		}
+		CHECK("direct_init", !result && epoch == 1U);
+	}
+	value = identity(selected_profile);
+	memset(output, 0xa5, sizeof(output));
+	memset(unchanged, 0xa5, sizeof(unchanged));
+	if (injected_fault == PUT_BEFORE || injected_fault == PUT_BEFORE_TWICE ||
+	    injected_fault == PUT_AFTER) {
+		if (gate_path) {
+			swapz_u8 scratch[SWAPZ_BLOCK_BYTES], verified[SWAPZ_BLOCK_BYTES];
+			result = swapz_original_decoder_shared_gate_read(&admission,
+				epoch, selected_profile + 1U, &value, 3568U,
+				scratch, sizeof(scratch), verified, sizeof(verified),
+				output, sizeof(output));
+		} else
+			result = read_page(selected_profile + 1U, &value, output);
+		CHECK("read_fault", result == -EIO &&
+			!memcmp(output, unchanged, sizeof(output)));
+		CHECK("put_triggered", put_triggered == 1U);
+		CHECK("real_lease", owner.providers[selected_profile].active_readers ==
+			(injected_fault == PUT_BEFORE || injected_fault == PUT_BEFORE_TWICE ? 2U : 1U));
+	} else if (scenario == 8) {
+		++owner.providers[0].active_readers;
+	}
+	if (gate_path) {
+		CHECK("gate_begin", !swapz_original_decoder_shared_gate_begin_close(
+			&admission, epoch));
+	} else {
+		CHECK("direct_begin", !swapz_original_decoder_shared_begin_close(
+			&owner, epoch));
+	}
+	put_before = owner_put_calls;
+	result = gate_path ? swapz_original_decoder_shared_gate_finish_close(
+		&admission, epoch) : swapz_original_decoder_shared_finish_close(&owner, epoch);
+	if (injected_fault == PUT_BEFORE_TWICE) {
+		/* A still-held put failed for a second time after quiescence.
+		 * No provider may be closed or destroyed before retry. */
+		if (result != -EAGAIN || put_triggered != 2U ||
+		    destroy_calls || owner.providers[selected_profile].active_readers != 2U)
+			fprintf(stderr, "FIRST_ERROR retry result=%d triggered=%u destroy=%u refs=%u\n",
+				result, put_triggered, destroy_calls,
+				owner.providers[selected_profile].active_readers);
+		CHECK("retry_remains_closing", result == -EAGAIN &&
+			put_triggered == 2U && destroy_calls == 0U &&
+			owner.providers[selected_profile].active_readers == 2U);
+		result = gate_path ? swapz_original_decoder_shared_gate_finish_close(
+			&admission, epoch) : swapz_original_decoder_shared_finish_close(&owner, epoch);
+		CHECK("retry_consumes_exact", result == -EUCLEAN &&
+			owner.providers[selected_profile].active_readers == 0U);
+	} else if (injected_fault == PUT_BEFORE || injected_fault == PUT_AFTER ||
+	    injected_fault == UNACCOUNTED_REFERENCE)
+		CHECK("quarantine", result == -EUCLEAN);
+	else if (injected_fault == NO_FAULT)
+		CHECK("clean_finish", result == 0);
+	else
+		CHECK("destroy_failure", result == -EIO);
+	if (scenario == 8)
+		CHECK("unaccounted_no_put", put_before == owner_put_calls);
+	if (scenario == 1 || scenario == 5)
+		CHECK("retried_exact_one", owner_put_calls > put_before);
+	if (gate_path) {
+		CHECK("gate_second_finish", swapz_original_decoder_shared_gate_finish_close(
+			&admission, epoch) == -ESTALE);
+		CHECK("gate_stale", swapz_original_decoder_shared_gate_begin_close(
+			&admission, epoch) == -ESTALE);
+	} else {
+		/* Detect a prohibited lock attempt on a destroyed/partial mutex. */
+		before = owner_lock_calls;
+		CHECK("terminal_direct_begin", swapz_original_decoder_shared_begin_close(
+			&owner, epoch) == -ESHUTDOWN);
+		CHECK("terminal_direct_finish", swapz_original_decoder_shared_finish_close(
+			&owner, epoch) == -ESHUTDOWN);
+		CHECK("terminal_no_lock", before == owner_lock_calls);
+		memset(output, 0xa5, sizeof(output));
+		CHECK("terminal_direct_read", read_page(selected_profile + 1U,
+			&value, output) == -ESHUTDOWN);
+		CHECK("no_output", !memcmp(output, unchanged, sizeof(output)));
+	}
+	return 0;
+}
+
+int main(int argc, char **argv)
+{
+	char *end;
+	long scenario;
+	int result;
+
+	if (argc != 2)
+		return 64;
+	scenario = strtol(argv[1], &end, 10);
+	if (!*argv[1] || *end || scenario < 0 || scenario > 10)
+		return 64;
+	result = run_case((int)scenario);
+	if (result)
+		return result;
+	printf("PASS ROUND148_A4 scenario=%ld checks=%u put=%u destroy=%u AUTH0\n",
+		scenario, checks, owner_put_calls, destroy_calls);
+	return 0;
+}

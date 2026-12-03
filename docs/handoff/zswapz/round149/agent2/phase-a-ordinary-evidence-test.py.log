@@ -1,0 +1,15 @@
+test_bounds_and_json (__main__.OrdinaryTests.test_bounds_and_json) ... ok
+test_cli_private_inputs_and_redacted_first_failure (__main__.OrdinaryTests.test_cli_private_inputs_and_redacted_first_failure) ... ok
+test_late_witness_binding (__main__.OrdinaryTests.test_late_witness_binding) ... ok
+test_missing_duplicate_and_reordered_events (__main__.OrdinaryTests.test_missing_duplicate_and_reordered_events) ... ok
+test_mutated_events (__main__.OrdinaryTests.test_mutated_events) ... ok
+test_plan_commitment (__main__.OrdinaryTests.test_plan_commitment) ... ok
+test_scope_loss_replay_and_shape (__main__.OrdinaryTests.test_scope_loss_replay_and_shape) ... ok
+test_swapped_pages_and_manifest_aliases (__main__.OrdinaryTests.test_swapped_pages_and_manifest_aliases) ... ok
+test_synthetic_only (__main__.OrdinaryTests.test_synthetic_only) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 5.880s
+
+OK
+exit=0

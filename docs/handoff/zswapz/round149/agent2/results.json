@@ -1,0 +1,259 @@
+{
+  "round": 149,
+  "agent": 2,
+  "status": "ROOTLESS_PASS_NATIVE_BLOCKED",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "physical": "NO_GO",
+  "native": "NO_GO",
+  "watchdog_seconds": 90,
+  "integrated_parent": "6b8d7413bc134852ac370fd3eed41e453b9ab8bb",
+  "integrated_parent_tree": "145382e9f7b48fc7f15f40b5af722100ccc2e016",
+  "engineering_snapshot": "11c0f628d7a26c6068182d7c310f9036237bb16c",
+  "engineering_tree": "63fe1c471a592de731a65ad97d100351b9d95fc4",
+  "kernel_tree": "a395df4090499df47f9457b3eb2392f174a66924",
+  "local_materialization": {
+    "status": "PARTIAL_EXACT_DEPENDENCIES_ONLY",
+    "historical_base": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+    "tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+    "base_pack_bytes": 259566371,
+    "base_pack_sha256": "5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77",
+    "crc_and_chunk_sha": "PASS",
+    "index_pack_strict_exit": 0,
+    "fsck_strict_exit": 0,
+    "direct_git_exit": 128,
+    "direct_git_error": "Could not resolve host: github.com",
+    "stage_transport": "BLOCKED: raw URL not accessible from container; connector returns text but full stage patches not materialized",
+    "verified_preimages": {
+      "src/kernel/native-ordinary-facts.c": "e11728d441a6cb87b9ac7a7ef65467c595753041",
+      "src/kernel/native-ordinary-facts.h": "345e22a9df7ca1146aa253c34137784043833d9a",
+      "tests/runtime/native/fixtures/native-ordinary-facts-host.c": "c5f566f95dc5f40e355f8fa622a1c46baaf53e63",
+      "tests/runtime/native/fixtures/native-ordinary-facts-host.h": "4b5e7877b7c4bac6c3c4775b75a5425b00445b57",
+      "tests/runtime/native/phase-a-ordinary-evidence-test.py": "a469edc7e22cf6d06fe55c5ba9c5cef94935bb71",
+      "tests/runtime/native/phase-a-ordinary-evidence-v3-test.py": "da45a325d393538c153e7007b2d0dc338915749b",
+      "tests/tools/phase-a-ordinary-evidence-v3.py": "a915bbdbc209436ef78c548079039d7e9a3947a7",
+      "tests/tools/phase-a-ordinary-evidence.py": "a63f7555eadf2b6404352fbf7ade20118d6db15b",
+      "tests/tools/round120-original-mm-ordinary-facts.patch": "34954cf8a98e43b1ed7e86368f7c8d3c92a66226",
+      "tests/tools/round121-original-bio-ordinary-facts.patch": "e43f70e1a08c90805af80aa3d6ffdc537cc5489d"
+    },
+    "mode": "100644",
+    "remote_integrated_and_snapshot_match": true
+  },
+  "original_linux": {
+    "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "pack_bytes": 300837789,
+    "sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "crc_and_chunk_sha": "PASS",
+    "index_pack_strict_exit": 0,
+    "fsck_strict_exit": 0,
+    "zswap_blob": "ae19e301fced7e357a4c7587dfdd6abb890b9163"
+  },
+  "source_candidate": "363b1963988ef14a6183cdc7f00c485dc5537605",
+  "source_candidate_tree": "6664326665d8de1ab9334aaa42481350f8f0ad30",
+  "patch_blob": "8ce84883093f5bcdbaaf9da15081c3c271d897fe",
+  "patch_bytes": 19974,
+  "patch_sha256": "6a045dbd2804de7f7a04aaad36ffb6323a3660fe9734edd82a9dffb2cc47884a",
+  "changed_files": {
+    "tests/tools/phase-a-ordinary-evidence-v3.py": "fe1b995f747e9f7d2cb81e0b37fd17c4b538dc1c",
+    "tests/runtime/native/phase-a-ordinary-evidence-v3-test.py": "173c5fedde7202ab355d2297a66420c3860c26e9"
+  },
+  "tests": {
+    "uid": 1000,
+    "python": "3.13.5",
+    "focused": {
+      "tests": 1,
+      "exit": 0,
+      "seconds": 4.532
+    },
+    "v3": {
+      "tests": 9,
+      "exit": 0,
+      "seconds": 18.575
+    },
+    "v2": {
+      "tests": 9,
+      "exit": 0,
+      "seconds": 5.88
+    },
+    "diff_check_exit": 0,
+    "raw_reproduction_exit": 0,
+    "compilers": [
+      "GCC 14.2.0",
+      "Clang 17.0.0"
+    ],
+    "sanitizers": [
+      "ASan",
+      "UBSan"
+    ],
+    "both": {
+      "matched_recorder_exit": 0,
+      "matched_collector_exit": 0,
+      "stale_recorder_exit": 0,
+      "stale_collector_exit": 2,
+      "stale_reason": "fact_map_generation",
+      "record_count": 5,
+      "readback_bytes": 4096,
+      "identical_page": true,
+      "stderr_bytes": 0
+    }
+  },
+  "first_failure": "direct Git DNS; full-tree stage transport blocked; stale read generation=8 versus committed generation=7 rejected with fact_map_generation (expected negative).",
+  "not_proven": [
+    "authentic native capture",
+    "actual original source erase",
+    "actual lower completion or durable media",
+    "allocator page release",
+    "physical N/M/C",
+    "native concurrency",
+    "full local final tree",
+    "hosted CI"
+  ],
+  "no_ref_updates": true,
+  "artifacts": [
+    {
+      "path": "agent2.patch",
+      "blob": "8ce84883093f5bcdbaaf9da15081c3c271d897fe",
+      "sha256": "6a045dbd2804de7f7a04aaad36ffb6323a3660fe9734edd82a9dffb2cc47884a"
+    },
+    {
+      "path": "focused-first.log",
+      "blob": "48c92984abad5434dc7f2f19f45f1dd6c8f0b09b",
+      "sha256": "1a15cde97206f71ce3795a5b37c46fa779642faceb51f8bc29ca7b383681e8f8"
+    },
+    {
+      "path": "linux-transport.log",
+      "blob": "0b5d75f8f99393348b4a1afaad717895eacccc7a",
+      "sha256": "e6757c93b48013398c6c8376e0695ecee117a669dac054923bccac909655f2e9"
+    },
+    {
+      "path": "phase-a-ordinary-evidence-test.py.log",
+      "blob": "4d22a3df032a7a0c86490f18187c8ff2d58cd00a",
+      "sha256": "1e33f68eac9f3d3cd9feb23d46d4a2a9a1c39f10e71011a903eee15cf00399a1"
+    },
+    {
+      "path": "phase-a-ordinary-evidence-v3-test.py.log",
+      "blob": "3cf0607e20217d791b551e1e90142a316f7310cf",
+      "sha256": "366f0a58029ff7e26f275b8c989bbcb6c9f976354047b4481022f7592c5009fa"
+    },
+    {
+      "path": "postimage/tests/runtime/native/phase-a-ordinary-evidence-v3-test.py",
+      "blob": "173c5fedde7202ab355d2297a66420c3860c26e9",
+      "sha256": "f712a41b60b3877db4514ca5b6ba8a3fcb4c4fb2d9ac3d3e13931e2bc5f0f6b4"
+    },
+    {
+      "path": "postimage/tests/tools/phase-a-ordinary-evidence-v3.py",
+      "blob": "fe1b995f747e9f7d2cb81e0b37fd17c4b538dc1c",
+      "sha256": "2a9d61226ade4943ef7a4a704e48d4d8852db4003bdcc507d70445e595ea61ae"
+    },
+    {
+      "path": "preimage/phase-a-ordinary-evidence-v3.py",
+      "blob": "a915bbdbc209436ef78c548079039d7e9a3947a7",
+      "sha256": "4559ec9309d4c6f5345e19752280ec4150059bcd1eceb345f1e33906b47d90c0"
+    },
+    {
+      "path": "preimage/phase-a-ordinary-evidence.py",
+      "blob": "a63f7555eadf2b6404352fbf7ade20118d6db15b",
+      "sha256": "becafb7fec85840b2f9b3258bcc5ca4014ff2602e481d1e6c68d68e96659cbd3"
+    },
+    {
+      "path": "raw-reproduction.log",
+      "blob": "fe22221af8a9b11d6f63a62e4a63e1a7fa1c8788",
+      "sha256": "c464bc8c0763288fdf36e80ef8bc51052bba77f08447ba70b10be82bbff34c26"
+    },
+    {
+      "path": "raw/clang-matched-cli.stderr",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/clang-matched-cli.stdout",
+      "blob": "b249970bfb4f7a032475ba7212da7937b5b233f3",
+      "sha256": "caea75d2eb0be4d03105f0899a3825a18adeb1b08eab166d6322fa8baa91683c"
+    },
+    {
+      "path": "raw/clang-matched.stderr",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/clang-matched.stdout",
+      "blob": "c796710bdf730383195e5801b50f664f13724841",
+      "sha256": "a89e4ee900266b9e68327f8827dd8e279a48dbeb34c3561a71a7861f0a1de28f"
+    },
+    {
+      "path": "raw/clang-stale-cli.stderr",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/clang-stale-cli.stdout",
+      "blob": "72be82c988177776e1bbf24c343d82838ea13b2b",
+      "sha256": "6bd06f4433f4a13ca7da9fc080b1093aec1e620ce575fba5ccf6378c32ec0481"
+    },
+    {
+      "path": "raw/clang-stale.stderr",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/clang-stale.stdout",
+      "blob": "72bc141c18d484dddf6b0df3a0b950ef090b95df",
+      "sha256": "dcbc29c6421a1e87dbd553f5d53e33c3b9931189af574a46a66f190750d19c87"
+    },
+    {
+      "path": "raw/gcc-matched-cli.stderr",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/gcc-matched-cli.stdout",
+      "blob": "b249970bfb4f7a032475ba7212da7937b5b233f3",
+      "sha256": "caea75d2eb0be4d03105f0899a3825a18adeb1b08eab166d6322fa8baa91683c"
+    },
+    {
+      "path": "raw/gcc-matched.stderr",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/gcc-matched.stdout",
+      "blob": "c796710bdf730383195e5801b50f664f13724841",
+      "sha256": "a89e4ee900266b9e68327f8827dd8e279a48dbeb34c3561a71a7861f0a1de28f"
+    },
+    {
+      "path": "raw/gcc-stale-cli.stderr",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/gcc-stale-cli.stdout",
+      "blob": "72be82c988177776e1bbf24c343d82838ea13b2b",
+      "sha256": "6bd06f4433f4a13ca7da9fc080b1093aec1e620ce575fba5ccf6378c32ec0481"
+    },
+    {
+      "path": "raw/gcc-stale.stderr",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/gcc-stale.stdout",
+      "blob": "72bc141c18d484dddf6b0df3a0b950ef090b95df",
+      "sha256": "dcbc29c6421a1e87dbd553f5d53e33c3b9931189af574a46a66f190750d19c87"
+    },
+    {
+      "path": "reproduce-records.py",
+      "blob": "d15b387da93aea7c95597cc790d81dab2f08d022",
+      "sha256": "96ab236c43f93e37c9675f8a9ce9ed3740beb8d37c7af4656fda07e034441ed5"
+    },
+    {
+      "path": "transport.log",
+      "blob": "a03ee5d8274bca8d3509f23c66feb6cc3f97e788",
+      "sha256": "6f667bf2aba02d93dde8ccf4e239cbfdbe4c8446e5de93049624013a883f4033"
+    }
+  ]
+}

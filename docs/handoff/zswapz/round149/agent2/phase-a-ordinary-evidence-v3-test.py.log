@@ -1,0 +1,15 @@
+test_exact_record_readback_binding (__main__.FactBindingTests.test_exact_record_readback_binding) ... ok
+test_causal_bytes_durability_and_lengths (__main__.InterleavedTests.test_causal_bytes_durability_and_lengths) ... ok
+test_cross_page_and_cross_role_tokens (__main__.InterleavedTests.test_cross_page_and_cross_role_tokens) ... ok
+test_every_same_page_boundary_and_global_order (__main__.InterleavedTests.test_every_same_page_boundary_and_global_order) ... ok
+test_every_stage_shape_and_identity (__main__.InterleavedTests.test_every_stage_shape_and_identity) ... ok
+test_private_cli_redaction_and_input_limits (__main__.InterleavedTests.test_private_cli_redaction_and_input_limits) ... ok
+test_terminal_and_scope (__main__.InterleavedTests.test_terminal_and_scope) ... ok
+test_valid_interleavings (__main__.InterleavedTests.test_valid_interleavings) ... ok
+test_versions_plan_witness_and_equal_bytes (__main__.InterleavedTests.test_versions_plan_witness_and_equal_bytes) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 18.575s
+
+OK
+exit=0

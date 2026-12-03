@@ -1,0 +1,55 @@
+{
+  "round": 149,
+  "agent": 4,
+  "files": {
+    ".github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml": {
+      "bytes": 4173,
+      "sha256": "ce7a18fca8f7776065bd1084e86e690d31e1c8ef471d5470d949776af32ecee6",
+      "git_blob": "d4f5a847327630e93decdca3963c559fc404be23"
+    },
+    "tests/runtime/native/fixtures/round149-current-gated-decoder.c": {
+      "bytes": 3997,
+      "sha256": "a2d03139662892b4b68d409c54c106fd6a8097a6f5eb504bde466ad1814c4b89",
+      "git_blob": "c65800cc1b0c9d743e77b9a7ba9b43093c6fbda3"
+    },
+    "tests/tools/round096-shared-storage-gated-decoder-verify.py": {
+      "bytes": 16857,
+      "sha256": "5d6360958f0b13b5489065e751b00f587781eead03a1308f1883ad3c73db52a8",
+      "git_blob": "777adb749315dae8dad23ec2cf64a9bc84e15055"
+    },
+    "tests/tools/round149-current-gated-decoder-verify.py": {
+      "bytes": 16072,
+      "sha256": "c29ac59649510736c803d8c6f1d558ae1bfe8cd835feb4364dda58489092bf14",
+      "git_blob": "cb8a36f608eb573069ab28532243aae119f18e5a"
+    },
+    "agent4.patch": {
+      "bytes": 27678,
+      "sha256": "dac42344b4b973cf71b496ede76cf20495271334f5ed32ef64c2d5d2da99e309",
+      "git_blob": "7c8b5d680ace222c0525529f2eb4891dada1300a"
+    },
+    "agent4-report.md": {
+      "bytes": 6199,
+      "sha256": "d513e9ca7bd3ae86b70b43535165cae11fde6850948d2614f8f329744d80ffa7",
+      "git_blob": "c2f39385f4ef813cf4221d393b730b60ee39e3e4"
+    },
+    "agent4-results.json": {
+      "bytes": 14577,
+      "sha256": "f0047f57fa0f54d16156761974d0cbddbf3d0ecf97a12ee6663b18e73230b125",
+      "git_blob": "d6f3905ea3d4ac754a222a5324dee29dbcc90f27"
+    },
+    "candidate-identities.json": {
+      "bytes": 973,
+      "sha256": "8ad2d083c61282b3bfa2f4d9ea5ef148ae95ad9a41526b34469d3c215732cdb2",
+      "git_blob": "ecf4fee1ad521644eaa968e7335fcad6cf021a25"
+    },
+    "raw-evidence.tar.xz": {
+      "bytes": 14644,
+      "sha256": "40480f9a97acc824d8960c477bda0e41173d7930ff15b4e9caad1558f9142c88",
+      "git_blob": "5b83513f97451ab4a393c7eb516f85e8d44f05ba"
+    }
+  },
+  "recovered_subtree": "4a48bbdb809b29941f2bd3dbc707d440836b89fb",
+  "prior_publication_index_blob": "e97a6e94ec40b4031a23d524e5d6548e285cf632",
+  "base_pack_sha256": "5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77",
+  "linux_pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5"
+}

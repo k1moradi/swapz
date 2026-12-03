@@ -77,7 +77,9 @@ def run_checked(command, work, label):
     return result.stdout
 
 
-def compile_join(compiler, standard, linux, directory, work, previous, helpers, kernel):
+def compile_join(compiler, standard, linux, directory, work, previous, helpers, kernel, *,
+                 fixture=FIXTURE, run_checked=run_checked, run_negative=None,
+                 extra_cases=None, extra_mutants=None):
     shim = previous["build_shim"](linux, directory, helpers)
     staged = directory / "staged"
     staged.mkdir()
@@ -112,7 +114,7 @@ def compile_join(compiler, standard, linux, directory, work, previous, helpers, 
                    kernel / "zswap-original-storage.c", kernel / "zswap-original-extent.c",
                    kernel / "zswap-original-storage-shared-decoder.c",
                    kernel / "zswap-import-decoder-owner.c", kernel / "zswap-original-decode.c",
-                   kernel / "zswap-original-decoder-shared.c", FIXTURE, adapter):
+                   kernel / "zswap-original-decoder-shared.c", fixture, adapter):
         obj = directory / (source.stem + ".o")
         run_checked([compiler, *flags, "-c", str(source), "-o", str(obj)], work,
                     compiler + "/candidate/" + source.name)
@@ -142,6 +144,8 @@ def compile_join(compiler, standard, linux, directory, work, previous, helpers, 
                                "provider_bytes": provider, "sidecar_bytes": sidecar,
                                "handle_bytes": handle, "gate_bytes": gate, "exact_compressed_comparisons": exact_gc}
         print(line, flush=True)
+    if extra_cases is not None:
+        extra_cases(binary)
     # Compile only the changed adapter for semantic negatives, keeping the
     # same real authority, gate, original codecs and independent oracle.
     candidate = kernel / SOURCE.name
@@ -160,6 +164,12 @@ def compile_join(compiler, standard, linux, directory, work, previous, helpers, 
             "swapz_original_decoder_shared_finish_close(&storage->provider, storage->epoch);"),
     }
     negative_results = {}
+    mutation_arguments = {}
+    if extra_mutants is not None:
+        for name, (before, after, arguments) in extra_mutants.items():
+            require(name not in mutants, "duplicate mutant " + name)
+            mutants[name] = (before, after)
+            mutation_arguments[name] = arguments
     for name, (before, after) in mutants.items():
         require(original.count(before) == 1, "mutant anchor " + name)
         mutant_source = directory / (name + ".c")
@@ -173,10 +183,14 @@ def compile_join(compiler, standard, linux, directory, work, previous, helpers, 
                      "-pthread", "-lcrypto", "-Wl,--wrap=swapz_zswap_import_decoder_owner_get",
                      "-Wl,--wrap=swapz_zswap_import_decoder_owner_put", "-o", str(mutant_binary)],
                     work, compiler + "/" + name + "/link")
-        result = subprocess.run([str(mutant_binary)], cwd=ROOT, capture_output=True, text=True,
-                                timeout=180, env=os.environ | {
-                                    "ASAN_OPTIONS": "halt_on_error=1:detect_leaks=1",
-                                    "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"})
+        if run_negative is None:
+            result = subprocess.run([str(mutant_binary)], cwd=ROOT, capture_output=True, text=True,
+                                    timeout=180, env=os.environ | {
+                                        "ASAN_OPTIONS": "halt_on_error=1:detect_leaks=1",
+                                        "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"})
+        else:
+            result = run_negative([str(mutant_binary), *mutation_arguments.get(name, ())],
+                                  compiler + "/" + name + "/execute")
         if result.returncode != 77 or not re.fullmatch(r"SEMANTIC_FAIL line=\d+ [^\n]+\n", result.stderr):
             (work / "first-child-error.log").write_text(result.stderr + result.stdout)
             raise RuntimeError(compiler + "/" + name + "/semantic negative")

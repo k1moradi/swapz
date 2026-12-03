@@ -1,0 +1,7 @@
+test_exact_record_readback_binding (__main__.FactBindingTests.test_exact_record_readback_binding) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 4.532s
+
+OK
+exit=0

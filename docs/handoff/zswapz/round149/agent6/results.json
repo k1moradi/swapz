@@ -1,0 +1,185 @@
+{
+  "agent": 6,
+  "auth": 0,
+  "base": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+  "base_tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+  "changed_paths": [
+    "tests/tools/algorithm-physical.py",
+    "tests/runtime/native/algorithm-physical-test.py"
+  ],
+  "counts": {
+    "base_unlinked_units_with_refs": 17,
+    "baseline_subtest_failures": 2,
+    "kernel_units": 26,
+    "normal_or_arch_guarded_units": 9,
+    "probe_pass": 6,
+    "production_deletions": 0,
+    "readiness_pass": 5,
+    "selector_pass": 32,
+    "userspace_public_helpers": 31
+  },
+  "device_operations": 0,
+  "exit": {
+    "base_restore": 0,
+    "census": 0,
+    "clang_compile": 0,
+    "clang_nullblk_seam": 0,
+    "clang_physical_seam": 0,
+    "diff_check": 0,
+    "first_failure": 1,
+    "first_failure_rootless": 1,
+    "gcc_compile": 0,
+    "gcc_nullblk_seam": 0,
+    "gcc_physical_seam": 0,
+    "git_dns": 128,
+    "probe_rootless": 0,
+    "raw_patch_dns": 6,
+    "readiness_rootless": 0,
+    "reverse_apply_check": 0,
+    "selector": 0,
+    "selector_rootless": 0,
+    "strict_fsck": 0,
+    "strict_index_pack": 0
+  },
+  "experiments": "OFF",
+  "full_current_tree_materialized": false,
+  "native_physical": "NO_GO",
+  "owner_host": "UNKNOWN",
+  "pack_bytes": 259566371,
+  "pack_sha256": "5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77",
+  "parent": "6b8d7413bc134852ac370fd3eed41e453b9ab8bb",
+  "phase_a": "BLOCKED",
+  "privileged_device_operations": 0,
+  "round": 149,
+  "route": "ORDINARY",
+  "snapshot": "11c0f628d7a26c6068182d7c310f9036237bb16c",
+  "source_preimage_identities_match_both_remote_refs": {
+    "Makefile": {
+      "local_blob": "43cbb758559b332ba6f2d50fe5b37f4af4f49285",
+      "local_sha256": "449743002be45fb30d154f3c34577d496b74a7983870ce2931309a475cb6e5c5",
+      "preimage_blob": "43cbb758559b332ba6f2d50fe5b37f4af4f49285"
+    },
+    "docs/production-acceptance.json": {
+      "local_blob": "3a422599dee32e64811545441de7525b9479f782",
+      "local_sha256": "a14169dc9a29bc1c20a7806b39c40a22372e9fd134c50c786f30b665a473d473",
+      "preimage_blob": "3a422599dee32e64811545441de7525b9479f782"
+    },
+    "src/kernel/Makefile": {
+      "local_blob": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
+      "local_sha256": "ecbea4ca07392e87b89ace04d47353b6356135063ad4f1413f6a4acd1b56e143",
+      "preimage_blob": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5"
+    },
+    "src/kernel/VERSION": {
+      "local_blob": "ce022e35e5c13bea0de8a9fae9c9d6f3f0dad904",
+      "local_sha256": "b304b6064a2b78dc6c445956fef1cd618305ba777d8ec911e3ed8dd26352892f",
+      "preimage_blob": "ce022e35e5c13bea0de8a9fae9c9d6f3f0dad904"
+    },
+    "src/kernel/authority.h": {
+      "local_blob": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+      "local_sha256": "254d95823f2277355a41e2d938490103763229f6772d96293fc0c26c4df413e7",
+      "preimage_blob": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a"
+    },
+    "src/kernel/codec.h": {
+      "local_blob": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+      "local_sha256": "5985ee567a944b76251d81c438ea2226ad90e5d8cb7e03df438e9cb4a4d3caca",
+      "preimage_blob": "da2bd466b5fdc30cf280e3426c754ca43e8dadda"
+    },
+    "src/kernel/superblock.h": {
+      "local_blob": "ba73845837b4c604b01d72f50f05ae8d4378eddd",
+      "local_sha256": "7c71dd3c298d53d961ae7f6db8f622375e5edf09495369ca79a9e9d4bb5144d7",
+      "preimage_blob": "ba73845837b4c604b01d72f50f05ae8d4378eddd"
+    },
+    "src/kernel/swapz-build-info.h": {
+      "local_blob": "51ce0bc3a5947bb6ff660e4e5bb63aa5477cb226",
+      "local_sha256": "a2375e6da57ad219594871d7655778dbd0c9e7371db205b979173919e25293d4",
+      "preimage_blob": "51ce0bc3a5947bb6ff660e4e5bb63aa5477cb226"
+    },
+    "src/userspace/swapz-primary.c": {
+      "local_blob": "847fe14916d485aa275ed10b88911000a8b10703",
+      "local_sha256": "ee6329abc9e3792b958f95bdb445ac96aef704b426d57b0c1b006f46ae86c44f",
+      "preimage_blob": "847fe14916d485aa275ed10b88911000a8b10703"
+    },
+    "src/userspace/swapz-primary.h": {
+      "local_blob": "5e51b962ea851a48f3ad07b8af20faebcf741004",
+      "local_sha256": "2e1b1f4d70781af797650b65f8c1399a7f0f8e79d7485f9c9dea55ddd47a09d1",
+      "preimage_blob": "5e51b962ea851a48f3ad07b8af20faebcf741004"
+    },
+    "src/userspace/swapzctl.c": {
+      "local_blob": "bf4b79ecb37344786b41a6afec6ea1fd69fcdecd",
+      "local_sha256": "17ed54cdc23c405473b197acf5f452773e131cb2800b787e54895e46f12c0b58",
+      "preimage_blob": "bf4b79ecb37344786b41a6afec6ea1fd69fcdecd"
+    },
+    "tests/runtime/benchmark/metadata_ram_evidence.py": {
+      "local_blob": "b7aec132fa90a70905856dd06398332b625fc61a",
+      "local_sha256": "e2b02b004fb0650ed61d3616f7dc349393df3f597c8024300d89d7e305984103",
+      "preimage_blob": "b7aec132fa90a70905856dd06398332b625fc61a"
+    },
+    "tests/runtime/benchmark/physical-campaign-evidence.py": {
+      "local_blob": "30f1e79df52860f32ce6c9d7120abcaeeb136b10",
+      "local_sha256": "31481038bb39859b95713dc2d71a4719d2980b2ed5021060c297e08f89a45b30",
+      "preimage_blob": "30f1e79df52860f32ce6c9d7120abcaeeb136b10"
+    },
+    "tests/runtime/benchmark/qualification.py": {
+      "local_blob": "82f9d085f565e598585ad4185d41e059abfac94e",
+      "local_sha256": "dba7213215ece7d4f23164e6937ff8349f50370a8ee3e313981ed893e1858052",
+      "preimage_blob": "82f9d085f565e598585ad4185d41e059abfac94e"
+    },
+    "tests/runtime/native/algorithm-physical-test.py": {
+      "local_blob": "c3ba60117cab66c56dc0b315a74d73ce8daa8965",
+      "local_sha256": "b644acb6836c1ce2018e55c2596e08070d6a130596cb1cc563f92b19f54e9fdb",
+      "preimage_blob": "be093cdc41d8752adea1509b0f50ad00336e621c"
+    },
+    "tests/runtime/native/physical-swap-probe-test.py": {
+      "local_blob": "e2d471bd2b33f6a5cc9fdb6b8cf98cb6f0aa7829",
+      "local_sha256": "72ccc3e0755f38cea45b5f05163972681a7a8041b90210f423525fe97e9c11f9",
+      "preimage_blob": "e2d471bd2b33f6a5cc9fdb6b8cf98cb6f0aa7829"
+    },
+    "tests/runtime/native/production-readiness-test.py": {
+      "local_blob": "fb8b3bf2b2694972bcc7e66a72494aadb6fbd5e1",
+      "local_sha256": "c8bba5f2ffa4b27b681f2315671d9d9b6ff89e898a761d250072feecf7bd4400",
+      "preimage_blob": "fb8b3bf2b2694972bcc7e66a72494aadb6fbd5e1"
+    },
+    "tests/runtime/native/userspace/swapz-primary-policy.c": {
+      "local_blob": "f16d851bb00401cecb036aab2919e77b8faded69",
+      "local_sha256": "88be71a05f0e384438f0d4769ba8afdc8e7b622e0da0c4edb762509d36e4f0d4",
+      "preimage_blob": "f16d851bb00401cecb036aab2919e77b8faded69"
+    },
+    "tests/tools/algorithm-physical.py": {
+      "local_blob": "f2a35cc56b6ab764fb38bd17bd4bdfc72152dcb5",
+      "local_sha256": "b9a22c7bcbdd9a90df8d1f3c1a1e0f688baec2660298e2c2fafa3b6d70aefcc0",
+      "preimage_blob": "bb988de3bb829630aa94d469516be2b6c1f25dc6"
+    },
+    "tests/tools/evaluate-production-readiness.py": {
+      "local_blob": "958ba41bb9c55cbfe84d7ec568ab939b54250824",
+      "local_sha256": "92120dca42396ff1acacb9a2fc9bf94f360cc626290d2f50ce8cd60d994ee8dd",
+      "preimage_blob": "958ba41bb9c55cbfe84d7ec568ab939b54250824"
+    },
+    "tests/tools/physical-swap-probe.py": {
+      "local_blob": "51caaf3a74a79bcf202ecd7381a369bf9be4297f",
+      "local_sha256": "7ab63878d05e51049a62c65746b78063365dd4d89088152202fd47844fa0db6f",
+      "preimage_blob": "51caaf3a74a79bcf202ecd7381a369bf9be4297f"
+    },
+    "tests/tools/primary-real-swap-oracle.py": {
+      "local_blob": "4cb108d712f968fd1742a5386e4a81fabefe472c",
+      "local_sha256": "147225ea6613ce78e3a70b923997b18fe94ec88b320889166bc20dbbed54031d",
+      "preimage_blob": "4cb108d712f968fd1742a5386e4a81fabefe472c"
+    },
+    "tests/tools/qualify-primary-real-swap.py": {
+      "local_blob": "d85f61f1e787f3753294e79f4f02245107308ec0",
+      "local_sha256": "c93d050cea533c00d881927a157489bbccefa05735938488394a5625195645f2",
+      "preimage_blob": "d85f61f1e787f3753294e79f4f02245107308ec0"
+    },
+    "tests/tools/test-rootless.sh": {
+      "local_blob": "85e0faaa2767e4ea8c0656c746e3f03563bb28b7",
+      "local_sha256": "ffa7c1c51c7224d8b1ad95b3407b552b16dbff104fd5a531f6acc9c920ed8847",
+      "preimage_blob": "85e0faaa2767e4ea8c0656c746e3f03563bb28b7"
+    }
+  },
+  "status": "SCOPED_CANDIDATE_FULL_LOCAL_TREE_BLOCKED",
+  "toolchain": {
+    "clang": "17.0.0",
+    "gcc": "14.2.0",
+    "python": "3.13.5"
+  },
+  "watchdog_seconds": 90
+}

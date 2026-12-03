@@ -4,6 +4,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -82,7 +83,8 @@ class InterleavedTests(unittest.TestCase):
     def gates(self, result):
         for key, value in dict(auth=0, phase_a="BLOCKED", native_qualification="BLOCKED",
                                observation="UNKNOWN", persistence="UNPROVEN", durable_qualification="BLOCKED",
-                               logical_slot_binding="UNVERIFIED", compressed_handoff=False, forced_raw=False,
+                               logical_slot_binding="UNVERIFIED", source_erase_binding="UNVERIFIED",
+                               allocator_release="UNPROVEN", compressed_handoff=False, forced_raw=False,
                                import_enabled=False, physical="NO_GO", authenticated=False,
                                actual_route="ORDINARY").items():
             self.assertEqual(result[key], value)
@@ -92,6 +94,7 @@ class InterleavedTests(unittest.TestCase):
         result = ordinary.validate(*pair)
         self.gates(result)
         self.assertEqual(result["status"], "CONSISTENT_INTERLEAVED_ORDINARY_CORRELATION_ONLY")
+        self.assertEqual(result["fact_binding"], "UNVERIFIED")
         self.assertEqual((result["pages"], result["operations"], result["bytes_compared"]),
                          (count, 2*count, 3*4096*count))
         self.assertTrue(pair == before, "validator modified capture")
@@ -373,6 +376,198 @@ class InterleavedTests(unittest.TestCase):
             event(capture, "dtr")["receipt"] = "private"*100
             paths[1].write_text(json.dumps(capture), encoding="utf-8")
             run(2, "failed_stage")
+
+
+# The actual isolated recorder emits its sealed internal records. Host inputs
+# are deliberately synthetic: even a valid join cannot authenticate a capture.
+FACT_FIXTURE = r"""
+#include <inttypes.h>
+int recorder_fixture_main(int argc, char **argv);
+#define main recorder_fixture_main
+#include "native-ordinary-facts-host.c"
+#undef main
+
+int main(int argc, char **argv)
+{
+    struct swapz_ordinary_fact_record *output = calloc(5, sizeof(*output));
+    struct swapz_ordinary_fact mm, write, read;
+
+    assert(argc == 2 && output);
+    start(5);
+    mm = stored(101);
+    mm.generation = (u32)mm.store; /* Exact R120 MM producer identity. */
+    assert(swapz_ordinary_facts_append(&mm, NULL, 0));
+    mm.stage = SWAPZ_ORD_FACT_EVICT_SELECTED;
+    assert(swapz_ordinary_facts_append(&mm, NULL, 0));
+    write = target_fact(SWAPZ_ORD_FACT_MAP_PUBLISHED, 101);
+    assert(swapz_ordinary_facts_append(&write, NULL, 0));
+    write.stage = SWAPZ_ORD_FACT_WRITE_COMPLETE;
+    assert(swapz_ordinary_facts_append(&write, NULL, 0));
+    read = target_fact(SWAPZ_ORD_FACT_READ_COMPLETE, 101);
+    if (!strcmp(argv[1], "stale"))
+        ++read.map_generation; /* Existing recorder permits partial facts. */
+    else
+        assert(!strcmp(argv[1], "matched"));
+    for (size_t index = 0; index < sizeof(page); ++index)
+        page[index] = (u8)(17U + index * 3U);
+    assert(swapz_ordinary_facts_append(&read, page, sizeof(page)));
+    memset(page, 0, sizeof(page));
+    finish(true);
+    assert(swapz_ordinary_facts_export(output, 5) == 5);
+    for (u32 index = 0; index < 5; ++index) {
+        const struct swapz_ordinary_fact_record *record = &output[index];
+        const struct swapz_ordinary_fact *fact = &record->fact;
+        printf("%" PRIu32 " %" PRIu64 " %" PRIu64 " %" PRIu32
+               " %" PRIu64 " %" PRIu64 " %" PRIu64 " %" PRIu32
+               " %" PRIu64 " %" PRIu64 " %" PRIu32 " %" PRIu32
+               " %" PRIu32 " %" PRIu32 " ",
+               record->sequence, fact->area_epoch, fact->target, fact->swap_type,
+               fact->slot, fact->store, fact->cookie, fact->generation,
+               fact->operation, fact->map_generation, fact->stage, fact->status,
+               fact->logical_bytes, record->page_length);
+        for (u32 byte = 0; byte < record->page_length; ++byte)
+            printf("%02x", (unsigned)record->page[byte]);
+        putchar('\n');
+    }
+    memzero_explicit(output, 5 * sizeof(*output));
+    free(output);
+    release();
+    return 0;
+}
+"""
+FACT_COLUMNS = ("sequence area_epoch target swap_type slot store cookie generation "
+                "operation map_generation stage status logical_bytes page_length").split()
+
+
+def compile_fact_fixture(directory, compiler):
+    source = directory / "facts.c"
+    binary = directory / "facts"
+    source.write_text(FACT_FIXTURE, encoding="utf-8")
+    command = [compiler, "-std=gnu11", "-O2", "-g", "-Wall", "-Wextra", "-Wconversion",
+               "-Wshadow", "-Wstrict-prototypes", "-Wmissing-prototypes", "-Werror", "-pthread",
+               "-DSWAPZ_ROUND120_ORDINARY_FACTS_TEST", "-DSWAPZ_ORDINARY_FACTS_HOST_TEST",
+               "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer",
+               "-fno-pie", "-no-pie", "-I", str(Path(__file__).with_name("fixtures")),
+               str(source), "-o", str(binary)]
+    subprocess.run(command, check=True, timeout=60)
+    return binary
+
+
+def project_fact_records(raw, scope):
+    records = []
+    for line in raw.decode("ascii").splitlines():
+        *values, page = line.split(" ")
+        records.append(dict(zip(FACT_COLUMNS, map(int, values), strict=True), page=page))
+    return dict(schema="swapz-r120-fact-projection-v1", scope=copy.deepcopy(scope),
+                linux_source="c339f4010dea8b0d754f84ace70cd1b089878ef8", records=records)
+
+
+def fact_receipt(projection):
+    return dict(schema="swapz-r120-fact-receipt-v1", sha256=hashlib.sha256(json.dumps(
+        projection, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest())
+
+
+def matched_fact_capture():
+    manifest, capture = fixture(1)
+    area = dict(area_epoch=1, target=2, swap_type=3)
+    identity = dict(store=1, cookie=2, generation=1)
+    for scope in (manifest["scope"], capture["scope"], manifest["plan"],
+                  manifest["witnesses"][0]["scope"]):
+        scope.update(area)
+    manifest["witnesses"][0].update(identity)
+    for row in capture["events"]:
+        row.update(area)
+        if "logical" in row:
+            row.update(identity)
+        if "operation" in row:
+            row["operation"] = 4 if row["stage"].startswith("read_") else 3
+    rehash(manifest, capture)
+    return manifest, capture
+
+
+class FactBindingTests(unittest.TestCase):
+    gates = InterleavedTests.gates
+    def test_exact_record_readback_binding(self):
+        linux = os.environ.get("ROUND149_PINNED_LINUX")
+        # The actual recorder test always runs; the optional pinned original
+        # strengthens the source proof when the owner attaches those bytes.
+        if linux:
+            original = (Path(linux) / "mm/zswap.c").read_bytes()
+            original_blob = hashlib.sha1(b"blob " + str(len(original)).encode() + b"\0" + original).hexdigest()
+            self.assertEqual(original_blob, "ae19e301fced7e357a4c7587dfdd6abb890b9163")
+            writer = original.split(b"static int zswap_writeback_entry(", 1)[1].split(b"\n}\n", 1)[0]
+            anchors = (b"entry != xa_load(tree, offset)", b"zswap_decompress(entry, folio)",
+                       b"xa_erase(tree, offset)", b"zswap_entry_free(entry)",
+                       b"__swap_writeout(&ctx, folio)", b"swap_write_submit(&ctx)")
+            positions = [writer.index(anchor) for anchor in anchors]
+            self.assertEqual(positions, sorted(set(positions)))
+        manifest, capture = matched_fact_capture()
+        for compiler in ("gcc", "clang"):
+            with self.subTest(compiler=compiler), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                binary = compile_fact_fixture(root, compiler)
+                environment = dict(os.environ, ASAN_OPTIONS="detect_leaks=1:halt_on_error=1",
+                                   UBSAN_OPTIONS="halt_on_error=1")
+                def exported(mode):
+                    run = subprocess.run([str(binary), mode], check=True, capture_output=True,
+                                         timeout=10, env=environment)
+                    self.assertEqual(run.stderr, b"")
+                    return project_fact_records(run.stdout, manifest["scope"])
+                matched = exported("matched")
+                stale = exported("stale")
+                # The actual recorder accepts both as partial facts; same page
+                # bytes alone cannot identify the authoritative map incarnation.
+                self.assertEqual(matched["records"][-1]["page"], stale["records"][-1]["page"])
+                receipt = fact_receipt(matched)
+                result = ordinary.validate_facts(manifest, capture, matched, receipt)
+                self.gates(result)
+                self.assertEqual(result["fact_binding"], "CONSISTENT_UNAUTHENTICATED")
+                self.assertEqual(result["fact_records"], 5)
+                cases = [(stale, "fact_map_generation")]
+                for field, value, reason in (("operation", 9, "fact_operation"),
+                                             ("slot", 102, "fact_slot"),
+                                             ("page", "00" * 4096, "fact_readback")):
+                    mutant = copy.deepcopy(matched)
+                    mutant["records"][-1][field] = value
+                    cases.append((mutant, reason))
+                for index, field, value, reason in ((1, "cookie", 99, "fact_mm_identity"),
+                                                     (4, "sequence", 4, "fact_order"),
+                                                     (4, "status", False, "fact_status")):
+                    mutant = copy.deepcopy(matched)
+                    mutant["records"][index][field] = value
+                    cases.append((mutant, reason))
+                mutant = copy.deepcopy(matched)
+                mutant["records"].pop()
+                cases.append((mutant, "fact_coverage"))
+                mutant = copy.deepcopy(matched)
+                mutant["linux_source"] = "1" * 40
+                cases.append((mutant, "fact_source"))
+                mutant = copy.deepcopy(matched)
+                mutant["authenticated"] = True
+                cases.append((mutant, "fact_envelope"))
+                for projection, reason in cases:
+                    with self.assertRaisesRegex(ordinary.Invalid, "^" + reason + "$"):
+                        ordinary.validate_facts(manifest, capture, projection, fact_receipt(projection))
+                with self.assertRaisesRegex(ordinary.Invalid, "^fact_commitment$"):
+                    ordinary.validate_facts(manifest, capture, matched, dict(receipt, sha256="1"*64))
+                # Exercise the actual private-file CLI, not just imported logic.
+                paths = [root / name for name in ("manifest", "capture", "records", "receipt")]
+                for path, value in zip(paths, (manifest, capture, matched, receipt), strict=True):
+                    path.write_text(json.dumps(value), encoding="utf-8")
+                    path.chmod(0o600)
+                run = subprocess.run([sys.executable, "-B", str(PATH), *map(str, paths)],
+                                     capture_output=True, timeout=10)
+                self.assertEqual((run.returncode, run.stderr), (0, b""))
+                self.assertEqual(json.loads(run.stdout), result)
+                paths[2].write_text(json.dumps(stale), encoding="utf-8")
+                paths[3].write_text(json.dumps(fact_receipt(stale)), encoding="utf-8")
+                run = subprocess.run([sys.executable, "-B", str(PATH), *map(str, paths)],
+                                     capture_output=True, timeout=10)
+                self.assertEqual((run.returncode, run.stderr), (2, b""))
+                refused = json.loads(run.stdout)
+                self.gates(refused)
+                self.assertEqual(refused["fact_binding"], "UNVERIFIED")
+                self.assertEqual(refused["reason"], "fact_map_generation")
 
 
 if __name__ == "__main__":

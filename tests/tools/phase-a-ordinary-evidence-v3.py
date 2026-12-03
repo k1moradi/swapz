@@ -21,11 +21,18 @@ Cleanup and dtr retain the v2 fields, follow ALL complete chains, require
 zero debts and distinct receipts. Neither their provenance nor native slot
 binding is authenticated; complete envelope replay is not prevented.
 
-CLI reads only bounded private JSON files; never emits raw page bytes,
+Optional R120/R121 sealed-record projection plus independently retained digest
+checks exact MM identities, native operation tokens, map generation and the
+4096-byte original BIO readback. This is diagnostic only: a projection is
+not an authenticated native export, and EVICT_SELECTED precedes erase/free.
+
+CLI: MANIFEST CAPTURE [FACT_PROJECTION INDEPENDENT_RECEIPT]. Reads only bounded
+private JSON files; never emits raw page bytes,
 identities, paths or arbitrary errors. Structural consistency cannot prove
 native capture, persistence, durable qualification or consent. AUTH=0,
 Phase A BLOCKED, observation UNKNOWN; no I/O induced for evidence.
 """
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -45,7 +52,9 @@ MAX_ACTUAL_OPERATIONS = 32
 MAX_EVENTS = _v2.MAX_PAGES * len(STAGES) + 2
 DEBTS = frozenset({"maps", "bios", "pins", "reservations", "stores", "caps", "tickets", "quarantines"})
 GATES = dict(_v2.GATES, persistence="UNPROVEN", durable_qualification="BLOCKED",
-             logical_slot_binding="UNVERIFIED", actual_route="ORDINARY")
+             logical_slot_binding="UNVERIFIED", actual_route="ORDINARY",
+             source_erase_binding="UNVERIFIED", allocator_release="UNPROVEN",
+             fact_binding="UNVERIFIED")
 STATUS = "CONSISTENT_INTERLEAVED_ORDINARY_CORRELATION_ONLY"
 
 
@@ -163,12 +172,92 @@ def validate(manifest, capture):
                 bytes_compared=3 * _v2.PAGE_BYTES * completed, **GATES)
 
 
+# Normalized projection of the existing R120 internal fact records, not a
+# binary ABI or a new producer. The original C recorder has no positive owner.
+FACT_STAGES = {"stored": 1, "natural_evict": 2, "write_commit": 3,
+               "write_upper": 4, "read_upper": 5}
+FACT_FIELDS = _v2.AREA_KEYS | {"slot", "store", "cookie", "generation", "operation",
+                              "map_generation", "stage", "status", "logical_bytes",
+                              "sequence", "page_length", "page"}
+FACT_LIMIT = 256 * 1024
+LINUX_SOURCE = "c339f4010dea8b0d754f84ace70cd1b089878ef8"
+
+
+def validate_facts(manifest, capture, projection, receipt):
+    """Strict diagnostic join; no authentication or actual source erase claim.
+
+    Receipt must have been retained independently of the projection. All inputs
+    are private, immutable for this call. No logical identity is inferred from
+    matching bytes: only the supplied MM witness binds logical to native slot.
+    """
+    result = validate(manifest, capture)
+    shape(projection, {"schema", "scope", "linux_source", "records"}, "fact_envelope")
+    shape(receipt, {"schema", "sha256"}, "fact_receipt")
+    require(projection["schema"] == "swapz-r120-fact-projection-v1" and
+            projection["linux_source"] == LINUX_SOURCE, "fact_source")
+    require(receipt["schema"] == "swapz-r120-fact-receipt-v1" and
+            _v2.hex_string(receipt["sha256"], 32), "fact_receipt")
+    _v2.scope_valid(projection["scope"])
+    exact_fields(projection["scope"], manifest["scope"], _v2.SCOPE_KEYS, "fact_scope")
+    events = [row for row in capture["events"] if row["stage"] in FACT_STAGES]
+    records = projection["records"]
+    require(type(records) is list and len(records) == len(events), "fact_coverage")
+    generations = {}
+    native_tokens = set()
+    for ordinal, (record, event) in enumerate(zip(records, events, strict=True), 1):
+        shape(record, FACT_FIELDS, "fact_shape")
+        stage = FACT_STAGES[event["stage"]]
+        require(integer(record["sequence"], ordinal, ordinal) and
+                integer(record["stage"], stage, stage), "fact_order")
+        exact_fields(record, event, _v2.AREA_KEYS | {"slot"}, "fact_slot")
+        require(integer(record["status"], 0, 0) and
+                integer(record["logical_bytes"], _v2.PAGE_BYTES, _v2.PAGE_BYTES), "fact_status")
+        if stage in (1, 2):
+            exact_fields(record, event, {"store", "cookie", "generation"}, "fact_mm_identity")
+            # R120 original MM producer sets generation from the minted store.
+            require(record["generation"] == record["store"] and
+                    integer(record["operation"], 0, 0) and
+                    integer(record["map_generation"], 0, 0), "fact_mm_shape")
+            if stage == 1:
+                fresh(record["store"], native_tokens)
+                fresh(record["cookie"], native_tokens)
+        else:
+            require(all(integer(record[key], 0, 0) for key in ("store", "cookie", "generation")),
+                    "fact_target_shape")
+            exact_fields(record, event, {"operation"}, "fact_operation")
+            require(integer(record["map_generation"]), "fact_map_generation")
+            logical = event["logical"]
+            if stage == 3:
+                fresh(record["operation"], native_tokens)
+                generations[logical] = record["map_generation"]
+            else:
+                require(record["map_generation"] == generations.get(logical), "fact_map_generation")
+                if stage == 5:
+                    fresh(record["operation"], native_tokens)
+        if stage == 5:
+            require(integer(record["page_length"], _v2.PAGE_BYTES, _v2.PAGE_BYTES) and
+                    _v2.hex_string(record["page"], _v2.PAGE_BYTES) and
+                    record["page"] == event["page"], "fact_readback")
+        else:
+            require(integer(record["page_length"], 0, 0) and record["page"] == "", "fact_payload")
+    # Hash only the bounded, fully shape-checked normalized projection.
+    canonical = json.dumps(projection, sort_keys=True, separators=(",", ":"),
+                           ensure_ascii=True, allow_nan=False).encode("utf-8")
+    require(hashlib.sha256(canonical).hexdigest() == receipt["sha256"], "fact_commitment")
+    return dict(result, fact_binding="CONSISTENT_UNAUTHENTICATED", fact_records=len(records))
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
-        require(len(argv) == 2, "arguments")
-        result = validate(_v2.read_regular(argv[0], _v2.MAX_MANIFEST_BYTES),
-                          _v2.read_regular(argv[1], _v2.MAX_CAPTURE_BYTES))
+        require(len(argv) in (2, 4), "arguments")
+        manifest = _v2.read_regular(argv[0], _v2.MAX_MANIFEST_BYTES)
+        capture = _v2.read_regular(argv[1], _v2.MAX_CAPTURE_BYTES)
+        if len(argv) == 4:
+            result = validate_facts(manifest, capture, _v2.read_regular(argv[2], FACT_LIMIT),
+                                    _v2.read_regular(argv[3], 4096))
+        else:
+            result = validate(manifest, capture)
     except Invalid as error:
         result = dict(status="BLOCKED", reason=str(error), **GATES)
     except (ValueError, TypeError, KeyError, OverflowError, OSError, RecursionError):

@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Original pinned-codec shared-provider terminal/read fault regressions (AUTH0)."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURE = ROOT / "tests/runtime/native/fixtures/round148-decoder-terminal-fault.c"
+SHARED = ROOT / "src/kernel/zswap-original-decoder-shared.c"
+LINUX_PIN = "c339f4010dea8b0d754f84ace70cd1b089878ef8"
+
+
+def checked(command: list[str], stage: str, *, timeout: int = 60) -> subprocess.CompletedProcess[str]:
+    completed = subprocess.run(command, capture_output=True, text=True, timeout=timeout,
+                               check=False)
+    if completed.returncode:
+        raise RuntimeError(f"{stage}: exit={completed.returncode}: " +
+                           completed.stderr.split("\n", 1)[0][:300])
+    return completed
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--linux-root", required=True, type=Path)
+    parser.add_argument("--evidence-dir", required=True, type=Path)
+    args = parser.parse_args()
+    linux = args.linux_root.resolve()
+    evidence = args.evidence_dir.resolve()
+    evidence.mkdir(parents=True, exist_ok=True)
+    results: dict[str, object] = {
+        "round": 148, "agent": 4, "status": "FAIL", "auth": 0,
+        "native": "NOT_RUN", "physical": "NO_GO", "phase_a": "BLOCKED",
+        "compilers": {}, "first_error": None,
+    }
+    try:
+        previous = runpy.run_path(str(ROOT / "tests/tools/round085-original-decode-verify.py"))
+        if checked(["git", "-C", str(linux), "rev-parse", "HEAD"], "linux SHA").stdout.strip() != LINUX_PIN:
+            raise RuntimeError("original Linux SHA mismatch")
+        helpers = previous["verify_inputs"](linux)
+        with tempfile.TemporaryDirectory(prefix="round148-a4-") as temporary:
+            for compiler_name in ("gcc", "clang"):
+                compiler = shutil.which(compiler_name)
+                if compiler is None:
+                    raise RuntimeError("missing compiler " + compiler_name)
+                stage = Path(temporary) / compiler_name
+                stage.mkdir()
+                shim = previous["build_shim"](linux, stage, helpers)
+                staged = stage / "staged"
+                staged.mkdir()
+                (staged / "lz4_compress.c").write_bytes(previous["staged_bytes"](
+                    (linux / previous["LZ4_SOURCE"]).read_bytes(), LINUX_PIN, ""))
+                (staged / "lz4_decompress.c").write_bytes(previous["staged_decoder_bytes"](
+                    (linux / previous["LZ4_DECODER_SOURCE"]).read_bytes(), LINUX_PIN, ""))
+                (staged / "lz4defs.h").write_bytes((linux / "lib/lz4/lz4defs.h").read_bytes())
+                standard = helpers["compiler_standard"](compiler)
+                objects = []
+                for relative in ("lib/lzo/lzo1x_compress_safe.c", "lib/lzo/lzo1x_decompress_safe.c",
+                                 "lib/lz4/lz4_compress.c", "lib/lz4/lz4_decompress.c"):
+                    name = Path(relative).name
+                    source = staged / name if relative.startswith("lib/lz4") else linux / relative
+                    target = stage / (name + ".o")
+                    helpers["compile_object"](compiler, "-std=gnu11", source, target,
+                                               ["-I", str(shim), "-DCONFIG_64BIT=1"], original=True)
+                    objects.append(target)
+                adapter = stage / "original-compressor.c"
+                adapter.write_text(previous["COMPRESS_ADAPTER"])
+                flags = ["-I", str(shim), "-I", str(ROOT / "src/kernel"),
+                         "-DSWAPZ_ORIGINAL_STORAGE_TEST=1", "-DSWAPZ_ORIGINAL_DECODER_SHARED_TEST=1",
+                         "-DSWAPZ_ORIGINAL_EXTENT_TEST=1", "-DSWAPZ_ROUND066_IMPORT_DISK_TEST=1",
+                         "-DSWAPZ_ROUND067_IMPORT_DISK_PAYLOAD_TEST=1"]
+                for source in (ROOT / "src/kernel/codec.c",
+                               ROOT / "src/kernel/zswap-import-decoder-owner.c",
+                               ROOT / "src/kernel/zswap-original-decode.c", FIXTURE, adapter):
+                    target = stage / (source.stem + ".o")
+                    helpers["compile_object"](compiler, standard, source, target, flags)
+                    objects.append(target)
+                source_target = stage / "shared.o"
+                helpers["compile_object"](compiler, standard, SHARED, source_target, flags)
+                executable = stage / "terminal"
+                checked([compiler, "-fsanitize=address,undefined", "-fno-pie", "-no-pie",
+                         str(source_target), *(str(item) for item in objects),
+                         "-Wl,--wrap=swapz_zswap_import_decoder_owner_put",
+                         "-Wl,--wrap=pthread_cond_destroy", "-Wl,--wrap=pthread_cond_init",
+                         "-Wl,--wrap=pthread_mutex_lock", "-pthread", "-lcrypto",
+                         "-o", str(executable)], "link " + compiler_name)
+                cases = []
+                for scenario in range(11):
+                    process = subprocess.run([str(executable), str(scenario)],
+                                             capture_output=True, text=True, timeout=20,
+                                             check=False)
+                    (evidence / f"{compiler_name}-case-{scenario}.stdout").write_text(process.stdout)
+                    (evidence / f"{compiler_name}-case-{scenario}.stderr").write_text(process.stderr)
+                    if (process.returncode or process.stderr or
+                            not process.stdout.startswith(f"PASS ROUND148_A4 scenario={scenario} ")):
+                        raise RuntimeError(f"{compiler_name} case={scenario}: exit={process.returncode} " +
+                                           process.stderr.split("\n", 1)[0][:250])
+                    cases.append(scenario)
+                results["compilers"][compiler_name] = {"status": "PASS", "scenarios": cases}
+        results["status"] = "PASS_HOST_ONLY"
+        return 0
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+        results["first_error"] = {"kind": type(error).__name__,
+                                  "reason": str(error).split("\n", 1)[0][:350]}
+        print("FIRST_ERROR ROUND148_A4 " + json.dumps(results["first_error"]), file=sys.stderr)
+        return 1
+    finally:
+        (evidence / "results.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

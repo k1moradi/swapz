@@ -170,6 +170,43 @@ class AdversarialPhysicalCampaign(unittest.TestCase):
         self.assertNotEqual(
             QUALIFICATION.evaluate(rows, protocol="v2")["status"], "PASS")
 
+    def test_allocation_report_refuses_proxy_savings(self):
+        record = pair(1, 1100, workload="sd-high-occupancy-churn")
+        for label in ("raw", "swapz"):
+            arm = record[label]
+            arm.update(occupied_pages=8, operation_recipe_sha256="a" * 64,
+                       oracle={"verified_pages": 8, "mismatches": 0,
+                               "expected_sha256": "b" * 64,
+                               "actual_sha256": "b" * 64})
+            arm["lower_io"]["lower_write_bytes"] = (
+                8 if label == "raw" else 2) * 4096
+        record["swapz"].update(target_status_after={"cursor": 2},
+                               allocated_m=2, packed_cost_c=2)
+        report = EVIDENCE.physical_allocation_report([record])
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertTrue(report["matched_final_image"])
+        self.assertTrue(report["matched_operation_counts"])
+        self.assertEqual(report["arms"]["swapz"]["lower_write_4k_blocks"], 2)
+        self.assertEqual(report["arms"]["swapz"]["allocator_cursor_end"], 2)
+        for name in ("logical_n", "allocated_m", "raw_cost_c", "packed_cost_c"):
+            self.assertIsNone(report[name])
+        record["swapz"]["oracle"]["actual_sha256"] = "c" * 64
+        record["swapz"]["write_ops"] = 2
+        record["swapz"]["lower_io"]["lower_write_bytes"] = 512
+        report = EVIDENCE.physical_allocation_report([record])
+        self.assertFalse(report["matched_final_image"])
+        self.assertFalse(report["matched_operation_counts"])
+        self.assertIsNone(report["arms"]["swapz"]["lower_write_4k_blocks"])
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertIsNone(EVIDENCE.physical_allocation_report(
+            [record, record])["arms"])
+        for invalid in (True, -1, 1 << 64, 4096.0):
+            record["swapz"]["lower_io"]["lower_write_bytes"] = invalid
+            report = EVIDENCE.physical_allocation_report([record])
+            self.assertIsNone(report["arms"]["swapz"]["lower_write_4k_blocks"])
+        record["analysis_usable"] = False
+        self.assertIsNone(EVIDENCE.physical_allocation_report([record])["arms"])
+
     def test_incomplete_v2_cohort_is_blocked_without_measured_fail(self):
         # The producer must not turn an omitted frozen or amendment pair into
         # a physical FAIL merely because an evaluator summary is incomplete.
@@ -1588,6 +1625,7 @@ class CapacityRamPropagation(unittest.TestCase):
     def test_sealer_preserves_measured_fail_and_blocks_unverified(self):
         campaign = self.synthetic_seal(self.LIMIT + 1024)
         self.assertEqual(campaign["campaign_status"], "PASS")
+        self.assertEqual(campaign["physical_allocation"]["status"], "BLOCKED")
         capacity = campaign["capacity_and_ram"]
         self.assertNotIn("ram_acceptance_status", capacity)
         self.assertNotIn("ram_limit_bytes", capacity)

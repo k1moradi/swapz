@@ -392,18 +392,55 @@ class AlgorithmPhysicalTest(unittest.TestCase):
         device_discovery.assert_not_called()
 
     def test_unsupported_arch_recovers_pending_trial_but_refuses_new_partition_trial(self):
+        # Exercise the actual ABI gate, not a mock that lets unsupported
+        # geometry through to the redundant architecture check.
+        for machine, page_bytes in (("riscv64", 4096), ("aarch64", 16384)):
+            with self.subTest(machine=machine, page_bytes=page_bytes), \
+                 mock.patch.object(subject.os, "geteuid", return_value=1000), \
+                 mock.patch.object(subject.platform, "system", return_value="Linux"), \
+                 mock.patch.object(subject.platform, "machine", return_value=machine), \
+                 mock.patch.object(subject.struct, "calcsize", return_value=8), \
+                 mock.patch.object(subject.sys, "byteorder", "little"), \
+                 mock.patch.object(subject.os, "sysconf", return_value=page_bytes), \
+                 mock.patch.object(subject, "_require_bare_metal_host", return_value=True), \
+                 mock.patch.object(subject, "_recover_pending_algorithm_trial") as recovery, \
+                 mock.patch.object(subject.subprocess, "run") as discovery, \
+                 mock.patch("builtins.input") as consent:
+                with self.assertRaisesRegex(ValueError, "physical trial requires"):
+                    subject._require_read_only_preflight()
+                recovery.assert_called_once_with()
+                discovery.assert_not_called()
+                consent.assert_not_called()
+
+    def test_pending_recovery_refusal_precedes_unsupported_new_trial_abi(self):
         with mock.patch.object(subject.os, "geteuid", return_value=1000), \
-             mock.patch.object(subject, "_require_development_linux_abi"), \
+             mock.patch.object(subject.platform, "system", return_value="Linux"), \
              mock.patch.object(subject.platform, "machine", return_value="riscv64"), \
-             mock.patch.object(subject, "_require_bare_metal_host", return_value=True), \
-             mock.patch.object(subject, "_recover_pending_algorithm_trial") as recovery, \
-             mock.patch.object(subject.subprocess, "run") as discovery, \
-             mock.patch("builtins.input") as consent:
-            with self.assertRaisesRegex(ValueError, "kernel.*x86_64"):
+             mock.patch.object(subject, "_require_bare_metal_host", return_value=False), \
+             mock.patch.object(subject, "_recover_pending_algorithm_trial",
+                               side_effect=subject.PendingRecoveryError("pending")), \
+             mock.patch.object(subject.subprocess, "run") as discovery:
+            with self.assertRaisesRegex(subject.PendingRecoveryError, "pending"):
                 subject._require_read_only_preflight()
-        recovery.assert_called_once()
-        discovery.assert_not_called()
-        consent.assert_not_called()
+            discovery.assert_not_called()
+
+    def test_nonlinux_or_container_refuses_before_pending_recovery(self):
+        for system in ("Darwin", "Linux"):
+            with self.subTest(system=system), \
+                 mock.patch.object(subject.os, "geteuid", return_value=1000), \
+                 mock.patch.object(subject.platform, "system", return_value=system), \
+                 mock.patch.object(subject, "_require_bare_metal_host",
+                                   side_effect=ValueError("container")) as host, \
+                 mock.patch.object(subject, "_recover_pending_algorithm_trial") as recovery, \
+                 mock.patch.object(subject.subprocess, "run") as discovery:
+                with self.assertRaisesRegex(ValueError, "Linux|container"):
+                    subject._require_read_only_preflight()
+                if system == "Darwin":
+                    host.assert_not_called()
+                else:
+                    host.assert_called_once_with(allow_virtual=True)
+                recovery.assert_not_called()
+                discovery.assert_not_called()
 
     def test_auto_recovery_is_one_fixed_root_command(self):
         with mock.patch.object(subject.shutil, "which",

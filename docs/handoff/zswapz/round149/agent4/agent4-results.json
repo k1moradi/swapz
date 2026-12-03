@@ -1,0 +1,396 @@
+{
+  "round": 149,
+  "provider": "ACTUAL_CURRENT_SHARED_DECODER_GATE",
+  "reviewed_source": "6b8d7413bc134852ac370fd3eed41e453b9ab8bb",
+  "engineering_snapshot": "11c0f628d7a26c6068182d7c310f9036237bb16c",
+  "source_mapped_authenticated": 0,
+  "phase_a": "BLOCKED",
+  "route": "ORDINARY",
+  "import_active": 0,
+  "physical_io": false,
+  "native": "NOT_RUN",
+  "lower": "MODELED_RAM_ONLY",
+  "epoch": "MODELED_FRESH_EXTERNAL_BROKER_CAP_PAIR",
+  "compilers": {
+    "gcc": {
+      "codecs": {
+        "1": {
+          "checks": 12550,
+          "lower_reads": 14,
+          "lifecycle_gets": 2,
+          "lifecycle_puts": 2,
+          "transient_gets": 9,
+          "transient_puts": 9,
+          "map_bytes": 20,
+          "storage_bytes": 17640,
+          "legacy_bytes": 15696,
+          "overhead_bytes": 1944,
+          "provider_bytes": 1848,
+          "sidecar_bytes": 1888,
+          "handle_bytes": 24,
+          "gate_bytes": 88,
+          "exact_compressed_comparisons": 7
+        },
+        "2": {
+          "checks": 16646,
+          "lower_reads": 14,
+          "lifecycle_gets": 2,
+          "lifecycle_puts": 2,
+          "transient_gets": 9,
+          "transient_puts": 9,
+          "map_bytes": 20,
+          "storage_bytes": 17640,
+          "legacy_bytes": 15696,
+          "overhead_bytes": 1944,
+          "provider_bytes": 1848,
+          "sidecar_bytes": 1888,
+          "handle_bytes": 24,
+          "gate_bytes": 88,
+          "exact_compressed_comparisons": 7
+        }
+      },
+      "semantic_negatives": {
+        "direct_provider_bypass": "SEMANTIC_FAIL line=62 atomic_load(&gate.entrants) == 1U && gate.owner == &storage.provider",
+        "duplicate_lower_read": "SEMANTIC_FAIL line=255 lower_reads == before + 1U && transient_gets == previous_gets + 1U && transient_gets == transient_puts",
+        "gate_close_bypass": "SEMANTIC_FAIL line=144 host_session_live && host_session_consumed && !gate.owner && !atomic_load(&gate.entrants)",
+        "lost_storage_quarantine": "SEMANTIC_FAIL line=73 swapz_shared_storage_decoder_close(&storage) == -ESHUTDOWN"
+      },
+      "standard": "-std=c23",
+      "release_faults": [
+        {
+          "codec": 1,
+          "fault": 1,
+          "checks": 8303,
+          "held": 1,
+          "references": 3,
+          "lower_reads": 1
+        },
+        {
+          "codec": 1,
+          "fault": 2,
+          "checks": 8306,
+          "held": 0,
+          "references": 2,
+          "lower_reads": 1
+        },
+        {
+          "codec": 2,
+          "fault": 1,
+          "checks": 8303,
+          "held": 1,
+          "references": 3,
+          "lower_reads": 1
+        },
+        {
+          "codec": 2,
+          "fault": 2,
+          "checks": 8306,
+          "held": 0,
+          "references": 2,
+          "lower_reads": 1
+        }
+      ]
+    },
+    "clang": {
+      "codecs": {
+        "1": {
+          "checks": 12550,
+          "lower_reads": 14,
+          "lifecycle_gets": 2,
+          "lifecycle_puts": 2,
+          "transient_gets": 9,
+          "transient_puts": 9,
+          "map_bytes": 20,
+          "storage_bytes": 17640,
+          "legacy_bytes": 15696,
+          "overhead_bytes": 1944,
+          "provider_bytes": 1848,
+          "sidecar_bytes": 1888,
+          "handle_bytes": 24,
+          "gate_bytes": 88,
+          "exact_compressed_comparisons": 7
+        },
+        "2": {
+          "checks": 16646,
+          "lower_reads": 14,
+          "lifecycle_gets": 2,
+          "lifecycle_puts": 2,
+          "transient_gets": 9,
+          "transient_puts": 9,
+          "map_bytes": 20,
+          "storage_bytes": 17640,
+          "legacy_bytes": 15696,
+          "overhead_bytes": 1944,
+          "provider_bytes": 1848,
+          "sidecar_bytes": 1888,
+          "handle_bytes": 24,
+          "gate_bytes": 88,
+          "exact_compressed_comparisons": 7
+        }
+      },
+      "semantic_negatives": {
+        "direct_provider_bypass": "SEMANTIC_FAIL line=62 atomic_load(&gate.entrants) == 1U && gate.owner == &storage.provider",
+        "duplicate_lower_read": "SEMANTIC_FAIL line=256 lower_reads == before + 1U && transient_gets == previous_gets + 1U && transient_gets == transient_puts",
+        "gate_close_bypass": "SEMANTIC_FAIL line=145 host_session_live && host_session_consumed && !gate.owner && !atomic_load(&gate.entrants)",
+        "lost_storage_quarantine": "SEMANTIC_FAIL line=73 swapz_shared_storage_decoder_close(&storage) == -ESHUTDOWN"
+      },
+      "standard": "-std=c23",
+      "release_faults": [
+        {
+          "codec": 1,
+          "fault": 1,
+          "checks": 8303,
+          "held": 1,
+          "references": 3,
+          "lower_reads": 1
+        },
+        {
+          "codec": 1,
+          "fault": 2,
+          "checks": 8306,
+          "held": 0,
+          "references": 2,
+          "lower_reads": 1
+        },
+        {
+          "codec": 2,
+          "fault": 1,
+          "checks": 8303,
+          "held": 1,
+          "references": 3,
+          "lower_reads": 1
+        },
+        {
+          "codec": 2,
+          "fault": 2,
+          "checks": 8306,
+          "held": 0,
+          "references": 2,
+          "lower_reads": 1
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "hosted_push": false,
+    "scope": "EXACT_REVIEWED_DEPENDENCIES_ONLY",
+    "local_head": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3"
+  },
+  "binding_controls": {
+    "not_actions": "actual ordinary main push required",
+    "not_push": "actual ordinary main push required",
+    "wrong_ref": "actual ordinary main push required",
+    "wrong_repo": "actual ordinary main push required",
+    "wrong_after": "actual ordinary main push required",
+    "forced": "actual ordinary main push required",
+    "missing_before": "actual push before not sole parent",
+    "wrong_env_before": "actual push before not sole parent",
+    "zero_before": "actual push before not sole parent",
+    "wrong_parent": "actual push before not sole parent",
+    "merge_parent": "actual push before not sole parent"
+  },
+  "source_identities": {
+    "src/kernel/authority.c": {
+      "blob": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+      "sha256": "df7a5273c124888f6044b83d41eb6915484d06403515550d7d4af7af0ae6d633",
+      "bytes": 191066
+    },
+    "src/kernel/authority.h": {
+      "blob": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+      "sha256": "254d95823f2277355a41e2d938490103763229f6772d96293fc0c26c4df413e7",
+      "bytes": 40603
+    },
+    "src/kernel/codec.c": {
+      "blob": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+      "sha256": "3f80959226fb1827da032de8383cef91e19f25371cf7b60ce8ab1c6df3ad3088",
+      "bytes": 32510
+    },
+    "src/kernel/codec.h": {
+      "blob": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
+      "sha256": "5985ee567a944b76251d81c438ea2226ad90e5d8cb7e03df438e9cb4a4d3caca",
+      "bytes": 11792
+    },
+    "src/kernel/gc-cost.h": {
+      "blob": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",
+      "sha256": "6dff471f91a4d27ee5b5f81c88758fbdcdf5c0e15241dd7b4c5ae57c237fdb7c",
+      "bytes": 5336
+    },
+    "src/kernel/zswap-original-storage.c": {
+      "blob": "e96523cec505a6d6e822e832f2dc5a5cea589c32",
+      "sha256": "f1eca3dd6998a3250323295cda79332090b842ab30692937f7b1334d3f9ce2ff",
+      "bytes": 30304
+    },
+    "src/kernel/zswap-original-storage.h": {
+      "blob": "b84f033abf2518399d025c8941302917018892d8",
+      "sha256": "5dc54fb7ad0b1ced827bf5c8627fd6f10dbd590c488e6407cf5b25cbd8404607",
+      "bytes": 8574
+    },
+    "src/kernel/zswap-original-extent.c": {
+      "blob": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
+      "sha256": "5cfd25f5cec0e9ebed5d6d1fe70fd0f4212e1d31d6a3d821dfc880203e64924e",
+      "bytes": 10545
+    },
+    "src/kernel/zswap-original-extent.h": {
+      "blob": "5664e6078f7186a7791ea16764f770b8f67d6626",
+      "sha256": "4c6a5e4253bc141866a5a2d98fce27a6cc21876b6df8bbfa68b3e13b07d83dae",
+      "bytes": 3717
+    },
+    "src/kernel/zswap-original-decoder-shared.c": {
+      "blob": "8048ae20ce7a34eab8a7615f528217d3575f5ffa",
+      "sha256": "6ca428d385fc3a4c8849581b3bf779a19845b95e7cfd0ff8e769c26d124a5b88",
+      "bytes": 25521
+    },
+    "src/kernel/zswap-original-decoder-shared.h": {
+      "blob": "eaf01b6a1a1f1e697c0557d303be7e6092b3f95a",
+      "sha256": "9992828c8b1f4872323a869c93d758513cf54e7172e30c7d5523af42bddecf74",
+      "bytes": 8719
+    },
+    "src/kernel/zswap-original-storage-shared-decoder.c": {
+      "blob": "c59cdf4d4e203a9a40d09e9048d3eba786d2e0cc",
+      "sha256": "a5c2835693ec8a2b660d87ea32c95e7379d43f7d55fe0328082d18080eb9d057",
+      "bytes": 10679
+    },
+    "src/kernel/zswap-original-storage-shared-decoder.h": {
+      "blob": "6b1e3dc0230740be0d5f0e038b270d4984b5277d",
+      "sha256": "6d75c8f637911c5deacc27228fda462a7ba53ffedb5e7257e510c2e248703995",
+      "bytes": 3533
+    },
+    "src/kernel/zswap-original-decoder-handles.h": {
+      "blob": "0f103783aee10d18df5c502fdf553f7ac6a0035d",
+      "sha256": "aee82012987da63b0e4b38503c4d58bcef3e3dc28f50215725a7b3e4300355cc",
+      "bytes": 3618
+    },
+    "src/kernel/zswap-original-decode.c": {
+      "blob": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
+      "sha256": "cda47a35842659292e878b9d1674a4310e4ddd4c4bed7eb85912ee7b9722b242",
+      "bytes": 3815
+    },
+    "src/kernel/zswap-original-decode.h": {
+      "blob": "a247d1aaf9865de71f97cd980be806b8d8c7c20e",
+      "sha256": "329414126550332298e9df055ffce64956b7e46b590d6e5084a14bdc7198db5e",
+      "bytes": 2106
+    },
+    "src/kernel/zswap-import-decoder-owner.c": {
+      "blob": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
+      "sha256": "ce94441cebae169cdab66a5b1cbb0ca6ae135f1b3bb0b701de6063cd099057d5",
+      "bytes": 5609
+    },
+    "src/kernel/zswap-import-decoder-owner.h": {
+      "blob": "e1b4b903567070e2307f7d05f8e48c14e0bb3768",
+      "sha256": "cfef7e3b3b2d7666769219fa8067bf977390fce91235719df097c9f2841b7b89",
+      "bytes": 2752
+    },
+    "src/kernel/zswap-import-codec.h": {
+      "blob": "5620e090815943407e863fd8888e390f1cd00c2f",
+      "sha256": "9284db5a3720330123f6fe6741d917d086eea79675612a08173fc97f9da21f00",
+      "bytes": 8855
+    },
+    "tests/tools/round096-shared-storage-gated-decoder-verify.py": {
+      "blob": "777adb749315dae8dad23ec2cf64a9bc84e15055",
+      "sha256": "5d6360958f0b13b5489065e751b00f587781eead03a1308f1883ad3c73db52a8",
+      "bytes": 16857
+    },
+    "tests/tools/round085-original-decode-verify.py": {
+      "blob": "72000c8702e4ebf9c1e19b52d69736e0c2b4affb",
+      "sha256": "a26f0e8dbfe4ef830437c2ff4122414b496ad5d3dbf68ef2664ea4292f4f83f0",
+      "bytes": 45960
+    },
+    "tests/tools/round080-original-lzo1x-independent-decoder-verify.py": {
+      "blob": "c2bd6a4d35bc8261e94743f92166b7c436d3c1f2",
+      "sha256": "5e333a432c3e6c4f2e1f84baeb3608ed81137313afee0f1c0413e5ad6f9b0e09",
+      "bytes": 18840
+    },
+    "tests/tools/current_source_qualification.py": {
+      "blob": "5f7c7fb19be35605d65b528401c80c591d194385",
+      "sha256": "6821298a47ffdf2e634c26e20873d510e90a9a1786d5e31dfd568e66952b77ef",
+      "bytes": 5959
+    },
+    "tests/runtime/native/fixtures/round096-shared-storage-gated-decoder.c": {
+      "blob": "8b4d32092e335f444ee44b354f71ac39a210746c",
+      "sha256": "996779e33aecca2c51b044e52a33d9ce9ad0faa71952590cc9a66eda34300bc1",
+      "bytes": 17146
+    },
+    "tests/runtime/native/fixtures/round149-current-gated-decoder.c": {
+      "blob": "c65800cc1b0c9d743e77b9a7ba9b43093c6fbda3",
+      "sha256": "a2d03139662892b4b68d409c54c106fd6a8097a6f5eb504bde466ad1814c4b89",
+      "bytes": 3997
+    },
+    "tests/tools/round149-current-gated-decoder-verify.py": {
+      "blob": "cb8a36f608eb573069ab28532243aae119f18e5a",
+      "sha256": "c29ac59649510736c803d8c6f1d558ae1bfe8cd835feb4364dda58489092bf14",
+      "bytes": 16072
+    }
+  },
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "original_identities": {
+    "mm/zswap.c": {
+      "blob": "ae19e301fced7e357a4c7587dfdd6abb890b9163",
+      "sha256": "7a61e6309b35120ce6cd1c11535088fe5253c59ee289d5ee40f097a0343bdad8",
+      "bytes": 54468
+    },
+    "crypto/lzo.c": {
+      "blob": "d43242b24b4e831e7e0d26f38d2f263877d5748e",
+      "sha256": "c1dbdbcd7f18f0d3c09d51d897176ec7233c5dc58e2004d25e2aaf8d93bc8040",
+      "bytes": 2009
+    },
+    "crypto/lz4.c": {
+      "blob": "57b713516aefac823f2af9481c828027b42490dd",
+      "sha256": "44ba01913652fa7254d8d35e8a45d61a89f66b6f5978a04ea3ca909b3d00d91c",
+      "bytes": 1972
+    },
+    "include/linux/lzo.h": {
+      "blob": "4d30e3624acd237290dbfeaefdb9c710e4f85f56",
+      "sha256": "6323519cb8c1a03a9651027d6e576573fcfe1b196ff1798f8ebf441d0c217cb4",
+      "bytes": 1980
+    },
+    "lib/lzo/lzo1x_compress.c": {
+      "blob": "01586af2347f5e2f8c8528b94e02622fc8b262c8",
+      "sha256": "bce7c072f1040267ec820bea6f76972bd0533ab2175edb398d478dc6d9fe8ed4",
+      "bytes": 10469
+    },
+    "lib/lzo/lzo1x_compress_safe.c": {
+      "blob": "371c9f849492814afed88a443acb2262dcf35dfe",
+      "sha256": "e999b0f527f066696da13c7a509592ee9c4d5b6563e06a99e6a2662b4e60fbe8",
+      "bytes": 495
+    },
+    "lib/lzo/lzo1x_decompress_safe.c": {
+      "blob": "318abb82c63d2c27c0d5497b7cf4e21d87d13154",
+      "sha256": "f481e9df6835eea59c555017e4446cbf6f8d4062d0c04a52fa99d4de5846be04",
+      "bytes": 6482
+    },
+    "lib/lzo/lzodefs.h": {
+      "blob": "b60851fcf6ce54b57e87d04e917deaa2b6cf62cc",
+      "sha256": "e2e1bab42551bd544d5798ba75570386e0af53f4300a9cca561640c4480c3a94",
+      "bytes": 1864
+    },
+    "include/linux/lz4.h": {
+      "blob": "ad6042a718b5428792b795db7a8d4ad44c24a985",
+      "sha256": "e8f8201156a05f9e01a20487c731d99b4914c2380b09f3e562c7aae234029f57",
+      "bytes": 27335
+    },
+    "lib/lz4/lz4_compress.c": {
+      "blob": "2a397bb2c661d9c2e4a7a67d5f50f06bfd42f1f2",
+      "sha256": "0c94d03e1d1d89adf3f11c7665194b8f50eed85369395577763690b343f0515e",
+      "bytes": 23363
+    },
+    "lib/lz4/lz4_decompress.c": {
+      "blob": "3a2cd9acada4a09ef70a344090d48167c46088a1",
+      "sha256": "bdbc6864ba7bc05bbaedbe21875758a83d8cec0d6db648b6b70147da4804e86a",
+      "bytes": 20935
+    },
+    "lib/lz4/lz4defs.h": {
+      "blob": "17277ec16919f3a554afc7d91ad515c493d745ca",
+      "sha256": "38dc425247b3dd4d9b91a634407f973921f0d9bb67892c48e810e1cf323e1456",
+      "bytes": 6812
+    }
+  },
+  "staged_lz4": [
+    "63eb4be2e23caf770649af18f6a7b2b82d79a5e7",
+    "8ca9e57ea0d03918e85e4aabcf472fe906b6bc7f"
+  ],
+  "compiler_versions": {
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+    "clang": "clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)"
+  },
+  "conclusion": "PASS"
+}

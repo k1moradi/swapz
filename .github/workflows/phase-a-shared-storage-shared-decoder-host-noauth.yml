@@ -27,10 +27,14 @@ on:
       - "tests/tools/round085-original-decode-verify.py"
       - "tests/tools/round080-original-lzo1x-independent-decoder-verify.py"
       - "tests/tools/current_source_qualification.py"
+      - "src/kernel/zswap-original-decoder-shared.c"
+      - "src/kernel/zswap-original-decoder-shared.h"
       - "src/kernel/zswap-original-storage-shared-decoder.c"
       - "src/kernel/zswap-original-storage-shared-decoder.h"
       - "tests/runtime/native/fixtures/round096-shared-storage-gated-decoder.c"
       - "tests/tools/round096-shared-storage-gated-decoder-verify.py"
+      - "tests/tools/round149-current-gated-decoder-verify.py"
+      - "tests/runtime/native/fixtures/round149-current-gated-decoder.c"
       - ".github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml"
 permissions:
   contents: read
@@ -76,5 +80,19 @@ jobs:
         with:
           name: round096-agent5-shared-storage-gated-exact-stream
           path: ${{ runner.temp }}/agent5-shared
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Current exact storage and shared decoder composition (separate R149 lane)
+        if: ${{ !cancelled() }}
+        working-directory: swapz
+        env:
+          SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: timeout 90s python3 -B tests/tools/round149-current-gated-decoder-verify.py ../original-linux "$RUNNER_TEMP/agent4-current-gate"
+      - name: Retain current composition evidence independently of frozen R096
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: round149-agent4-current-storage-gate
+          path: ${{ runner.temp }}/agent4-current-gate
           if-no-files-found: warn
           retention-days: 14

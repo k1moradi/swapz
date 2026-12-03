@@ -1,0 +1,498 @@
+diff --git a/.github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml b/.github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml
+index 0d16993197c3ae587703d6e7111d698da3dd20a6..d4f5a847327630e93decdca3963c559fc404be23 100644
+--- a/.github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml
++++ b/.github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml
+@@ -27,10 +27,14 @@ on:
+       - "tests/tools/round085-original-decode-verify.py"
+       - "tests/tools/round080-original-lzo1x-independent-decoder-verify.py"
+       - "tests/tools/current_source_qualification.py"
++      - "src/kernel/zswap-original-decoder-shared.c"
++      - "src/kernel/zswap-original-decoder-shared.h"
+       - "src/kernel/zswap-original-storage-shared-decoder.c"
+       - "src/kernel/zswap-original-storage-shared-decoder.h"
+       - "tests/runtime/native/fixtures/round096-shared-storage-gated-decoder.c"
+       - "tests/tools/round096-shared-storage-gated-decoder-verify.py"
++      - "tests/tools/round149-current-gated-decoder-verify.py"
++      - "tests/runtime/native/fixtures/round149-current-gated-decoder.c"
+       - ".github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml"
+ permissions:
+   contents: read
+@@ -78,3 +82,17 @@ jobs:
+           path: ${{ runner.temp }}/agent5-shared
+           if-no-files-found: warn
+           retention-days: 14
++      - name: Current exact storage and shared decoder composition (separate R149 lane)
++        if: ${{ !cancelled() }}
++        working-directory: swapz
++        env:
++          SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
++        run: timeout 90s python3 -B tests/tools/round149-current-gated-decoder-verify.py ../original-linux "$RUNNER_TEMP/agent4-current-gate"
++      - name: Retain current composition evidence independently of frozen R096
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: round149-agent4-current-storage-gate
++          path: ${{ runner.temp }}/agent4-current-gate
++          if-no-files-found: warn
++          retention-days: 14
+diff --git a/tests/runtime/native/fixtures/round149-current-gated-decoder.c b/tests/runtime/native/fixtures/round149-current-gated-decoder.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..c65800cc1b0c9d743e77b9a7ba9b43093c6fbda3
+--- /dev/null
++++ b/tests/runtime/native/fixtures/round149-current-gated-decoder.c
+@@ -0,0 +1,91 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Extend the unchanged R096 actual storage fixture, with the current provider
++ * only. The ordered owner, RAM lower medium and external epoch stay modeled.
++ * Each fault runs in a separate process: quarantined storage is never reused.
++ */
++#define main round096_clean_main
++#define __wrap_swapz_zswap_import_decoder_owner_put round096_observed_put
++#include "round096-shared-storage-gated-decoder.c"
++#undef __wrap_swapz_zswap_import_decoder_owner_put
++#undef main
++
++static int release_fault;
++static struct swapz_zswap_import_decoder_lease *failed_lease;
++
++int __wrap_swapz_zswap_import_decoder_owner_put(struct swapz_zswap_import_decoder_lease *lease)
++{
++	if (reading && release_fault) {
++		CHECK(!failed_lease && lease->owner && lease->owner->active_readers == 2U);
++		failed_lease = lease;
++		if (release_fault == 1)
++			return -EAGAIN; /* Exact genuine owner_get remains held. */
++		CHECK(!round096_observed_put(lease));
++		return -EIO; /* Reported failure after genuine consumption. */
++	}
++	return round096_observed_put(lease);
++}
++
++static void exercise_release_fault(swapz_u8 codec)
++{
++	swapz_u64 pin;
++	unsigned int index, held = 0;
++	const struct swapz_shared_original_record *record;
++	unsigned int references = release_fault == 1 ? 3U : 2U;
++
++	CHECK(!swapz_original_decoder_shared_gate_init(&gate));
++	for (index = 0; index < sizeof(bytes); ++index)
++		bytes[index] = (swapz_u8)((index / 32U) % 11U);
++	reset();
++	raw(0);
++	raw(0);
++	CHECK(!store(0, 3, codec, NULL, 0));
++	CHECK(!swapz_shared_original_pin(&authority, 0, &pin));
++	record = swapz_shared_original_view(&authority, pin);
++	CHECK(record && record->decoder == &storage);
++	expected_read_pin = pin;
++	memset(decoded, 0xa5, sizeof(decoded));
++	reading = 1;
++	CHECK(swapz_shared_storage_decoder_read(&storage, storage.epoch, pin,
++		compressed, scratch, verified, decoded, sizeof(decoded)) == -EIO);
++	reading = 0;
++	unchanged();
++	CHECK(!memcmp(compressed, original_stream, original_length) && original_length);
++	CHECK(failed_lease && lower_reads == 1U && transient_gets == 1U &&
++		transient_puts == (unsigned int)(release_fault == 2));
++	CHECK(codec_references() == references && storage.provider.faulted);
++	CHECK(!storage.scoped_pin && !storage.scoped_bytes && !atomic_load(&gate.entrants) &&
++		!atomic_load(&storage.provider.active_reads));
++	for (index = 0; index < SWAPZ_ORIGINAL_DECODER_SHARED_READ_SLOTS; ++index) {
++		const struct swapz_original_decoder_shared_read_slot *slot = &storage.provider.reads[index];
++		CHECK(!slot->busy && !!slot->lease.owner == !!slot->lease_acquired);
++		if (slot->lease.owner) {
++			CHECK(&slot->lease == failed_lease && slot->lease.owner == &storage.provider.providers[codec - 1U]);
++			++held;
++		}
++	}
++	CHECK(held == (unsigned int)(release_fault == 1));
++	/* A faulted wrapper must not silently retry or detach an owned record.
++	 * The external owner has not joined/revoked all entrants or retired pins.
++	 * This is intentional terminal retention, not proof of recovered storage.
++	 */
++	CHECK(swapz_shared_storage_decoder_read(&storage, storage.epoch, pin,
++		compressed, scratch, verified, decoded, sizeof(decoded)) == -ESHUTDOWN);
++	CHECK(swapz_shared_storage_decoder_close(&storage) == -ESHUTDOWN);
++	CHECK(lower_reads == 1U && codec_references() == references && !lifecycle_puts);
++	CHECK(authority.original == &storage.storage.owner && gate.owner == &storage.provider &&
++		gate.last_session == storage.epoch && swapz_shared_original_view(&authority, pin) == record);
++	unchanged();
++	printf("PASS ROUND149_GATE_FAULT codec=%u fault=%d checks=%u held=%u references=%u lower_reads=%u\n",
++		(unsigned int)codec, release_fault, checks, held, references, lower_reads);
++}
++
++int main(int argc, char **argv)
++{
++	if (argc == 1)
++		return round096_clean_main();
++	CHECK(argc == 3 && (strcmp(argv[1], "1") == 0 || strcmp(argv[1], "2") == 0) &&
++		(strcmp(argv[2], "1") == 0 || strcmp(argv[2], "2") == 0));
++	release_fault = argv[2][0] - '0';
++	exercise_release_fault((swapz_u8)(argv[1][0] - '0'));
++	return 0;
++}
+diff --git a/tests/tools/round096-shared-storage-gated-decoder-verify.py b/tests/tools/round096-shared-storage-gated-decoder-verify.py
+index b214b5b70e987711cb0b653a38761244ec64ae59..777adb749315dae8dad23ec2cf64a9bc84e15055 100644
+--- a/tests/tools/round096-shared-storage-gated-decoder-verify.py
++++ b/tests/tools/round096-shared-storage-gated-decoder-verify.py
+@@ -77,7 +77,9 @@ def run_checked(command, work, label):
+     return result.stdout
+ 
+ 
+-def compile_join(compiler, standard, linux, directory, work, previous, helpers, kernel):
++def compile_join(compiler, standard, linux, directory, work, previous, helpers, kernel, *,
++                 fixture=FIXTURE, run_checked=run_checked, run_negative=None,
++                 extra_cases=None, extra_mutants=None):
+     shim = previous["build_shim"](linux, directory, helpers)
+     staged = directory / "staged"
+     staged.mkdir()
+@@ -112,7 +114,7 @@ def compile_join(compiler, standard, linux, directory, work, previous, helpers,
+                    kernel / "zswap-original-storage.c", kernel / "zswap-original-extent.c",
+                    kernel / "zswap-original-storage-shared-decoder.c",
+                    kernel / "zswap-import-decoder-owner.c", kernel / "zswap-original-decode.c",
+-                   kernel / "zswap-original-decoder-shared.c", FIXTURE, adapter):
++                   kernel / "zswap-original-decoder-shared.c", fixture, adapter):
+         obj = directory / (source.stem + ".o")
+         run_checked([compiler, *flags, "-c", str(source), "-o", str(obj)], work,
+                     compiler + "/candidate/" + source.name)
+@@ -142,6 +144,8 @@ def compile_join(compiler, standard, linux, directory, work, previous, helpers,
+                                "provider_bytes": provider, "sidecar_bytes": sidecar,
+                                "handle_bytes": handle, "gate_bytes": gate, "exact_compressed_comparisons": exact_gc}
+         print(line, flush=True)
++    if extra_cases is not None:
++        extra_cases(binary)
+     # Compile only the changed adapter for semantic negatives, keeping the
+     # same real authority, gate, original codecs and independent oracle.
+     candidate = kernel / SOURCE.name
+@@ -160,6 +164,12 @@ def compile_join(compiler, standard, linux, directory, work, previous, helpers,
+             "swapz_original_decoder_shared_finish_close(&storage->provider, storage->epoch);"),
+     }
+     negative_results = {}
++    mutation_arguments = {}
++    if extra_mutants is not None:
++        for name, (before, after, arguments) in extra_mutants.items():
++            require(name not in mutants, "duplicate mutant " + name)
++            mutants[name] = (before, after)
++            mutation_arguments[name] = arguments
+     for name, (before, after) in mutants.items():
+         require(original.count(before) == 1, "mutant anchor " + name)
+         mutant_source = directory / (name + ".c")
+@@ -173,10 +183,14 @@ def compile_join(compiler, standard, linux, directory, work, previous, helpers,
+                      "-pthread", "-lcrypto", "-Wl,--wrap=swapz_zswap_import_decoder_owner_get",
+                      "-Wl,--wrap=swapz_zswap_import_decoder_owner_put", "-o", str(mutant_binary)],
+                     work, compiler + "/" + name + "/link")
+-        result = subprocess.run([str(mutant_binary)], cwd=ROOT, capture_output=True, text=True,
+-                                timeout=180, env=os.environ | {
+-                                    "ASAN_OPTIONS": "halt_on_error=1:detect_leaks=1",
+-                                    "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"})
++        if run_negative is None:
++            result = subprocess.run([str(mutant_binary)], cwd=ROOT, capture_output=True, text=True,
++                                    timeout=180, env=os.environ | {
++                                        "ASAN_OPTIONS": "halt_on_error=1:detect_leaks=1",
++                                        "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"})
++        else:
++            result = run_negative([str(mutant_binary), *mutation_arguments.get(name, ())],
++                                  compiler + "/" + name + "/execute")
+         if result.returncode != 77 or not re.fullmatch(r"SEMANTIC_FAIL line=\d+ [^\n]+\n", result.stderr):
+             (work / "first-child-error.log").write_text(result.stderr + result.stdout)
+             raise RuntimeError(compiler + "/" + name + "/semantic negative")
+diff --git a/tests/tools/round149-current-gated-decoder-verify.py b/tests/tools/round149-current-gated-decoder-verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb8a36f608eb573069ab28532243aae119f18e5a
+--- /dev/null
++++ b/tests/tools/round149-current-gated-decoder-verify.py
+@@ -0,0 +1,293 @@
++#!/usr/bin/env python3
++"""Current-only R096 composition. Historical R096 lane is unchanged.
++
++The local projection mode qualifies only reviewed dependency bytes, not a
++full source tree or a hosted receipt. Hosted mode requires the actual main
++push event, checkout and sole parent; no historical receipt is substituted.
++"""
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import runpy
++import subprocess
++import sys
++import tempfile
++
++ROOT = Path(__file__).resolve().parents[2]
++REVIEWED = "6b8d7413bc134852ac370fd3eed41e453b9ab8bb"
++ENGINEERING = "11c0f628d7a26c6068182d7c310f9036237bb16c"
++LINUX = "c339f4010dea8b0d754f84ace70cd1b089878ef8"
++KERNEL = {
++    "authority.c": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
++    "authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
++    "codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
++    "codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",
++    "gc-cost.h": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",
++    "zswap-original-storage.c": "e96523cec505a6d6e822e832f2dc5a5cea589c32",
++    "zswap-original-storage.h": "b84f033abf2518399d025c8941302917018892d8",
++    "zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
++    "zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
++    "zswap-original-decoder-shared.c": "8048ae20ce7a34eab8a7615f528217d3575f5ffa",
++    "zswap-original-decoder-shared.h": "eaf01b6a1a1f1e697c0557d303be7e6092b3f95a",
++    "zswap-original-storage-shared-decoder.c": "c59cdf4d4e203a9a40d09e9048d3eba786d2e0cc",
++    "zswap-original-storage-shared-decoder.h": "6b1e3dc0230740be0d5f0e038b270d4984b5277d",
++    "zswap-original-decoder-handles.h": "0f103783aee10d18df5c502fdf553f7ac6a0035d",
++    "zswap-original-decode.c": "df73cfe682d01a52cec98e9ef7ac5c429c700926",
++    "zswap-original-decode.h": "a247d1aaf9865de71f97cd980be806b8d8c7c20e",
++    "zswap-import-decoder-owner.c": "8e0c8f4d2085af7f2e17df412f3a1af654063571",
++    "zswap-import-decoder-owner.h": "e1b4b903567070e2307f7d05f8e48c14e0bb3768",
++    "zswap-import-codec.h": "5620e090815943407e863fd8888e390f1cd00c2f",
++}
++HARNESS = "tests/tools/round096-shared-storage-gated-decoder-verify.py"
++STAGING = "tests/tools/round085-original-decode-verify.py"
++HELPER = "tests/tools/round080-original-lzo1x-independent-decoder-verify.py"
++FIXTURE = "tests/runtime/native/fixtures/round149-current-gated-decoder.c"
++PINS = {"src/kernel/" + name: digest for name, digest in KERNEL.items()} | {
++    HARNESS: "777adb749315dae8dad23ec2cf64a9bc84e15055",
++    STAGING: "72000c8702e4ebf9c1e19b52d69736e0c2b4affb",
++    HELPER: "c2bd6a4d35bc8261e94743f92166b7c436d3c1f2",
++    "tests/tools/current_source_qualification.py": "5f7c7fb19be35605d65b528401c80c591d194385",
++    "tests/runtime/native/fixtures/round096-shared-storage-gated-decoder.c": "8b4d32092e335f444ee44b354f71ac39a210746c",
++    FIXTURE: "c65800cc1b0c9d743e77b9a7ba9b43093c6fbda3",
++}
++SHA = re.compile(r"[0-9a-f]{40}")
++FAULT_PASS = re.compile(r"PASS ROUND149_GATE_FAULT codec=(\d+) fault=(\d+) checks=(\d+) held=(\d+) references=(\d+) lower_reads=(\d+)\n")
++MUTANTS = {
++    "lost_storage_quarantine": (
++        "if (error == -EIO || error == -ESHUTDOWN || error > 0)\n\t\tstorage->state = STORAGE_FAULTED;",
++        "if (error > 0)\n\t\tstorage->state = STORAGE_FAULTED;", ("1", "1")),
++}
++
++
++def require(condition, reason):
++    if not condition:
++        raise RuntimeError(reason)
++
++
++def blob(data):
++    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
++
++
++def identity(data):
++    return {"blob": blob(data), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
++
++
++def git(root, *arguments):
++    result = subprocess.run(["git", "--no-replace-objects", *arguments], cwd=root,
++                            capture_output=True, timeout=90, check=False)
++    require(result.returncode == 0, "git failed: " + arguments[0])
++    return result.stdout.decode().strip()
++
++
++def push_before(environment, event, head, parents):
++    before = event.get("before", "")
++    require(environment.get("GITHUB_ACTIONS") == "true" and
++            environment.get("GITHUB_EVENT_NAME") == "push" and
++            environment.get("GITHUB_REF") == event.get("ref") == "refs/heads/main" and
++            environment.get("GITHUB_REPOSITORY") == event.get("repository", {}).get("full_name") == "k1moradi/swapz" and
++            environment.get("GITHUB_SHA") == event.get("after") == head and
++            event.get("forced") is False and event.get("created") is False and event.get("deleted") is False,
++            "actual ordinary main push required")
++    require(isinstance(before, str) and SHA.fullmatch(before) and before != "0" * 40 and
++            environment.get("SWAPZ_PUSH_BEFORE_SHA") == before and parents == [before],
++            "actual push before not sole parent")
++    return before
++
++
++def binding_controls():
++    # Pure validator controls only, never install these values in os.environ.
++    head, before = "1" * 40, "2" * 40
++    environment = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push",
++                   "GITHUB_REF": "refs/heads/main", "GITHUB_REPOSITORY": "k1moradi/swapz",
++                   "GITHUB_SHA": head, "SWAPZ_PUSH_BEFORE_SHA": before}
++    event = {"ref": "refs/heads/main", "repository": {"full_name": "k1moradi/swapz"},
++             "after": head, "before": before, "forced": False, "created": False, "deleted": False}
++    require(push_before(environment, event, head, [before]) == before, "validator positive control")
++    cases = {
++        "not_actions": (environment | {"GITHUB_ACTIONS": "false"}, event, [before]),
++        "not_push": (environment | {"GITHUB_EVENT_NAME": "workflow_dispatch"}, event, [before]),
++        "wrong_ref": (environment, event | {"ref": "refs/heads/other"}, [before]),
++        "wrong_repo": (environment, event | {"repository": {"full_name": "other/swapz"}}, [before]),
++        "wrong_after": (environment, event | {"after": before}, [before]),
++        "forced": (environment, event | {"forced": True}, [before]),
++        "missing_before": (environment, event | {"before": ""}, [before]),
++        "wrong_env_before": (environment | {"SWAPZ_PUSH_BEFORE_SHA": head}, event, [before]),
++        "zero_before": (environment, event | {"before": "0" * 40}, [before]),
++        "wrong_parent": (environment, event, [head]),
++        "merge_parent": (environment, event, [before, head]),
++    }
++    controls = {}
++    for name, (env, payload, parents) in cases.items():
++        try:
++            push_before(env, payload, head, parents)
++        except RuntimeError as error:
++            controls[name] = str(error)
++        else:
++            raise RuntimeError("binding control accepted: " + name)
++    return controls
++
++
++def hosted_provenance():
++    event_file = os.environ.get("GITHUB_EVENT_PATH")
++    require(event_file, "actual push event file missing")
++    event = json.loads(Path(event_file).read_bytes())
++    head = git(ROOT, "rev-parse", "HEAD")
++    parents = git(ROOT, "rev-list", "--parents", "-n", "1", head).split()[1:]
++    before = push_before(os.environ, event, head, parents)
++    require(git(ROOT, "symbolic-ref", "--short", "HEAD") == "main" and
++            git(ROOT, "rev-parse", "--is-shallow-repository") == "false" and
++            not git(ROOT, "status", "--porcelain", "--untracked-files=all") and
++            not git(ROOT, "diff", "--check", before, head, "--"), "clean exact main push required")
++    return {"tested_commit": head, "push_before": before, "hosted_push": True}
++
++
++def verify_inputs(provenance):
++    pins = dict(PINS)
++    self_path = str(Path(__file__).resolve().relative_to(ROOT))
++    pins[self_path] = blob((ROOT / self_path).read_bytes())
++    snapshots = {}
++    for relative, expected in pins.items():
++        path = ROOT / relative
++        require(path.is_file() and not path.is_symlink(), "nonregular input: " + relative)
++        data = path.read_bytes()
++        require(blob(data) == expected, "reviewed input mismatch: " + relative)
++        if provenance["hosted_push"]:
++            require(git(ROOT, "rev-parse", provenance["tested_commit"] + ":" + relative) == expected,
++                    "checkout pin mismatch: " + relative)
++        snapshots[relative] = data
++    return snapshots
++
++
++def run_suite(linux, work, report):
++    sources = verify_inputs(report["provenance"])
++    report["source_identities"] = {name: identity(data) for name, data in sources.items()}
++    require(git(linux, "rev-parse", "HEAD") == LINUX and
++            not git(linux, "status", "--porcelain", "--untracked-files=all"), "original Linux identity/cleanliness")
++    with tempfile.TemporaryDirectory(prefix="swapz-r149-current-") as temporary:
++        stage = Path(temporary)
++        for name, data in sources.items():
++            path = stage / name
++            path.parent.mkdir(parents=True, exist_ok=True)
++            path.write_bytes(data)
++        # Execute only the immutable, verified helper copies. The R085 hosted
++        # preflight is deliberately not called: it qualifies another lane.
++        sys.path.insert(0, str(stage / "tests/tools"))
++        try:
++            prior = runpy.run_path(str(stage / STAGING))
++            helper = runpy.run_path(str(stage / HELPER))
++            harness = runpy.run_path(str(stage / HARNESS))
++        finally:
++            sys.path.pop(0)
++        require(prior["PIN"] == LINUX and
++                prior["LZ4_POSTIMAGE"] == "63eb4be2e23caf770649af18f6a7b2b82d79a5e7" and
++                prior["LZ4_DECODER_POSTIMAGE"] == "8ca9e57ea0d03918e85e4aabcf472fe906b6bc7f",
++                "original codec staging drift")
++        original = {}
++        for name, expected in prior["ORIGINAL"].items():
++            data = (linux / name).read_bytes()
++            require(blob(data) == expected, "original input mismatch: " + name)
++            original[name] = identity(data)
++        report["original_linux"] = LINUX
++        report["original_identities"] = original
++        report["staged_lz4"] = [prior["LZ4_POSTIMAGE"], prior["LZ4_DECODER_POSTIMAGE"]]
++
++        def child(command, label):
++            try:
++                result = subprocess.run(command, cwd=stage, capture_output=True, text=True, timeout=90,
++                                        env=os.environ | {"ASAN_OPTIONS": "halt_on_error=1:detect_leaks=1",
++                                                          "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"})
++            except subprocess.TimeoutExpired as error:
++                result = subprocess.CompletedProcess(command, 124,
++                    (error.stdout or b"").decode(errors="replace"),
++                    (error.stderr or b"").decode(errors="replace") + "\nWATCHDOG 90s\n")
++            except OSError as error:
++                result = subprocess.CompletedProcess(command, 127, "", str(error))
++            with (work / "commands.jsonl").open("a") as receipts:
++                receipts.write(json.dumps({"label": label, "command": command, "exit": result.returncode,
++                                           "stdout": result.stdout, "stderr": result.stderr}) + "\n")
++            return result
++
++        def checked(command, evidence, label):
++            result = child(command, label)
++            if result.returncode or result.stderr:
++                (evidence / "first-child-error.log").write_text(result.stderr + result.stdout)
++                raise RuntimeError(label + ": exit=" + str(result.returncode))
++            return result.stdout
++
++        for compiler in ("gcc", "clang"):
++            directory = stage / compiler
++            directory.mkdir()
++            report.setdefault("compiler_versions", {})[compiler] = checked([compiler, "--version"], work, compiler + "/version").splitlines()[0]
++            standard = helper["compiler_standard"](compiler)
++            faults = []
++
++            def extra_cases(binary):
++                for codec in (1, 2):
++                    for fault in (1, 2):
++                        output = checked([str(binary), str(codec), str(fault)], work,
++                                         compiler + f"/fault/{codec}/{fault}")
++                        match = FAULT_PASS.fullmatch(output)
++                        require(match is not None, "fault verdict syntax")
++                        actual_codec, actual_fault, checks, held, references, reads = map(int, match.groups())
++                        require((actual_codec, actual_fault, held, references, reads) ==
++                                (codec, fault, int(fault == 1), 2 + int(fault == 1), 1) and checks > 0,
++                                "fault ownership verdict")
++                        faults.append({"codec": codec, "fault": fault, "checks": checks,
++                                       "held": held, "references": references, "lower_reads": reads})
++                        print(output, end="", flush=True)
++
++            print("ROUND149_CURRENT_COMPOSITION " + compiler, flush=True)
++            result = harness["compile_join"](compiler, standard, linux, directory, work, prior, helper,
++                                             stage / "src/kernel", fixture=stage / FIXTURE,
++                                             run_checked=checked, run_negative=child,
++                                             extra_cases=extra_cases, extra_mutants=MUTANTS)
++            require(re.fullmatch(r"SEMANTIC_FAIL line=\d+ swapz_shared_storage_decoder_close\(&storage\) == -ESHUTDOWN",
++                                 result["semantic_negatives"]["lost_storage_quarantine"]),
++                    "wrong first semantic quarantine failure")
++            report["compilers"][compiler] = result | {"standard": standard, "release_faults": faults}
++    require(verify_inputs(report["provenance"]) == sources, "source changed during run")
++    require(not git(linux, "status", "--porcelain", "--untracked-files=all"), "Linux changed during run")
++    if report["provenance"]["hosted_push"]:
++        require(hosted_provenance() == report["provenance"], "hosted checkout changed during run")
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("linux", type=Path)
++    parser.add_argument("evidence", type=Path)
++    parser.add_argument("--local-projection", action="store_true")
++    args = parser.parse_args()
++    os.umask(0o077)
++    args.evidence.mkdir(mode=0o700, parents=True, exist_ok=False)
++    report = {"round": 149, "provider": "ACTUAL_CURRENT_SHARED_DECODER_GATE", "reviewed_source": REVIEWED,
++              "engineering_snapshot": ENGINEERING, "source_mapped_authenticated": 0, "phase_a": "BLOCKED",
++              "route": "ORDINARY", "import_active": 0, "physical_io": False, "native": "NOT_RUN",
++              "lower": "MODELED_RAM_ONLY", "epoch": "MODELED_FRESH_EXTERNAL_BROKER_CAP_PAIR", "compilers": {}}
++    status = 1
++    try:
++        if args.local_projection:
++            require(not any(os.environ.get(key) for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "GITHUB_EVENT_PATH")),
++                    "local projection must not run as hosted qualification")
++            report["provenance"] = {"hosted_push": False, "scope": "EXACT_REVIEWED_DEPENDENCIES_ONLY",
++                                    "local_head": git(ROOT, "rev-parse", "HEAD")}
++        else:
++            report["provenance"] = hosted_provenance()
++        report["binding_controls"] = binding_controls()
++        run_suite(args.linux.resolve(), args.evidence.resolve(), report)
++        status = 0
++    except (RuntimeError, OSError, subprocess.SubprocessError, ValueError, TypeError) as error:
++        # Only controlled test diagnostics reach the console. Raw child output
++        # remains private in the command receipts and first-child-error log.
++        report["first_error"] = str(error)[:320] if type(error) is RuntimeError else type(error).__name__
++        print("ROUND149_CURRENT_GATE_FIRST_ERROR " + report["first_error"], file=sys.stderr)
++    finally:
++        report["conclusion"] = "FAIL" if status else "PASS"
++        (args.evidence / "results.json").write_text(json.dumps(report, indent=2) + "\n")
++    return status
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())

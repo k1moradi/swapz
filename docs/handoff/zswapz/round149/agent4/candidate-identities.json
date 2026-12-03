@@ -1,0 +1,26 @@
+[
+  {
+    "path": ".github/workflows/phase-a-shared-storage-shared-decoder-host-noauth.yml",
+    "blob": "d4f5a847327630e93decdca3963c559fc404be23",
+    "sha256": "ce7a18fca8f7776065bd1084e86e690d31e1c8ef471d5470d949776af32ecee6",
+    "bytes": 4173
+  },
+  {
+    "path": "tests/runtime/native/fixtures/round149-current-gated-decoder.c",
+    "blob": "c65800cc1b0c9d743e77b9a7ba9b43093c6fbda3",
+    "sha256": "a2d03139662892b4b68d409c54c106fd6a8097a6f5eb504bde466ad1814c4b89",
+    "bytes": 3997
+  },
+  {
+    "path": "tests/tools/round096-shared-storage-gated-decoder-verify.py",
+    "blob": "777adb749315dae8dad23ec2cf64a9bc84e15055",
+    "sha256": "5d6360958f0b13b5489065e751b00f587781eead03a1308f1883ad3c73db52a8",
+    "bytes": 16857
+  },
+  {
+    "path": "tests/tools/round149-current-gated-decoder-verify.py",
+    "blob": "cb8a36f608eb573069ab28532243aae119f18e5a",
+    "sha256": "c29ac59649510736c803d8c6f1d558ae1bfe8cd835feb4364dda58489092bf14",
+    "bytes": 16072
+  }
+]

@@ -252,13 +252,14 @@ def _recover_pending_algorithm_trial() -> None:
 def _require_read_only_preflight() -> dict | None:
     if os.geteuid() == 0:
         raise ValueError("algorithm confirmation must run unprivileged")
-    _require_development_linux_abi()
+    if platform.system() != "Linux":
+        raise ValueError("physical trial requires Linux x86_64 or aarch64")
     virtual_device_only = _require_bare_metal_host(allow_virtual=True)
     _recover_pending_algorithm_trial()
     # Mirror the kernel's real-partition gate before consent or swapoff.
-    # Pending cleanup above remains available on unsupported architectures.
-    if platform.machine() not in ("x86_64", "aarch64"):
-        raise ValueError("kernel partition backing requires x86_64 or ARM64")
+    # Pending cleanup above remains available on unsupported architectures
+    # or page geometry, but only through the existing root-owned recovery gate.
+    _require_development_linux_abi()
     if Path("/sys/module/dm_swapz").exists():
         raise ValueError("dm_swapz is already loaded; foreign module ownership")
     try:
