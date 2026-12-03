@@ -1,0 +1,127 @@
+{
+  "source_pack_run": 47109064334,
+  "source_pack_commit": "760432b8da5d9619816244be3db1d7287628df9d",
+  "source_pack_tree": "0fcdafed553444f04bb7801ab3145bb20f8521ab",
+  "source_pack_sha256": "0b9c8e9eede5bcda6138cc87b59afca637f802ab54da46a61170be98094917e4",
+  "source_pack_manifest_sha256": "e44d6be49aa18e4cc3450e62690619c22cf83f09ede36768bbc776cc9daad65a",
+  "frozen_parent": "5f70e6955cea2f034fcaa52d86060e74f7f4652a",
+  "frozen_tree": "c3904f6a0e89ea1fa2c29c36f700f73d07c332b6",
+  "source_delta_blob": "fb663e5c4aa258c449485b62ca3c92b703e3026e",
+  "source_delta_changed_paths": 31,
+  "source_delta_relevant_paths": 0,
+  "scope": "source projection only; frozen parent object absent from pack",
+  "local_branch": "main",
+  "paths": [
+    {
+      "path": "src/kernel/native-ordinary-facts.c",
+      "changed": true,
+      "preimage_blob": "e11728d441a6cb87b9ac7a7ef65467c595753041",
+      "preimage_mode": "100644",
+      "verified_frozen_remote_blob": "e11728d441a6cb87b9ac7a7ef65467c595753041",
+      "postimage_blob": "c69a71fd054e24b85898f83af8891f6c960b9773",
+      "postimage_mode": "100644",
+      "postimage_sha256": "66570a02e78b4935a88b19dffdb2519f3e0b38658a3768202fc60355256578c8"
+    },
+    {
+      "path": "src/kernel/native-ordinary-facts.h",
+      "changed": true,
+      "preimage_blob": "345e22a9df7ca1146aa253c34137784043833d9a",
+      "preimage_mode": "100644",
+      "verified_frozen_remote_blob": "345e22a9df7ca1146aa253c34137784043833d9a",
+      "postimage_blob": "e097fe3922ee4658788c6fbd00422f89c9b45ca2",
+      "postimage_mode": "100644",
+      "postimage_sha256": "1327042e147f0eb89b691dd01c11716b880ba9cbb1211e6daa92a46f544d4361"
+    },
+    {
+      "path": "tests/runtime/benchmark/resource-pressure.py",
+      "changed": false,
+      "preimage_blob": "9f2529912a2cb47f4b20bb733903c25d65d97dda",
+      "preimage_mode": "100644",
+      "verified_frozen_remote_blob": "9f2529912a2cb47f4b20bb733903c25d65d97dda",
+      "postimage_blob": "9f2529912a2cb47f4b20bb733903c25d65d97dda",
+      "postimage_mode": "100644",
+      "postimage_sha256": "d5f0bd2d0695a7ed91724e5e951dc4392a5d52f2f26102c87e560e25fe19331f"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/native-ordinary-facts-host.c",
+      "changed": true,
+      "preimage_blob": "c5f566f95dc5f40e355f8fa622a1c46baaf53e63",
+      "preimage_mode": "100644",
+      "verified_frozen_remote_blob": "c5f566f95dc5f40e355f8fa622a1c46baaf53e63",
+      "postimage_blob": "34df7930b46f479a1263a1d8d1a9c6ccf4cb0c55",
+      "postimage_mode": "100644",
+      "postimage_sha256": "6b8d2df134e8f5ad25502d34bf94106d44279876109a98f3fc1660ef5e6fb889"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/native-ordinary-facts-host.h",
+      "changed": false,
+      "preimage_blob": "4b5e7877b7c4bac6c3c4775b75a5425b00445b57",
+      "preimage_mode": "100644",
+      "verified_frozen_remote_blob": "4b5e7877b7c4bac6c3c4775b75a5425b00445b57",
+      "postimage_blob": "4b5e7877b7c4bac6c3c4775b75a5425b00445b57",
+      "postimage_mode": "100644",
+      "postimage_sha256": "b195caf46f403a7f6744052bbaf5168fa287322095435335c87fdaef985e4bff"
+    },
+    {
+      "path": "tests/runtime/native/phase-a-live-workload-test.py",
+      "changed": false,
+      "preimage_blob": "5914949d3067ff9f2bf5c3ff7c490e7c232b2ce1",
+      "preimage_mode": "100644",
+      "verified_frozen_remote_blob": "5914949d3067ff9f2bf5c3ff7c490e7c232b2ce1",
+      "postimage_blob": "5914949d3067ff9f2bf5c3ff7c490e7c232b2ce1",
+      "postimage_mode": "100644",
+      "postimage_sha256": "b8f0828bcec295f870605ae4d58d32d2ada9d0d0ebd7734a4c7633d1d9ebf0c7"
+    },
+    {
+      "path": "tests/runtime/native/round152-mixed-outcomes-test.py",
+      "changed": true,
+      "preimage_blob": null,
+      "preimage_mode": null,
+      "verified_frozen_remote_blob": null,
+      "postimage_blob": "2bcd420c3f15c121e20ad95df901929cf435430a",
+      "postimage_mode": "100644",
+      "postimage_sha256": "3f4ae10d6416e8ec86ae82625bc2244700ec4ef7fae2dc088059dcd6dbec5770"
+    },
+    {
+      "path": "tests/runtime/native/round152-ordinary-owner-test.py",
+      "changed": true,
+      "preimage_blob": null,
+      "preimage_mode": null,
+      "verified_frozen_remote_blob": null,
+      "postimage_blob": "22263477c8fe69716f749b41ce8b5e14cf86c288",
+      "postimage_mode": "100644",
+      "postimage_sha256": "cbba981537d4476a5209329f73c3d4494bfac55879c421490fb9131752166221"
+    },
+    {
+      "path": "tests/tools/phase-a-live-workload.py",
+      "changed": true,
+      "preimage_blob": "3ef54135cfda8e2a790fd2fc63fc1937aee41ef6",
+      "preimage_mode": "100644",
+      "verified_frozen_remote_blob": "3ef54135cfda8e2a790fd2fc63fc1937aee41ef6",
+      "postimage_blob": "99a548f342084f64fe014ea0019a385cdc31e58b",
+      "postimage_mode": "100644",
+      "postimage_sha256": "a7d2423a9f10aac78ac1d471a5a061005a94b218e8d90751923fef69860ba5c5"
+    },
+    {
+      "path": "tests/tools/phase-a-ordinary-evidence-v3.py",
+      "changed": false,
+      "preimage_blob": "fe1b995f747e9f7d2cb81e0b37fd17c4b538dc1c",
+      "preimage_mode": "100644",
+      "verified_frozen_remote_blob": "fe1b995f747e9f7d2cb81e0b37fd17c4b538dc1c",
+      "postimage_blob": "fe1b995f747e9f7d2cb81e0b37fd17c4b538dc1c",
+      "postimage_mode": "100644",
+      "postimage_sha256": "2a9d61226ade4943ef7a4a704e48d4d8852db4003bdcc507d70445e595ea61ae"
+    },
+    {
+      "path": "tests/tools/phase-a-workload-plan.py",
+      "changed": false,
+      "preimage_blob": "a093a016c3467a4732629006ee551c02dc5dff6d",
+      "preimage_mode": "100644",
+      "verified_frozen_remote_blob": "a093a016c3467a4732629006ee551c02dc5dff6d",
+      "postimage_blob": "a093a016c3467a4732629006ee551c02dc5dff6d",
+      "postimage_mode": "100644",
+      "postimage_sha256": "6622e259472ba229b40b86136bfcc7e361c9592805c3007e21978dcdf40e77f2"
+    }
+  ],
+  "patch_sha256": "8916b6ed794a8c69713bc614e3f0870bbd5b4677917845fb47d144c7a2942c08"
+}
