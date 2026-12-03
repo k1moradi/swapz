@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "scope": "GUARDED_HOST_AND_COMPILE_ONLY",
+  "archive": "agent4-evidence.tar.xz",
+  "encoding": "ordered base64 text parts",
+  "decoded_bytes": 22440,
+  "decoded_sha256": "b27ae7629a67b0ec53e1af8d13fd673423277927a1b496e4abcf6e20a69c3e59",
+  "parts": [
+    {
+      "name": "agent4-evidence.tar.xz.b64.part-00.txt",
+      "git_blob": "5db84876bae648dab178b020105e875e02a0866c",
+      "encoded_bytes": 7700
+    },
+    {
+      "name": "agent4-evidence.tar.xz.b64.part-01.txt",
+      "git_blob": "c7f8c2e7cc1a9df74de25499190c58fc35691b06",
+      "encoded_bytes": 7700
+    },
+    {
+      "name": "agent4-evidence.tar.xz.b64.part-02.txt",
+      "git_blob": "561399e7f0067b9bfe3d52933b0b93cbe0a894f1",
+      "encoded_bytes": 7700
+    },
+    {
+      "name": "agent4-evidence.tar.xz.b64.part-03.txt",
+      "git_blob": "4b890c477929c0441c45fbafb83ba6dac168a181",
+      "encoded_bytes": 7214
+    }
+  ],
+  "remote_readback_commit": "097a578fa13f93c0bf58db362d16f05749f3b810",
+  "remote_decoded_sha256_verified": true,
+  "local_xz_integrity_and_31_internal_sha256_checks": "PASS",
+  "internal_files": {
+    "SHA256SUMS.txt": "e713f4c6ecf4535160c5a484ee9cd54127beac1804260eaa2fd117079f8b20b2",
+    "round154-agent4.patch.txt": "f4538cdb9e146aaed78fcc6759b7baa80657914f5c9619279ade7a3886c3dd80",
+    "numeric-results.json": "bf94ea8f42c56bc169c998c30ca77950d08a02e7792e8521b675cf48aa0cdd51",
+    "source-identities.json": "419b46981b12958c167324236aa802939e49bc92627fbf02e0bed8f94c8525c4"
+  },
+  "recovery": "cat agent4-evidence.tar.xz.b64.part-*.txt | base64 -d > agent4-evidence.tar.xz; verify decoded_sha256; extract to new private directory; sha256sum -c SHA256SUMS.txt"
+}
