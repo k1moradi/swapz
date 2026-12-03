@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "reason": "Exact evidence whitespace is not source whitespace. Preserve original bytes via base64; original manifests apply after decoding. No CI policy exemption.",
+  "original_commit": "b7cf60586be0b699f2e30d2458ad1e959ebcd188",
+  "ci_run": 47093786585,
+  "ci_job": 144209280689,
+  "files": [
+    {
+      "original": "agent2/agent2-evidence.md",
+      "encoded": "agent2/agent2-evidence.md.base64.txt",
+      "original_git_blob": "b5a55022733bb9b158893ac94eccf07f4e3dc68f"
+    },
+    {
+      "original": "agent2/agent2.patch",
+      "encoded": "agent2/agent2.patch.base64.txt",
+      "original_git_blob": "8ce84883093f5bcdbaaf9da15081c3c271d897fe"
+    },
+    {
+      "original": "agent2/raw/clang-matched.stdout",
+      "encoded": "agent2/raw/clang-matched.stdout.base64.txt",
+      "original_git_blob": "c796710bdf730383195e5801b50f664f13724841"
+    },
+    {
+      "original": "agent2/raw/clang-stale.stdout",
+      "encoded": "agent2/raw/clang-stale.stdout.base64.txt",
+      "original_git_blob": "72bc141c18d484dddf6b0df3a0b950ef090b95df"
+    },
+    {
+      "original": "agent2/raw/gcc-matched.stdout",
+      "encoded": "agent2/raw/gcc-matched.stdout.base64.txt",
+      "original_git_blob": "c796710bdf730383195e5801b50f664f13724841"
+    },
+    {
+      "original": "agent2/raw/gcc-stale.stdout",
+      "encoded": "agent2/raw/gcc-stale.stdout.base64.txt",
+      "original_git_blob": "72bc141c18d484dddf6b0df3a0b950ef090b95df"
+    },
+    {
+      "original": "agent4/agent4.patch",
+      "encoded": "agent4/agent4.patch.base64.txt",
+      "original_git_blob": "7c8b5d680ace222c0525529f2eb4891dada1300a"
+    },
+    {
+      "original": "agent4/r148-recovered-supplement/agent4-source.patch.txt",
+      "encoded": "agent4/r148-recovered-supplement/agent4-source.patch.txt.base64.txt",
+      "original_git_blob": "bc686c8dedec1a6b1aafef621dd873957765bce1"
+    },
+    {
+      "original": "agent5/agent5.patch",
+      "encoded": "agent5/agent5.patch.base64.txt",
+      "original_git_blob": "f497e52fd974e8b8804f847dbbddae884105ed5d"
+    },
+    {
+      "original": "agent6/candidate.patch",
+      "encoded": "agent6/candidate.patch.base64.txt",
+      "original_git_blob": "a89adbbe37efaa17c61748685ae22c380b9ccff0"
+    }
+  ]
+}
