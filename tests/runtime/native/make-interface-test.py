@@ -1109,9 +1109,11 @@ class PublicMakeContract(unittest.TestCase):
             runner_path.write_text(runner_source.replace(
                 runner_entrypoint,
                 fixture_identity + runner_entrypoint, 1))
-            # The reporter imports the shared per-device-class goal module.
-            (fixture / "tests/tools/product_goals.py").write_text(
-                (ROOT / "tests/tools/product_goals.py").read_text())
+            # Keep the reporter's real private helper dependencies in the
+            # isolated fixture, including the boot/kernel receipt module.
+            for helper_name in ("product_goals.py", "ram_qualification_identity.py"):
+                shutil.copyfile(ROOT / "tests/tools" / helper_name,
+                                fixture / "tests/tools" / helper_name)
             (fixture / "tests/tools/test-rootless.sh").write_text(
                 "#!/bin/bash\n"
                 "set -eu\n"

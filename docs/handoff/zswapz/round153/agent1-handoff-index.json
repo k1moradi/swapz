@@ -1,0 +1,567 @@
+{
+  "schema": 1,
+  "baseline": "f69ab6438cb2ffbca4c34464fb4581d8abbc50bc",
+  "engineering_parent": "cfc003b6b6c2fec427455ff83b770b8eccd927ad",
+  "agents": [
+    {
+      "agent": 2,
+      "commit": "fb7bb3d281aa3f82eaf17dd82e773e9cabd4b8cb",
+      "tree": "0842a826bad85cab02062ffb8ab8bf4aa7be17d2",
+      "archive_sha256": "a4498fc8bc4f0d4bb757ad8f046453e0fa7da85498f23370c11473b92cecd842",
+      "parts": [
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-00.txt",
+          "blob": "3119d8504aba5ae338f755b2f815b2886b5c02bf",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-01.txt",
+          "blob": "5aaedca001816f02f1ef7b76fab433996a29576a",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-02.txt",
+          "blob": "0c2c0cb6050aa2746b60187c6e10fd55599062bf",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-03.txt",
+          "blob": "e6b3dc4bc0f6f0f92101db664fd91144953b39ba",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-04.txt",
+          "blob": "2b0baa18b6dab1550de95181f51fe6a5cb3ea117",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-05.txt",
+          "blob": "ee32167fba383a16dc92fcaec01fcc336e07715d",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-06.txt",
+          "blob": "1512775d8f7c25433c615a61c6072da5ae3afddf",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-07.txt",
+          "blob": "0d466e926e1b1506c30f614f9501b45a8c11804d",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-08.txt",
+          "blob": "1ed355a0ea4d6733b1c7f69d80bdc9bcc8c6a49d",
+          "size": 4060
+        }
+      ],
+      "files": [
+        {
+          "name": "SHA256SUMS.txt",
+          "blob": "4ea531a2f28afcc4a245011db7099fa2aa2f9a58",
+          "size": 1127
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-00.txt",
+          "blob": "3119d8504aba5ae338f755b2f815b2886b5c02bf",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-01.txt",
+          "blob": "5aaedca001816f02f1ef7b76fab433996a29576a",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-02.txt",
+          "blob": "0c2c0cb6050aa2746b60187c6e10fd55599062bf",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-03.txt",
+          "blob": "e6b3dc4bc0f6f0f92101db664fd91144953b39ba",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-04.txt",
+          "blob": "2b0baa18b6dab1550de95181f51fe6a5cb3ea117",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-05.txt",
+          "blob": "ee32167fba383a16dc92fcaec01fcc336e07715d",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-06.txt",
+          "blob": "1512775d8f7c25433c615a61c6072da5ae3afddf",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-07.txt",
+          "blob": "0d466e926e1b1506c30f614f9501b45a8c11804d",
+          "size": 7000
+        },
+        {
+          "name": "agent2-evidence.tar.xz.b64.part-08.txt",
+          "blob": "1ed355a0ea4d6733b1c7f69d80bdc9bcc8c6a49d",
+          "size": 4060
+        },
+        {
+          "name": "remote-readback.json",
+          "blob": "18c8c73bd1db480e29ababb885e6267b15b75021",
+          "size": 2658
+        },
+        {
+          "name": "report.md",
+          "blob": "ab5814ef43ee9cd09c9352f6bf1c3fdce7c51fc4",
+          "size": 3387
+        }
+      ]
+    },
+    {
+      "agent": 3,
+      "commit": "edc0bebcc37bf38f87def4fedb7b5e7d9e0f8094",
+      "tree": "5630065393fabef98797a29323659bbb9dbf2c99",
+      "archive_sha256": "7dfd6b66106f92d22409fa95c7e27c394fa5f306aa4274b688bc0994f6775c8f",
+      "parts": [
+        {
+          "name": "raw-evidence.tar.xz.base64.part00.txt",
+          "blob": "1fe7316cc151328c8b342246eeccef5a061f43a1",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part01.txt",
+          "blob": "a4503a21621778853a06b8f6a5d9ac8e06d751b0",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part02.txt",
+          "blob": "da6a65c18dd06cfe64e124f8f00df5d02c8d1fe7",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part03.txt",
+          "blob": "f137019b9c85b746c8a95cd676ac7c6e7104313d",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part04.txt",
+          "blob": "e416b5aa732f7030f1cfd408932ee354f1668a55",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part05.txt",
+          "blob": "e851013f57d1ec7562017208345614afb7b9227e",
+          "size": 2548
+        }
+      ],
+      "files": [
+        {
+          "name": "SHA256SUMS.txt",
+          "blob": "7c97f49dcc4b4071fcba8367ecde194746837257",
+          "size": 624
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part00.txt",
+          "blob": "1fe7316cc151328c8b342246eeccef5a061f43a1",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part01.txt",
+          "blob": "a4503a21621778853a06b8f6a5d9ac8e06d751b0",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part02.txt",
+          "blob": "da6a65c18dd06cfe64e124f8f00df5d02c8d1fe7",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part03.txt",
+          "blob": "f137019b9c85b746c8a95cd676ac7c6e7104313d",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part04.txt",
+          "blob": "e416b5aa732f7030f1cfd408932ee354f1668a55",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part05.txt",
+          "blob": "e851013f57d1ec7562017208345614afb7b9227e",
+          "size": 2548
+        },
+        {
+          "name": "remote-readback.json",
+          "blob": "c88bf6a4fa9e8bb118ec68d9fc66b7c49b82e1d2",
+          "size": 2056
+        },
+        {
+          "name": "report.md",
+          "blob": "ce590c98ed3ca4e529f13421cc99b82b06e2fd3c",
+          "size": 3285
+        }
+      ]
+    },
+    {
+      "agent": 4,
+      "commit": "f69ab6438cb2ffbca4c34464fb4581d8abbc50bc",
+      "tree": "bbf0ad1216c2a5042badf6bcec3df7cd0c1b016e",
+      "archive_sha256": "87085c36838c9b8a910486f74d0053d2c8444503faf02658b767d53f2862d85b",
+      "parts": [
+        {
+          "name": "raw-evidence.part00.txt",
+          "blob": "5739711c56f0bf15215f588ca27d5e307c39fc3f",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part01.txt",
+          "blob": "1cf5933ea843193004af7942590b0eebaa723e81",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part02.txt",
+          "blob": "740838580c232f6d2713119324ca4f9a2224d3eb",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part03.txt",
+          "blob": "22f97f5e0de0afbc6a4a2199cc25164bfd3ce420",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part04.txt",
+          "blob": "2941a054e4babcace0ae45aa656055c5ba62e08b",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part05.txt",
+          "blob": "977767156c32d67735c81b38d5411f09dc3c9f78",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part06.txt",
+          "blob": "18389b4d02a9119e5ebcffe837ca2871f21273bb",
+          "size": 1448
+        }
+      ],
+      "files": [
+        {
+          "name": "SHA256SUMS.txt",
+          "blob": "309633a00b19027f0d8b9e186afa44b9e5370492",
+          "size": 896
+        },
+        {
+          "name": "raw-evidence.part00.txt",
+          "blob": "5739711c56f0bf15215f588ca27d5e307c39fc3f",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part01.txt",
+          "blob": "1cf5933ea843193004af7942590b0eebaa723e81",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part02.txt",
+          "blob": "740838580c232f6d2713119324ca4f9a2224d3eb",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part03.txt",
+          "blob": "22f97f5e0de0afbc6a4a2199cc25164bfd3ce420",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part04.txt",
+          "blob": "2941a054e4babcace0ae45aa656055c5ba62e08b",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part05.txt",
+          "blob": "977767156c32d67735c81b38d5411f09dc3c9f78",
+          "size": 4000
+        },
+        {
+          "name": "raw-evidence.part06.txt",
+          "blob": "18389b4d02a9119e5ebcffe837ca2871f21273bb",
+          "size": 1448
+        },
+        {
+          "name": "report.md",
+          "blob": "0f0c566d35810c20383db6f0c6d2ec2db3496a3d",
+          "size": 7131
+        }
+      ]
+    },
+    {
+      "agent": 5,
+      "commit": "6a39d8d08640033ce713ddd7984e6437bfba652a",
+      "tree": "bac4c2f352da969f1147bc0df4df38331b3567b4",
+      "archive_sha256": "8a5a5a79175674dc4687af9ad247a3a770be45805c217c8dfa32516e0d1807d3",
+      "parts": [
+        {
+          "name": "raw-evidence.tar.xz.base64.part00.txt",
+          "blob": "d8d3936c8c802fbedd6d4a02f4251ca15a56071b",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part01.txt",
+          "blob": "3e2f05399be5feef8fb1668962987945fe94e192",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part02.txt",
+          "blob": "cc3e56ed018965c69e97ea1b56c3ed7495e3ff42",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part03.txt",
+          "blob": "f99a49fd5d9e9ffb74c8bc37484727d8d4ba50f5",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part04.txt",
+          "blob": "3f4b7776ec16fefd754fbe54bcba91eb4b87fe21",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part05.txt",
+          "blob": "50f17d534fe5812b33eb4b1c4f2e8af984207566",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part06.txt",
+          "blob": "41242023a72851f0f3a4189cd8a730923dfed1f3",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part07.txt",
+          "blob": "2ed6f14c3e23feac9d8b0e231e6225f4d3e7e20b",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part08.txt",
+          "blob": "4a1f1bc0bc2cd0010808a5cafb7ff74c5030e8ae",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part09.txt",
+          "blob": "05feb163ba5bdfff76dc34f3aff6b9915dcdb987",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part10.txt",
+          "blob": "de85b99a9c0391f3ffb0d70a8788c195a1b585e7",
+          "size": 2985
+        }
+      ],
+      "files": [
+        {
+          "name": "SHA256SUMS.txt",
+          "blob": "13966ab2ce46b8e03e2fc774aa42c51055377c57",
+          "size": 6051
+        },
+        {
+          "name": "archive-transport-manifest.json",
+          "blob": "d04e1d48ab9a854d5e49b48f0c6443140d486a6e",
+          "size": 3401
+        },
+        {
+          "name": "numeric-receipts.json",
+          "blob": "33c7531ad10fd3c668cc7e158f4f7e3b6720e1a4",
+          "size": 5155
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part00.txt",
+          "blob": "d8d3936c8c802fbedd6d4a02f4251ca15a56071b",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part01.txt",
+          "blob": "3e2f05399be5feef8fb1668962987945fe94e192",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part02.txt",
+          "blob": "cc3e56ed018965c69e97ea1b56c3ed7495e3ff42",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part03.txt",
+          "blob": "f99a49fd5d9e9ffb74c8bc37484727d8d4ba50f5",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part04.txt",
+          "blob": "3f4b7776ec16fefd754fbe54bcba91eb4b87fe21",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part05.txt",
+          "blob": "50f17d534fe5812b33eb4b1c4f2e8af984207566",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part06.txt",
+          "blob": "41242023a72851f0f3a4189cd8a730923dfed1f3",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part07.txt",
+          "blob": "2ed6f14c3e23feac9d8b0e231e6225f4d3e7e20b",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part08.txt",
+          "blob": "4a1f1bc0bc2cd0010808a5cafb7ff74c5030e8ae",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part09.txt",
+          "blob": "05feb163ba5bdfff76dc34f3aff6b9915dcdb987",
+          "size": 7201
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part10.txt",
+          "blob": "de85b99a9c0391f3ffb0d70a8788c195a1b585e7",
+          "size": 2985
+        },
+        {
+          "name": "remote-readback.json",
+          "blob": "5caf265dc7e7a64bd59d6120a3ff6d510e0222a7",
+          "size": 2803
+        },
+        {
+          "name": "report.md",
+          "blob": "43a7e9b6e210dce1d555b8fe328b0f5c2ebc86a5",
+          "size": 4243
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "81e0e899bdab50bea4e2bb775f7993bef6b3e198",
+          "size": 2115
+        },
+        {
+          "name": "standards-delta.txt",
+          "blob": "d2946421b2bd581999f3b6baa0cbaa4ef428c9c4",
+          "size": 1302
+        }
+      ]
+    },
+    {
+      "agent": 6,
+      "commit": "f69ab6438cb2ffbca4c34464fb4581d8abbc50bc",
+      "tree": "e82821075052b721b9aadf1dde7f73fc8e2bd0b0",
+      "archive_sha256": "9f1c20dc2e08140bbe278a12b14b6b1f402cb4049c9a488ae97ab4a1b966fb32",
+      "parts": [
+        {
+          "name": "raw-evidence.tar.xz.base64.txt",
+          "blob": "8d261b1a29a10ac52c5b527f7973ea325f0ef687",
+          "size": 42352
+        }
+      ],
+      "files": [
+        {
+          "name": "SHA256SUMS.txt",
+          "blob": "a378b943adad1939bc500feb6f93a54614bf0909",
+          "size": 558
+        },
+        {
+          "name": "agent6-product.patch.xz.base64.txt",
+          "blob": "242ed736ff6d8d9a4953ec6cb5012d90c06d6ba6",
+          "size": 12776
+        },
+        {
+          "name": "agent6-r126-terminal.patch.xz.base64.txt",
+          "blob": "4ce23a4e3c9414f8bff8c10ee0ad7f618d364310",
+          "size": 2780
+        },
+        {
+          "name": "numeric-receipts.json",
+          "blob": "1ef8b06837ea24f03774a9e9b72aa1ef5d1de477",
+          "size": 911
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.txt",
+          "blob": "8d261b1a29a10ac52c5b527f7973ea325f0ef687",
+          "size": 42352
+        },
+        {
+          "name": "remote-readback.json",
+          "blob": "82e9d0f11ef49995ae921f9e87d8fb8162ed51e4",
+          "size": 3569
+        },
+        {
+          "name": "report.md",
+          "blob": "8405f61e2c6ba6f317e60cdf78ac44d8b261a577",
+          "size": 4526
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "40180ee026bce7bff14e55f376f77f04b0cfe5da",
+          "size": 3708
+        }
+      ]
+    },
+    {
+      "agent": 7,
+      "commit": "f69ab6438cb2ffbca4c34464fb4581d8abbc50bc",
+      "tree": "6ccebf2c7188ae0232dd376707f73915b8f11d5b",
+      "archive_sha256": "6bacab4a5a6c458f787e246506327a0f000ba7a637ea784bfc9dcfa38a2b91db",
+      "parts": [
+        {
+          "name": "raw-evidence.tar.xz.base64.part-00.txt",
+          "blob": "7189652b6eac39a7070ff8d837b2cbf29a181d40",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part-01.txt",
+          "blob": "85e8f9d70b1f2ca614801482d7fb1827293965d7",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part-02.txt",
+          "blob": "aed2619dc121937c5e322d4955dad6fc85672ffd",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part-03.txt",
+          "blob": "617e36f4a3cf8e1c66d0625054594c677f9fd54e",
+          "size": 3328
+        }
+      ],
+      "files": [
+        {
+          "name": "raw-evidence.tar.xz.base64.part-00.txt",
+          "blob": "7189652b6eac39a7070ff8d837b2cbf29a181d40",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part-01.txt",
+          "blob": "85e8f9d70b1f2ca614801482d7fb1827293965d7",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part-02.txt",
+          "blob": "aed2619dc121937c5e322d4955dad6fc85672ffd",
+          "size": 5000
+        },
+        {
+          "name": "raw-evidence.tar.xz.base64.part-03.txt",
+          "blob": "617e36f4a3cf8e1c66d0625054594c677f9fd54e",
+          "size": 3328
+        },
+        {
+          "name": "remote-readback.json",
+          "blob": "fb58c9784b4403407dad240783d6f3d1ab9aacaa",
+          "size": 1238
+        },
+        {
+          "name": "report.md",
+          "blob": "0a8fdf7b327cd05d3be9e63e4ec9e79cb225469d",
+          "size": 3441
+        }
+      ]
+    }
+  ]
+}

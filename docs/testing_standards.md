@@ -22060,3 +22060,24 @@ push base to repository-policy preflight; no exceptions or rerun of an old
 failed SHA as a success. Previous R152 integrated commit remains immutable.
 AUTH0, ordinary route, 90-second directed test watchdog and all native/
 physical gates unchanged.
+
+## Round153 Agent1 — exact test-fixture dependencies and worker archive admission
+
+The isolated incremental Make fixture must stage the real reporter's private
+Python helper dependencies, including ram_qualification_identity.py. A missing
+import is a test-fixture defect, not permission to bypass v2 boot/kernel
+identity checks. Retain the full incremental build, dirty-provenance and stage
+ordering assertions. Preserve earlier source-specific failures. Guard-off
+retirement verification must use the exact frozen original Git blobs rather
+than the mutable index after git apply --index; equality and source pins are
+unchanged. A hosted retirement-only compile lane must not be reported as a
+linked or loaded kernel result.
+
+Before applying R153 worker candidates, verify ordered archive parts against
+their pinned Git blob IDs and sizes, the decoded archive SHA256 and every
+internal manifest entry. Refuse unsafe archive paths, links, duplicate files,
+oversized payloads and checksum mismatch. Keep original handoff files and
+source provenance intact. Extraction is source recovery, not source review,
+test execution or native qualification. Source candidates stay private and
+guarded until reviewed and composed. AUTH0, ordinary routing, no native or
+physical execution, and the 90-second test watchdog remain unchanged.

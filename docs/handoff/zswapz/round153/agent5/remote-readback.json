@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "scope": "HOST_FIXTURE_ONLY",
+  "artifact_commit": "a6e5eb79848ab043b67f14b4002b0bddad7e9533",
+  "readback_count": 17,
+  "all_exact": true,
+  "archive": {
+    "parts": 11,
+    "decoded_bytes": 56236,
+    "sha256": "8a5a5a79175674dc4687af9ad247a3a770be45805c217c8dfa32516e0d1807d3",
+    "remote_sha256_verified": true,
+    "locally_extracted_members_sha256_verified": 65
+  },
+  "files": [
+    {
+      "name": "raw-evidence.tar.xz.base64.part00.txt",
+      "sha": "d8d3936c8c802fbedd6d4a02f4251ca15a56071b",
+      "match": true
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part01.txt",
+      "sha": "3e2f05399be5feef8fb1668962987945fe94e192",
+      "match": true
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part02.txt",
+      "sha": "cc3e56ed018965c69e97ea1b56c3ed7495e3ff42",
+      "match": true
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part03.txt",
+      "sha": "f99a49fd5d9e9ffb74c8bc37484727d8d4ba50f5",
+      "match": true
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part04.txt",
+      "sha": "3f4b7776ec16fefd754fbe54bcba91eb4b87fe21",
+      "match": true
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part05.txt",
+      "sha": "50f17d534fe5812b33eb4b1c4f2e8af984207566",
+      "match": true
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part06.txt",
+      "sha": "41242023a72851f0f3a4189cd8a730923dfed1f3",
+      "match": true
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part07.txt",
+      "sha": "2ed6f14c3e23feac9d8b0e231e6225f4d3e7e20b",
+      "match": true
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part08.txt",
+      "sha": "4a1f1bc0bc2cd0010808a5cafb7ff74c5030e8ae",
+      "match": true
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part09.txt",
+      "sha": "05feb163ba5bdfff76dc34f3aff6b9915dcdb987",
+      "match": true
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part10.txt",
+      "sha": "de85b99a9c0391f3ffb0d70a8788c195a1b585e7",
+      "match": true
+    },
+    {
+      "name": "report.md",
+      "sha": "43a7e9b6e210dce1d555b8fe328b0f5c2ebc86a5",
+      "match": true
+    },
+    {
+      "name": "source-identities.json",
+      "sha": "81e0e899bdab50bea4e2bb775f7993bef6b3e198",
+      "match": true
+    },
+    {
+      "name": "numeric-receipts.json",
+      "sha": "33c7531ad10fd3c668cc7e158f4f7e3b6720e1a4",
+      "match": true
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "sha": "13966ab2ce46b8e03e2fc774aa42c51055377c57",
+      "match": true
+    },
+    {
+      "name": "standards-delta.txt",
+      "sha": "d2946421b2bd581999f3b6baa0cbaa4ef428c9c4",
+      "match": true
+    },
+    {
+      "name": "archive-transport-manifest.json",
+      "sha": "d04e1d48ab9a854d5e49b48f0c6443140d486a6e",
+      "match": true
+    }
+  ],
+  "remote_main_updated": false
+}

@@ -1,0 +1,210 @@
+{
+  "scope": "HOST_FIXTURE_ONLY",
+  "status": "PASS",
+  "watchdog_seconds": 90,
+  "rootless_uid": 1000,
+  "campaign_tests": {
+    "passed": 49,
+    "failed": 0,
+    "exit": 0
+  },
+  "compiler_results": {
+    "gcc": {
+      "status": "PASS",
+      "result": {
+        "scope": "HOST_FIXTURE_ONLY",
+        "physical_media_certified": false,
+        "matched_cuts": 542,
+        "strict_host_witness": true,
+        "raw": {
+          "logical_n": 5,
+          "allocated_m": 5,
+          "cost_c": 545,
+          "committed_blocks": 543,
+          "abandoned_blocks": 2,
+          "placement_holes": 0,
+          "tail_subset": 0,
+          "foreground_cost": 542,
+          "gc_cost": 3,
+          "peak_occupied_blocks": 532,
+          "claims": 4,
+          "reclaims": 1,
+          "gc_rotations": 1,
+          "lower_write_bytes": 2224128,
+          "lower_write_requests": 545,
+          "lower_read_bytes": 8925184,
+          "lower_read_requests": 2179
+        },
+        "packed": {
+          "logical_n": 5,
+          "allocated_m": 3,
+          "cost_c": 540,
+          "committed_blocks": 537,
+          "abandoned_blocks": 2,
+          "placement_holes": 1,
+          "tail_subset": 1,
+          "foreground_cost": 539,
+          "gc_cost": 1,
+          "peak_occupied_blocks": 530,
+          "claims": 4,
+          "reclaims": 1,
+          "gc_rotations": 1,
+          "lower_write_bytes": 2199552,
+          "lower_write_requests": 538,
+          "lower_read_bytes": 5562368,
+          "lower_read_requests": 1357
+        }
+      },
+      "negative_controls": 14,
+      "raw_sha256": "29e08067b921aaa15acf9ceea4c2347b52e859d9938f974e560ada2a3634d68f",
+      "packed_sha256": "a4ecba11f3d0bc0352f9a2f669ce907861e854015b7a81c8d8fe7ab08fdb1eac",
+      "command_exits": [
+        {
+          "label": "r152-stage",
+          "exit": 0
+        },
+        {
+          "label": "overlay-check",
+          "exit": 0
+        },
+        {
+          "label": "overlay",
+          "exit": 0
+        },
+        {
+          "label": "reverse-check",
+          "exit": 0
+        },
+        {
+          "label": "compiler-version",
+          "exit": 0
+        },
+        {
+          "label": "compile-sse2",
+          "exit": 0
+        },
+        {
+          "label": "compile-avx2",
+          "exit": 0
+        },
+        {
+          "label": "compile-avx512",
+          "exit": 0
+        },
+        {
+          "label": "compile-link",
+          "exit": 0
+        },
+        {
+          "label": "raw",
+          "exit": 0
+        },
+        {
+          "label": "packed",
+          "exit": 0
+        }
+      ]
+    },
+    "clang": {
+      "status": "PASS",
+      "result": {
+        "scope": "HOST_FIXTURE_ONLY",
+        "physical_media_certified": false,
+        "matched_cuts": 542,
+        "strict_host_witness": true,
+        "raw": {
+          "logical_n": 5,
+          "allocated_m": 5,
+          "cost_c": 545,
+          "committed_blocks": 543,
+          "abandoned_blocks": 2,
+          "placement_holes": 0,
+          "tail_subset": 0,
+          "foreground_cost": 542,
+          "gc_cost": 3,
+          "peak_occupied_blocks": 532,
+          "claims": 4,
+          "reclaims": 1,
+          "gc_rotations": 1,
+          "lower_write_bytes": 2224128,
+          "lower_write_requests": 545,
+          "lower_read_bytes": 8925184,
+          "lower_read_requests": 2179
+        },
+        "packed": {
+          "logical_n": 5,
+          "allocated_m": 3,
+          "cost_c": 540,
+          "committed_blocks": 537,
+          "abandoned_blocks": 2,
+          "placement_holes": 1,
+          "tail_subset": 1,
+          "foreground_cost": 539,
+          "gc_cost": 1,
+          "peak_occupied_blocks": 530,
+          "claims": 4,
+          "reclaims": 1,
+          "gc_rotations": 1,
+          "lower_write_bytes": 2199552,
+          "lower_write_requests": 538,
+          "lower_read_bytes": 5562368,
+          "lower_read_requests": 1357
+        }
+      },
+      "negative_controls": 14,
+      "raw_sha256": "29e08067b921aaa15acf9ceea4c2347b52e859d9938f974e560ada2a3634d68f",
+      "packed_sha256": "a4ecba11f3d0bc0352f9a2f669ce907861e854015b7a81c8d8fe7ab08fdb1eac",
+      "command_exits": [
+        {
+          "label": "r152-stage",
+          "exit": 0
+        },
+        {
+          "label": "overlay-check",
+          "exit": 0
+        },
+        {
+          "label": "overlay",
+          "exit": 0
+        },
+        {
+          "label": "reverse-check",
+          "exit": 0
+        },
+        {
+          "label": "compiler-version",
+          "exit": 0
+        },
+        {
+          "label": "compile-sse2",
+          "exit": 0
+        },
+        {
+          "label": "compile-avx2",
+          "exit": 0
+        },
+        {
+          "label": "compile-avx512",
+          "exit": 0
+        },
+        {
+          "label": "compile-link",
+          "exit": 0
+        },
+        {
+          "label": "raw",
+          "exit": 0
+        },
+        {
+          "label": "packed",
+          "exit": 0
+        }
+      ]
+    }
+  },
+  "native_physical": "NO_GO",
+  "AUTH": 0,
+  "phase_A": "BLOCKED",
+  "routing": "ORDINARY",
+  "experiments": "OFF"
+}

@@ -1,0 +1,50 @@
+{
+  "frozen_parent": "cfc003b6b6c2fec427455ff83b770b8eccd927ad",
+  "frozen_tree": "ec76aad61d952264a4bc46f11ee1ee6817bea238",
+  "local_scoped_baseline": "3f7f23b4ef532ea5348f47d0cf2a49da5e6f97d4",
+  "pack_commit": "09b3e9ee99858f94695487feee770f6a1b8cf920",
+  "pack_tree": "7a4485eb45398b90ec7b93f1ec0c45fb7519f3b7",
+  "src_tree": "d6030c23a36e03521f3afbc21ae6c909549e06e3",
+  "changes": [
+    {
+      "path": "tests/runtime/benchmark/physical-campaign-evidence-test.py",
+      "preimage": "931802784253b9c0904432919a526c063e26bddf",
+      "preimage_mode": "100755",
+      "postimage": "d899b4449cff9b59057834d9ca2f4a159d752f1e",
+      "postimage_mode": "100755",
+      "postimage_sha256": "f1c54708a0774d33ddeddaa7c97f0adbd1af7e1dc905c45bac8c2e740be88917"
+    },
+    {
+      "path": "tests/runtime/benchmark/physical-campaign-evidence.py",
+      "preimage": "7ae864dc7ef665d47f3038e25cd698551d172e13",
+      "preimage_mode": "100644",
+      "postimage": "132e59ad38f499b08e7aba22425766e15cbc9a68",
+      "postimage_mode": "100644",
+      "postimage_sha256": "2fd95a229c4d7ed5183fea08130af9edbe04d5407117213b7dff6dc0acbff761"
+    },
+    {
+      "path": "tests/runtime/native/mapping/matched-allocation-ledger.c",
+      "preimage": null,
+      "preimage_mode": null,
+      "postimage": "cfba7427c0bc0774f2fb65573b420357653f06b9",
+      "postimage_mode": "100644",
+      "postimage_sha256": "3013aba3bd002edd69d10bb935cc22d24f2ef365198c35e02da8f83e33256896"
+    },
+    {
+      "path": "tests/tools/matched-allocation-ledger-test.py",
+      "preimage": null,
+      "preimage_mode": null,
+      "postimage": "a8c44c86a1a92206e1d38d374ae1348ac4ddd64b",
+      "postimage_mode": "100644",
+      "postimage_sha256": "c291603f8c3272bb1b6fa75a58e1463dee7b5460d12c970c904a32279d4f6add"
+    },
+    {
+      "path": "tests/tools/matched-allocation-ledger.patch.base64.txt",
+      "preimage": null,
+      "preimage_mode": null,
+      "postimage": "3982f3182815b49b5aa070156e69de076dc81447",
+      "postimage_mode": "100644",
+      "postimage_sha256": "5318c713701799ab4274a59fefe6aa491cac9c7fe7d3499f337785e60f351983"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "verified_commit": "def1f8535e5074b14e674b68d16620c5396a5939",
+  "parts": [
+    {
+      "name": "raw-evidence.tar.xz.base64.part00.txt",
+      "blob": "1fe7316cc151328c8b342246eeccef5a061f43a1",
+      "bytes": 5000,
+      "sha256": "1b0949b7e3ebbea006cf4185a562624af54bd4f79c9768ac4cf7f757f2863b56"
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part01.txt",
+      "blob": "a4503a21621778853a06b8f6a5d9ac8e06d751b0",
+      "bytes": 5000,
+      "sha256": "a6ab84947ef82313a58bb294bced13f2707297fca93b7711fd17e7c1dcad7cbd"
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part02.txt",
+      "blob": "da6a65c18dd06cfe64e124f8f00df5d02c8d1fe7",
+      "bytes": 5000,
+      "sha256": "465571b1fb973d52c0fae2d99a0084461d2870779fc844cf7e3d5be50dda3c97"
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part03.txt",
+      "blob": "f137019b9c85b746c8a95cd676ac7c6e7104313d",
+      "bytes": 5000,
+      "sha256": "3a27a85d8d05d0fe5e0e098f2d155638b901539331d6f2584c14b17e5c157439"
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part04.txt",
+      "blob": "e416b5aa732f7030f1cfd408932ee354f1668a55",
+      "bytes": 5000,
+      "sha256": "bbee6cd100b2082cc329ff85dfdc282f65a82c1ab3af84eb9af8708d5a316bb6"
+    },
+    {
+      "name": "raw-evidence.tar.xz.base64.part05.txt",
+      "blob": "e851013f57d1ec7562017208345614afb7b9227e",
+      "bytes": 2548,
+      "sha256": "ce1bcb5e99306e3b6cdda3771b49c10a60cb2b4b2a68e63b694749bfbe45f1c1"
+    }
+  ],
+  "base64_bytes": 27548,
+  "base64_sha256": "b5ad445328cb804b0e0b2d0becbe99428343cc6841cf7209527114d97039e7af",
+  "archive_bytes": 20660,
+  "archive_sha256": "7dfd6b66106f92d22409fa95c7e27c394fa5f306aa4274b688bc0994f6775c8f",
+  "other_files": [
+    {
+      "name": "report.md",
+      "blob": "ce590c98ed3ca4e529f13421cc99b82b06e2fd3c"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "blob": "7c97f49dcc4b4071fcba8367ecde194746837257"
+    }
+  ],
+  "inner_manifest_local_verified": true,
+  "verification": "Remote archive bytes SHA256 match locally extracted and member-verified archive."
+}
