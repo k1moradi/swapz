@@ -4,26 +4,23 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R152 [#270](https://github.com/k1moradi/swapz/issues/270) [closeout](round152/agent1-integration.md): all 5 implementation handoffs accepted, 172 internal hashes and 24 postimage identities verified, 34 worker files retained. Initial d31d07a exact-pin/push-base failures; A1 correction [cfc003b](https://github.com/k1moradi/swapz/commit/cfc003b6b6c2fec427455ff83b770b8eccd927ad) restored original src tree and six guard-only postimages staged privately; corrected CI partially passed; R152 retirement and native project-goal checks failed, see [A1 CI follow-up](round153/agent1-ci-followup.md). Prior 5f70e69 10/10 and 09b3e9e 5/5 PASS. A4 actual host census, A5 active boot-bound v2 receipt, A2/A3/A6 guarded producer boundaries integrated; native owner, independent definitive lower export, allocator attribution, scalable census and N/M/C missing. R153 [#271](https://github.com/k1moradi/swapz/issues/271) six independent successor lanes. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+R153 [#271](https://github.com/k1moradi/swapz/issues/271) [closeout](round153/agent1-integration.md): six reports archived, 38 archive parts/274 inner checksums verified, seven exact product overlays composed both orders, 21 resulting paths. A1 immutable retirement verifier and missing Make fixture dependency corrected; hosted original lower and MM directed objects, Make and policy passed at their exact source scopes. Active src unchanged; combined native link/load unavailable. R154 [#272](https://github.com/k1moradi/swapz/issues/272) three independent paired integration lanes. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
 
 ## Active experiment tracker
 
 | Work / finding | State | Reopen / next action |
 |---|---|---|
-| R147 bounded capture | Source integrated; managed replay watchdog blocked | Do not repeat startup ABBA; investigate only a new actionable source failure |
-| R147/R148 allocation fixed-cut and relaxed smaller-M study | RETIRED for sampled bounds | 40934 quotes/compiler; no smaller M/C gap; alternative 10→7 changes cut 3→11. New actual strict-M evidence only |
-| R148 reclaim reserve→issue | Integrated host-scoped | R153 A7 real native scheduling resource owner boundary, no repeated 117 stale-condition tests |
-| R148/R149/R151 RAW ownership / ordered ACK | Host K=1; mapped overwrite ENOSPC six committed/ten old then retry, A1 default GCC/Clang PASS | Retire same fixture; new actual loaded or distinct failure only, K>1 unreachable |
-| R148/R149 shared decoder | Supplement recovered; both hosted lanes PASS on dc47d8c | Source-specific, no repeated local matrices or loaded claim |
-| Current combined CI | 5f70e69 10/10 and 09b3e9e 5/5 PASS; d31d07a exact pin/policy failures corrected by private staging | [R152 closeout](round152/agent1-integration.md); cfc003b directed host/lower PASS, retirement FAIL (staged-index baseline); project-goal FAIL, Phase A source run pending at checkpoint; [A1 follow-up](round153/agent1-ci-followup.md), no manual broad retries |
-| Exact source restoration | Prior original 760432b full restore verified; newer 09b3e9e completed original pack, manifest verified | [R153 pack](round153/source-pack-receipt.json) + [59-path delta](round153/source-tree-delta.json), 21 engineering, no transport study |
-| Physical allocation | R152 A4 actual guarded host census; 3 Nmap/1 M, overwrite 3/2, singleton 1/1, GC 2/2; real N/M/C unknown | R153 A4 scalable owner census, A5 matched byte/cost ledger; no proxy savings |
-| Actual loaded Phase A | R152 guarded RAW READ, retirement/release and host owner/mixed ledger; hosted lower directed objects compiled; MM retirement compile blocked by verifier failure; authentic owner absent | R153 A2 lower export/WRITE, A3 allocator ownership, A6 native owner/association, A7 actual scheduling; no route/load |
-| Real device ordinary physical allocation | NO_GO | Existing admission + loaded prerequisites, matched physical block accounting and owner-authorized target/rollback |
-| Direct original compressed handoff | OFF | Separate Phase B authorization after genuine provenance and ordered ownership proof |
-
-| RAM admission | R152 A5 private v2 boot/kernel binding integrated, 65/65 rootless reported | Exact hosted and owner-host loaded/artifact admission remain; no v1 reuse or repeated migration |
-| Dead-code census | R151 968 non-doc paths, 31 declarations/17 unlinked units still users | No justified deletion in examined set; reopen only specific new dependency proof |
+| R147 startup ABBA / R148 fixed-cut / 117 stale-credit checks | Retired for sampled bounds; 40934 quotes/compiler no smaller M/C gap | New actual combined producer evidence only |
+| R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1; ENOSPC six committed/ten old then retry; decoder hosted PASS | No repeat same fixture, K>1 not proven |
+| R152 lower and retirement | Hosted lower four objects PASS; A1 immutable baseline correction, R152 MM two objects PASS | R154 combined original overlays and native ownership, not loaded |
+| Current exact CI | R153 recovery/retirement [47198117811](https://github.com/k1moradi/swapz/actions/runs/47198117811) and combined source [47198879159](https://github.com/k1moradi/swapz/actions/runs/47198879159) PASS; Make/policy fixed 7962a14, native rootless pending at checkpoint | A1 final exact run/job/first failure; no broad retries |
+| Exact source restoration | Completed 09b3e9e pack, all 17 unexpired; exact current delta | [R154 inputs](round154/README.md); no transport-only round |
+| Physical allocation | R153 host strict N5/M5→3/C545→540, 542 matched cuts/compiler; 2KiB indexed census | A4 one native owner cut with useful byte oracle and allocation ledger; physical N/M/C UNKNOWN |
+| Actual Phase A | R153 staged lower WRITE/export, per-page migration/release, owner leases and scheduler candidates composed; native owner/refusal/hard visit bound missing | A2+A3 independently join actual interfaces; A1 exact build/link, no load |
+| RAM admission | Private v2 boot/kernel binding active, Make fixture repaired | Owner-host exact loaded RAM qualification still required |
+| Real device ordinary trial | NO_GO | Existing admission + loaded prerequisites, matched physical block accounting and owner-authorized target/rollback |
+| Direct original compressed handoff | OFF | Phase B separate authorization after genuine provenance and ordered ownership proof |
+| Dead-code census | R151 968 non-doc paths, 31 declarations/17 unlinked units still users | No justified deletion; only specific new dependency proof |
 
 ## Navigation
 
@@ -184,3 +181,4 @@ Each row points to the actual round index (where present) and the retained evide
 | [151](round151/README.md) | [source-tree-delta.json](round151/source-tree-delta.json) · [#269](https://github.com/k1moradi/swapz/issues/269) |
 | [152](round152/README.md) | [verified pack](round152/source-pack-receipt.json) · [#270](https://github.com/k1moradi/swapz/issues/270) |
 | [153](round153/README.md) | [verified pack manifest](round153/source-pack-receipt.json) · [#271](https://github.com/k1moradi/swapz/issues/271) |
+| [154](round154/README.md) | [source delta](round154/source-tree-delta.json) · [#272](https://github.com/k1moradi/swapz/issues/272) |

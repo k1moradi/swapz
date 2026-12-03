@@ -1,0 +1,124 @@
+{
+  "scope": "GUARDED_PRODUCT_SOURCE_COMPOSITION_ONLY",
+  "paths": [
+    {
+      "path": "src/kernel/authority.c",
+      "blob": "f3d9e9e70d0933621c6d7dd10a0c023fe3776c52",
+      "mode": "100644"
+    },
+    {
+      "path": "src/kernel/authority.h",
+      "blob": "9cfc5618c8eb789d1c60ef16a0d0ca0463de3380",
+      "mode": "100644"
+    },
+    {
+      "path": "src/kernel/dm-target.c",
+      "blob": "b4cdb6c040626feff8fe9dc66f5259463806f1f6",
+      "mode": "100644"
+    },
+    {
+      "path": "src/kernel/native-observation-controller.c",
+      "blob": "c05a009ecc8bd356374e09fb2f36b3e8db985099",
+      "mode": "100644"
+    },
+    {
+      "path": "src/kernel/zswap-reclaim-credits.h",
+      "blob": "899054cff90b617b690d3e9a073fe5a6d62d4b9b",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/benchmark/physical-campaign-evidence-test.py",
+      "blob": "d899b4449cff9b59057834d9ca2f4a159d752f1e",
+      "mode": "100755"
+    },
+    {
+      "path": "tests/runtime/benchmark/physical-campaign-evidence.py",
+      "blob": "132e59ad38f499b08e7aba22425766e15cbc9a68",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round153-native-owner.c",
+      "blob": "577a1531c67c1c0087fd070a43f8ed831166ab84",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/native/mapping/matched-allocation-ledger.c",
+      "blob": "cfba7427c0bc0774f2fb65573b420357653f06b9",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/native/mapping/round153-census-owner-host.c",
+      "blob": "01e4f1174173a5762939c5a0658910c63829d505",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/native/mapping/round153-census-owner-test.py",
+      "blob": "90fcb9a1d13535525e9c9c353a2229cd59cb7f9a",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/native/mapping/round153-indexed-census.c",
+      "blob": "ff7b21d3f9ea953b333343f28f8ec2ad00b4f65b",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/native/round153-mm-page-lifetimes-test.py",
+      "blob": "1fed6b77ef4397d2c7ca5622585b9bdffd939687",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/native/round153-native-owner-test.py",
+      "blob": "a535457c140dbcc39433289d8eb06140422adfdc",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/native/round153-ordinary-export-cases.c",
+      "blob": "c1cb76f6189212e733ef9b2d4948f07442ad9946",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/native/round153-ordinary-export-test.py",
+      "blob": "dfe58f8deb85249d6b19801ba176d86f8a702b8a",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/tools/matched-allocation-ledger-test.py",
+      "blob": "a8c44c86a1a92206e1d38d374ae1348ac4ddd64b",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/tools/matched-allocation-ledger.patch.base64.txt",
+      "blob": "3982f3182815b49b5aa070156e69de076dc81447",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/tools/round153-cooperative-owner-test.py",
+      "blob": "fb645fd838966e2e239de50d0460d1d6214025a7",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/tools/round153-original-mm-page-lifetimes.patch",
+      "blob": "850fe4b53ccaf87277377b58de4181eb6ec830ad",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/tools/zswap-cooperative-owner-test.c",
+      "blob": "c6e94c73948f9aaa6091214eb7ed86f8abe77a58",
+      "mode": "100644"
+    }
+  ],
+  "tested_commit": "fa53d5c72253ed779a6aa31b3d752fc4564cb008",
+  "run": 47198879159,
+  "job": 144584603714,
+  "artifact": 15769059932,
+  "recovery_run": 47198117811,
+  "recovery_artifact": 15771935151,
+  "archive_parts": 38,
+  "archive_files": 280,
+  "verified_manifest_files": 274,
+  "individual_overlays": 7,
+  "source_composition": "PASS",
+  "combined_compile": "NOT_RUN",
+  "loaded": "NO_GO",
+  "physical": "NO_GO"
+}
