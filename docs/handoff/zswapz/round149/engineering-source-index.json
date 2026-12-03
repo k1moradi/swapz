@@ -1,0 +1,563 @@
+{
+  "base_commit": "3e0d5f3a97e58d637c1cf2f56d1210fc407527d3",
+  "base_tree": "c665ab6f4a1bc73f64064ae901207a53a4ca5360",
+  "source_transport": {
+    "run": 46935742682,
+    "manifest_artifact": 15637477140,
+    "pack_bytes": 259566371,
+    "pack_sha256": "5ca2e0e4d9d6b1636b0ef7a08485aa711f101c32a01d2731fd55f9b34e05fe77",
+    "chunk_artifacts": [
+      15637422237,
+      15636759330,
+      15637169135,
+      15637367414,
+      15635494779,
+      15637252655,
+      15637267639,
+      15637207946,
+      15634839168,
+      15634754401,
+      15635114103,
+      15634854092,
+      15634869366,
+      15635708736,
+      15634964185,
+      15635693663
+    ]
+  },
+  "stage1": {
+    "snapshot": "b0c54af42cb351561e135302e1e385a3244ac376",
+    "tree": "d37550c3af3adeca4c6acb293c9f2c2d1bc7e65b",
+    "index": "docs/handoff/zswapz/round148/engineering-source-index.json",
+    "index_ref": "c9ed526823465ce039c19abfd5421d1ac80f90ff",
+    "patch_parts": [
+      {
+        "path": "docs/handoff/zswapz/round148/engineering-patch-00.base64.txt",
+        "decoded_bytes": 24969,
+        "encoded_bytes": 33293,
+        "files": [
+          ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml",
+          ".github/workflows/phase-a-round091-original-decoder-handle-host-noauth.yml",
+          ".github/workflows/phase-a-round094-decoder-shared-provider-host-noauth.yml",
+          "docs/coding_standards.md",
+          "docs/testing_standards.md",
+          "src/kernel/dm-target.c",
+          "tests/runtime/native/codec/round147-capacity-corpus.c"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round148/engineering-patch-01.base64.txt",
+        "decoded_bytes": 6692,
+        "encoded_bytes": 8925,
+        "files": [
+          "tests/runtime/native/codec/round147-capacity-corpus.py"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round148/engineering-patch-02.base64.txt",
+        "decoded_bytes": 29910,
+        "encoded_bytes": 39881,
+        "files": [
+          "tests/runtime/native/mapping/allocator-admission.c"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round148/engineering-patch-03.base64.txt",
+        "decoded_bytes": 11183,
+        "encoded_bytes": 14913,
+        "files": [
+          "tests/runtime/native/replay_lifecycle.py",
+          "tests/runtime/native/round145-detached-raw-test.py"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round148/engineering-patch-04.base64.txt",
+        "decoded_bytes": 22266,
+        "encoded_bytes": 29689,
+        "files": [
+          "tests/runtime/native/round147-raw-snapshot-test.py"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round148/engineering-patch-05.base64.txt",
+        "decoded_bytes": 11740,
+        "encoded_bytes": 15657,
+        "files": [
+          "tests/runtime/native/source-contract-test.py",
+          "tests/tools/round086-original-ticket-kernel-verify.py",
+          "tests/tools/round145-decoder-bridge-drain-verify.py",
+          "tests/tools/round145-typed-transfer-owner-verify.py",
+          "tests/tools/round146-original-profile-admission-verify.py"
+        ]
+      }
+    ],
+    "files": [
+      {
+        "path": ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml",
+        "mode": "100644",
+        "preimage": "53429a5404660ed3a584303f65fdcad47440a37e",
+        "postimage_blob": "91900351f84f2eb61b503401548093e9798eda09"
+      },
+      {
+        "path": ".github/workflows/phase-a-round091-original-decoder-handle-host-noauth.yml",
+        "mode": "100644",
+        "preimage": "ad9539c11501487f2c84b9fc59e8ce485d1d31a2",
+        "postimage_blob": "fc049237b7ca5f87bb0a837e2ecb6627c01cd84c"
+      },
+      {
+        "path": ".github/workflows/phase-a-round094-decoder-shared-provider-host-noauth.yml",
+        "mode": "100644",
+        "preimage": "b801d136a2b85f396599a82b13ffb70d14901c26",
+        "postimage_blob": "6491a298769a2f54157f8b76897ab4fa954c0520"
+      },
+      {
+        "path": "docs/coding_standards.md",
+        "mode": "100644",
+        "preimage": "666c739cc4d74539cd13361b437febf8f80c1310",
+        "postimage_blob": "287e694e3d940b8c4cd4aee618c771a7c77a35ab"
+      },
+      {
+        "path": "docs/testing_standards.md",
+        "mode": "100644",
+        "preimage": "8e8ba59842ea59884934344aa5148ac4bd53656d",
+        "postimage_blob": "19d901d262a34c34e2cf181988c58137d9e9aab8"
+      },
+      {
+        "path": "src/kernel/dm-target.c",
+        "mode": "100644",
+        "preimage": "a2e534f796a32c063a8ba49ed263bd394af9fed0",
+        "postimage_blob": "6c464c26fec0c10119d658a012de8dcce121051e"
+      },
+      {
+        "path": "tests/runtime/native/codec/round147-capacity-corpus.c",
+        "mode": "100644",
+        "preimage": null,
+        "postimage_blob": "e9edf1f90a06751f34a9c37ea0e880c22fdb5a4f"
+      },
+      {
+        "path": "tests/runtime/native/codec/round147-capacity-corpus.py",
+        "mode": "100644",
+        "preimage": null,
+        "postimage_blob": "160339109a437913a3ea87e2e3e1e395a1b9c78c"
+      },
+      {
+        "path": "tests/runtime/native/mapping/allocator-admission.c",
+        "mode": "100644",
+        "preimage": "fbf7c78b9422463110a1dd9929cee75e5f7b0fa1",
+        "postimage_blob": "e99e05514a21180af6ccf506c8e97723a5ecb6df"
+      },
+      {
+        "path": "tests/runtime/native/replay_lifecycle.py",
+        "mode": "100644",
+        "preimage": "d8c9c0ceeed77fe8cfa907e6cb3ed5ab4dc7312f",
+        "postimage_blob": "468ebcba20211673b9e8d09ad540692b91c4dce1"
+      },
+      {
+        "path": "tests/runtime/native/round145-detached-raw-test.py",
+        "mode": "100644",
+        "preimage": "e58d682cf8035547ac5d30cbad4e5fb5bf3faafc",
+        "postimage_blob": "2e0d3dac006867266a8151c4dbfdeb47cdb7a40b"
+      },
+      {
+        "path": "tests/runtime/native/round147-raw-snapshot-test.py",
+        "mode": "100644",
+        "preimage": null,
+        "postimage_blob": "044163018de04c2e2215b4868f112eb7d3d0790b"
+      },
+      {
+        "path": "tests/runtime/native/source-contract-test.py",
+        "mode": "100644",
+        "preimage": "5af83d127a6064bee9502c0d535aabd9480d0302",
+        "postimage_blob": "b18f1e7745fdcb7a305189ca7855d52c394d58e7"
+      },
+      {
+        "path": "tests/tools/round086-original-ticket-kernel-verify.py",
+        "mode": "100644",
+        "preimage": "e567dcb4b9cbf444b82e67bb0f8ef44f9763aa17",
+        "postimage_blob": "2942e4205d5a9db163b747235ecf147d784bb41c"
+      },
+      {
+        "path": "tests/tools/round145-decoder-bridge-drain-verify.py",
+        "mode": "100644",
+        "preimage": "c829f60ad99383222451f5a5d3e1cc8a10120986",
+        "postimage_blob": "32c22e4d403c1eeb9656e562ed170169c11f867b"
+      },
+      {
+        "path": "tests/tools/round145-typed-transfer-owner-verify.py",
+        "mode": "100644",
+        "preimage": "3f2a4faabda4b7a077afb2aedf08acd1ff706d1c",
+        "postimage_blob": "abb9c0aaa8abb683ef0832344925432934eba0bb"
+      },
+      {
+        "path": "tests/tools/round146-original-profile-admission-verify.py",
+        "mode": "100644",
+        "preimage": "a50bb0efe5bce86773deeb36a672e157a43592ea",
+        "postimage_blob": "34e61c61be2e2a90d92df31d938ba15b18138d51"
+      }
+    ]
+  },
+  "stage2": {
+    "parent": "b0c54af42cb351561e135302e1e385a3244ac376",
+    "snapshot": "11c0f628d7a26c6068182d7c310f9036237bb16c",
+    "tree": "63fe1c471a592de731a65ad97d100351b9d95fc4",
+    "kernel_tree": "a395df4090499df47f9457b3eb2392f174a66924",
+    "patch_parts": [
+      {
+        "path": "docs/handoff/zswapz/round149/engineering-patch-00.base64.txt",
+        "decoded_bytes": 10708,
+        "encoded_bytes": 14281,
+        "files": [
+          ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml",
+          ".github/workflows/phase-a-round131-integrated-fixtures-noauth.yml",
+          "docs/testing_standards.md"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round149/engineering-patch-01.base64.txt",
+        "decoded_bytes": 21752,
+        "encoded_bytes": 29005,
+        "files": [
+          "src/kernel/zswap-original-decoder-shared.c",
+          "src/kernel/zswap-original-decoder-shared.h"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round149/engineering-patch-02.base64.txt",
+        "decoded_bytes": 14154,
+        "encoded_bytes": 18873,
+        "files": [
+          "src/kernel/zswap-reclaim-credits.h",
+          "tests/runtime/native/codec/round147-capacity-corpus.py"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round149/engineering-patch-03.base64.txt",
+        "decoded_bytes": 21563,
+        "encoded_bytes": 28753,
+        "files": [
+          "tests/runtime/native/fixtures/round147-decoder-shared-failed-put.c"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round149/engineering-patch-04.base64.txt",
+        "decoded_bytes": 16396,
+        "encoded_bytes": 21865,
+        "files": [
+          "tests/runtime/native/mapping/round148-fixed-cut.c"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round149/engineering-patch-05.base64.txt",
+        "decoded_bytes": 13836,
+        "encoded_bytes": 18449,
+        "files": [
+          "tests/runtime/native/mapping/round148-same-window.h"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round149/engineering-patch-06.base64.txt",
+        "decoded_bytes": 32430,
+        "encoded_bytes": 43241,
+        "files": [
+          "tests/runtime/native/round148-window-ownership-test.py"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round149/engineering-patch-07.base64.txt",
+        "decoded_bytes": 21851,
+        "encoded_bytes": 29137,
+        "files": [
+          "tests/tools/round094-decoder-shared-provider-verify.py",
+          "tests/tools/round095-decoder-shared-lifetime-verify.py",
+          "tests/tools/round145-decoder-bridge-drain-verify.py",
+          "tests/tools/round145-typed-transfer-owner-verify.py",
+          "tests/tools/round146-original-profile-admission-verify.py",
+          "tests/tools/round147-decoder-shared-failed-release-verify.py"
+        ]
+      },
+      {
+        "path": "docs/handoff/zswapz/round149/engineering-patch-08.base64.txt",
+        "decoded_bytes": 17602,
+        "encoded_bytes": 23473,
+        "files": [
+          "tests/tools/zswap-cooperative-schedule-test.c",
+          "tests/tools/zswap-reclaim-credits-test.c"
+        ]
+      }
+    ],
+    "files": [
+      {
+        "path": ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml",
+        "mode": "100644",
+        "preimage": "91900351f84f2eb61b503401548093e9798eda09",
+        "postimage_blob": "4b42969ab4f60efc1ff3c851fb26338243ddfb8b"
+      },
+      {
+        "path": ".github/workflows/phase-a-round131-integrated-fixtures-noauth.yml",
+        "mode": "100644",
+        "preimage": "d2d29d88da662f7485da22064a3b02df3ffc5fa5",
+        "postimage_blob": "333cd2a69a4c36a277d560566bbc04ab767e3a29"
+      },
+      {
+        "path": "docs/testing_standards.md",
+        "mode": "100644",
+        "preimage": "19d901d262a34c34e2cf181988c58137d9e9aab8",
+        "postimage_blob": "448aa2dba3ba6db9976370677379554bde922c3e"
+      },
+      {
+        "path": "src/kernel/zswap-original-decoder-shared.c",
+        "mode": "100644",
+        "preimage": "3b48a4f6f31ef9c45034db7e0509efe92583e404",
+        "postimage_blob": "8048ae20ce7a34eab8a7615f528217d3575f5ffa"
+      },
+      {
+        "path": "src/kernel/zswap-original-decoder-shared.h",
+        "mode": "100644",
+        "preimage": "19bce03addcee7a2eeb0983ea360d4e2a5df0912",
+        "postimage_blob": "eaf01b6a1a1f1e697c0557d303be7e6092b3f95a"
+      },
+      {
+        "path": "src/kernel/zswap-reclaim-credits.h",
+        "mode": "100644",
+        "preimage": "385b1c3fb2154079582061d80e4b0e9357fd6beb",
+        "postimage_blob": "b0e425393e82827f1fa8ed918b3733096e0caa6c"
+      },
+      {
+        "path": "tests/runtime/native/codec/round147-capacity-corpus.py",
+        "mode": "100644",
+        "preimage": "160339109a437913a3ea87e2e3e1e395a1b9c78c",
+        "postimage_blob": "55197194a078b7da8927c20749ec4a1b3343c56a"
+      },
+      {
+        "path": "tests/runtime/native/fixtures/round147-decoder-shared-failed-put.c",
+        "mode": "100644",
+        "preimage": null,
+        "postimage_blob": "55bbf671d8c00e831b627cd6af89334843fbf927"
+      },
+      {
+        "path": "tests/runtime/native/mapping/round148-fixed-cut.c",
+        "mode": "100644",
+        "preimage": null,
+        "postimage_blob": "0d25589429461a28b4964f7fd93e3678b6f77a31"
+      },
+      {
+        "path": "tests/runtime/native/mapping/round148-same-window.h",
+        "mode": "100644",
+        "preimage": null,
+        "postimage_blob": "417110b60d7fdece67c54a2b01e0612458e998ca"
+      },
+      {
+        "path": "tests/runtime/native/round148-window-ownership-test.py",
+        "mode": "100644",
+        "preimage": null,
+        "postimage_blob": "eef3434fa3311ee7b35656e157e24a0c7862c24e"
+      },
+      {
+        "path": "tests/tools/round094-decoder-shared-provider-verify.py",
+        "mode": "100644",
+        "preimage": "948feea3d12eef70a9b48c9c5835e07aff1c7205",
+        "postimage_blob": "a315eb92a452ddd9744dd5d01b9c9eece7f81541"
+      },
+      {
+        "path": "tests/tools/round095-decoder-shared-lifetime-verify.py",
+        "mode": "100644",
+        "preimage": "3e9c6ea12299c749fe4b2f22c7e5dcc7d687ff6d",
+        "postimage_blob": "20e90120c889e4c4d380a73e95340e789301a583"
+      },
+      {
+        "path": "tests/tools/round145-decoder-bridge-drain-verify.py",
+        "mode": "100644",
+        "preimage": "32c22e4d403c1eeb9656e562ed170169c11f867b",
+        "postimage_blob": "7d6b08b9925be2cbdb769115693a9c75efd013b3"
+      },
+      {
+        "path": "tests/tools/round145-typed-transfer-owner-verify.py",
+        "mode": "100644",
+        "preimage": "abb9c0aaa8abb683ef0832344925432934eba0bb",
+        "postimage_blob": "232cd8bc3f36c12d8a531fe241a3a423a9fb4482"
+      },
+      {
+        "path": "tests/tools/round146-original-profile-admission-verify.py",
+        "mode": "100644",
+        "preimage": "34e61c61be2e2a90d92df31d938ba15b18138d51",
+        "postimage_blob": "7363a6885cd5aa07dffbdd691f62286ec133ef37"
+      },
+      {
+        "path": "tests/tools/round147-decoder-shared-failed-release-verify.py",
+        "mode": "100644",
+        "preimage": null,
+        "postimage_blob": "fa3d8c163a6779b80c2b125ebea6d7ecea8064a2"
+      },
+      {
+        "path": "tests/tools/zswap-cooperative-schedule-test.c",
+        "mode": "100644",
+        "preimage": "891ef327319cc421a9939fbc1c65a91816802fc9",
+        "postimage_blob": "421cc9a54996cecce3e9c7aca00133bf6b3431ad"
+      },
+      {
+        "path": "tests/tools/zswap-reclaim-credits-test.c",
+        "mode": "100644",
+        "preimage": "d4a0014710c6ee84573ad25e7d371dbeea247917",
+        "postimage_blob": "b3bd1dba2a53a0e5ce5100c130d957b5b1ef57c1"
+      }
+    ]
+  },
+  "integrated_main": "6b8d7413bc134852ac370fd3eed41e453b9ab8bb",
+  "engineering_projection": [
+    {
+      "path": ".github/workflows/phase-a-round090-original-decoder-lease-host-noauth.yml",
+      "mode": "100644",
+      "postimage_blob": "4b42969ab4f60efc1ff3c851fb26338243ddfb8b"
+    },
+    {
+      "path": ".github/workflows/phase-a-round091-original-decoder-handle-host-noauth.yml",
+      "mode": "100644",
+      "postimage_blob": "fc049237b7ca5f87bb0a837e2ecb6627c01cd84c"
+    },
+    {
+      "path": ".github/workflows/phase-a-round094-decoder-shared-provider-host-noauth.yml",
+      "mode": "100644",
+      "postimage_blob": "6491a298769a2f54157f8b76897ab4fa954c0520"
+    },
+    {
+      "path": "docs/coding_standards.md",
+      "mode": "100644",
+      "postimage_blob": "287e694e3d940b8c4cd4aee618c771a7c77a35ab"
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "mode": "100644",
+      "postimage_blob": "448aa2dba3ba6db9976370677379554bde922c3e"
+    },
+    {
+      "path": "src/kernel/dm-target.c",
+      "mode": "100644",
+      "postimage_blob": "6c464c26fec0c10119d658a012de8dcce121051e"
+    },
+    {
+      "path": "tests/runtime/native/codec/round147-capacity-corpus.c",
+      "mode": "100644",
+      "postimage_blob": "e9edf1f90a06751f34a9c37ea0e880c22fdb5a4f"
+    },
+    {
+      "path": "tests/runtime/native/codec/round147-capacity-corpus.py",
+      "mode": "100644",
+      "postimage_blob": "55197194a078b7da8927c20749ec4a1b3343c56a"
+    },
+    {
+      "path": "tests/runtime/native/mapping/allocator-admission.c",
+      "mode": "100644",
+      "postimage_blob": "e99e05514a21180af6ccf506c8e97723a5ecb6df"
+    },
+    {
+      "path": "tests/runtime/native/replay_lifecycle.py",
+      "mode": "100644",
+      "postimage_blob": "468ebcba20211673b9e8d09ad540692b91c4dce1"
+    },
+    {
+      "path": "tests/runtime/native/round145-detached-raw-test.py",
+      "mode": "100644",
+      "postimage_blob": "2e0d3dac006867266a8151c4dbfdeb47cdb7a40b"
+    },
+    {
+      "path": "tests/runtime/native/round147-raw-snapshot-test.py",
+      "mode": "100644",
+      "postimage_blob": "044163018de04c2e2215b4868f112eb7d3d0790b"
+    },
+    {
+      "path": "tests/runtime/native/source-contract-test.py",
+      "mode": "100644",
+      "postimage_blob": "b18f1e7745fdcb7a305189ca7855d52c394d58e7"
+    },
+    {
+      "path": "tests/tools/round086-original-ticket-kernel-verify.py",
+      "mode": "100644",
+      "postimage_blob": "2942e4205d5a9db163b747235ecf147d784bb41c"
+    },
+    {
+      "path": "tests/tools/round145-decoder-bridge-drain-verify.py",
+      "mode": "100644",
+      "postimage_blob": "7d6b08b9925be2cbdb769115693a9c75efd013b3"
+    },
+    {
+      "path": "tests/tools/round145-typed-transfer-owner-verify.py",
+      "mode": "100644",
+      "postimage_blob": "232cd8bc3f36c12d8a531fe241a3a423a9fb4482"
+    },
+    {
+      "path": "tests/tools/round146-original-profile-admission-verify.py",
+      "mode": "100644",
+      "postimage_blob": "7363a6885cd5aa07dffbdd691f62286ec133ef37"
+    },
+    {
+      "path": ".github/workflows/phase-a-round131-integrated-fixtures-noauth.yml",
+      "mode": "100644",
+      "postimage_blob": "333cd2a69a4c36a277d560566bbc04ab767e3a29"
+    },
+    {
+      "path": "src/kernel/zswap-original-decoder-shared.c",
+      "mode": "100644",
+      "postimage_blob": "8048ae20ce7a34eab8a7615f528217d3575f5ffa"
+    },
+    {
+      "path": "src/kernel/zswap-original-decoder-shared.h",
+      "mode": "100644",
+      "postimage_blob": "eaf01b6a1a1f1e697c0557d303be7e6092b3f95a"
+    },
+    {
+      "path": "src/kernel/zswap-reclaim-credits.h",
+      "mode": "100644",
+      "postimage_blob": "b0e425393e82827f1fa8ed918b3733096e0caa6c"
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round147-decoder-shared-failed-put.c",
+      "mode": "100644",
+      "postimage_blob": "55bbf671d8c00e831b627cd6af89334843fbf927"
+    },
+    {
+      "path": "tests/runtime/native/mapping/round148-fixed-cut.c",
+      "mode": "100644",
+      "postimage_blob": "0d25589429461a28b4964f7fd93e3678b6f77a31"
+    },
+    {
+      "path": "tests/runtime/native/mapping/round148-same-window.h",
+      "mode": "100644",
+      "postimage_blob": "417110b60d7fdece67c54a2b01e0612458e998ca"
+    },
+    {
+      "path": "tests/runtime/native/round148-window-ownership-test.py",
+      "mode": "100644",
+      "postimage_blob": "eef3434fa3311ee7b35656e157e24a0c7862c24e"
+    },
+    {
+      "path": "tests/tools/round094-decoder-shared-provider-verify.py",
+      "mode": "100644",
+      "postimage_blob": "a315eb92a452ddd9744dd5d01b9c9eece7f81541"
+    },
+    {
+      "path": "tests/tools/round095-decoder-shared-lifetime-verify.py",
+      "mode": "100644",
+      "postimage_blob": "20e90120c889e4c4d380a73e95340e789301a583"
+    },
+    {
+      "path": "tests/tools/round147-decoder-shared-failed-release-verify.py",
+      "mode": "100644",
+      "postimage_blob": "fa3d8c163a6779b80c2b125ebea6d7ecea8064a2"
+    },
+    {
+      "path": "tests/tools/zswap-cooperative-schedule-test.c",
+      "mode": "100644",
+      "postimage_blob": "421cc9a54996cecce3e9c7aca00133bf6b3431ad"
+    },
+    {
+      "path": "tests/tools/zswap-reclaim-credits-test.c",
+      "mode": "100644",
+      "postimage_blob": "b3bd1dba2a53a0e5ce5100c130d957b5b1ef57c1"
+    }
+  ],
+  "materialization": "Restore authenticated full base transport; verify stage1 17 paths and exact tree; then decode/apply stage2 19 paths and verify complete final source-only tree; per-file bytes via immutable snapshot or integrated main fallback. Final integrated main also contains updated non-engineering roadmap/context and handoff evidence. Agent1 verified remote exact tree and source identities, not a fully materialized new local combined tree.",
+  "unpublished_a4": [
+    "e38d5b355d26daadf453b5e014d1908b5e45477b",
+    "cd42f11f321f39fbae6b8a107b268e47f8d15cd1"
+  ]
+}

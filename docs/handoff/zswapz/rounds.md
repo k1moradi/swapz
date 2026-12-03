@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R147 integrated 33/33 hosted PASS. R148 worker dispositions integrated; exact new CI pending; latest local-only A4 supplement remains BLOCKED. See [R148 consolidated report](round148/agent1-integration.md) and [integration index](round148/agent1-integration-index.json). R149 is the next independent round; issue ROUND_OPEN is authoritative. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+R147 integrated 33/33 hosted PASS. R148 worker dispositions integrated; exact new CI pending; latest local-only A4 supplement remains BLOCKED. See [R148 consolidated report](round148/agent1-integration.md) and [integration index](round148/agent1-integration-index.json). R149 [#267](https://github.com/k1moradi/swapz/issues/267) has five independent lanes: MM provenance, actual DM lower failures, decoder publication/current composition, physical measurement and owner-host readiness/dead-code census. Issue ROUND_OPEN is authoritative. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
 
 ## Active experiment tracker
 
@@ -174,3 +174,4 @@ Each row points to the actual round index (where present) and the retained evide
 | [146](round146/README.md) | [README.md](round146/README.md) |
 | [147](round147/README.md) | [agent1-integration.md](round147/agent1-integration.md) |
 | [148](round148/README.md) | [agent1-integration.md](round148/agent1-integration.md) |
+| [149](round149/README.md) | [source index](round149/engineering-source-index.json) · [#267](https://github.com/k1moradi/swapz/issues/267) |
