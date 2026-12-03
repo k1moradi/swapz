@@ -1,0 +1,438 @@
+{
+  "schema": 1,
+  "base_commit": "dc47d8c6a6a12f936dcc9f6d02ac904b4ceca3ff",
+  "base_tree": "7c4f5ee46f26ded638620f7063063216d27fe3b9",
+  "target_commit": "82f2fd48eb0c404f6535639f2b4172cba72075f9",
+  "target_tree": "e41e9457f8aa1fc5e2060f8ab110052dfa348c00",
+  "changed_paths": 46,
+  "engineering_changes": 2,
+  "paths": [
+    {
+      "path": "docs/handoff/zswapz/round149/agent2/postimage/tests/runtime/native/phase-a-ordinary-evidence-v3-test.py",
+      "old": {
+        "blob": "173c5fedde7202ab355d2297a66420c3860c26e9",
+        "mode": "100644",
+        "size": 28898
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent2/postimage/tests/runtime/native/phase-a-ordinary-evidence-v3-test.py.txt",
+      "old": null,
+      "new": {
+        "blob": "173c5fedde7202ab355d2297a66420c3860c26e9",
+        "mode": "100644",
+        "size": 28898
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent2/postimage/tests/tools/phase-a-ordinary-evidence-v3.py",
+      "old": {
+        "blob": "fe1b995f747e9f7d2cb81e0b37fd17c4b538dc1c",
+        "mode": "100644",
+        "size": 14483
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent2/postimage/tests/tools/phase-a-ordinary-evidence-v3.py.txt",
+      "old": null,
+      "new": {
+        "blob": "fe1b995f747e9f7d2cb81e0b37fd17c4b538dc1c",
+        "mode": "100644",
+        "size": 14483
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent2/preimage/phase-a-ordinary-evidence-v3.py",
+      "old": {
+        "blob": "a915bbdbc209436ef78c548079039d7e9a3947a7",
+        "mode": "100644",
+        "size": 9376
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent2/preimage/phase-a-ordinary-evidence-v3.py.txt",
+      "old": null,
+      "new": {
+        "blob": "a915bbdbc209436ef78c548079039d7e9a3947a7",
+        "mode": "100644",
+        "size": 9376
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent2/preimage/phase-a-ordinary-evidence.py",
+      "old": {
+        "blob": "a63f7555eadf2b6404352fbf7ade20118d6db15b",
+        "mode": "100644",
+        "size": 17465
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent2/preimage/phase-a-ordinary-evidence.py.txt",
+      "old": null,
+      "new": {
+        "blob": "a63f7555eadf2b6404352fbf7ade20118d6db15b",
+        "mode": "100644",
+        "size": 17465
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent2/reproduce-records.py",
+      "old": {
+        "blob": "d15b387da93aea7c95597cc790d81dab2f08d022",
+        "mode": "100644",
+        "size": 2781
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent2/reproduce-records.py.txt",
+      "old": null,
+      "new": {
+        "blob": "d15b387da93aea7c95597cc790d81dab2f08d022",
+        "mode": "100644",
+        "size": 2781
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/runtime/native/fixtures/round149-current-gated-decoder.c",
+      "old": {
+        "blob": "c65800cc1b0c9d743e77b9a7ba9b43093c6fbda3",
+        "mode": "100644",
+        "size": 3997
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/runtime/native/fixtures/round149-current-gated-decoder.c.txt",
+      "old": null,
+      "new": {
+        "blob": "c65800cc1b0c9d743e77b9a7ba9b43093c6fbda3",
+        "mode": "100644",
+        "size": 3997
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/tools/round096-shared-storage-gated-decoder-verify.py",
+      "old": {
+        "blob": "777adb749315dae8dad23ec2cf64a9bc84e15055",
+        "mode": "100644",
+        "size": 16857
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/tools/round096-shared-storage-gated-decoder-verify.py.txt",
+      "old": null,
+      "new": {
+        "blob": "777adb749315dae8dad23ec2cf64a9bc84e15055",
+        "mode": "100644",
+        "size": 16857
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/tools/round149-current-gated-decoder-verify.py",
+      "old": {
+        "blob": "cb8a36f608eb573069ab28532243aae119f18e5a",
+        "mode": "100644",
+        "size": 16072
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent4/source-candidate/tests/tools/round149-current-gated-decoder-verify.py.txt",
+      "old": null,
+      "new": {
+        "blob": "cb8a36f608eb573069ab28532243aae119f18e5a",
+        "mode": "100644",
+        "size": 16072
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent5/source/tests/runtime/benchmark/physical-campaign-evidence-test.py",
+      "old": {
+        "blob": "1270281ccf3437359cb3a4844614b99d03d5fdfc",
+        "mode": "100755",
+        "size": 85354
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent5/source/tests/runtime/benchmark/physical-campaign-evidence-test.py.txt",
+      "old": null,
+      "new": {
+        "blob": "1270281ccf3437359cb3a4844614b99d03d5fdfc",
+        "mode": "100755",
+        "size": 85354
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent5/source/tests/runtime/benchmark/physical-campaign-evidence.py",
+      "old": {
+        "blob": "e3e34fdf1dd3aa3091eea426b4c00c847d1f9f98",
+        "mode": "100644",
+        "size": 93744
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent5/source/tests/runtime/benchmark/physical-campaign-evidence.py.txt",
+      "old": null,
+      "new": {
+        "blob": "e3e34fdf1dd3aa3091eea426b4c00c847d1f9f98",
+        "mode": "100644",
+        "size": 93744
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent6/source-candidate/tests/runtime/native/algorithm-physical-test.py",
+      "old": {
+        "blob": "c3ba60117cab66c56dc0b315a74d73ce8daa8965",
+        "mode": "100644",
+        "size": 48107
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent6/source-candidate/tests/runtime/native/algorithm-physical-test.py.txt",
+      "old": null,
+      "new": {
+        "blob": "c3ba60117cab66c56dc0b315a74d73ce8daa8965",
+        "mode": "100644",
+        "size": 48107
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent6/source-candidate/tests/tools/algorithm-physical.py",
+      "old": {
+        "blob": "f2a35cc56b6ab764fb38bd17bd4bdfc72152dcb5",
+        "mode": "100644",
+        "size": 26590
+      },
+      "new": null
+    },
+    {
+      "path": "docs/handoff/zswapz/round149/agent6/source-candidate/tests/tools/algorithm-physical.py.txt",
+      "old": null,
+      "new": {
+        "blob": "f2a35cc56b6ab764fb38bd17bd4bdfc72152dcb5",
+        "mode": "100644",
+        "size": 26590
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent1-archive-path-map.json",
+      "old": null,
+      "new": {
+        "blob": "dec96e931ce0cb7c1c5dd250a5bace6e9b3ff731",
+        "mode": "100644",
+        "size": 4568
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent2/SHA256SUMS",
+      "old": null,
+      "new": {
+        "blob": "4d20b34d81d4b1870f546f55719d8ff1bb4d85bc",
+        "mode": "100644",
+        "size": 3299
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent2/agent2.patch",
+      "old": null,
+      "new": {
+        "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "mode": "100644",
+        "size": 0
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent2/archive.sha256",
+      "old": null,
+      "new": {
+        "blob": "6029fea61f268747bd914c4444b6f7233e08fbd9",
+        "mode": "100644",
+        "size": 183
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent2/publication-manifest.json",
+      "old": null,
+      "new": {
+        "blob": "800b7d7946d68bfa222cd9081d8690a97ea52379",
+        "mode": "100644",
+        "size": 1908
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent2/raw-evidence.tar.gz.base64.txt",
+      "old": null,
+      "new": {
+        "blob": "092385e83a60bccc3ec69333540dbbe14b98b3f3",
+        "mode": "100644",
+        "size": 11753
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent2/remote-tree-receipt.json",
+      "old": null,
+      "new": {
+        "blob": "ffb43f7007478a573114e111b01f7b4fd5d57001",
+        "mode": "100644",
+        "size": 796
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent2/report.md",
+      "old": null,
+      "new": {
+        "blob": "2eb45bc8de6a64906b9d1dd1eaed188c7718faee",
+        "mode": "100644",
+        "size": 6691
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent2/restore-tool.py.txt",
+      "old": null,
+      "new": {
+        "blob": "b1aaa6666ee21b73f3783003c7d1b7d15f223868",
+        "mode": "100644",
+        "size": 12302
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent2/results.json",
+      "old": null,
+      "new": {
+        "blob": "220720c6b8b0ca17b17cc51f79ce67b738a9ca2a",
+        "mode": "100644",
+        "size": 5168
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent2/source-tree-delta.json",
+      "old": null,
+      "new": {
+        "blob": "f0f87b189e00b47aa311de10c6e24df2709a35bc",
+        "mode": "100644",
+        "size": 63557
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent3/SHA256SUMS",
+      "old": null,
+      "new": {
+        "blob": "52a306f4057fcd44071dffbc51fa87dea54e0e2c",
+        "mode": "100644",
+        "size": 616
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent3/agent3.patch.gz",
+      "old": null,
+      "new": {
+        "blob": "6a24157d62d304ea4c137ba15582fecbe43a8ccc",
+        "mode": "100644",
+        "size": 2630
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent3/historical-evidence.tar.xz",
+      "old": null,
+      "new": {
+        "blob": "699b1505f27764e69afcdf7affc78442d41d8470",
+        "mode": "100644",
+        "size": 5904
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent3/raw-current-evidence.tar.xz",
+      "old": null,
+      "new": {
+        "blob": "7c722c71dd13f64b321ad42d3692b75997f09676",
+        "mode": "100644",
+        "size": 8008
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent3/report.md",
+      "old": null,
+      "new": {
+        "blob": "d29eaa40d736fb771e295a0cba40181cf899cf3d",
+        "mode": "100644",
+        "size": 6067
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent3/results.json",
+      "old": null,
+      "new": {
+        "blob": "7503441f2b1e638128700ce7b31d1957011a7f7c",
+        "mode": "100644",
+        "size": 2551
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent3/source/io-replay-test.py.txt",
+      "old": null,
+      "new": {
+        "blob": "a1eb02f660fac5e75328e1fcabbfe9d538fb2f58",
+        "mode": "100644",
+        "size": 347682
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round150/agent3/source/sustained-replay.py.txt",
+      "old": null,
+      "new": {
+        "blob": "398d1b66f179585be350937aef9cec4d850588f0",
+        "mode": "100644",
+        "size": 69657
+      }
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "old": {
+        "blob": "1ba49a347824d94f8b1fa8ae2e76a91b65e5899d",
+        "mode": "100644",
+        "size": 2093603
+      },
+      "new": {
+        "blob": "fd50e809120620044ca8cc7d5ef38fc7b9252de3",
+        "mode": "100644",
+        "size": 2095542
+      }
+    },
+    {
+      "path": "tests/runtime/benchmark/io-replay-test.py",
+      "old": {
+        "blob": "5d735bdf748e195709693496247a8cb605e64ef9",
+        "mode": "100644",
+        "size": 344216
+      },
+      "new": {
+        "blob": "a1eb02f660fac5e75328e1fcabbfe9d538fb2f58",
+        "mode": "100644",
+        "size": 347682
+      }
+    },
+    {
+      "path": "tests/runtime/benchmark/sustained-replay.py",
+      "old": {
+        "blob": "268b1e10849a56e9dd7d3c5f3e077845aed1b556",
+        "mode": "100755",
+        "size": 68315
+      },
+      "new": {
+        "blob": "398d1b66f179585be350937aef9cec4d850588f0",
+        "mode": "100755",
+        "size": 69657
+      }
+    }
+  ],
+  "scope": "Exact remote tree delta; full original checkout requires original Git objects. Do not equate projection with restoration."
+}

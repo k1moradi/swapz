@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R149 five candidates integrated at [b7cf605](https://github.com/k1moradi/swapz/commit/b7cf60586be0b699f2e30d2458ad1e959ebcd188), exact evidence encoding corrected at [90309e9](https://github.com/k1moradi/swapz/commit/90309e98590ccbf19cafcafc1a09548f8ce3ae55); [consolidated closeout](round149/agent1-integration.md). R148 missing A4 supplement recovered, historic CI failed sustained interruption; R149 hosted production C PASS, three archive-whitespace preflight failures corrected but exact requalification pending. R150 [#268](https://github.com/k1moradi/swapz/issues/268) limited independent source transport and first-failure convergence; canonical ROUND_OPEN governs execution. No new native/physical permission. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+R150 [#268](https://github.com/k1moradi/swapz/issues/268) scoped integration at [82f2fd4](https://github.com/k1moradi/swapz/commit/82f2fd48eb0c404f6535639f2b4172cba72075f9); [closeout](round150/agent1-integration.md). A2 original-history transport CLOSED for 90309e9; A3 reproduced and corrected bounded executor-registration signal race, historical cause unproven. Prior dc47d8c hosted 10/11, both decoder lanes and native rootless PASS, placement policy failed; inert archive names corrected, current repository policy PASS; exact integrated aggregate pending. R151 [#269](https://github.com/k1moradi/swapz/issues/269) four independent real-device prerequisite lanes; canonical ROUND_OPEN governs. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
 
 ## Active experiment tracker
 
@@ -13,11 +13,11 @@ R149 five candidates integrated at [b7cf605](https://github.com/k1moradi/swapz/c
 | R147 bounded capture | Source integrated; managed replay watchdog blocked | Do not repeat startup ABBA; investigate only a new actionable source failure |
 | R147/R148 allocation same-M tail rearrangement | RETIRED for sampled fixed cut | 40934 quotes/compiler; no same-M fixed-cut saving, alternative 10→7 cut 3→11. New strict-M or failure-equivalence evidence only |
 | R148 reclaim reserve→issue | Integrated host-scoped | New native MM authority/pin binding, not repeated 117 stale-condition tests |
-| R148 RAW ownership / ordered ACK | Host proof/refusal | Qualify remaining actual lower-I/O and lifecycle boundaries only on materially new conditions |
-| R148/R149 shared decoder | Supplement recovered, current test lane integrated; hosted preflight failed on archive whitespace | Exact push after encoding correction; no repeated local matrices |
-| Current combined CI | BLOCKED: sustained interruption missing failure JSON; R149 archive hygiene corrected | [R149 closeout](round149/agent1-integration.md); R150 A3 first-cause diagnostics, A1 exact CI |
-| Exact source restoration | BLOCKED: direct Git DNS and two-stage restoration | [R150 direct tree delta](round150/source-tree-delta.json); fresh existing pack lane, no repeated failed patch chain |
-| R149 allocation report | Integrated diagnostic only; actual physical allocation BLOCKED | Certified live N/M and C with matched work, no proxy savings |
+| R148/R149 RAW ownership / ordered ACK | Host K=1 detached producer proof/refusal | R151 A3 actual reachable ENOSPC/committed-prefix boundary, no synthetic K>1 |
+| R148/R149 shared decoder | Supplement recovered; both hosted lanes PASS on dc47d8c | Source-specific, no repeated local matrices or loaded claim |
+| Current combined CI | R150 race correction integrated; previous native rootless PASS, placement fixed/current job PASS; exact aggregate pending | [R150 closeout](round150/agent1-integration.md); A1 owns exact CI, no broad retries |
+| Exact source restoration | CLOSED for original frozen 90309e9, 18/18 tests, 260/260 delta | Reuse completed dc47 pack and [46-path current delta](round151/source-tree-delta.json); no repeat transport study |
+| R149 allocation report | Integrated diagnostic only; actual physical allocation BLOCKED | R151 A4 advances actual live census producer, certified N/M/C, no proxy savings |
 | Actual loaded Phase A | BLOCKED | Authentic source/boot/module, owned RAM, original zswap event and 4096-byte readback/cleanup; owner-host only |
 | Real device ordinary physical allocation | NO_GO | Existing admission + loaded prerequisites, matched physical block accounting and owner-authorized target/rollback |
 | Direct original compressed handoff | OFF | Separate Phase B authorization after genuine provenance and ordered ownership proof |
@@ -178,3 +178,4 @@ Each row points to the actual round index (where present) and the retained evide
 | [148](round148/README.md) | [agent1-integration.md](round148/agent1-integration.md) |
 | [149](round149/README.md) | [source index](round149/engineering-source-index.json) · [#267](https://github.com/k1moradi/swapz/issues/267) |
 | [150](round150/README.md) | [source-tree-delta.json](round150/source-tree-delta.json) · [#268](https://github.com/k1moradi/swapz/issues/268) |
+| [151](round151/README.md) | [source-tree-delta.json](round151/source-tree-delta.json) · [#269](https://github.com/k1moradi/swapz/issues/269) |
