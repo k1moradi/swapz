@@ -1,0 +1,35 @@
+name: Round154 A1 exact archive recovery NO_AUTH
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase-a-round154-recovery-noauth.yml'
+      - 'tests/tools/round154-verify-handoffs.py'
+      - 'docs/handoff/zswapz/round154/agent1-handoff-index.json'
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify and recover exact R154 source artifacts
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --check HEAD^ HEAD
+          timeout 90s python3 -B tests/tools/round154-verify-handoffs.py "$RUNNER_TEMP/r154-recovery"
+      - name: Retain private verified source and receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r154-exact-handoff-recovery
+          path: ${{ runner.temp }}/r154-recovery/
+          if-no-files-found: warn
+          retention-days: 14

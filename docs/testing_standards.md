@@ -22093,3 +22093,15 @@ exact separately archived fixtures by hash. A combined source identity is
 not a compiled, linked or loaded result. The private stage remains outside
 the checkout, does not alter active production C, and does not authorize
 any device operation. Keep the 90-second test watchdog and all AUTH0 gates.
+
+## Round154 A1 — joined evidence and source recovery
+
+Use the existing bounded archive verifier with a separate frozen R154 index;
+verify every ordered part, decoded SHA256 and complete internal manifest.
+No recovered member is executed during recovery. Joined host witnesses
+retain distinct lower and upper terminal provenance, independent byte
+identity, actual backing reference release, exact allocation cost and
+bounded shared reclaim visits. Host and installed-header compile-only
+results never establish original-kernel link, owner admission or physical
+qualification. No load or device operation; AUTH0, ordinary route and
+90-second runtime watchdog unchanged.

@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "baseline": "682148bc1fd66abe628a4e3dc964f44b37120671",
+  "agents": [
+    {
+      "agent": 2,
+      "archive_sha256": "166d90f497d98e526b97eb2cf7819b90ecd2a001a74c38191af5db7e186084c7",
+      "parts": [
+        {
+          "name": "raw-evidence.part00.txt",
+          "blob": "1ce6186036feeaa45b9e3c0d782c211ca864b322",
+          "size": 4001
+        },
+        {
+          "name": "raw-evidence.part01.txt",
+          "blob": "b3bf329d1b3dba980d604f70454482133c8c5cc7",
+          "size": 4001
+        },
+        {
+          "name": "raw-evidence.part02.txt",
+          "blob": "b0be048acf24392386409cf5bed224947446e1d0",
+          "size": 4001
+        },
+        {
+          "name": "raw-evidence.part03.txt",
+          "blob": "f8bf511a3e2e42460f3e91a4e4c5cc40a06c5a51",
+          "size": 4001
+        },
+        {
+          "name": "raw-evidence.part04.txt",
+          "blob": "e040c94dea7acece186cc7dee38106bd6fc4b753",
+          "size": 4001
+        },
+        {
+          "name": "raw-evidence.part05.txt",
+          "blob": "5114589758373f1e72ced193431598ba5817678d",
+          "size": 336
+        }
+      ]
+    },
+    {
+      "agent": 3,
+      "archive_sha256": "51034fbfd09fc0f60410ee1cb722f09973b8abd4e40256c4c14ac066ed1ccb2f",
+      "parts": [
+        {
+          "name": "part-00.txt",
+          "blob": "33e861e496ae8f6a014d2d6f8e42371ce83cce48",
+          "size": 5390
+        },
+        {
+          "name": "part-01.txt",
+          "blob": "d0ae2e4dfa7bf51622e7d8050a110c3951db9472",
+          "size": 5390
+        },
+        {
+          "name": "part-02.txt",
+          "blob": "5707e2d648241486b7e7762defd60a7d303f3419",
+          "size": 5390
+        },
+        {
+          "name": "part-03.txt",
+          "blob": "47e224b8fda82b2a10b96c8a24bf0a076f7b876c",
+          "size": 5390
+        },
+        {
+          "name": "part-04.txt",
+          "blob": "1919bf733488ce231aa39209fb2d7ed08aad227c",
+          "size": 5390
+        },
+        {
+          "name": "part-05.txt",
+          "blob": "1b0d8f33cdc3b251a3eacb5eecac1013b273c855",
+          "size": 3360
+        }
+      ]
+    },
+    {
+      "agent": 4,
+      "archive_sha256": "b27ae7629a67b0ec53e1af8d13fd673423277927a1b496e4abcf6e20a69c3e59",
+      "parts": [
+        {
+          "name": "agent4-evidence.tar.xz.b64.part-00.txt",
+          "blob": "5db84876bae648dab178b020105e875e02a0866c",
+          "size": 7700
+        },
+        {
+          "name": "agent4-evidence.tar.xz.b64.part-01.txt",
+          "blob": "c7f8c2e7cc1a9df74de25499190c58fc35691b06",
+          "size": 7700
+        },
+        {
+          "name": "agent4-evidence.tar.xz.b64.part-02.txt",
+          "blob": "561399e7f0067b9bfe3d52933b0b93cbe0a894f1",
+          "size": 7700
+        },
+        {
+          "name": "agent4-evidence.tar.xz.b64.part-03.txt",
+          "blob": "4b890c477929c0441c45fbafb83ba6dac168a181",
+          "size": 7214
+        }
+      ]
+    }
+  ]
+}
