@@ -40,11 +40,18 @@ def guard_off(source):
     return re.sub(r'\s+', '', '\n'.join(result))
 
 
+# The index may already contain the staged successor (hosted --index apply).
+# Compare against the exact frozen original objects, never the mutable index.
+original_blobs = {
+    'zswap': 'ae19e301fced7e357a4c7587dfdd6abb890b9163',
+    'zsmalloc': '7ef80e0da6267661cea4d48a4a615444724782e7',
+}
 mm = {}
-for name in ('zswap', 'zsmalloc'):
+for name, original_blob in original_blobs.items():
     path = f'mm/{name}.c'
     mm[name] = (root / path).read_text()
-    original = subprocess.check_output(['git', '-C', str(root), 'show', ':' + path], text=True)
+    original = subprocess.check_output(
+        ['git', '-C', str(root), 'cat-file', 'blob', original_blob], text=True)
     assert guard_off(mm[name]) == re.sub(r'\s+', '', original), path
 print('guard-off token equality: 2/2', flush=True)
 
