@@ -22081,3 +22081,15 @@ source provenance intact. Extraction is source recovery, not source review,
 test execution or native qualification. Source candidates stay private and
 guarded until reviewed and composed. AUTH0, ordinary routing, no native or
 physical execution, and the 90-second test watchdog remain unchanged.
+
+## Round153 Agent1 — combined guarded source composition
+
+Each exact worker overlay must independently apply against its frozen R152
+staged preimages and reproduce the full postimage Git identity and mode;
+reverse application must restore the preimages. For the shared target and
+authority files, compose all disjoint overlays in both orders and require
+identical resulting files, not just successful patch application. Restore
+exact separately archived fixtures by hash. A combined source identity is
+not a compiled, linked or loaded result. The private stage remains outside
+the checkout, does not alter active production C, and does not authorize
+any device operation. Keep the 90-second test watchdog and all AUTH0 gates.

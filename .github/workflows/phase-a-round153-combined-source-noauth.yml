@@ -1,0 +1,36 @@
+name: Round153 A1 combined guarded source composition NO_AUTH
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase-a-round153-combined-source-noauth.yml'
+      - 'tests/tools/round153-stage-product.py'
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify and compose real guarded source, both overlay orders
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --check HEAD^ HEAD
+          timeout 90s python3 -B tests/tools/round153-verify-handoffs.py "$RUNNER_TEMP/r153-recovery"
+          timeout 90s python3 -B tests/tools/round153-stage-product.py "$RUNNER_TEMP/r153-product" "$RUNNER_TEMP/r153-recovery"
+          git diff --exit-code
+      - name: Preserve combined exact source and identities
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r153-combined-guarded-source
+          path: ${{ runner.temp }}/r153-product/round153-composition.json
+          if-no-files-found: warn
+          retention-days: 14
