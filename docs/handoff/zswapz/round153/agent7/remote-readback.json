@@ -1,0 +1,32 @@
+{
+  "archive_ref": "cadbd5726b71d5290645e0e5a074dd5ad5909948",
+  "parts": [
+    {
+      "path": "raw-evidence.tar.xz.base64.part-00.txt",
+      "blob": "7189652b6eac39a7070ff8d837b2cbf29a181d40",
+      "bytes": 5000,
+      "sha256": "5b2d514de5a3b1aa98fbf5131a22df532448ac0e9faaad532ba6991f8db25444"
+    },
+    {
+      "path": "raw-evidence.tar.xz.base64.part-01.txt",
+      "blob": "85e8f9d70b1f2ca614801482d7fb1827293965d7",
+      "bytes": 5000,
+      "sha256": "62c2904ab7ff771abe0ab51c6d6c2e5a0fa0e58014bac2ff8a35f7ee30537dc5"
+    },
+    {
+      "path": "raw-evidence.tar.xz.base64.part-02.txt",
+      "blob": "aed2619dc121937c5e322d4955dad6fc85672ffd",
+      "bytes": 5000,
+      "sha256": "8b5d595176ed216dbe25df92584df612ff828b8e49e4c7cade3c1866606385bb"
+    },
+    {
+      "path": "raw-evidence.tar.xz.base64.part-03.txt",
+      "blob": "617e36f4a3cf8e1c66d0625054594c677f9fd54e",
+      "bytes": 3328,
+      "sha256": "bfecd8ca103963790b27bc39b824fbf6652a9f8fd5fee8639d790eb8179fdfe9"
+    }
+  ],
+  "archive_bytes": 13744,
+  "archive_sha256": "6bacab4a5a6c458f787e246506327a0f000ba7a637ea784bfc9dcfa38a2b91db",
+  "readback": "PASS: all four immutable blobs, concatenated base64 decoded and SHA256 verified against local archive"
+}
