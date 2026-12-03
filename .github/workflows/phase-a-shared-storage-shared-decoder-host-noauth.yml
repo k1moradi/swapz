@@ -27,6 +27,8 @@ on:
       - "tests/tools/round085-original-decode-verify.py"
       - "tests/tools/round080-original-lzo1x-independent-decoder-verify.py"
       - "tests/tools/current_source_qualification.py"
+      # Both lanes verify the full committed diff; requalify evidence-only corrections.
+      - "docs/handoff/zswapz/round*/agent1-evidence-encoding.json"
       - "src/kernel/zswap-original-decoder-shared.c"
       - "src/kernel/zswap-original-decoder-shared.h"
       - "src/kernel/zswap-original-storage-shared-decoder.c"

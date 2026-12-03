@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R147 integrated 33/33 hosted PASS. R148 worker dispositions integrated; exact-source CI snapshot 10 PASS / 1 FAIL / 2 running; [first failure and focused receipt](round148/agent1-ci-supplement.md); latest local-only A4 supplement remains BLOCKED. See [R148 consolidated report](round148/agent1-integration.md) and [integration index](round148/agent1-integration-index.json). R149 [#267](https://github.com/k1moradi/swapz/issues/267) has five independent lanes: MM provenance, actual DM lower failures, decoder publication/current composition, physical measurement and owner-host readiness/dead-code census. Issue ROUND_OPEN is authoritative. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+R149 five candidates integrated at [b7cf605](https://github.com/k1moradi/swapz/commit/b7cf60586be0b699f2e30d2458ad1e959ebcd188), exact evidence encoding corrected at [90309e9](https://github.com/k1moradi/swapz/commit/90309e98590ccbf19cafcafc1a09548f8ce3ae55); [consolidated closeout](round149/agent1-integration.md). R148 missing A4 supplement recovered, historic CI failed sustained interruption; R149 hosted production C PASS, three archive-whitespace preflight failures corrected but exact requalification pending. R150 [#268](https://github.com/k1moradi/swapz/issues/268) limited independent source transport and first-failure convergence; canonical ROUND_OPEN governs execution. No new native/physical permission. AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
 
 ## Active experiment tracker
 
@@ -14,8 +14,10 @@ R147 integrated 33/33 hosted PASS. R148 worker dispositions integrated; exact-so
 | R147/R148 allocation same-M tail rearrangement | RETIRED for sampled fixed cut | 40934 quotes/compiler; no same-M fixed-cut saving, alternative 10→7 cut 3→11. New strict-M or failure-equivalence evidence only |
 | R148 reclaim reserve→issue | Integrated host-scoped | New native MM authority/pin binding, not repeated 117 stale-condition tests |
 | R148 RAW ownership / ordered ACK | Host proof/refusal | Qualify remaining actual lower-I/O and lifecycle boundaries only on materially new conditions |
-| R148 shared decoder | Published candidate integrated, latest local supplement unavailable | Publish complete latest source/evidence, review actual current gated composition, exact CI |
-| Current combined CI | BLOCKED: native rootless sustained interruption missing failure JSON | [Exact failure and focused reproduction](round148/agent1-ci-supplement.md); Agent1 owns triage, no broad repeated reruns |
+| R148/R149 shared decoder | Supplement recovered, current test lane integrated; hosted preflight failed on archive whitespace | Exact push after encoding correction; no repeated local matrices |
+| Current combined CI | BLOCKED: sustained interruption missing failure JSON; R149 archive hygiene corrected | [R149 closeout](round149/agent1-integration.md); R150 A3 first-cause diagnostics, A1 exact CI |
+| Exact source restoration | BLOCKED: direct Git DNS and two-stage restoration | [R150 direct tree delta](round150/source-tree-delta.json); fresh existing pack lane, no repeated failed patch chain |
+| R149 allocation report | Integrated diagnostic only; actual physical allocation BLOCKED | Certified live N/M and C with matched work, no proxy savings |
 | Actual loaded Phase A | BLOCKED | Authentic source/boot/module, owned RAM, original zswap event and 4096-byte readback/cleanup; owner-host only |
 | Real device ordinary physical allocation | NO_GO | Existing admission + loaded prerequisites, matched physical block accounting and owner-authorized target/rollback |
 | Direct original compressed handoff | OFF | Separate Phase B authorization after genuine provenance and ordered ownership proof |
@@ -175,3 +177,4 @@ Each row points to the actual round index (where present) and the retained evide
 | [147](round147/README.md) | [agent1-integration.md](round147/agent1-integration.md) |
 | [148](round148/README.md) | [agent1-integration.md](round148/agent1-integration.md) |
 | [149](round149/README.md) | [source index](round149/engineering-source-index.json) · [#267](https://github.com/k1moradi/swapz/issues/267) |
+| [150](round150/README.md) | [source-tree-delta.json](round150/source-tree-delta.json) · [#268](https://github.com/k1moradi/swapz/issues/268) |

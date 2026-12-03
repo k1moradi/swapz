@@ -9,6 +9,8 @@ on:
       - 'tests/runtime/benchmark/physical-campaign-evidence-test.py'
       - '.github/workflows/physical-evidence-rootless.yml'
       - 'docs/testing_standards.md'
+      # Requalify the full committed whitespace gate after reversible evidence encoding.
+      - 'docs/handoff/zswapz/round*/agent1-evidence-encoding.json'
       - 'tests/tools/run-tests.py'
       - 'tests/runtime/native/algorithm-ram-source-lease-test.py'
       - 'tests/runtime/native/algorithm-physical-test.py'
