@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "source_integration": "d31d07a7fac09e7d701e17e3ffa94cfb9869ff11",
+  "reason": "Earlier historical exact-byte pins correctly reject guard-only changes. Restore six original active source/fixture identities; successor test overlay keeps all original postimages without weakening historical pins.",
+  "patch": "tests/tools/round152-guarded-product.patch.base64.txt",
+  "patch_blob": "f09f47ba0975d7d7cbc6ad8eb8fc75b9c41c26d7",
+  "decoded_patch_blob": "24ccba845a35577971f582c7e603233b673d5d3c",
+  "paths": [
+    {
+      "path": "src/kernel/dm-target.c",
+      "mode": "100644",
+      "preimage": "6c464c26fec0c10119d658a012de8dcce121051e",
+      "staged_postimage": "ce993dee99e549acafb038493b7c79897158f991",
+      "agent": 2
+    },
+    {
+      "path": "src/kernel/authority.c",
+      "mode": "100644",
+      "preimage": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+      "staged_postimage": "843a4a61f6ed43a922d37ce7a43d0c8c50d52532",
+      "agent": 4
+    },
+    {
+      "path": "src/kernel/authority.h",
+      "mode": "100644",
+      "preimage": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
+      "staged_postimage": "752bb5d8471c616eb468f3f9ac08cff6275245b1",
+      "agent": 4
+    },
+    {
+      "path": "src/kernel/native-ordinary-facts.c",
+      "mode": "100644",
+      "preimage": "e11728d441a6cb87b9ac7a7ef65467c595753041",
+      "staged_postimage": "c69a71fd054e24b85898f83af8891f6c960b9773",
+      "agent": 6
+    },
+    {
+      "path": "src/kernel/native-ordinary-facts.h",
+      "mode": "100644",
+      "preimage": "345e22a9df7ca1146aa253c34137784043833d9a",
+      "staged_postimage": "e097fe3922ee4658788c6fbd00422f89c9b45ca2",
+      "agent": 6
+    },
+    {
+      "path": "tests/runtime/native/fixtures/native-ordinary-facts-host.c",
+      "mode": "100644",
+      "preimage": "c5f566f95dc5f40e355f8fa622a1c46baaf53e63",
+      "staged_postimage": "34df7930b46f479a1263a1d8d1a9c6ccf4cb0c55",
+      "agent": 6
+    }
+  ]
+}

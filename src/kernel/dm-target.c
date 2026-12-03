@@ -2478,11 +2478,7 @@ static u64 swapz_ordinary_target_read_generation(struct swapz_dm *ctx,
  * authority held. The original owner, not decode scratch, supplies READ bytes.
  * Coalesced/parallel paths without a proven note fail closed at endio. */
 static void swapz_ordinary_target_read_note(struct swapz_dm *ctx,
-		struct swapz_bio_ref *entry, swapz_u32 logical, u64 generation, int error
-#ifdef SWAPZ_ROUND152_ORDINARY_LOWER_TEST
-		, const struct swapz_r152_lower_receipt *receipt
-#endif
-		)
+		struct swapz_bio_ref *entry, swapz_u32 logical, u64 generation, int error)
 {
 	struct swapz_ordinary_target_operation *operation = &entry->ordinary_operation;
 	const struct swapz_ordinary_origin *origin = &operation->origin;
@@ -2494,14 +2490,8 @@ static void swapz_ordinary_target_read_note(struct swapz_dm *ctx,
 	    origin->operation_kind != SWAPZ_ORD_ORIGIN_READ ||
 	    operation->map_generation || logical != origin->slot ||
 	    generation != swapz_ordinary_target_map_generation(ctx, logical) ||
-	    !swapz_ordinary_target_current(ctx, entry)
-#ifdef SWAPZ_ROUND152_ORDINARY_LOWER_TEST
-	    || !swapz_r152_lower_valid(receipt, origin, generation) ||
-	    !dm_swapz_r152_read_note(ctx->target, entry->bio, origin, generation, receipt)
-#else
-	    || !dm_swapz_ordinary_map_note(ctx->target, entry->bio, origin, generation)
-#endif
-	    )
+	    !swapz_ordinary_target_current(ctx, entry) ||
+	    !dm_swapz_ordinary_map_note(ctx->target, entry->bio, origin, generation))
 		goto refuse;
 	operation->map_generation = generation;
 	return;
@@ -4059,14 +4049,8 @@ static int swapz_finalize_all_inflight(struct swapz_dm *ctx, bool wait)
  * 1024-byte per-function stack warning threshold. Completion ownership and
  * physical addressing remain unchanged.
  */
-#ifdef SWAPZ_ROUND152_ORDINARY_LOWER_TEST
-static noinline int swapz_lower_observed(struct swapz_dm *ctx, enum req_op op,
-			      swapz_u32 block, swapz_u16 blocks, u8 *bytes,
-			      struct swapz_r152_lower_receipt *receipt)
-#else
 static noinline int swapz_lower(struct swapz_dm *ctx, enum req_op op,
 			      swapz_u32 block, swapz_u16 blocks, u8 *bytes)
-#endif
 {
 	struct dm_io_region region;
 	struct dm_io_request req = {
@@ -4171,17 +4155,6 @@ static noinline int swapz_lower(struct swapz_dm *ctx, enum req_op op,
 			swapz_queue_preparation_workers(ctx);
 		spin_unlock_irqrestore(&ctx->queue_lock, irq_flags);
 	}
-
-#ifdef SWAPZ_ROUND152_ORDINARY_LOWER_TEST
-	if (receipt) {
-		unsigned long unsupported = 0;
-
-		error = dm_swapz_r152_read(&req, &region, &bitmap, &unsupported,
-			IOPRIO_DEFAULT, receipt);
-		if (!error && unsupported)
-			error = -EOPNOTSUPP;
-	} else
-#endif
 	error = swapz_dm_io(&req, &region, &bitmap);
 	if (op == REQ_OP_WRITE) {
 		unsigned long irq_flags;
@@ -4259,15 +4232,6 @@ static noinline int swapz_lower(struct swapz_dm *ctx, enum req_op op,
 	}
 	return 0;
 }
-
-
-#ifdef SWAPZ_ROUND152_ORDINARY_LOWER_TEST
-static inline int swapz_lower(struct swapz_dm *ctx, enum req_op op,
-			      swapz_u32 block, swapz_u16 blocks, u8 *bytes)
-{
-	return swapz_lower_observed(ctx, op, block, blocks, bytes, NULL);
-}
-#endif
 
 /*
  * Linux does not accept REQ_OP_FLUSH as an upper bio opcode; a valid
@@ -12487,13 +12451,6 @@ static int swapz_read(struct swapz_dm *ctx, struct bio *bio
 #if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST) && defined(SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST)
 	struct swapz_bio_ref *ordinary_entry = dm_per_bio_data(bio, sizeof(*ordinary_entry));
 	u64 ordinary_generation = swapz_ordinary_target_read_generation(ctx, ordinary_entry, logical);
-
-#ifdef SWAPZ_ROUND152_ORDINARY_LOWER_TEST
-	struct swapz_r152_lower_receipt ordinary_lower = {
-		.operation = ordinary_entry->ordinary_operation.origin.operation,
-		.generation = ordinary_generation,
-	};
-#endif
 #endif
 
 #if defined(SWAPZ_ROUND090_SELECTED_DM_COMPOSITION_TEST)
@@ -12534,16 +12491,6 @@ static int swapz_read(struct swapz_dm *ctx, struct bio *bio
 		if (map->extent_blocks != 1 ||
 		    map->start_block >= ctx->physical_blocks)
 			return -EUCLEAN;
-
-#ifdef SWAPZ_ROUND152_ORDINARY_LOWER_TEST
-		if (ordinary_generation && ordinary_lower.operation) {
-			error = swapz_lower_observed(ctx, REQ_OP_READ, map->start_block,
-				1, ctx->read_page, &ordinary_lower);
-			if (ordinary_lower.device != ctx->backing->bdev->bd_dev ||
-			    ordinary_lower.sector != swapz_backing_data_sector(ctx, map->start_block))
-				ordinary_lower.failed = true;
-		} else
-#endif
 		error = swapz_lower_read(ctx, map->start_block, 1, ctx->read_page);
 		if (error)
 			return error;
@@ -12600,11 +12547,7 @@ static int swapz_read(struct swapz_dm *ctx, struct bio *bio
 					 &ctx->read_copy_wall_ns,
 					 &ctx->read_copy_bytes);
 #if defined(SWAPZ_ROUND120_ORDINARY_FACTS_TEST) && defined(SWAPZ_ROUND121_ORDINARY_ORIGIN_TEST)
-	swapz_ordinary_target_read_note(ctx, ordinary_entry, logical, ordinary_generation, error
-#ifdef SWAPZ_ROUND152_ORDINARY_LOWER_TEST
-		, &ordinary_lower
-#endif
-		);
+	swapz_ordinary_target_read_note(ctx, ordinary_entry, logical, ordinary_generation, error);
 #endif
 #if defined(SWAPZ_ROUND090_SELECTED_DM_COMPOSITION_TEST)
 	if (original_pin) {

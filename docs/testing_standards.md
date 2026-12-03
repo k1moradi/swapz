@@ -22040,3 +22040,23 @@ Reject old v1 or unknown/mismatched identity without weakening private source
 lease, artifact digest, owner/recovery/consent checks. Continuity does not
 replace signed module or loaded proof. No public raw identity/digests.
 AUTH0 Phase A BLOCKED ORDINARY experiments OFF native/physical NO_GO.
+
+
+## Round152 Agent1 — exact historical pins and guarded successor staging
+
+The first integrated push correctly exposed historical source pin failures
+(R087/R069/R094/R096/R149) because guard-only source bytes changed, and the
+new directed workflow omitted the mandatory push-base environment binding.
+Do not update or relax frozen historical pins. Restore the exact previous
+production C/header and ordinary-facts host fixture identities, retain all
+six reviewed successor postimages in the reversible guarded-product overlay,
+and stage them only in a new private source directory through the source
+identity-checking helper. The staged successor remains actively used by its
+new host tests and subsequent compile-only composition. Verify both original
+preimages and all six postimages, exact mode, encoded and decoded patch Git
+identities; no modification to the original checkout. Existing A5 receipt
+and A4/A6 diagnostic changes remain active. New hosted lane binds actual
+push base to repository-policy preflight; no exceptions or rerun of an old
+failed SHA as a success. Previous R152 integrated commit remains immutable.
+AUTH0, ordinary route, 90-second directed test watchdog and all native/
+physical gates unchanged.

@@ -3970,3 +3970,13 @@ preallocated disjoint bounded scratch, no hot-path allocation or ordinary
 status lock/full scan. No production activation from a test guard, no new
 native owner installed by the R152 host fixture. No deletion of still-used
 source. AUTH0, ordinary route and all existing admission gates unchanged.
+
+
+## Round152 Agent1 — keep inactive guarded candidates outside active kernel source
+
+Until actual native ownership and compile/link authority are established,
+the six R152 guarded product and fixture postimages are test-staged from
+exact verified patch bytes. Existing production kernel source and historical
+fixture identities remain unchanged. No dormant test-only code in active
+kernel files, no historical pin relaxation, no new activation; successor
+source composition must explicitly verify pre/postimage and mode.

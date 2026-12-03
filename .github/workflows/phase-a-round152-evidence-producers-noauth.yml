@@ -7,6 +7,8 @@ on:
 permissions:
   contents: read
   actions: read
+env:
+  SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
 jobs:
   host:
     runs-on: ubuntu-24.04
@@ -29,10 +31,14 @@ jobs:
           from pathlib import Path
           index = json.loads(Path("docs/handoff/zswapz/round152/agent1-source-index.json").read_text())
           assert len(index["paths"]) == 24 and index["all_members_pass"]
+          staged = json.loads(Path("docs/handoff/zswapz/round152/agent1-staged-product.json").read_text())
+          staged_paths = {row["path"]: row for row in staged["paths"]}
+          assert len(staged_paths) == 6
           for row in index["paths"]:
               path = row.get("publishedPath", row["path"])
               mode, kind, blob = subprocess.check_output(["git", "ls-tree", "HEAD", "--", path], text=True).split("\t")[0].split()
-              assert mode == row["mode"] and kind == "blob" and blob == row.get("publishedBlob", row["post"]), path
+              expected = staged_paths[path]["preimage"] if path in staged_paths else row.get("publishedBlob", row["post"])
+              assert mode == row["mode"] and kind == "blob" and blob == expected, path
               if row.get("encoding") == "base64":
                   raw = base64.b64decode(Path(path).read_bytes().replace(b"\n", b""), validate=True)
                   assert hashlib.sha256(raw).hexdigest() == "5858d6f652051760262235b3970262e5ae98e3116b25a882ea0ab8aca0770150"
@@ -51,15 +57,20 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p build/r152
+          repo="$PWD"
+          stage="$RUNNER_TEMP/r152-guarded-product"
+          python3 -B tests/tools/round152-stage-guarded-product.py "$stage"
+          cd "$stage"
           for cc in gcc clang; do
-            timeout 90s "$cc" -std=c17 -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie -g -O1 -DSWAPZ_ROUND152_LIVE_CENSUS_TEST -Isrc/kernel src/kernel/authority.c src/kernel/codec.c tests/runtime/native/mapping/round152-live-census.c -o "build/r152/census-$cc"
-            timeout 90s "build/r152/census-$cc" 2>&1 | tee "build/r152/census-$cc.log"
+            timeout 90s "$cc" -std=c17 -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie -g -O1 -DSWAPZ_ROUND152_LIVE_CENSUS_TEST -Isrc/kernel src/kernel/authority.c src/kernel/codec.c tests/runtime/native/mapping/round152-live-census.c -o "$repo/build/r152/census-$cc"
+            timeout 90s "$repo/build/r152/census-$cc" 2>&1 | tee "$repo/build/r152/census-$cc.log"
           done
-          timeout 90s gcc -std=c17 -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wshadow -Isrc/kernel -c src/kernel/authority.c -o build/r152/authority-normal.o
-          if nm build/r152/authority-normal.o | grep swapz_live_census; then exit 1; fi
+          timeout 90s gcc -std=c17 -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wshadow -Isrc/kernel -c src/kernel/authority.c -o "$repo/build/r152/authority-normal.o"
+          if nm "$repo/build/r152/authority-normal.o" | grep swapz_live_census; then exit 1; fi
+          cd "$repo"
           timeout 90s python3 -B tests/runtime/benchmark/physical-campaign-evidence-test.py AdversarialPhysicalCampaign.test_allocation_report_refuses_proxy_savings 2>&1 | tee build/r152/proxy-refusal.log
-          python3 -B tests/runtime/native/round152-ordinary-owner-test.py 2>&1 | tee build/r152/owner.log
-          python3 -B tests/runtime/native/round152-mixed-outcomes-test.py 2>&1 | tee build/r152/mixed.log
+          python3 -B "$stage/tests/runtime/native/round152-ordinary-owner-test.py" 2>&1 | tee build/r152/owner.log
+          python3 -B "$stage/tests/runtime/native/round152-mixed-outcomes-test.py" 2>&1 | tee build/r152/mixed.log
           timeout 90s python3 -B tests/runtime/native/algorithm-ram-source-lease-test.py 2>&1 | tee build/r152/ram-receipt.log
           timeout 90s python3 -B tests/runtime/native/algorithm-physical-test.py 2>&1 | tee build/r152/selector.log
           git diff --check
