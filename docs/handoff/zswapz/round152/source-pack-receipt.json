@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "run": 47109064334,
+  "manifest_artifact": 15721417418,
+  "manifest_sha256": "e44d6be49aa18e4cc3450e62690619c22cf83f09ede36768bbc776cc9daad65a",
+  "commit": "760432b8da5d9619816244be3db1d7287628df9d",
+  "tree": "0fcdafed553444f04bb7801ab3145bb20f8521ab",
+  "objects": 59795,
+  "pack_bytes": 261928921,
+  "pack_sha256": "0b9c8e9eede5bcda6138cc87b59afca637f802ab54da46a61170be98094917e4",
+  "chunk_artifacts": [
+    15718689507,
+    15719413880,
+    15719228981,
+    15718469607,
+    15719084133,
+    15721775100,
+    15720779921,
+    15721198417,
+    15721148441,
+    15721570244,
+    15720828597,
+    15721148466,
+    15720938481,
+    15720638628,
+    15721018425,
+    15721193467
+  ],
+  "agent1_verified": {
+    "manifest_crc": "PASS",
+    "export_restore_manifest_identical": true,
+    "chunk_bytes_crc_sha256": "16/16 PASS",
+    "strict_index_pack_exit": 0,
+    "strict_fsck_exit": 0,
+    "original_commit_tree_objects": "PASS",
+    "local_main_only": true
+  },
+  "current_engineering_parent": "5f70e6955cea2f034fcaa52d86060e74f7f4652a",
+  "current_tree": "c3904f6a0e89ea1fa2c29c36f700f73d07c332b6",
+  "current_delta_blob": "fb663e5c4aa258c449485b62ca3c92b703e3026e",
+  "full_current_original_history": "not claimed"
+}

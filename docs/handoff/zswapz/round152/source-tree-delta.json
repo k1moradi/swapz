@@ -1,0 +1,307 @@
+{
+  "schema": 1,
+  "base_commit": "760432b8da5d9619816244be3db1d7287628df9d",
+  "base_tree": "0fcdafed553444f04bb7801ab3145bb20f8521ab",
+  "target_commit": "5f70e6955cea2f034fcaa52d86060e74f7f4652a",
+  "target_tree": "c3904f6a0e89ea1fa2c29c36f700f73d07c332b6",
+  "changed_paths": 31,
+  "engineering_changes": 3,
+  "paths": [
+    {
+      "path": "docs/handoff/zswapz/round151/agent2/SHA256SUMS.txt",
+      "old": null,
+      "new": {
+        "blob": "be9e7f638cccf3f91f030e3785e69c232fa33e9a",
+        "mode": "100644",
+        "size": 332
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent2/agent2.patch.txt",
+      "old": null,
+      "new": {
+        "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "mode": "100644",
+        "size": 0
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent2/audit-raw.tar.gz.base64.txt",
+      "old": null,
+      "new": {
+        "blob": "4b6d6fbdf0486c1968cd5cf5bf362e89039d096d",
+        "mode": "100644",
+        "size": 9793
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent2/report.md",
+      "old": null,
+      "new": {
+        "blob": "545949e21539abf34e5923cb34784072583add40",
+        "mode": "100644",
+        "size": 19399
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent2/results.json",
+      "old": null,
+      "new": {
+        "blob": "5f63d42067c9d48bba0684b8c4ce379fa7f3f85f",
+        "mode": "100644",
+        "size": 2340
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent3/SHA256SUMS",
+      "old": null,
+      "new": {
+        "blob": "bf656414721a278b08966111596fdf54084218bc",
+        "mode": "100644",
+        "size": 558
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent3/postimage/round148-window-ownership-test.py.txt",
+      "old": null,
+      "new": {
+        "blob": "8c7071f0b6a3c5b3d7e91cf111c19e470d41c88b",
+        "mode": "100644",
+        "size": 38938
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent3/preimage/round148-window-ownership-test.py.txt",
+      "old": null,
+      "new": {
+        "blob": "eef3434fa3311ee7b35656e157e24a0c7862c24e",
+        "mode": "100644",
+        "size": 31604
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent3/raw-evidence.tar.gz.b64",
+      "old": null,
+      "new": {
+        "blob": "2943c6686e2dfb9d7b3044746ff2457c5752f2c2",
+        "mode": "100644",
+        "size": 12961
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent3/report.md",
+      "old": null,
+      "new": {
+        "blob": "33401c093abfda30ab4df32e91f20a2f97620fd5",
+        "mode": "100644",
+        "size": 8582
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent3/results.json",
+      "old": null,
+      "new": {
+        "blob": "2dc2dc5ac0edb7bb68b193416445bc3e36b5e004",
+        "mode": "100644",
+        "size": 1872
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/SHA256SUMS",
+      "old": null,
+      "new": {
+        "blob": "8fed7804cd34c08ac86dac385e39adc6dde65b4a",
+        "mode": "100644",
+        "size": 1486
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/agent5.patch.base64.txt",
+      "old": null,
+      "new": {
+        "blob": "6e4aaaa2f9a37499d211c3c1712623879ded693a",
+        "mode": "100644",
+        "size": 5969
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/numeric-receipts.json",
+      "old": null,
+      "new": {
+        "blob": "319d81cb2867652c18ef84455e40a80c7a6bd6e9",
+        "mode": "100644",
+        "size": 917
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/post-physical-swap-probe-test.py.txt",
+      "old": null,
+      "new": {
+        "blob": "5aa2c2e65e788b20e06c3542d608c755956f798f",
+        "mode": "100644",
+        "size": 440406
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/post-physical-swap-probe.py.txt",
+      "old": null,
+      "new": {
+        "blob": "41a2385a593791f9514bcb3a8452666c0525a9ba",
+        "mode": "100644",
+        "size": 313994
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/pre-physical-swap-probe-test.py.txt",
+      "old": null,
+      "new": {
+        "blob": "e2d471bd2b33f6a5cc9fdb6b8cf98cb6f0aa7829",
+        "mode": "100644",
+        "size": 438176
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/pre-physical-swap-probe.py.txt",
+      "old": null,
+      "new": {
+        "blob": "51caaf3a74a79bcf202ecd7381a369bf9be4297f",
+        "mode": "100644",
+        "size": 313739
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/raw-evidence.tar.xz.base64.part00.txt",
+      "old": null,
+      "new": {
+        "blob": "2606de1b1f449fc47421f8c93fda0d80d2b7231b",
+        "mode": "100644",
+        "size": 5001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/raw-evidence.tar.xz.base64.part01.txt",
+      "old": null,
+      "new": {
+        "blob": "ec3b44333c49abc0aeab07e63d944b10691385f6",
+        "mode": "100644",
+        "size": 5001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/raw-evidence.tar.xz.base64.part02.txt",
+      "old": null,
+      "new": {
+        "blob": "4947152525d78fa6c28381b8e25199c309138e9c",
+        "mode": "100644",
+        "size": 5001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/raw-evidence.tar.xz.base64.part03.txt",
+      "old": null,
+      "new": {
+        "blob": "8d455318f2f8939afae4177b204c9cf47b476191",
+        "mode": "100644",
+        "size": 5001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/raw-evidence.tar.xz.base64.part04.txt",
+      "old": null,
+      "new": {
+        "blob": "37341090b1d7b0c122ebe706c3b5959814e22394",
+        "mode": "100644",
+        "size": 5001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/raw-evidence.tar.xz.base64.part05.txt",
+      "old": null,
+      "new": {
+        "blob": "208fc8b52cdc55cdbfe42941a36af4a8b1f7e564",
+        "mode": "100644",
+        "size": 5001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/raw-evidence.tar.xz.base64.part06.txt",
+      "old": null,
+      "new": {
+        "blob": "43f07efb35be4ca7bb8f5e79fd6d25c9cc284d76",
+        "mode": "100644",
+        "size": 5001
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/raw-evidence.tar.xz.base64.part07.txt",
+      "old": null,
+      "new": {
+        "blob": "54014165dd2f256c4df082d1420fbc90436b2a48",
+        "mode": "100644",
+        "size": 1809
+      }
+    },
+    {
+      "path": "docs/handoff/zswapz/round151/agent5/report.md",
+      "old": null,
+      "new": {
+        "blob": "10ada461df69f04da0ff56ac532f9d8cd1eed780",
+        "mode": "100644",
+        "size": 11985
+      }
+    },
+    {
+      "path": "docs/testing_standards.md",
+      "old": {
+        "blob": "fd50e809120620044ca8cc7d5ef38fc7b9252de3",
+        "mode": "100644",
+        "size": 2095542
+      },
+      "new": {
+        "blob": "22f95e8469466286ce04e8a7fedd3fa4475688c9",
+        "mode": "100644",
+        "size": 2097974
+      }
+    },
+    {
+      "path": "tests/runtime/native/physical-swap-probe-test.py",
+      "old": {
+        "blob": "e2d471bd2b33f6a5cc9fdb6b8cf98cb6f0aa7829",
+        "mode": "100644",
+        "size": 438176
+      },
+      "new": {
+        "blob": "5aa2c2e65e788b20e06c3542d608c755956f798f",
+        "mode": "100644",
+        "size": 440406
+      }
+    },
+    {
+      "path": "tests/runtime/native/round148-window-ownership-test.py",
+      "old": {
+        "blob": "eef3434fa3311ee7b35656e157e24a0c7862c24e",
+        "mode": "100644",
+        "size": 31604
+      },
+      "new": {
+        "blob": "8c7071f0b6a3c5b3d7e91cf111c19e470d41c88b",
+        "mode": "100644",
+        "size": 38938
+      }
+    },
+    {
+      "path": "tests/tools/physical-swap-probe.py",
+      "old": {
+        "blob": "51caaf3a74a79bcf202ecd7381a369bf9be4297f",
+        "mode": "100644",
+        "size": 313739
+      },
+      "new": {
+        "blob": "41a2385a593791f9514bcb3a8452666c0525a9ba",
+        "mode": "100644",
+        "size": 313994
+      }
+    }
+  ],
+  "scope": "Exact remote tree delta only; original-history pack contains base. Verify relevant blobs and modes; only actual original objects prove full current original history."
+}
