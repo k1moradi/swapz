@@ -1,0 +1,81 @@
+{
+  "source_pack_run": 47139696312,
+  "pack_commit": "09b3e9ee99858f94695487feee770f6a1b8cf920",
+  "pack_tree": "7a4485eb45398b90ec7b93f1ec0c45fb7519f3b7",
+  "pack_objects": 59850,
+  "pack_bytes": 262222040,
+  "pack_sha256": "e7d9b32e4eba6b8395acfdaf30dc059c476df66360598cfd995d4e0682504a2c",
+  "manifest_sha256": "5e3d4c31709acf2e438e3265a13082f62858f07ed2e7e7980a4ea2238336e5b0",
+  "frozen_parent": "cfc003b6b6c2fec427455ff83b770b8eccd927ad",
+  "frozen_tree": "ec76aad61d952264a4bc46f11ee1ee6817bea238",
+  "frozen_parent_object_exit": 128,
+  "source_projection": "exact relevant scoped product stage, not full frozen history; src subtree unchanged",
+  "src_tree": "d6030c23a36e03521f3afbc21ae6c909549e06e3",
+  "delta_blob": "198b015a493f5102f54ec9541f49283be59d19d3",
+  "r152_staged_manifest_blob": "43690a191cde2b578f0cf866854e88e318439f38",
+  "r152_staged_recorder_c": "c69a71fd054e24b85898f83af8891f6c960b9773",
+  "r152_staged_recorder_h": "e097fe3922ee4658788c6fbd00422f89c9b45ca2",
+  "r152_staged_host_fixture": "34df7930b46f479a1263a1d8d1a9c6ccf4cb0c55",
+  "r152_live_workload": "99a548f342084f64fe014ea0019a385cdc31e58b",
+  "r126_artifact_id": 15311676273,
+  "r126_zip_sha256": "eba4b6da070a133e1f2ab70442624d536b51a2d84fa5ecdb0c107e394743051f",
+  "r126_diff_sha256": "7966fd99006b55c9536578c53734b0721afed633aa5fdeda2626215c5aa7a1ce",
+  "r126_carrier_header": "85a382cb0097acab258fdbe961ed326bafbf2f6e",
+  "product_paths": [
+    {
+      "path": "src/kernel/native-observation-controller.c",
+      "preimage": "0ea943f55449cacae473c182f33e75c48eb371bb",
+      "preimage_mode": "100644",
+      "postimage": "c05a009ecc8bd356374e09fb2f36b3e8db985099",
+      "postimage_mode": "100644",
+      "postimage_sha256": "96638f877d47ab4c0a065b351502874098538c239e16c966471f069049281149",
+      "postimage_bytes": 23788
+    },
+    {
+      "path": "tests/runtime/native/fixtures/round153-native-owner.c",
+      "preimage": null,
+      "preimage_mode": null,
+      "postimage": "577a1531c67c1c0087fd070a43f8ed831166ab84",
+      "postimage_mode": "100644",
+      "postimage_sha256": "620f69ab2ccd348d12660e936cd77a5fa810d9f63aa66f94743d07216ee745c8",
+      "postimage_bytes": 19140
+    },
+    {
+      "path": "tests/runtime/native/round153-native-owner-test.py",
+      "preimage": null,
+      "preimage_mode": null,
+      "postimage": "a535457c140dbcc39433289d8eb06140422adfdc",
+      "postimage_mode": "100644",
+      "postimage_sha256": "8d6cc15641299c4f20a12dc6c95dcdc8e0ed7d2117612424821c84e85fb51db0",
+      "postimage_bytes": 10259
+    }
+  ],
+  "linux_paths": [
+    {
+      "path": "include/linux/swapz_trial_debt.h",
+      "preimage": "d1d2fc65084936380c211094ce6f073273596338",
+      "preimage_mode": "100644",
+      "postimage": "9a9b939376e0f153a7f9a24799dbd2f3efbac6bf",
+      "postimage_mode": "100644",
+      "postimage_sha256": "112f2c549ae010a7f6932c2e48111bf541d21ab8fa0a10e4c759e2102df32192",
+      "postimage_bytes": 3150
+    },
+    {
+      "path": "mm/swapz-trial-terminal.inc",
+      "preimage": "d602dc8b606819ece6cf2939b28d89bea2651d5b",
+      "preimage_mode": "100644",
+      "postimage": "8271f9af2521115943bd0b5021458b556d85d307",
+      "postimage_mode": "100644",
+      "postimage_sha256": "88106abb1206658634985a9ea5ec576d14f46c83b70e321d38718df2a329b938",
+      "postimage_bytes": 27172
+    }
+  ],
+  "r152_a2_terminal_composition": {
+    "preimage": "9ce8a43321ab4d7391b4b23e292744e0bb08908a",
+    "postimage": "5a08ab6bee8af2962928729faa34de3b02aec4dd"
+  },
+  "patches": {
+    "agent6-product.patch.txt": "382f60fc827f6fd8a5511b2fc949a44b8c991582efea9ee0966e5efd1547afa1",
+    "agent6-r126-terminal.patch.txt": "96c9b275e73a215079b150f063ae17df2a1bd3f7cf7e53e3f731c528d1ed38b8"
+  }
+}
