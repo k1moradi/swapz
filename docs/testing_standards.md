@@ -21881,3 +21881,36 @@ claim; existing 90-second watchdog and historical pins remain unchanged.
 Execute the current actual-source DM joint-window regression in the R090 host lane. The fixed LZ4 witness demonstrates a non-equivalent split: a second lower EIO changes internal committed prefix and a separate DM window changes upper BIO acknowledgements. Preserve current ordinary window, first-error and FIFO semantics; do not activate the alternate plan. Retain the same-window and fixed-cut allocator proofs in the existing offline fixture family; 40934 quote rows per compiler certify no same-M improvement within the sampled fixed cuts. Arithmetic minima are not physical reservations. Rebind current kernel hashes only, preserve frozen historical evidence.
 
 Shared decoder: separate recoverable read faults from terminal/partial teardown before touching provider or shared locks, retain only genuine held references in fixed slots, and retry only under externally joined entrants and intact primitives. Terminal quarantine cannot reopen. Run the published R148 original two-codec failed-release driver in the existing R090 host lane, retaining old R094/R095 and frozen R096 checks. The published candidate is distinct from the latest unpublished local follow-up; no latter qualification is claimed. No native admission or device mutation. Maintain per-fixture watchdogs and actual numeric exits.
+
+
+## Round150 Agent1 — exact archive transport and hosted source-policy closure
+
+The R149 diagnostic collector must reject stale map generations even when
+original page bytes and a recomputed projection digest match; consistency
+never authenticates native MM or lower persistence. The detached DM producer
+regression proves only its actual host-composed K=1 ownership boundary.
+Separate frozen R096 and current R149 shared-storage decoder lanes retain
+their own source bindings, original LZ4/LZO1X, compiler, sanitizer, lease
+failure and mutation checks. The current lane must require the genuine
+ordinary main push, sole parent, exact source and actual codec execution.
+Do not relabel the frozen lane or bypass its strict standards-prefix check.
+The physical allocation report remains diagnostic/BLOCKED without certified
+live M<N and Ccmp<Craw, matched logical work and exact readback. Recovery
+preflight may reach the existing protected pending-cleanup gate on unsupported
+Linux geometry, but new trial discovery/consent still requires the full ABI.
+
+Every exact archive patch or log containing meaningful whitespace must retain
+its byte identity in a compressed archive or reversible base64, with a
+manifest mapping original path and Git blob. The physical evidence audit
+verifies the decoded archive blobs against the mapping and retains the
+unmodified committed-diff whitespace gate. Both decoder lanes keep all
+independent preflights; an explicit committed-diff preflight makes archive
+hygiene failure visible before codec setup. An encoding-map change triggers
+both filtered audits; do not strip source/evidence bytes, exclude archive paths
+from whitespace policy, forge a hosted event or amend/force-push history.
+Canonical standards changes must be meaningful same-commit co-changes and
+retain the entire previous standards byte prefix. Existing source-only
+transport exports/restores exact committed history; it authorizes no runtime
+activity. Direct tree deltas without all original Git objects are snapshots,
+not full committed-history qualification. AUTH0, Phase A BLOCKED, ORDINARY,
+experiments OFF, native/physical NO_GO, 90-second watchdog unchanged.

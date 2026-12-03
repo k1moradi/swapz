@@ -40,5 +40,28 @@ jobs:
           set -euo pipefail
           python3 -B tests/runtime/native/round027-offline-swap-attribution-test.py -v
           python3 -B -m py_compile tests/tools/round027-offline-swap-attribution.py
+      - name: Verify reversible archive evidence encoding
+        run: |
+          python3 -B - <<'PY'
+          import base64
+          import hashlib
+          import json
+          from pathlib import Path
+          for index in Path("docs/handoff/zswapz").glob("round*/agent1-evidence-encoding.json"):
+              mapping = json.loads(index.read_bytes())
+              assert mapping["schema"] == 1
+              assert mapping["files"]
+              for row in mapping["files"]:
+                  original = Path(row["original"])
+                  encoded = Path(row["encoded"])
+                  assert not original.is_absolute() and ".." not in original.parts
+                  assert not encoded.is_absolute() and ".." not in encoded.parts
+                  assert encoded == Path(str(original) + ".base64.txt")
+                  path = index.parent / encoded
+                  assert path.is_file() and not path.is_symlink()
+                  data = base64.b64decode(b"".join(path.read_bytes().splitlines()), validate=True)
+                  identity = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+                  assert identity == row["original_git_blob"], str(encoded)
+          PY
       - name: Validate committed patch whitespace
         run: git diff --check HEAD^ HEAD

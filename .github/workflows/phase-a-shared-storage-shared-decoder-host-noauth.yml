@@ -50,6 +50,9 @@ jobs:
           path: swapz
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify exact committed diff before original codec setup
+        working-directory: swapz
+        run: git diff --check HEAD^ HEAD
       - uses: actions/checkout@v4
         with:
           repository: torvalds/linux
