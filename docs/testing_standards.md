@@ -22150,3 +22150,13 @@ separate codec copies). Inventory real undefined project symbols and actual
 exports; distinguish absent implementation from existing but unwired code.
 No fixture provider, warning suppression, unresolved-symbol bypass, module
 load or device action. Full vmlinux/modpost remains distinct.
+
+## R156 handoff composition
+
+Verify immutable compressed archives, bounded regular members and full inner
+checksum coverage; verify independent exact forward/reverse source identities
+against R155. Compose only in private stage, retain independent postimages and
+conflict output, block compilation on unresolved overlap. No fixture provider
+or admitted device action. Separate short source job from bounded native runner
+prerequisites. Test actual original MEMCG/non-MEMCG configuration separately;
+no full-link claim from directed objects.
