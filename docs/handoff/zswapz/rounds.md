@@ -12,11 +12,11 @@ R156 [#274](https://github.com/k1moradi/swapz/issues/274) [closeout](round156/ag
 |---|---|---|
 | R147 startup ABBA / R148 fixed cut and stale credits | Retired sampled bounds | New actual native owner evidence only |
 | R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1, decoder hosted PASS | Phase B OFF; no repeated matrix |
-| R152–R155 staged native compile | R155 original 15/15 directed and ld-r PASS; full link not proven | R156 exact joined source, no new native object result |
-| R156 original lower/MEMCG build | Both modules_prepare missing gelf.h; direct MIGRATION flag ineffective | A1 corrected prereq and COMPACTION; [47327248645](https://github.com/k1moradi/swapz/actions/runs/47327248645) real link domains |
+| R152–R155 staged native compile | Historical R155 15/15 directed and ld-r PASS | Superseded for compilation by exact R156 native results |
+| R156 original lower/MEMCG build | [47327248645](https://github.com/k1moradi/swapz/actions/runs/47327248645) 20/20 lower, 21/21 MEMCG+MIGRATION; full original kernel PASS; external modpost missing one guarded export | A1 exact repair [47328578811](https://github.com/k1moradi/swapz/actions/runs/47328578811), in progress at closeout; no load |
 | Source access / worker delivery | R156 130/130 restored; 142 exact joined files verified; A4 orphan handoff unavailable | [R157 joined receipt](round157/source-ready-receipt.json); A4 attach/recover exact artifact |
 | Native observation and cooperation | A2 eight genuine guarded receipt definitions; A3 K1 begin/bind/end and upper/walk join; 44/44 A1 host cases | A2 exact original/DM generation/lower terminal, A3 actual target resource claims; no native authority |
-| Bounded native traversal | A5 32 charged steps, 4/4 joined fixture configurations; >28 ancestry refusal and native XArray/RCU unproven | A5 coherent bounded policy continuation, native MEMCG/migration build |
+| Bounded native traversal | A5 32 charged steps, 4/4 joined fixture configurations; >28 ancestry refusal and native XArray/RCU unproven | A5 coherent bounded policy continuation and native lifetime proof; MEMCG/migration compile PASS |
 | Physical allocation | R154 host N6 M6→3 C1295→1034 peak1024; R155 ledger N1 M3 C2604 no capacity witness | A4 recover deadline-safe byte owner and independent admitted scope; actual physical UNKNOWN |
 | RAM admission | Private v2 boot/kernel binding active | Owner-host exact loaded RAM qualification required |
 | Real device ordinary trial | NO_GO | Existing admission + loaded prerequisites + matched blocks and rollback |

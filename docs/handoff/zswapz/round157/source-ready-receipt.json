@@ -28,5 +28,20 @@
   "native_lower_artifact": 15834999902,
   "native_memcg_artifact": 15836833613,
   "corrected_link_run": 47327248645,
-  "corrected_link_checkpoint": "native (memcg) 145021472494: success; native (lower) 145021472913: failure"
+  "corrected_link_checkpoint": "native (memcg) 145021472494: success; native (lower) 145021472913: failure",
+  "corrected_native_results": {
+    "lower_directed": "20/20 PASS",
+    "memcg_migration_directed": "21/21 PASS",
+    "native_and_target_domains": "PASS",
+    "full_original_vmlinux_modules": "PASS",
+    "external_module_modpost": "FAIL dm_swapz_ordinary_origin_snapshot missing export",
+    "lower_artifact": 15838360531,
+    "memcg_artifact": 15838355211
+  },
+  "a1_guarded_export_repair": {
+    "commit": "7525114a94647bd0c0362777b4e27aa533d66bd8",
+    "run": 47328578811,
+    "checkpoint": "IN_PROGRESS",
+    "source_projection_excludes_a1_export_repair": true
+  }
 }
