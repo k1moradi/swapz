@@ -1,0 +1,8 @@
+gcc (Debian 14.2.0-19) 14.2.0
+PASS exact request, no terminal inference, no premature ACK or bind
+PASS delayed ACK retains paused claim, ordered callback outside both locks
+PASS serial/result/generation isolation, ACK consumed once, pause retained
+PASS allocator refusal retains sticky debt, no replay or new claim
+HOST_LAYOUT local=184 request=64
+PASS natural begin retries only joined debt, then claims a new generation once
+PASS paused unregister retains area/SIO until late ACK; no new allocation

@@ -1,0 +1,15 @@
+{
+  "round": 159, "agent": 3, "conclusion": "BLOCKED_PARTIAL_IMPLEMENTATION",
+  "source_artifact": 15863976313, "source_files_verified": 150, "source_bytes_verified": 3632124,
+  "baseline_native_run": 47380631032, "baseline_native_guarded_full_links": "2/2 PASS_NO_LOAD",
+  "candidate_changed_paths": {"linux": 1, "product": 4}, "patch_forward_reverse": "PASS_BOTH_DOMAINS",
+  "host": {"gcc": "14.2.0", "clang": "17.0.0", "groups_per_compiler": 6, "passed": 12, "failed": 0, "sanitizers": ["address", "undefined"], "scope": "actual local transition and provider source with host primitives and callback doubles"},
+  "host_local_bytes_before": 112, "host_local_bytes_after": 184, "host_request_bytes": 64,
+  "native_ram_cost": "NOT_MEASURED", "read_dm_io_default_reserve_elements_each": 16,
+  "candidate_native_compile": "NOT_RUN", "candidate_native_link": "NOT_RUN", "candidate_loaded": "NOT_RUN", "candidate_native_jobs": [],
+  "physical": "NO_GO", "actual_physical_io": false, "net_peak_block_savings": null,
+  "actual_native_clone_reserve": "NOT_IMPLEMENTED", "native_lifecycle_fence": "UNPROVEN", "real_allocator_adapter": "ABSENT", "actual_native_terminal_join": "UNPROVEN", "hardware_read_liveness": "UNPROVEN",
+  "first_error": "Root VISION.md/README.md retrieval 404; recovered docs paths; no host compiler error observed",
+  "auth": 0, "phase_a": "BLOCKED", "observation": "UNKNOWN", "persistence": "UNPROVEN", "ordinary": true, "experiments": "OFF", "phase_b": "OFF", "registration": "-EACCES", "watchdog_seconds": 90,
+  "active_source_changed": false
+}

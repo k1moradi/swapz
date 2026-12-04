@@ -1,0 +1,12 @@
+Rootless only; no device/privilege operations. Obtain artifact 15863976313 and exact helper tests/tools/round159-restore-joined-source.py from main (blob c645228f92ba449d5c2777421e8c5a909d8ffd4e). Check ZIP sha256 b7f244c93dd10ebb3ab51fe47c40c132abf0d49d20d7594f1c9629adc92b8543; helper git hash-object as above. Run python3 -B restore.py ZIP NEW_DIRECTORY (150 files 3632124 bytes). Verify SHA256SUMS in handoff directory. Set HANDOFF to absolute handoff directory, then cd NEW_DIRECTORY. Apply exact incremental patches once:
+  gzip -dc "$HANDOFF/linux.patch.gz" | (cd linux && git apply --check -)
+  gzip -dc "$HANDOFF/product.patch.gz" | (cd product && git apply --check -)
+  gzip -dc "$HANDOFF/linux.patch.gz" | (cd linux && git apply -)
+  gzip -dc "$HANDOFF/product.patch.gz" | (cd product && git apply -)
+  set -euo pipefail
+  for cc in gcc clang; do
+    "$cc" -std=c17 -D_XOPEN_SOURCE=700 -DSWAPZ_COOPERATIVE_OWNER_TEST -Wall -Wextra -Werror -pedantic -pthread -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Iproduct/tests/runtime/native/mapping/mm-receipts-fixture -Ilinux/include -Iproduct/src/kernel product/tests/runtime/native/mapping/cooperative-settlement-handoff.c -o "./a3-$cc-handoff"
+    "./a3-$cc-handoff"
+    python3 -B product/tests/runtime/native/mapping/cooperative-settlement-provider.py linux "$cc"
+  done
+Native build/link NOT_RUN for this candidate; full original Linux tree and qualified native execution are not present in the scoped artifact. A1 owns integration/native build; do not replay R158 or interpret these commands as admission.

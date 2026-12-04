@@ -1,0 +1,92 @@
+{
+  "round": 159,
+  "agent": 3,
+  "pinned_prompt": "f17fb7623a61dd292d8832f614b017b9c5a0ce21",
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "r158_native_engineering_commit": "22b5288295a7375a762d7c9d12f55fc69acf5077",
+  "source_artifact": 15863976313,
+  "source_run": 47379728109,
+  "source_zip_bytes": 1940316,
+  "source_zip_sha256": "b7f244c93dd10ebb3ab51fe47c40c132abf0d49d20d7594f1c9629adc92b8543",
+  "source_manifest_sha256": "143d0c91efc17449db513f5181b82277489b7720e88b4f34496c5e9ccdf2d737",
+  "restore_helper_blob": "c645228f92ba449d5c2777421e8c5a909d8ffd4e",
+  "composition_sha256": "9a96b9d8c71483c3ef57185bb33b4cfd9d8617d91e78619a41d2a89d76b90fff",
+  "recovery_sha256": "0e38ffc9bb7cdf7d0b78d4b0da594ef580170287d9fcf0ea01491e2b70465f65",
+  "verified_files": 150,
+  "verified_bytes": 3632124,
+  "baseline_scope": "joined scoped projection, not full Linux",
+  "domain_trees": {
+    "linux": {
+      "local_projection_baseline_tree": "d1d0b5f4cef67ceb9daf3a5278cba730caa615c4",
+      "local_projection_candidate_tree": "0a41b90559840a103e65cf90319e6be7ee192002"
+    },
+    "product": {
+      "local_projection_baseline_tree": "816027e391e674d59c21d898c8c5dddfbebb1fab",
+      "local_projection_candidate_tree": "43aabe42de34e14409be859c74e5b1c89a2a58d6"
+    }
+  },
+  "changed_paths": [
+    {
+      "domain": "linux",
+      "path": "mm/zswap-cooperative.c",
+      "mode": "100644",
+      "before_blob": "bdaa177f3e565926c7000f646121ca1be5a614dc",
+      "after_blob": "e9f4999556df4753455b37f0cd5f0e682f42fc66",
+      "after_sha256": "962a1a1798402dbc1350a38bbbc1042980c5f7a12e5ca7e6a55f6cfa610d0216",
+      "after_bytes": 13686
+    },
+    {
+      "domain": "product",
+      "path": "src/kernel/cooperative-target-resources.h",
+      "mode": "100644",
+      "before_blob": "936bc7e3959bf0f1180d3391e7c7a3d2d4e7fad5",
+      "after_blob": "4952e0a5940aae682bae1390ebd44b7433f3d407",
+      "after_sha256": "6026d6a921588d6115bd876d818926c8aa8c763c529d52e465a46080f9c7af9b",
+      "after_bytes": 11990
+    },
+    {
+      "domain": "product",
+      "path": "src/kernel/dm-target.c",
+      "mode": "100644",
+      "before_blob": "62fd1513a734bbbfae48d6569b2fb6ddcc7d3bf0",
+      "after_blob": "c7d6af55816264aba1bd4cd8d3987c9e858b8248",
+      "after_sha256": "4cd250959301139675b93c1216338584785741bcc64ac39ea5f6de12975fd382",
+      "after_bytes": 860148
+    },
+    {
+      "domain": "product",
+      "path": "tests/runtime/native/mapping/cooperative-settlement-handoff.c",
+      "mode": "100644",
+      "before_blob": null,
+      "after_blob": "7c9c4916cf78877789fda552ed60e79b4c7cf38f",
+      "after_sha256": "2f7480dd7673fd28dcb276b9988465cea173b7ceecfe17adf6aa889b675c5210",
+      "after_bytes": 5605
+    },
+    {
+      "domain": "product",
+      "path": "tests/runtime/native/mapping/cooperative-settlement-provider.py",
+      "mode": "100644",
+      "before_blob": null,
+      "after_blob": "a22762fe72017b8bf8d4e9cb94c56735d85969c3",
+      "after_sha256": "4b7f011c1e9e8b67b5efb2e3c63669b2d12647edf02cdffa4b194bacaff19532",
+      "after_bytes": 4770
+    }
+  ],
+  "patches": [
+    {
+      "name": "linux.patch.gz",
+      "sha256": "f34ca528b3e3a8dae232b301fa60667c72ac3506c13dbe695e31c9caf8c0ccc8",
+      "uncompressed_sha256": "01d65079211f3e3a84f6f3de33b1650fe9e1c557e5c9785d3b24985ddd8d8f37",
+      "forward_check": true,
+      "reverse_check": true
+    },
+    {
+      "name": "product.patch.gz",
+      "sha256": "9d65a61c6f08b6b98898fec6e14ed46dbf66bc50ec4d11baca4e5f4e819ad196",
+      "uncompressed_sha256": "5e5dad6a0f431d66d41ed1b56b243bc90f700052b9222979b83d14eda08d86f3",
+      "forward_check": true,
+      "reverse_check": true
+    }
+  ],
+  "publication_identity": "actual handoff commit/tree in issue comment; no recursive self-reference"
+}
