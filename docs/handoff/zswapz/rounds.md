@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R157 [#275](https://github.com/k1moradi/swapz/issues/275) [closeout](round157/agent1-integration.md): all four handoffs attached; 145 verified joined files, two explicit overlap resolutions. R158 [#276](https://github.com/k1moradi/swapz/issues/276) five independent source-ready lanes. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF native/physical NO_GO.
+R157 [#275](https://github.com/k1moradi/swapz/issues/275) [native evidence](round157/agent1-native-results.json): both guarded original kernel/external module links PASS_NO_LOAD; targeted guard-off directed PASS only. R158 [#276](https://github.com/k1moradi/swapz/issues/276) [A1 handoff closeout](round158/agent1-integration.md): all five handoffs attached (47 transport files); R158 composition/native build NOT_RUN. R159 [#277](https://github.com/k1moradi/swapz/issues/277) [assignments](round159/README.md): six independent lanes; verified R157 artifact + exact individual R158 predecessor. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native/physical NO_GO; -EACCES; 90s.
 
 ## Active experiment tracker
 
@@ -12,17 +12,17 @@ R157 [#275](https://github.com/k1moradi/swapz/issues/275) [closeout](round157/ag
 |---|---|---|
 | R147 startup ABBA / R148 fixed cut and stale credits | Retired sampled bounds | New actual native owner evidence only |
 | R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1, decoder hosted PASS | Phase B OFF; no repeated matrix |
-| R152–R157 native build | R157 [47338217637](https://github.com/k1moradi/swapz/actions/runs/47338217637) both guarded full kernel/external module links PASS; directed 20+21+21 targets PASS; targeted guard-off full link NOT_RUN | [Exact evidence](round157/agent1-native-results.json); next build only changed source, no load |
-| R157 worker composition | 35 transport files, 51 hashes, 27 paths, 22 unique, 2 explicit resolutions plus builtin controller; 145 verified source files | [R158 source receipt](round158/source-ready-receipt.json); no historical reconstruction |
-| Native observation and cooperation | Immutable BIO identity, actual DM generation, singleton RAW positive receipt; preallocated SIO | A2 packed/multi-child/rollback/split; A3 actual queue/staging/READ and retained scope |
-| Bounded native traversal | 85 ancestors/4 slices, zero retained refs, 32 charges/64 numeric windows; host only | A5 actual RCU/epoch/RT lock correctness; native MEMCG/migration compile/link PASS; no replay |
-| Physical allocation | R154 host N6 M6→3 C1295→1034 peak1024; R155 N1 M3 C2604 no capacity witness; R157 256-block surplus isolation only | A6 actual allocator transfer, unavailable reserve cost; physical UNKNOWN |
-| Census / byte authority | R157 retained read worker and deadline fence, native 152248-byte owner/extent; thread/client overhead unmeasured; AUTH0 refusal | A4 independent scope proof and retained dispatch; native concurrency unproven |
-| Native layout cost | Actual DWARF bio 296→400 B, dm_io 624→824 B including embedded BIO; owner+extent 152248 B | A2 minimize ordinary overhead safely; A4 account thread/client/slab separately |
-| RAM admission | Private v2 boot/kernel binding active | Owner-host exact loaded RAM qualification required |
-| Real device ordinary trial | NO_GO | Existing admission + loaded prerequisites + matched blocks and rollback |
-| Direct original compressed handoff | OFF | Phase B separate authorization and provenance/codec lease |
-| Dead-code census | R151 968 non-doc paths; 31 declarations/17 unlinked units still users | No justified deletion without exact dependency proof |
+| R152–R157 native build | Both guarded full links PASS_NO_LOAD; directed 20+21+21 targets PASS; full guard-off link NOT_RUN | [Evidence](round157/agent1-native-results.json); A1 R158 changed-source composition/native link |
+| R158 handoffs | 47 attached files, exact R157 145 files/3487797 bytes verified A1; reported worker host checks only | [Index](round158/agent1-handoff-index.json); compose and resolve overlaps, no repeat historical rebuild |
+| A2 terminal | Bounded multi-child, packed commit/rollback host proof | Split/requeue/chaining/remap, sync packed, pre-submit NO_IO; retain uncertain debt |
+| A3 resources | FIFO cell, workspace, READ buffer exclusion and exact area checks host | Actual clone capacity, pre-suspend/delete fence, lower READ service and allocator/terminal join |
+| A4 census | Diagnostic snapshot, nonrenewable deadline; 152248 B owner+extent, 250176 B total lower-bound estimate | Independent scope/raw alias/freeze proof, private DM-I/O reserve; no positive caller |
+| A5 traversal | Early CSS kill, objcg reparent, rechecks, 255 pool probes host | LKMM/RT/lockdep/KCSAN, churn progress; no ordinary shrinker changes |
+| A6 physical allocation | R154 host N6 M6→3 C1295→1034 peak1024; R155 no capacity witness. R158 2→1,4→2,8→4 settled host; 256-block reserve, 255 rollback holes, net peak not proven | Exact reserve/rollback/GC, matched peak/settled physical counters; physical UNKNOWN |
+| Native layout cost | R157 bio +104 B, dm_io +200 B including embedded bio; A6 +24 B guarded authority host | Actual slab/total retained RAM, no double count |
+| RAM admission and real device | NO_GO | A7 rootless checker and trial preparation; exact loaded RAM qualification + owner admission + matched block and byte evidence |
+| Direct original compressed handoff | OFF | Separate Phase B authorization and typed codec/decoder lease |
+| Dead-code census | R151 968 non-doc paths; 31 declarations/17 unlinked units still users | A7 exact config/dependency proof; no speculative deletion |
 
 ## Navigation
 
@@ -188,3 +188,4 @@ Each row points to the actual round index (where present) and the retained evide
 | [156](round156/README.md) | [R155 closeout](round155/agent1-integration.md) · [source-ready receipt](round156/source-ready-receipt.json) · [issue #274](https://github.com/k1moradi/swapz/issues/274) |
 | [157](round157/README.md) | [R156 closeout](round156/agent1-integration.md) · [joined source receipt](round157/source-ready-receipt.json) · [issue #275](https://github.com/k1moradi/swapz/issues/275) |
 | [158](round158/README.md) | [R157 closeout](round157/agent1-integration.md) · [joined source receipt](round158/source-ready-receipt.json) · [issue #276](https://github.com/k1moradi/swapz/issues/276) |
+| [159](round159/README.md) | [R158 A1 closeout](round158/agent1-integration.md) · [#277](https://github.com/k1moradi/swapz/issues/277) |

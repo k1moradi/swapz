@@ -1,0 +1,272 @@
+{
+  "scope": "R158 inert handoff census, not engineering integration",
+  "main": "1c598ccfd8fab4731b7355f7a4f8c6e089d6137f",
+  "baseline_artifact": 15843235190,
+  "agents": [
+    {
+      "agent": 2,
+      "commit": "7fbccfa5510ad8401879c08ae72c040c3e731f91",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "2369508f2d4c2cf8701bd1eb320d6a9d51ae6cc3",
+          "size": 633
+        },
+        {
+          "name": "archive.tar.gz.b64.part00",
+          "blob": "3c8c395d38897749a38d3763b702567b0dc4b656",
+          "size": 5600
+        },
+        {
+          "name": "archive.tar.gz.b64.part01",
+          "blob": "b1eaf668a883a5a05b96213a02f5e86647f45366",
+          "size": 5600
+        },
+        {
+          "name": "archive.tar.gz.b64.part02",
+          "blob": "85bfd819f21bb2535628104a36ae9b6a10581a5f",
+          "size": 5600
+        },
+        {
+          "name": "archive.tar.gz.b64.part03",
+          "blob": "2a61e3e15783b5dddc6c82f22bdd4a503f90d3e9",
+          "size": 5600
+        },
+        {
+          "name": "archive.tar.gz.b64.part04",
+          "blob": "68e3b2054f8cc236df383f0207dc8126676cea1a",
+          "size": 5600
+        },
+        {
+          "name": "archive.tar.gz.b64.part05",
+          "blob": "d08ab4ee6acf41d62986e43815a54bc08fe3d1fa",
+          "size": 1524
+        },
+        {
+          "name": "numeric-results.json",
+          "blob": "35c9029877ac9a8af6829f2b05131bea0476cffd",
+          "size": 837
+        },
+        {
+          "name": "report.md",
+          "blob": "722af9eacd4d73fe24f13d417ed836dac28caf78",
+          "size": 2110
+        }
+      ]
+    },
+    {
+      "agent": 3,
+      "commit": "26350b1ede926137dab03936cc275941389f895f",
+      "files": [
+        {
+          "name": "handoff.tar.xz.part-00",
+          "blob": "f1451b9cabefd43ee5d790a5891fb4f916bab161",
+          "size": 3000
+        },
+        {
+          "name": "handoff.tar.xz.part-01",
+          "blob": "f6a33252a5789329de9a2ca3101006811553b4df",
+          "size": 3000
+        },
+        {
+          "name": "handoff.tar.xz.part-02",
+          "blob": "31ab836bf57aa2eac2dc983942c508e9520b2803",
+          "size": 3000
+        },
+        {
+          "name": "handoff.tar.xz.part-03",
+          "blob": "a6028f0a9b2f5dc5ace986e359869d8155b189b7",
+          "size": 3000
+        },
+        {
+          "name": "handoff.tar.xz.part-04",
+          "blob": "9f6940a01ccdd2eebf808234bb3da7cf8c200e1f",
+          "size": 3000
+        },
+        {
+          "name": "handoff.tar.xz.part-05",
+          "blob": "fafb14f7369ce8d518b8a08956ef60d37e6b3e17",
+          "size": 228
+        },
+        {
+          "name": "report.md",
+          "blob": "aae29e6ca01ec1bfd4ec21ecee442723bfa44172",
+          "size": 2206
+        }
+      ]
+    },
+    {
+      "agent": 4,
+      "commit": "4d7314a9dae8a944142df01073db6295b4166052",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "47dd313868d4f3731f290c867abffb2f37c5f319",
+          "size": 997
+        },
+        {
+          "name": "commands.txt",
+          "blob": "def923ad6d684caca1218f6fb5fc4034e28e82ef",
+          "size": 1533
+        },
+        {
+          "name": "final-clang.txt",
+          "blob": "eb69d1e868b3096b2c81a9874fbd31840bcb206c",
+          "size": 737
+        },
+        {
+          "name": "final-gcc.txt",
+          "blob": "eb69d1e868b3096b2c81a9874fbd31840bcb206c",
+          "size": 737
+        },
+        {
+          "name": "initial-gcc.txt",
+          "blob": "5331bbbf1a25f0e6e9c34c845fbf769b6d92e785",
+          "size": 685
+        },
+        {
+          "name": "layout-readelf.txt",
+          "blob": "4a87d321782c8ff3b20866a7759cdded16124a40",
+          "size": 160
+        },
+        {
+          "name": "linux.patch.gz.b64",
+          "blob": "b908683fb707eba220e859256cc0f835b159db12",
+          "size": 4464
+        },
+        {
+          "name": "numeric-results.json",
+          "blob": "75d0f3aa6d94fdf4a0e0d54fcc7ccccf6809c3ea",
+          "size": 1666
+        },
+        {
+          "name": "patch-validation.txt",
+          "blob": "006ea335098587d7f5234619209d325a46981a8c",
+          "size": 426
+        },
+        {
+          "name": "product.patch.gz.b64",
+          "blob": "60f01342b6392e6834d1c68d01232263f8c8c74c",
+          "size": 11868
+        },
+        {
+          "name": "report.md",
+          "blob": "a51d71a2e2410b5aa42b2b8afc6dd31cd84144c3",
+          "size": 5624
+        },
+        {
+          "name": "restore.txt",
+          "blob": "b543c8ee8a533096ebb207182d58236762000548",
+          "size": 182
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "43132a993a99f7ea3ca9b3425945eb5d1501689c",
+          "size": 3860
+        }
+      ]
+    },
+    {
+      "agent": 5,
+      "commit": "6f30a626c1726b0d1101718ae6a8abf502b257de",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "5e1bbceae5ed33b2c6d732f2300ba087d1d45f65",
+          "size": 1307
+        },
+        {
+          "name": "commands.txt",
+          "blob": "52d7475bf3b2f3e6f067ec609e6db4e278894849",
+          "size": 1919
+        },
+        {
+          "name": "handoff.tar.xz.b64.part00",
+          "blob": "e7dd7f06cb74741cafe5fd40db130ea6c639c208",
+          "size": 6500
+        },
+        {
+          "name": "handoff.tar.xz.b64.part01",
+          "blob": "a36e7cca07d6ddb15e2bdf86be376e31aff7f1f9",
+          "size": 6500
+        },
+        {
+          "name": "handoff.tar.xz.b64.part02",
+          "blob": "c9e0702973318fc4f3ddcd187c4e6e613d43bd01",
+          "size": 6500
+        },
+        {
+          "name": "handoff.tar.xz.b64.part03",
+          "blob": "3505194c78454e685b26db1c0f27549a9b652eb5",
+          "size": 6096
+        },
+        {
+          "name": "numeric-results.json",
+          "blob": "caad2ea6babea240ae21bea9550f11f8383f8872",
+          "size": 1221
+        },
+        {
+          "name": "report.md",
+          "blob": "fcdc8420eedf53c81a9815d1fd730c09b7c51dcc",
+          "size": 5612
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "bdf5c1fba15825ba74fefe38dd76853a0361d48f",
+          "size": 3670
+        },
+        {
+          "name": "transport.md",
+          "blob": "08371c56763754d1971c1835c8041bfdb37df07a",
+          "size": 1721
+        }
+      ]
+    },
+    {
+      "agent": 6,
+      "commit": "ee34be6cdda5fee7289e565c59e21d30d31a38e0",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "e2334b74e8a5be3b8aa142f41da4a034eb2deb18",
+          "size": 727
+        },
+        {
+          "name": "commands.txt",
+          "blob": "f965f4e3df98bfd43a4a00eef61a66c35fb5b6d4",
+          "size": 1817
+        },
+        {
+          "name": "final.log.gz",
+          "blob": "5fdc101e417ab6f126be3e40a6a7717df7830074",
+          "size": 2313
+        },
+        {
+          "name": "initial.log",
+          "blob": "c2c352457d22b927555c2e9febe89845e6a45f6a",
+          "size": 40
+        },
+        {
+          "name": "numeric-results.json",
+          "blob": "7cb2771f6aac21f901f41e333a5918d88cf8d0f6",
+          "size": 2545
+        },
+        {
+          "name": "product.patch.gz",
+          "blob": "03500039f197f73e57b7f472a0339613e52acb64",
+          "size": 5789
+        },
+        {
+          "name": "report.md",
+          "blob": "ea9c56e56ee646d6873d9bb72c996336f9ed1ff4",
+          "size": 6105
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "7133f8ab07cc95de6d671c2886b7a79a18fe3996",
+          "size": 2010
+        }
+      ]
+    }
+  ]
+}
