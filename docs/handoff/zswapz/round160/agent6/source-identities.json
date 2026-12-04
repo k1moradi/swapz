@@ -1,0 +1,50 @@
+{
+  "scope": "private scoped product projection; not remote engineering commit",
+  "prompt_commit": "f24dee4701ebde4655ef71c025c8c786cf3acf6f",
+  "linux_original": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "baseline_engineering": "087f53b17c41d6ffbfd759a67d40ee18740ff7c8",
+  "artifact": 15877348051,
+  "source_run": 47404402148,
+  "source_job": 145290985427,
+  "zip_bytes": 1750470,
+  "zip_sha256": "28d01646ea658021e197af370e5f1c0a59efdef60e369c5b915765b4ec9a92a4",
+  "manifest_sha256": "8d593b2e9d096bfde792b9fb7536073af04da001c768406b2146eb64b81c6e57",
+  "restore_helper_commit": "8b9cad156d06ddba07149ba0f99987a6121b96ae",
+  "restore_helper_blob": "fb5ef0494f7932315491d3fb5e784dd71b8765e0",
+  "restored_files": 154,
+  "restored_bytes": 3705771,
+  "local_parent": "22199d1087e61746116eb55b4927a8c27a3c2a7e",
+  "local_parent_tree": "8d095a41436c03ee84083de936715dc60df999b3",
+  "local_candidate": "f9e83e916e7a1326c96632e352e8ba7b82dc5d4d",
+  "local_candidate_tree": "8737d4a9736774ee7b07a163efa2a01889d1edae",
+  "patch": {
+    "bytes": 28538,
+    "sha256": "dd447643f71519f2e31ec08a03c8084873c538e5ccf5e68cbc1fbc64e4ca36ed",
+    "gzip_bytes": 7033,
+    "gzip_sha256": "2c4cc97362688ad5b9dd402cb1d22c2f80848ff34eb12f08aeb2112ecc315ee4",
+    "base64_bytes": 9380,
+    "base64_sha256": "a7eff49ca8779640d5268f1748391baba20b9ec882f2f618091ba26c995d561c"
+  },
+  "paths": [
+    {
+      "path": "src/kernel/authority.c",
+      "before": "fd86b9008251fd4331f2f7065e8a1585bd95f126",
+      "after": "f00acc08df591ed32d3eb6aec88e353fc2286cfe",
+      "before_sha256": "4cb18187ff21424315fb189edead0c10129dbec6965dedc68aff8507af4ad2e4",
+      "after_sha256": "1256581d6729b848a15e10f6eedc6369315bf95bfa2b49809481cc1c262d0203"
+    },
+    {
+      "path": "src/kernel/authority.h",
+      "before": "49adb0b4be56d98f5bfd98be1eca47a87b574d16",
+      "after": "cd079f0cb36142a1f7dc9112ef8f51cc3345efeb",
+      "before_sha256": "948a216f33e0f2520104c0a5091d34ddee16bb86f4a2f5ac4c50b2c32d87faa1",
+      "after_sha256": "bc980152c96118e097a0ca4b4e52b19505767f7f27739b3ac38bfb0a503e2d2a"
+    },
+    {
+      "path": "tests/runtime/native/mapping/cooperative-reclaim-bound.c",
+      "before": null,
+      "after": "34d182838aa7514047bbeca1f3a0ea32d8632063",
+      "after_sha256": "69c5414b4cb6eaf05a79fed74b2ba2856de1ec81e7606d43bc1b6b8f386b6039"
+    }
+  ]
+}

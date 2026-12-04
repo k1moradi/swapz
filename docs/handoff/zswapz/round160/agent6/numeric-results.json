@@ -1,0 +1,159 @@
+{
+  "round": 160,
+  "agent": 6,
+  "conclusion": "BLOCKED_NET_PEAK_AND_NATIVE_TERMINAL; HOST_COMPONENT_PASS",
+  "tested_local_commit": "f9e83e916e7a1326c96632e352e8ba7b82dc5d4d",
+  "parent": "22199d1087e61746116eb55b4927a8c27a3c2a7e",
+  "host": {
+    "gcc": "PASS",
+    "clang": "PASS",
+    "asan_ubsan": "PASS",
+    "guard_off_object": "PASS",
+    "shared_import_guard_object": "PASS",
+    "cooperative_only_object": "PASS"
+  },
+  "native": {
+    "compile": "NOT_RUN",
+    "kunit": "NOT_RUN",
+    "loaded": "NOT_RUN",
+    "new_ci_jobs": []
+  },
+  "first_error": null,
+  "initial_experiment_limitation": "variable edge-padding caused nonmatched write counts; first log retained; corrected by fixed 1500 writes and separate GC case",
+  "geometry": {
+    "logical_pages": 256,
+    "physical_blocks": 1280,
+    "fixed_gc_blocks": 512,
+    "ordinary_cow_headroom_blocks": 256,
+    "extra_actual_segment_reservation": 0,
+    "potential_pinned_reclaim_opportunity_max_blocks": 256,
+    "min_1024_blocks_refused": "-ENOSPC"
+  },
+  "matched": {
+    "ordinary_overwrites_each": 1500,
+    "block_bytes": 4096,
+    "external_terminal": "UNKNOWN",
+    "byte_errors": 0,
+    "rows": [
+      {
+        "n": 2,
+        "m": 1,
+        "raw_peak": 768,
+        "packed_peak": 768,
+        "raw_occupied": 736,
+        "packed_occupied": 735,
+        "raw_live": 6,
+        "packed_live": 6,
+        "raw_reserved": 1504,
+        "packed_reserved": 1503,
+        "raw_reuse": 3,
+        "packed_reuse": 3,
+        "raw_gc": 0,
+        "packed_gc": 0,
+        "holes": 0,
+        "abandoned": 0,
+        "delta_peak": 0,
+        "delta_cut": 1,
+        "raw_dead_occupied": 730,
+        "packed_dead_occupied": 729,
+        "raw_free_foreground": 32,
+        "packed_free_foreground": 33
+      },
+      {
+        "n": 4,
+        "m": 2,
+        "raw_peak": 768,
+        "packed_peak": 768,
+        "raw_occupied": 738,
+        "packed_occupied": 736,
+        "raw_live": 8,
+        "packed_live": 8,
+        "raw_reserved": 1506,
+        "packed_reserved": 1504,
+        "raw_reuse": 3,
+        "packed_reuse": 3,
+        "raw_gc": 0,
+        "packed_gc": 0,
+        "holes": 0,
+        "abandoned": 0,
+        "delta_peak": 0,
+        "delta_cut": 2,
+        "raw_dead_occupied": 730,
+        "packed_dead_occupied": 728,
+        "raw_free_foreground": 30,
+        "packed_free_foreground": 32
+      },
+      {
+        "n": 8,
+        "m": 4,
+        "raw_peak": 768,
+        "packed_peak": 768,
+        "raw_occupied": 742,
+        "packed_occupied": 738,
+        "raw_live": 12,
+        "packed_live": 12,
+        "raw_reserved": 1510,
+        "packed_reserved": 1506,
+        "raw_reuse": 3,
+        "packed_reuse": 3,
+        "raw_gc": 0,
+        "packed_gc": 0,
+        "holes": 0,
+        "abandoned": 0,
+        "delta_peak": 0,
+        "delta_cut": 4,
+        "raw_dead_occupied": 730,
+        "packed_dead_occupied": 726,
+        "raw_free_foreground": 26,
+        "packed_free_foreground": 30
+      }
+    ]
+  },
+  "unknown_abort": {
+    "abandoned": 1,
+    "peak": 768,
+    "occupied": 518,
+    "live": 6,
+    "reuse": 4,
+    "gc_rotations": 1,
+    "holes": 0,
+    "pinned_dead_segment": true,
+    "byte_errors": 0
+  },
+  "cancel": {
+    "refunded_blocks": [
+      1,
+      2,
+      4
+    ],
+    "peak_after_refund": [
+      3,
+      4,
+      6
+    ],
+    "occupied_after_reuse": 3,
+    "sequence_serial_reuse": false,
+    "host_only": true
+  },
+  "layout_host": {
+    "authority_before": 4160,
+    "authority_after": 4168,
+    "lease_before": 40,
+    "lease_after": 56,
+    "capacity": 24,
+    "transaction": 1292
+  },
+  "safety": {
+    "auth": 0,
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "ordinary": "ORDINARY",
+    "experiments": "OFF",
+    "phase_b": "OFF",
+    "physical": "NO_GO",
+    "registration": "-EACCES",
+    "watchdog_seconds": 90,
+    "actual_physical_io": false
+  }
+}

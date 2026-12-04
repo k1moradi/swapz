@@ -1,0 +1,32 @@
+gcc (Debian 14.2.0-19) 14.2.0
+CANCEL M=1 refunded=1 occupied=3 peak=3 sequence_nonreuse=1 serial_retained=1 stale_refused=1 bytes_exact=1
+CANCEL M=2 refunded=2 occupied=3 peak=4 sequence_nonreuse=1 serial_retained=1 stale_refused=1 bytes_exact=1
+CANCEL M=4 refunded=4 occupied=3 peak=6 sequence_nonreuse=1 serial_retained=1 stale_refused=1 bytes_exact=1
+SERIAL next_lease=2 stale_original_and_tx_refused=1 compact_slack_refusal=1
+UNKNOWN_ABORT abandoned=1 peak=768 occupied=518 live=6 reuse=4 gc=1 holes=0 pinned=1 bytes_exact=1
+CHURN N=2 M=1 raw_peak=768 packed_peak=768 raw_occupied=736 packed_occupied=735 raw_live=6 packed_live=6 raw_reuse=3 packed_reuse=3 raw_gc=0 packed_gc=0 raw_reserved=1504 packed_reserved=1503 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=1 UNKNOWN
+CHURN N=4 M=2 raw_peak=768 packed_peak=768 raw_occupied=738 packed_occupied=736 raw_live=8 packed_live=8 raw_reuse=3 packed_reuse=3 raw_gc=0 packed_gc=0 raw_reserved=1506 packed_reserved=1504 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=2 UNKNOWN
+CHURN N=8 M=4 raw_peak=768 packed_peak=768 raw_occupied=742 packed_occupied=738 raw_live=12 packed_live=12 raw_reuse=3 packed_reuse=3 raw_gc=0 packed_gc=0 raw_reserved=1510 packed_reserved=1506 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=4 UNKNOWN
+gcc exit=0
+clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+CANCEL M=1 refunded=1 occupied=3 peak=3 sequence_nonreuse=1 serial_retained=1 stale_refused=1 bytes_exact=1
+CANCEL M=2 refunded=2 occupied=3 peak=4 sequence_nonreuse=1 serial_retained=1 stale_refused=1 bytes_exact=1
+CANCEL M=4 refunded=4 occupied=3 peak=6 sequence_nonreuse=1 serial_retained=1 stale_refused=1 bytes_exact=1
+SERIAL next_lease=2 stale_original_and_tx_refused=1 compact_slack_refusal=1
+UNKNOWN_ABORT abandoned=1 peak=768 occupied=518 live=6 reuse=4 gc=1 holes=0 pinned=1 bytes_exact=1
+CHURN N=2 M=1 raw_peak=768 packed_peak=768 raw_occupied=736 packed_occupied=735 raw_live=6 packed_live=6 raw_reuse=3 packed_reuse=3 raw_gc=0 packed_gc=0 raw_reserved=1504 packed_reserved=1503 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=1 UNKNOWN
+CHURN N=4 M=2 raw_peak=768 packed_peak=768 raw_occupied=738 packed_occupied=736 raw_live=8 packed_live=8 raw_reuse=3 packed_reuse=3 raw_gc=0 packed_gc=0 raw_reserved=1506 packed_reserved=1504 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=2 UNKNOWN
+CHURN N=8 M=4 raw_peak=768 packed_peak=768 raw_occupied=742 packed_occupied=738 raw_live=12 packed_live=12 raw_reuse=3 packed_reuse=3 raw_gc=0 packed_gc=0 raw_reserved=1510 packed_reserved=1506 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=4 UNKNOWN
+clang exit=0
+CANCEL M=1 refunded=1 occupied=3 peak=3 sequence_nonreuse=1 serial_retained=1 stale_refused=1 bytes_exact=1
+CANCEL M=2 refunded=2 occupied=3 peak=4 sequence_nonreuse=1 serial_retained=1 stale_refused=1 bytes_exact=1
+CANCEL M=4 refunded=4 occupied=3 peak=6 sequence_nonreuse=1 serial_retained=1 stale_refused=1 bytes_exact=1
+SERIAL next_lease=2 stale_original_and_tx_refused=1 compact_slack_refusal=1
+UNKNOWN_ABORT abandoned=1 peak=768 occupied=518 live=6 reuse=4 gc=1 holes=0 pinned=1 bytes_exact=1
+CHURN N=2 M=1 raw_peak=768 packed_peak=768 raw_occupied=736 packed_occupied=735 raw_live=6 packed_live=6 raw_reuse=3 packed_reuse=3 raw_gc=0 packed_gc=0 raw_reserved=1504 packed_reserved=1503 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=1 UNKNOWN
+CHURN N=4 M=2 raw_peak=768 packed_peak=768 raw_occupied=738 packed_occupied=736 raw_live=8 packed_live=8 raw_reuse=3 packed_reuse=3 raw_gc=0 packed_gc=0 raw_reserved=1506 packed_reserved=1504 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=2 UNKNOWN
+CHURN N=8 M=4 raw_peak=768 packed_peak=768 raw_occupied=742 packed_occupied=738 raw_live=12 packed_live=12 raw_reuse=3 packed_reuse=3 raw_gc=0 packed_gc=0 raw_reserved=1510 packed_reserved=1506 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=4 UNKNOWN
+ASAN_UBSAN exit=0
+GUARDOFF exit=0
+SHARED_IMPORT_GUARD exit=0
+COOP_ONLY exit=0

@@ -1,0 +1,6 @@
+git diff --check PASS
+git apply --reverse --check PASS
+git diff HEAD^ HEAD --full-index --binary | cmp - product.patch PASS
+M src/kernel/authority.c
+M src/kernel/authority.h
+A tests/runtime/native/mapping/cooperative-reclaim-bound.c

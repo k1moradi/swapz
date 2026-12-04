@@ -1,0 +1,6 @@
+CANCEL M=1 refunded=1 occupied=3 peak=3 sequence_nonreuse=1 serial_nonreuse=1 stale_refused=1 bytes_exact=1
+CANCEL M=2 refunded=2 occupied=3 peak=4 sequence_nonreuse=1 serial_nonreuse=1 stale_refused=1 bytes_exact=1
+CANCEL M=4 refunded=4 occupied=3 peak=6 sequence_nonreuse=1 serial_nonreuse=1 stale_refused=1 bytes_exact=1
+CHURN N=2 M=1 raw_peak=768 packed_peak=768 raw_occupied=520 packed_occupied=520 raw_live=8 packed_live=8 raw_reuse=4 packed_reuse=4 raw_gc=1 packed_gc=1 raw_reserved=1544 packed_reserved=1544 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=0 UNKNOWN
+CHURN N=4 M=2 raw_peak=768 packed_peak=768 raw_occupied=522 packed_occupied=522 raw_live=10 packed_live=10 raw_reuse=4 packed_reuse=4 raw_gc=1 packed_gc=1 raw_reserved=1546 packed_reserved=1546 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=0 UNKNOWN
+CHURN N=8 M=4 raw_peak=768 packed_peak=768 raw_occupied=526 packed_occupied=526 raw_live=14 packed_live=14 raw_reuse=4 packed_reuse=4 raw_gc=1 packed_gc=1 raw_reserved=1550 packed_reserved=1550 raw_holes=0 packed_holes=0 raw_abandoned=0 packed_abandoned=0 delta_peak=0 delta_occupied=0 UNKNOWN

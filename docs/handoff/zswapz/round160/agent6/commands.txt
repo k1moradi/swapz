@@ -1,0 +1,33 @@
+# Private rootless main-only staging; no device or module operations.
+# Download pinned artifact 15877348051 and restore helper from immutable prompt.
+git hash-object round160-restore-joined-source.py
+# fb5ef0494f7932315491d3fb5e784dd71b8765e0
+sha256sum github-actions-artifact-15877348051.zip
+# 28d01646ea658021e197af370e5f1c0a59efdef60e369c5b915765b4ec9a92a4
+python3 -B round160-restore-joined-source.py github-actions-artifact-15877348051.zip NEW_DIRECTORY
+# R159_JOINED_SOURCE_VERIFIED 154 3705771
+sha256sum -c SHA256SUMS
+base64 -d product.patch.gz.b64 > product.patch.gz
+gzip -dc product.patch.gz > product.patch
+sha256sum product.patch.gz product.patch
+# verify decoded SHA256 against source-identities.json
+# Use absolute patch filename
+cd NEW_DIRECTORY/product
+git init -b main
+git add .
+git -c user.name='Agent 6' -c user.email='agent6@local.invalid' commit -m 'R159 exact scoped product projection'
+git apply --check /absolute/path/product.patch
+git apply /absolute/path/product.patch
+git add -N tests/runtime/native/mapping/cooperative-reclaim-bound.c
+git diff --check
+git diff --full-index --binary | cmp - /absolute/path/product.patch
+git apply --reverse --check /absolute/path/product.patch
+FLAGS='-DSWAPZ_COOPERATIVE_OWNER_TEST -DSWAPZ_ROUND153_LIVE_CENSUS_TEST -DSWAPZ_ROUND154_JOINED_CENSUS_TEST -DSWAPZ_ROUND155_CENSUS_BYTE_OWNER_TEST'
+TEST=tests/runtime/native/mapping/cooperative-reclaim-bound.c
+for CC in gcc clang; do
+  $CC -std=c17 -Wall -Wextra -Werror $FLAGS -Isrc/kernel "$TEST" src/kernel/authority.c src/kernel/codec.c -llz4 -o /tmp/a6-$CC && /tmp/a6-$CC || exit
+done
+gcc -std=c17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie $FLAGS -Isrc/kernel "$TEST" src/kernel/authority.c src/kernel/codec.c -llz4 -o /tmp/a6-san && /tmp/a6-san
+gcc -std=c17 -Wall -Wextra -Werror -c src/kernel/authority.c -o /tmp/a6-guardoff.o
+gcc -std=c17 -Wall -Wextra -Werror $FLAGS -DSWAPZ_SHARED_ORIGINAL_TEST -DSWAPZ_ROUND066_IMPORT_DISK_TEST -c src/kernel/authority.c -o /tmp/a6-shared.o
+gcc -std=c17 -Wall -Wextra -Werror -DSWAPZ_COOPERATIVE_OWNER_TEST -c src/kernel/authority.c -o /tmp/a6-cooponly.o
