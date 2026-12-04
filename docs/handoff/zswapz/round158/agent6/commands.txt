@@ -1,0 +1,26 @@
+# Pinned restore, private local main projection; no device actions.
+git hash-object /tmp/round158-restore-joined-source.py
+python3 -B /tmp/round158-restore-joined-source.py /mnt/data/github-actions-artifact-15843235190.zip /tmp/new-r158-source
+cd /tmp/new-r158-source
+git init -b main
+git add .
+git -c user.name='Agent 6' -c user.email='agent6@local.invalid' commit -m 'Verified R157 projection'
+# On a fresh verified projection, decompress artifact and apply:
+gzip -dc product.patch.gz > /tmp/a6-product.patch
+git apply --check /tmp/a6-product.patch
+git apply /tmp/a6-product.patch
+FLAGS='-DSWAPZ_COOPERATIVE_OWNER_TEST -DSWAPZ_ROUND153_LIVE_CENSUS_TEST -DSWAPZ_ROUND154_JOINED_CENSUS_TEST -DSWAPZ_ROUND155_CENSUS_BYTE_OWNER_TEST'
+cc -std=c17 -Wall -Wextra -Werror $FLAGS -Iproduct/src/kernel product/tests/runtime/native/mapping/cooperative-transfer.c product/src/kernel/authority.c product/src/kernel/codec.c -llz4 -o /tmp/a6-transfer
+/tmp/a6-transfer
+cc -std=c17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer $FLAGS -Iproduct/src/kernel product/tests/runtime/native/mapping/cooperative-transfer.c product/src/kernel/authority.c product/src/kernel/codec.c -llz4 -o /tmp/a6-transfer-san
+/tmp/a6-transfer-san
+cc -std=c17 -Wall -Wextra -Werror -c product/src/kernel/authority.c -o /tmp/a6-guardoff.o
+cc -std=c17 -Wall -Wextra -Werror $FLAGS -DSWAPZ_SHARED_ORIGINAL_TEST -DSWAPZ_ROUND066_IMPORT_DISK_TEST -c product/src/kernel/authority.c -o /tmp/a6-shared.o
+git add -N product/tests/runtime/native/mapping/cooperative-transfer.c
+git diff --check
+git diff --full-index --binary | cmp - /tmp/a6-product.patch
+git apply --reverse --check /tmp/a6-product.patch
+git apply --reverse /tmp/a6-product.patch
+git apply --check /tmp/a6-product.patch
+git apply /tmp/a6-product.patch
+git diff --check

@@ -1,0 +1,42 @@
+{
+  "engineering_parent": "871ff7fff02ed2536113a57ce34a7664da9c40e4",
+  "engineering_tree": "121fd8a5a0d6e0840f1e237412cb9474a1108c95",
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "artifact_id": 15843235190,
+  "zip_sha256": "a00b3623c5134b40b9438403b6c01e9f62384826d5ce61b2692ab6c5902989fd",
+  "manifest_sha256": "8b0897b316353838bb312bc2cc28243af3d13d27ac500283d0d1e63738ca6aed",
+  "restore_helper_git_blob": "4687b6f7c2e24bc756bb12d4bb4c96f5081f198a",
+  "restored_files": 145,
+  "restored_bytes": 3487797,
+  "local_projection_baseline": "0d72343f05745f4d9e4cbeb027df356cd593aa52",
+  "local_candidate": "f895609772d655278efe661948713192c87c5e4b",
+  "patch_sha256": "fdd7f7e900b01df075fa5d219b45e140e421f12dab7863c04e154aa536666db8",
+  "patch_git_blob": "94ee5545ccdd1c9ebf7e893a4b47664e77510c37",
+  "changes": [
+    {
+      "path": "product/src/kernel/authority.c",
+      "before_git_blob": "33d52af4d94f4c349b595e3e1ec7668fb4799504",
+      "before_sha256": "627e1ab0e2626dccd6b3cb037ac395ccd6b2d53ae7fbdfcc92eab1f84962ccd6",
+      "after_git_blob": "eddcb56b528be901f246e433027c780e06375b4a",
+      "after_sha256": "f0fbdcaa5845671b2f34a75e35123879b7784bb3fe6d3a1cc5b6caca82053a9f",
+      "after_bytes": 224120
+    },
+    {
+      "path": "product/src/kernel/authority.h",
+      "before_git_blob": "47226f32e2087a0515050c2639565bb7a7968859",
+      "before_sha256": "fe07c87efee5856ce4127b72228979df027ce20476772bd64205e0d0a0f8b58d",
+      "after_git_blob": "baa6bf550461d1a730031bc8f1cf302f5aad4c27",
+      "after_sha256": "bafa0718bc0b31520b4d049c4589b9a067204db265f310aa3a3ad5cd1cd228b9",
+      "after_bytes": 48579
+    },
+    {
+      "path": "product/tests/runtime/native/mapping/cooperative-transfer.c",
+      "before_git_blob": null,
+      "before_sha256": null,
+      "after_git_blob": "f11f1e9275d4515e1a8aea113a5c1f1f6ca5eb7f",
+      "after_sha256": "b062d15019613263775c598de2f2c1d97fa6289d876a05dad2b2bf8d01fcea1c",
+      "after_bytes": 9295
+    }
+  ],
+  "linux_changes": []
+}
