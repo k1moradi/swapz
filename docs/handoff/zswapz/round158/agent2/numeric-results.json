@@ -1,0 +1,39 @@
+{
+  "round": 158,
+  "agent": 2,
+  "status": "BLOCKED_PARTIAL",
+  "artifact": 15843235190,
+  "verified_files": 145,
+  "verified_bytes": 3487797,
+  "linux_paths": 5,
+  "product_paths": 3,
+  "new_directed_groups_per_compiler": 5,
+  "new_directed_passes": 10,
+  "compilers": [
+    "gcc",
+    "clang"
+  ],
+  "sanitizers": [
+    "address",
+    "undefined"
+  ],
+  "compatibility_fixture_compilers_pass": 2,
+  "max_children_tested": 64,
+  "host_receipt_bytes": 96,
+  "patch_domains_exact_reverse_reapply": 2,
+  "native_compile": "NOT_RUN",
+  "native_runtime": "NOT_RUN",
+  "physical": "NO_GO",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "phase_b": "OFF",
+  "routing": "ORDINARY",
+  "experiments": "OFF",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "watchdog_seconds": 90,
+  "N": null,
+  "M": null,
+  "Cpacked": null,
+  "Craw": null
+}
