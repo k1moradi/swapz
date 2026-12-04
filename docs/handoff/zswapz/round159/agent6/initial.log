@@ -1,0 +1,3 @@
+Initial GitHub fetch root VISION.md/README.md:
+NOT_FOUND: Error code: NOT_FOUND; Error: GitHub API error 404: {"message":"Not Found","documentation_url":"https://docs.github.com/en/rest/repos/contents#get-repository-content","status":"404"}
+Resolved with docs/VISION.md and docs/README.md. No source/compiler/test failure observed.

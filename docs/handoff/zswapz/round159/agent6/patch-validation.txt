@@ -1,0 +1,10 @@
+M	product/src/kernel/authority.c
+M	product/src/kernel/authority.h
+A	product/tests/runtime/native/mapping/cooperative-open-tail.c
+PATCH_FORWARD_REVERSE_VERIFIED
+:100644 100644 eddcb56b528be901f246e433027c780e06375b4a fd86b9008251fd4331f2f7065e8a1585bd95f126 M	product/src/kernel/authority.c
+:100644 100644 baa6bf550461d1a730031bc8f1cf302f5aad4c27 49adb0b4be56d98f5bfd98be1eca47a87b574d16 M	product/src/kernel/authority.h
+:000000 100644 0000000000000000000000000000000000000000 244b9e3828929ec82421698052dedce24c5969fb A	product/tests/runtime/native/mapping/cooperative-open-tail.c
+5a1b248a379ae2f27bc8e449b753feff3561b3428b87fb654f92bb00d1c67d86  product.patch
+d2e667252a919263d1358095df9e6b589ad8ff49c59e78f32dd733a75d7d17e4  product.patch.gz
+60fb43702e1eb813656ad9ec95f40cbd2250fa8c040aeb19dd9371947215939e  product.patch.gz.b64

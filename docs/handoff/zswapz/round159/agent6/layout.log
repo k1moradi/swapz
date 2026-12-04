@@ -1,0 +1,3 @@
+authority=4160 capacity=24 lease=40
+authority=4160 capacity=24 lease=40
+# first candidate, second baseline; GCC guarded host layout only

@@ -1,0 +1,50 @@
+{
+  "prompt": "f17fb7623a61dd292d8832f614b017b9c5a0ce21",
+  "linux_base": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "artifact": {
+    "id": 15863976313,
+    "run": 47379728109,
+    "bytes": 1940316,
+    "sha256": "b7f244c93dd10ebb3ab51fe47c40c132abf0d49d20d7594f1c9629adc92b8543",
+    "manifest_sha256": "143d0c91efc17449db513f5181b82277489b7720e88b4f34496c5e9ccdf2d737",
+    "composition_sha256": "9a96b9d8c71483c3ef57185bb33b4cfd9d8617d91e78619a41d2a89d76b90fff",
+    "recovery_sha256": "0e38ffc9bb7cdf7d0b78d4b0da594ef580170287d9fcf0ea01491e2b70465f65",
+    "files": 150,
+    "source_bytes": 3632124,
+    "restore_helper_blob": "c645228f92ba449d5c2777421e8c5a909d8ffd4e"
+  },
+  "projection": {
+    "parent": "0f5c963c8f2a98cdc47b976eb992218b5a70feaf",
+    "parent_tree": "b84115071fe1377d3689848adaaeb08b78396c2b",
+    "candidate": "8a05fb3c6cd61150a01db406c59a582be0ffe464",
+    "candidate_tree": "c5675da68447799c9ffd3fb131f6edf95ec94cff",
+    "remote": false
+  },
+  "changes": [
+    {
+      "path": "src/kernel/authority.c",
+      "before": "eddcb56b528be901f246e433027c780e06375b4a",
+      "after": "fd86b9008251fd4331f2f7065e8a1585bd95f126"
+    },
+    {
+      "path": "src/kernel/authority.h",
+      "before": "baa6bf550461d1a730031bc8f1cf302f5aad4c27",
+      "after": "49adb0b4be56d98f5bfd98be1eca47a87b574d16"
+    },
+    {
+      "path": "tests/runtime/native/mapping/cooperative-open-tail.c",
+      "before": null,
+      "after": "244b9e3828929ec82421698052dedce24c5969fb"
+    }
+  ],
+  "patch": {
+    "domain": "product",
+    "incremental": true,
+    "bytes": 17019,
+    "sha256": "5a1b248a379ae2f27bc8e449b753feff3561b3428b87fb654f92bb00d1c67d86",
+    "gzip_bytes": 4766,
+    "gzip_sha256": "d2e667252a919263d1358095df9e6b589ad8ff49c59e78f32dd733a75d7d17e4",
+    "base64_bytes": 6356,
+    "base64_sha256": "60fb43702e1eb813656ad9ec95f40cbd2250fa8c040aeb19dd9371947215939e"
+  }
+}

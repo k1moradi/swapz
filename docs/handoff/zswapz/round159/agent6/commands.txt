@@ -1,0 +1,27 @@
+# Rootless, private staging only; exact pinned helper from main.
+git hash-object round159-restore-joined-source.py
+# expected c645228f92ba449d5c2777421e8c5a909d8ffd4e
+python3 -B round159-restore-joined-source.py github-actions-artifact-15863976313.zip NEW_DIRECTORY
+sha256sum -c SHA256SUMS
+cat product.patch.gz.b64.part00 product.patch.gz.b64.part01 | base64 -d > product.patch.gz
+gzip -dc product.patch.gz > product.patch
+sha256sum product.patch.gz product.patch
+# expected d2e667252a919263d1358095df9e6b589ad8ff49c59e78f32dd733a75d7d17e4 and 5a1b248a379ae2f27bc8e449b753feff3561b3428b87fb654f92bb00d1c67d86
+# Use absolute patch filename; private local main projection of manifest entries.
+cd NEW_DIRECTORY/product
+git init -b main
+git add .
+git -c user.name='Agent 6' -c user.email='agent6@local.invalid' commit -m 'Verified R158 product projection'
+git apply --check /absolute/path/product.patch
+git apply /absolute/path/product.patch
+git add -N tests/runtime/native/mapping/cooperative-open-tail.c
+git diff --check
+git diff --full-index --binary | cmp - /absolute/path/product.patch
+git apply --reverse --check /absolute/path/product.patch
+FLAGS='-DSWAPZ_COOPERATIVE_OWNER_TEST -DSWAPZ_ROUND153_LIVE_CENSUS_TEST -DSWAPZ_ROUND154_JOINED_CENSUS_TEST -DSWAPZ_ROUND155_CENSUS_BYTE_OWNER_TEST'
+for CC in gcc clang; do
+  $CC -std=c17 -Wall -Wextra -Werror $FLAGS -Isrc/kernel tests/runtime/native/mapping/cooperative-open-tail.c src/kernel/authority.c src/kernel/codec.c -llz4 -o /tmp/a6-open-tail-$CC && /tmp/a6-open-tail-$CC || exit
+done
+gcc -std=c17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer $FLAGS -Isrc/kernel tests/runtime/native/mapping/cooperative-open-tail.c src/kernel/authority.c src/kernel/codec.c -llz4 -o /tmp/a6-open-tail-san && /tmp/a6-open-tail-san
+gcc -std=c17 -Wall -Wextra -Werror -c src/kernel/authority.c -o /tmp/a6-guardoff.o
+gcc -std=c17 -Wall -Wextra -Werror $FLAGS -DSWAPZ_SHARED_ORIGINAL_TEST -DSWAPZ_ROUND066_IMPORT_DISK_TEST -c src/kernel/authority.c -o /tmp/a6-shared.o
