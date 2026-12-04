@@ -1,0 +1,13 @@
+{
+  "round": 160,
+  "agent": 5,
+  "status": "REPORT_READY_HOST_CANDIDATE_NATIVE_BLOCKED",
+  "baseline": {"artifact": 15877348051, "run": 47404402148, "job": 145290985427, "files_verified": 154, "bytes_verified": 3705771, "selected_a5": "alternative-in-slice-recovery", "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8"},
+  "private_projection": {"parent": "4836d68a1948e0d7e8b5a27ee746d6c35ebb2c02", "candidate": "db60441c6d03fa64a4411523e6ebb91d84b7532c", "tree": "8aceb4653e77ecfbd2efce617dec6a4d16856906", "remote_engineering_commit": false},
+  "patch": {"linux_paths": 2, "product_paths": 1, "forward_check": "PASS", "reverse_check": "PASS", "diff_check": "PASS"},
+  "host": {"compilers": ["GCC 14.2.0", "Clang 17.0.0"], "baseline_exit": 1, "baseline_first_failure": "first recovery slice abandoned subject; SIGABRT", "candidate_initial_failure": "harness extraction marker after static return-type change", "targeted_processes_pass": 2, "targeted_processes_total": 2, "secondary_config_pass": 2, "secondary_config_total": 2, "depth": 85, "external_slices": 5, "ancestor_visits": 113, "resumption_lookups": 3, "modeled_handoffs_per_compiler": 1, "partial_current_refusals_per_compiler": 3, "refusal_cases_per_compiler": 7, "refusal_owner_begins": 0, "retained_fixture_refs": 0, "scope_less_stale_recovery_visits": 0, "scope_less_next_subject_modeled_handoff": 1, "max_shared_slice_charges": 32, "new_logical_worker_bytes": 8, "new_per_css_bytes": 0},
+  "native": {"herd7": "NOT_FOUND", "original_full_tree": "ABSENT", "lkmm_inputs": 2, "lkmm_execution": "NOT_RUN", "changed_object_compile": "NOT_RUN", "kunit": "NOT_RUN", "rt_lockdep_kcsan": "NOT_RUN", "runtime": "NOT_RUN", "new_ci_run": null, "new_ci_job": null},
+  "physical": {"admission": "NO_GO", "net_block_savings": null, "anon_shmem_refault": "NOT_RUN", "foreground_read_new_write_latency": "NOT_RUN"},
+  "gates": {"auth": 0, "phase_a": "BLOCKED", "observation": "UNKNOWN", "persistence": "UNPROVEN", "route": "ORDINARY", "experiments": "OFF", "phase_b": "OFF", "registration": "-EACCES", "watchdog_seconds": 90},
+  "archive": {"path": "handoff.tar.xz.b64.txt", "decoded_bytes": 9048, "decoded_sha256": "02079d060bfc1560038fae4213688f3a00edeaf63f55789de8c3b738957d18d1", "encoded_bytes": 12065, "encoded_sha256": "a648ed7aa824f1cf20a64901eabf24e38d5aac5d26b61d06b2fd70fbeea54a9e"}
+}
