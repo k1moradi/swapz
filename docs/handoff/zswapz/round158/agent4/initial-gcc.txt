@@ -1,0 +1,9 @@
+fixture: /tmp/tmp4_qn__hi/fixture.c:106: swapz_mm_trial_area_get: Assertion `mapper.suspend_lock.locked && mapper.srcu && !swapz_target_ops_lock.locked' failed.
+Traceback (most recent call last):
+  File "/tmp/new-r158-source/product/tests/runtime/native/mapping/census-scope-lifetime.py", line 359, in <module>
+    subprocess.run([str(executable)], check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/tmp/tmp4_qn__hi/fixture']' died with <Signals.SIGABRT: 6>.

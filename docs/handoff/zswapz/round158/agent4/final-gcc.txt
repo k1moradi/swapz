@@ -1,0 +1,10 @@
+PASS actual scoped fact acquisition is not AUTH0 admission
+PASS non-block-file mode, partition, mapper identity, foreign table/target refusal
+PASS native drain predicates and second-check deferred ingress refusal
+PASS before/after MM epoch and exact file ownership; balanced unwind
+PASS registry/module/ordered contention refuses and releases all local pins
+PASS target cut and actual backing-open/geometry mismatch refusal
+PASS retained mapper/media incarnation and exact backing-open refusal
+PASS busy/output-space retry cannot reset deadline; exact abort after expiry
+PASS expired scope retains actual pending debt until late completion before abort
+groups=9; native I/O, freeze, raw alias exclusion and independent admission NOT_RUN

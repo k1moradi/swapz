@@ -1,0 +1,64 @@
+{
+  "round": 158,
+  "agent": 4,
+  "status": "BLOCKED_PARTIAL_IMPLEMENTATION",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "phase_b": "OFF",
+  "routing": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO_NOT_RUN",
+  "physical": "NO_GO_NOT_RUN",
+  "watchdog_seconds": 90,
+  "restored_files": 145,
+  "restored_bytes": 3487797,
+  "host": {
+    "gcc": {
+      "version": "14.2.0",
+      "passed": 9,
+      "total": 9
+    },
+    "clang": {
+      "version": "17.0.0",
+      "passed": 9,
+      "total": 9
+    },
+    "sanitizers": "address,undefined",
+    "initial_gcc_fixture": "SIGABRT due to fixture assertion; corrected fixture",
+    "replay": "byte-identical",
+    "native_primitives": "substituted, no native proof"
+  },
+  "patches": {
+    "product_paths": 5,
+    "linux_paths": 4,
+    "reverse_forward": "PASS",
+    "preimage_manifest": "PASS"
+  },
+  "baseline_native_layout": {
+    "artifact": 15842697132,
+    "owner": 135864,
+    "extent": 16384,
+    "owner_extent": 152248,
+    "cap": 163840,
+    "headroom": 11592,
+    "rounded_page_payload": 155648,
+    "client": 320,
+    "io": 128,
+    "bio": 400,
+    "bio_set": 248,
+    "bio_vec": 16,
+    "mempool": 72,
+    "task_struct": 2432,
+    "stack": 16384,
+    "default_reserve_payload_lower_bound": 75712,
+    "max_reserve_payload_lower_bound": 4825408,
+    "thread_task_lower_bound": 18816,
+    "combined_default_payload_lower_bound": 250176,
+    "scratch": 2048
+  },
+  "candidate_native_layout": "NOT_RUN; estimated owner growth 32 bytes",
+  "positive_dispatch": false,
+  "raw_alias_exclusion": "NOT_PROVEN",
+  "independent_boot_kernel_workload_admission": "BLOCKED",
+  "physical_allocation_savings": "NOT_RUN"
+}

@@ -1,0 +1,3 @@
+product baseline abdf8666413e509fb48a5214dc800bfb14e7045f candidate 86cac639bc4f459718839c85c933c5f2f29abb60 reversible PASS
+linux baseline 6d22f71e138a4d81bd93108f88db985e65632e9f candidate 0451a8b22f5b429007d99e93c41e34ca612aabdb reversible PASS
+All existing path preimage blob and mode identities match restored manifest; new test path absent from baseline. git diff --check PASS. Replay GCC and Clang both byte-identical.

@@ -1,0 +1,10 @@
+readelf_exit 0
+bio [400]
+bio_set [248]
+bio_vec [16]
+dm_io_client [320]
+io [128]
+mempool [72]
+task_struct [2432]
+readelf_exit 0
+swapz_census_byte_owner [135864]

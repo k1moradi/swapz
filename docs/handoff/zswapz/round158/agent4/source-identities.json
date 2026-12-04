@@ -1,0 +1,101 @@
+{
+  "assignment": "105fac570a70c7c63aa08122bf19cb8d27003d5b",
+  "engineering_parent": "871ff7fff02ed2536113a57ce34a7664da9c40e4",
+  "engineering_tree": "121fd8a5a0d6e0840f1e237412cb9474a1108c95",
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "artifact": {
+    "id": 15843235190,
+    "run": 47337912797,
+    "job": 145057928612,
+    "bytes": 1657987,
+    "sha256": "a00b3623c5134b40b9438403b6c01e9f62384826d5ce61b2692ab6c5902989fd",
+    "manifest_sha256": "8b0897b316353838bb312bc2cc28243af3d13d27ac500283d0d1e63738ca6aed",
+    "restore_helper_blob": "4687b6f7c2e24bc756bb12d4bb4c96f5081f198a"
+  },
+  "local_scoped_baseline": {
+    "product": "abdf8666413e509fb48a5214dc800bfb14e7045f",
+    "linux": "6d22f71e138a4d81bd93108f88db985e65632e9f"
+  },
+  "local_candidate": {
+    "product": "86cac639bc4f459718839c85c933c5f2f29abb60",
+    "linux": "0451a8b22f5b429007d99e93c41e34ca612aabdb"
+  },
+  "native_baseline": {
+    "artifact": 15842697132,
+    "sha256": "e4ffcdfa2c9e4cb609ff0193b2f6abef6aed9e0134dbfe60239b1b6f83d9f8a8",
+    "native_domain_sha256": "03e1dbd96830282107f98e4aa2092e51f8e8aae94e33a3fcc2ed269edb6efcc5",
+    "module_sha256": "02d816b7608d993ae6fab0bc27651c2bf8fedabe643c61552b634d6e1a6e30b5"
+  },
+  "paths": [
+    {
+      "path": "linux/drivers/md/dm.c",
+      "before": "bcc56eac54a647415e9296136e1960d930988345",
+      "after": "2652d4f9875d739278ee366fbd3a8ade18ff9039",
+      "mode": "100644"
+    },
+    {
+      "path": "linux/mm/round098-swapz/census-byte-owner.h",
+      "before": "2cc4dbc457bfca02a630834c427d69d9532a317f",
+      "after": "eba117a45954f6f6e6c4924edf934c0787c5c72d",
+      "mode": "100644"
+    },
+    {
+      "path": "linux/mm/round098-swapz/native-observation-controller.c",
+      "before": "77bd6d31cd99db416b74f18dfad24bbe08668242",
+      "after": "90506044fd22d2af94c6ab745e2acf47832cd58a",
+      "mode": "100644"
+    },
+    {
+      "path": "linux/mm/round098-swapz/native-observation-controller.h",
+      "before": "a6efe849fca3d8f7c13e3bde9139c5c67ce80b50",
+      "after": "d4c8fa1585609c3267e6fbd74a7859fd9eae671a",
+      "mode": "100644"
+    },
+    {
+      "path": "product/src/kernel/census-byte-owner.h",
+      "before": "122aff93084db522324aea192d09df695dbc72ff",
+      "after": "7fc21d0bb2a01191fb9bc7a3b58e29dd4a768763",
+      "mode": "100644"
+    },
+    {
+      "path": "product/src/kernel/dm-target.c",
+      "before": "05f2d02d475b2c0ca5de64e00a091d3271c24ecf",
+      "after": "7819d76087b9b9e3026c5d09a57999209f96bda5",
+      "mode": "100644"
+    },
+    {
+      "path": "product/src/kernel/native-observation-controller.c",
+      "before": "ab9b1022ad51b14a5b6ac9a8b3de906039c5196d",
+      "after": "59affda95d1453a97a61eb80b10e90ec9644adaf",
+      "mode": "100644"
+    },
+    {
+      "path": "product/src/kernel/native-observation-controller.h",
+      "before": "a6efe849fca3d8f7c13e3bde9139c5c67ce80b50",
+      "after": "d4c8fa1585609c3267e6fbd74a7859fd9eae671a",
+      "mode": "100644"
+    },
+    {
+      "path": "product/tests/runtime/native/mapping/census-scope-lifetime.py",
+      "before": "0000000000000000000000000000000000000000",
+      "after": "d42674fb3eadf357ecf1b49a82c4fbf250d71d2f",
+      "mode": "100644"
+    }
+  ],
+  "patches": {
+    "linux": {
+      "bytes": 9489,
+      "sha256": "30c792ee484bec0f9bd0efc66c2fe6ec6029c63a95786597ada21c9ac9886c87",
+      "encoded_bytes": 4464,
+      "encoded_sha256": "89c21853c38f917ee9fd055fae6443f9ae4322178be25c1e383c0676900f69c9",
+      "encoded_blob": "b908683fb707eba220e859256cc0f835b159db12"
+    },
+    "product": {
+      "bytes": 33995,
+      "sha256": "ce6349080cc4766c6b1ff43328edbddf5d02fa88e41adeee06a46d05e65f9bca",
+      "encoded_bytes": 11868,
+      "encoded_sha256": "8b1d32a12ee5eb50b54e09751606edc32f2c4e7087aa61b40921a0f065b6c807",
+      "encoded_blob": "60f01342b6392e6834d1c68d01232263f8c8c74c"
+    }
+  }
+}

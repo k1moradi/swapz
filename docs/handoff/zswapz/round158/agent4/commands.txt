@@ -1,0 +1,21 @@
+# Source staging: exact R158 assignment helper, verified blob before execution
+git hash-object /tmp/round158-restore-joined-source.py
+python3 /tmp/round158-restore-joined-source.py /mnt/data/github-actions-artifact-15843235190.zip /tmp/new-r158-source
+# Decode the two artifact files in a private directory, not an engineering tree:
+base64 -d linux.patch.gz.b64 | gzip -dc > linux.patch
+base64 -d product.patch.gz.b64 | gzip -dc > product.patch
+sha256sum linux.patch product.patch
+# Apply separately, at the verified scoped roots:
+git -C /tmp/new-r158-source/linux apply --check /absolute/path/linux.patch
+git -C /tmp/new-r158-source/product apply --check /absolute/path/product.patch
+git -C /tmp/new-r158-source/linux apply /absolute/path/linux.patch
+git -C /tmp/new-r158-source/product apply /absolute/path/product.patch
+# Host tests: actual source extraction, explicitly substituted host primitives
+R=/tmp/new-r158-source
+python3 "$R/product/tests/runtime/native/mapping/census-scope-lifetime.py" "$R/product" "$R/linux" gcc
+python3 "$R/product/tests/runtime/native/mapping/census-scope-lifetime.py" "$R/product" "$R/linux" clang
+# Local main scoped commits generated with git diff HEAD^ HEAD --full-index --binary -U1
+# Exact reverse/forward check: git apply --check --reverse; git apply --reverse;
+# git diff HEAD^ --exit-code; git apply --check; git apply; git diff HEAD --exit-code
+# Native layout baseline: readelf --debug-dump=info native-domain.o and dm-swapz.ko
+# No candidate native build, module load or device actions.
