@@ -1,0 +1,36 @@
+name: Round157 A1 verified source composition NO_AUTH
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase-a-round157-compose-noauth.yml'
+      - 'tests/tools/round157-compose.py'
+      - 'docs/handoff/zswapz/round157/agent1-handoff-index.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recover pinned R156 source and compose exact R157 candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          curl --fail --silent --show-error --location --connect-timeout 15 --max-time 120 --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/k1moradi/swapz/actions/artifacts/15835369089/zip" -o "$RUNNER_TEMP/r156.zip"
+          python3 -B tests/tools/round157-restore-joined-source.py "$RUNNER_TEMP/r156.zip" "$RUNNER_TEMP/r156-source"
+          python3 -B tests/tools/round157-compose.py "$RUNNER_TEMP/r156-source" "$RUNNER_TEMP/r157-stage"
+      - name: Retain joined source and exact independent evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r157-source-stage
+          path: ${{ runner.temp }}/r157-stage/
+          if-no-files-found: warn
+          retention-days: 30
