@@ -1,0 +1,78 @@
+{
+  "round": 160,
+  "agent": 4,
+  "conclusion": "BLOCKED_INDEPENDENT_ADMISSION_AND_NATIVE_RUNTIME",
+  "baseline": {
+    "artifact": 15877348051,
+    "run": 47404402148,
+    "job": 145290985427,
+    "engineering_commit": "087f53b17c41d6ffbfd759a67d40ee18740ff7c8",
+    "linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "verified_files": 154,
+    "bytes": 3705771,
+    "manifest_sha256": "8d593b2e9d096bfde792b9fb7536073af04da001c768406b2146eb64b81c6e57",
+    "pinned_restore_helper_executed": false
+  },
+  "patches": {
+    "product_sha256": "c73812bb691674eeb44bfd0d1a8f150bc74d6381e90b8ce105fea579d6a8a3fd",
+    "linux_sha256": "8a861f881928fff261d0b99732a5845e9ddb5e61aed9182ab411eb406efd3553",
+    "postimages_verified": 5
+  },
+  "host": {
+    "compilers": [
+      "gcc 14.2",
+      "clang 17"
+    ],
+    "extent_groups_each": 9,
+    "lifetime_groups_each": 8,
+    "scope_groups_each": 9,
+    "total_groups_pass": 52,
+    "new_drift_assertions_each": 7,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "owner_plus_extent_bytes": 152232,
+    "first_error": "unknown type name dev_t in host extracted struct; corrected; scope initializer corrected"
+  },
+  "baseline_native": {
+    "artifact": 15880136218,
+    "job": 145291215585,
+    "module_sha256": "7431c35ac0bd5878cc66744a17d2a69c21733c326a488a5d6ce267d60c76eeda",
+    "bio_bytes": 416,
+    "bio_vec_bytes": 16,
+    "owner_bytes": 135888,
+    "task_struct_bytes": 2432,
+    "extent_bytes": 16384,
+    "owner_plus_extent_requested": 152272,
+    "owner_plus_extent_page_rounded": 155648,
+    "read_local_frame_bytes": 496,
+    "read_register_push_bytes": 48,
+    "worker_push_bytes": 32,
+    "resident_ram_measured": false
+  },
+  "new_native": {
+    "local_headers": "6.12.107+deb13-amd64",
+    "kunit_object_compile": "PASS_W1_NOT_EXACT_TREE",
+    "planned_chain_cases": 24,
+    "executed": 0,
+    "exact_linux_7_3_compile": "NOT_RUN",
+    "runtime": "NOT_RUN",
+    "ktap": null
+  },
+  "actual_physical_io": false,
+  "physical_savings": null,
+  "independent_issuer": false,
+  "alias_exclusion": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "phase_b": "OFF",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "registration_errno": -13,
+  "watchdog_seconds": 90
+}
