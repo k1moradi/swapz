@@ -1,0 +1,10 @@
+CONFIG_MEMCG
+unrelated ABA: reserve/allocation/decode 3/3 recover exact two-CSS path within shared budget
+sustained unrelated changes: all three boundaries recover, eight charged ancestor visits, one handoff
+refusal: budget exhaustion, held writer lock, relevant ABA and unknown invalidation; exact budget recovery
+deep unrelated churn: full path does not fit, bounded refusal with no owner/ref retained; starvation remains possible
+last candidate charge: stale path refuses at zero budget, one begin/end, no attempt or handoff
+PASS targeted exact-source epoch recovery host fixture (not native)
+NO_MEMCG
+pressure: max 255 exact lookups; equality/retry/value/full refusals; overflow-free threshold comparison
+PASS exact-source cooperative host fixture (not native progress)

@@ -1,0 +1,5 @@
+PASS exact request, no terminal inference, no premature ACK or bind
+PASS delayed ACK retains paused claim, ordered callback outside both locks
+PASS serial/result/generation isolation, ACK consumed once, pause retained
+PASS allocator refusal retains sticky debt, no replay or new claim
+HOST_LAYOUT local=184 request=64

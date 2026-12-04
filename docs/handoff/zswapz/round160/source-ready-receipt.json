@@ -1,0 +1,163 @@
+{
+  "scope": "EXACT_R159_JOINED_SOURCE_CANDIDATE_NOT_NATIVE_RUNTIME_QUALIFIED",
+  "artifact_id": 15877348051,
+  "run_id": 47404402148,
+  "job_id": 145290985427,
+  "engineering_commit": "087f53b17c41d6ffbfd759a67d40ee18740ff7c8",
+  "zip_bytes": 1750470,
+  "zip_sha256": "28d01646ea658021e197af370e5f1c0a59efdef60e369c5b915765b4ec9a92a4",
+  "zip_members": 255,
+  "uncompressed_zip_bytes": 6805956,
+  "manifest_sha256": "8d593b2e9d096bfde792b9fb7536073af04da001c768406b2146eb64b81c6e57",
+  "composition_sha256": "8948513d79af56d701675cc90681e66144644e6e425ee2a135a5c96a4d16426a",
+  "recovery_sha256": "26dee53e29a516b28e5479601ebe944aa1e4673bab6f7a7a94cc54d69f22efe2",
+  "files": 154,
+  "source_bytes": 3705771,
+  "worker_paths": 23,
+  "unique_paths": 22,
+  "overlap_paths": 1,
+  "merge_conflicts": 0,
+  "patch_transport_files": 62,
+  "all_handoff_files": 76,
+  "selected_a5": "alternative-in-slice-recovery",
+  "restore_helper": "tests/tools/round160-restore-joined-source.py",
+  "restore_helper_blob": "fb5ef0494f7932315491d3fb5e784dd71b8765e0",
+  "a1_restore": "PASS; destination reuse and tampered ZIP refused",
+  "host": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "cases_per_compiler": 7,
+    "pass": 14,
+    "scope": "actual joined-source functions with host primitives; no native execution",
+    "logs": [
+      {
+        "case": "terminal",
+        "file": "../round159/agent1/terminal.log",
+        "compilers": [
+          "gcc",
+          "clang"
+        ],
+        "exit": 0,
+        "bytes": 398,
+        "sha256": "90efd62b45f1ea1a4750492783587ea1ac9f66e6594e8dc372fe059d2465d7fa",
+        "git_blob": "e7bfd6e31e59d90d213c765e1271b470a06fe7b2",
+        "byte_identical": true
+      },
+      {
+        "case": "settlement",
+        "file": "../round159/agent1/settlement.log",
+        "compilers": [
+          "gcc",
+          "clang"
+        ],
+        "exit": 0,
+        "bytes": 318,
+        "sha256": "132134db4c064e68f59725187b9319e2a978c639749c6a3ffa8a45e6317e4277",
+        "git_blob": "87aef08b1c7e899c7bbbb99cc70b8d66ca533911",
+        "byte_identical": true
+      },
+      {
+        "case": "provider",
+        "file": "../round159/agent1/provider.log",
+        "compilers": [
+          "gcc",
+          "clang"
+        ],
+        "exit": 0,
+        "bytes": 153,
+        "sha256": "a3b5834172221d524f4d9e2ff6b25d7b9fea65eff325e468037e67bf829580cd",
+        "git_blob": "8a6f57dfb440527cc320a505b4bc5083fb18e818",
+        "byte_identical": true
+      },
+      {
+        "case": "census-read",
+        "file": "../round159/agent1/census-read.log",
+        "compilers": [
+          "gcc",
+          "clang"
+        ],
+        "exit": 0,
+        "bytes": 555,
+        "sha256": "effdeb390803a381c8e2a88ab70435c1bb8ea7ad38073a862ec28c4bb546a6f0",
+        "git_blob": "20ced114d24269135f22155453eb74c3635028ae",
+        "byte_identical": true
+      },
+      {
+        "case": "census-lifetime",
+        "file": "../round159/agent1/census-lifetime.log",
+        "compilers": [
+          "gcc",
+          "clang"
+        ],
+        "exit": 0,
+        "bytes": 416,
+        "sha256": "d155ff07e9cfb567fc1dc124d56c289e3225e93c7807ddece601c7ba9e2cf992",
+        "git_blob": "d10b311d3a0d86b1889016f582e0a1b01932fb08",
+        "byte_identical": true
+      },
+      {
+        "case": "traversal",
+        "file": "../round159/agent1/traversal.log",
+        "compilers": [
+          "gcc",
+          "clang"
+        ],
+        "exit": 0,
+        "bytes": 774,
+        "sha256": "d98a7b446c1696bfb3eddf3ffdd4da94a8313133fb01dcb3ba475bc6a5343e7e",
+        "git_blob": "8170a089f1d51ecfa7cf4b90cde95d212180e947",
+        "byte_identical": true
+      },
+      {
+        "case": "open-tail",
+        "file": "../round159/agent1/open-tail.log",
+        "compilers": [
+          "gcc",
+          "clang"
+        ],
+        "exit": 0,
+        "bytes": 687,
+        "sha256": "3e4af0c94c3d1b85b03178708fb93443ad7005884a75dab0d5b88dbf84b76067",
+        "git_blob": "0bc4e25d7ad35f9bcc26341b5c7f26670cd99ad4",
+        "byte_identical": true
+      }
+    ]
+  },
+  "checker": {
+    "job": 145290985829,
+    "unit_tests": 6,
+    "result": "PASS_FIXTURE_ONLY"
+  },
+  "native": {
+    "run": 47404402148,
+    "engineering_commit": "087f53b17c41d6ffbfd759a67d40ee18740ff7c8",
+    "state": "PARTIAL_OBSERVED",
+    "lanes": [
+      {
+        "lane": "memcg",
+        "job": 145291215575,
+        "directed": 21,
+        "full_link": "PASS_NO_LOAD",
+        "artifact": 15880185906,
+        "zip_sha256": "aa8d1f53081204acc3283cecf2de3ef65d9fc0b959d289049dc7381c51410242"
+      },
+      {
+        "lane": "guard-off",
+        "job": 145291215687,
+        "directed": 21,
+        "full_link": "NOT_RUN",
+        "artifact": 15879840980,
+        "zip_sha256": "d6b6c35c34178a5ef74a294d592103d299cbb8673d4856d7ec15f3a8229a2392"
+      },
+      {
+        "lane": "lower",
+        "job": 145291215585,
+        "state": "IN_PROGRESS"
+      }
+    ],
+    "loaded": "NOT_RUN",
+    "physical": "NO_GO"
+  },
+  "auth": 0,
+  "physical": "NO_GO"
+}

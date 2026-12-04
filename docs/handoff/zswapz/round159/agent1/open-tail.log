@@ -1,0 +1,5 @@
+MATCH N=2 M=1 raw_live_peak=5 packed_live_peak=4 raw_reserved=5 packed_reserved=4 extra_reserved=0 holes=0 abandoned=0 reused=0 gc=0 delta=1 external_join=UNKNOWN
+MATCH N=4 M=2 raw_live_peak=7 packed_live_peak=5 raw_reserved=7 packed_reserved=5 extra_reserved=0 holes=0 abandoned=0 reused=0 gc=0 delta=2 external_join=UNKNOWN
+MATCH N=8 M=4 raw_live_peak=11 packed_live_peak=7 raw_reserved=11 packed_reserved=7 extra_reserved=0 holes=0 abandoned=0 reused=0 gc=0 delta=4 external_join=UNKNOWN
+UNKNOWN_ABORT abandoned=1 peak=257 occupied=257 pinned_segment=1 holes=0 reuse=0 gc=0; potential reclaim blocked, no net claim
+BOUNDARY last block exact, crossing refused, no refund without NO_IO
