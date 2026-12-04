@@ -1,0 +1,103 @@
+{
+  "scope": "EXACT_R158_JOINED_SOURCE_CANDIDATE_NOT_NATIVE_QUALIFIED",
+  "artifact_id": 15863976313,
+  "run_id": 47379728109,
+  "job_id": 145204257853,
+  "engineering_parent": "a7bb5ccf42b05acfb558d4eea515e491cf028548",
+  "zip_bytes": 1940316,
+  "zip_sha256": "b7f244c93dd10ebb3ab51fe47c40c132abf0d49d20d7594f1c9629adc92b8543",
+  "manifest_sha256": "143d0c91efc17449db513f5181b82277489b7720e88b4f34496c5e9ccdf2d737",
+  "composition_sha256": "9a96b9d8c71483c3ef57185bb33b4cfd9d8617d91e78619a41d2a89d76b90fff",
+  "recovery_sha256": "0e38ffc9bb7cdf7d0b78d4b0da594ef580170287d9fcf0ea01491e2b70465f65",
+  "files": 150,
+  "source_bytes": 3632124,
+  "transport_files": 47,
+  "worker_patch_paths": 27,
+  "unique_paths": 24,
+  "merge_conflicts": 0,
+  "restore_helper_blob": "c645228f92ba449d5c2777421e8c5a909d8ffd4e",
+  "host": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "cases_per_compiler": 6,
+    "pass": 12,
+    "scope": "joined source actual-function host fixtures; not native",
+    "logs": [
+      {
+        "name": "gcc-terminal.log",
+        "exit": 0,
+        "bytes": 628,
+        "sha256": "6594ed0350561e81c52c32a5f2dbaf7301d2840851990755c617cb786b1e6ee5"
+      },
+      {
+        "name": "clang-terminal.log",
+        "exit": 0,
+        "bytes": 628,
+        "sha256": "6594ed0350561e81c52c32a5f2dbaf7301d2840851990755c617cb786b1e6ee5"
+      },
+      {
+        "name": "gcc-provider.log",
+        "exit": 0,
+        "bytes": 721,
+        "sha256": "96635ec4d4e75e27bd4672c0c2e12a82679948d7d3faccb2263883d41363a667"
+      },
+      {
+        "name": "clang-provider.log",
+        "exit": 0,
+        "bytes": 721,
+        "sha256": "96635ec4d4e75e27bd4672c0c2e12a82679948d7d3faccb2263883d41363a667"
+      },
+      {
+        "name": "gcc-census.log",
+        "exit": 0,
+        "bytes": 737,
+        "sha256": "bb592e752320cc556f7a12105014a0a5e74bd643aeda737ead8ef4b81c2bdf93"
+      },
+      {
+        "name": "clang-census.log",
+        "exit": 0,
+        "bytes": 737,
+        "sha256": "bb592e752320cc556f7a12105014a0a5e74bd643aeda737ead8ef4b81c2bdf93"
+      },
+      {
+        "name": "gcc-traversal.log",
+        "exit": 0,
+        "bytes": 835,
+        "sha256": "9a469261ed29e5e3d1ba41aa2f48183ec3e5311704d43615a177d5741c471f4d"
+      },
+      {
+        "name": "clang-traversal.log",
+        "exit": 0,
+        "bytes": 835,
+        "sha256": "9a469261ed29e5e3d1ba41aa2f48183ec3e5311704d43615a177d5741c471f4d"
+      },
+      {
+        "name": "gcc-resources.log",
+        "exit": 0,
+        "bytes": 352,
+        "sha256": "d0104bbc1c822b7677b6383dcf8a05a5c0927efc639f4d53e903e21fd3341fa6"
+      },
+      {
+        "name": "clang-resources.log",
+        "exit": 0,
+        "bytes": 352,
+        "sha256": "d0104bbc1c822b7677b6383dcf8a05a5c0927efc639f4d53e903e21fd3341fa6"
+      },
+      {
+        "name": "gcc-transfer.log",
+        "exit": 0,
+        "bytes": 554,
+        "sha256": "8f3d697fb1201df628fd10b50d2a57dadec558798ba97611036c5bec98732db4"
+      },
+      {
+        "name": "clang-transfer.log",
+        "exit": 0,
+        "bytes": 554,
+        "sha256": "8f3d697fb1201df628fd10b50d2a57dadec558798ba97611036c5bec98732db4"
+      }
+    ]
+  },
+  "native": "NOT_RUN",
+  "physical": "NO_GO",
+  "auth": 0
+}

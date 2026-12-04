@@ -1,0 +1,272 @@
+name: Round158 A1 original guarded compile and complete link NO_AUTH
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase-a-round158-original-link-noauth.yml'
+      - 'tests/tools/round159-restore-joined-source.py'
+permissions:
+  contents: read
+  actions: read
+env:
+  SWAPZ_PUSH_BEFORE_SHA: ${{ github.event.before }}
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [lower, memcg, guard-off]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: swapz
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Policy and hosted compile prerequisites
+        run: |
+          set -Eeuo pipefail
+          git -C swapz diff --check HEAD^ HEAD
+          (cd swapz && python3 -B tests/runtime/native/repository-policy-test.py --enforce)
+          mkdir -p evidence
+          echo PREREQUISITES_BEGIN
+          if ! command -v flex || ! command -v bison || ! printf '#include <gelf.h>\n#include <openssl/ssl.h>\n' | gcc -E -x c - >/dev/null 2>&1; then
+            timeout 120s sudo -n apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -qq
+            timeout 180s sudo -n env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y -qq --no-install-recommends build-essential clang binutils bc bison flex libelf-dev libssl-dev pkg-config openssl perl python3 xz-utils cpio kmod
+          fi
+          printf '#include <gelf.h>\n#include <openssl/ssl.h>\n' | gcc -E -x c - >/dev/null
+          echo PREREQUISITES_END
+          command -v flex
+          flex --version
+          bison --version
+      - name: Restore pinned original Linux
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46170807374
+          pattern: round119-source-*
+          merge-multiple: true
+          path: transport
+      - name: Verify source and retained R126 stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          mkdir -p evidence
+          printf '%s  %s\n' 9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336 transport/manifest.json | sha256sum --check
+          python3 -B swapz/tests/tools/round119-pinned-source-transport.py restore transport linux > evidence/restore.json
+          test "$(git -C linux rev-parse HEAD)" = c339f4010dea8b0d754f84ace70cd1b089878ef8
+          test "$(git -C linux rev-parse 'HEAD^{tree}')" = 7494ea078a05b0b824c3f263260e45c1f78bcfd3
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/k1moradi/swapz/actions/artifacts/15311676273/zip" -o r126.zip
+          printf '%s  %s\n' eba4b6da070a133e1f2ab70442624d536b51a2d84fa5ecdb0c107e394743051f r126.zip | sha256sum --check
+          unzip -p r126.zip r126-evidence/on.config > evidence/original.config
+          printf '%s  %s\n' baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d evidence/original.config | sha256sum --check
+          unzip -p r126.zip r126-evidence/results.json > evidence/r126-results.json
+          printf '%s  %s\n' 78828b51f79e60668ff1ba7e9e41df264cb7d9aa77228406b65191f7f97ca4e2 evidence/r126-results.json | sha256sum --check
+      - name: Exact private source composition
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          root="$PWD"
+          python3 -B swapz/tests/tools/round153-verify-handoffs.py "$root/r153"
+          python3 -B swapz/tests/tools/round154-verify-handoffs.py "$root/r154"
+          python3 -B swapz/tests/tools/round154-compose-native.py product "$root/product" "$root/r153" "$root/r154" | tee evidence/product.log
+          cp product/round154-composition.json evidence/
+          if [ "$LANE" = mm ]; then
+            python3 -B swapz/tests/tools/round154-compose-native.py mm "$root/linux" "$root/r153" "$root/r154" | tee evidence/mm-compose.log
+          else
+            unzip -p r126.zip r126-evidence/r126-connected-source.diff > r126.diff
+            python3 -B swapz/tests/tools/round154-compose-native.py lower "$root/linux" "$root/r153" "$root/r154" "$root/product" "$root/r126.diff" "$root/evidence" | tee evidence/lower-compose.log
+          fi
+          git -C linux diff --check
+          python3 -B swapz/tests/tools/round155-stage-byte-owner.py apply "$root/product" "$root/linux" "$root/r155" "$root/evidence"
+      - uses: actions/download-artifact@v4
+        with:
+          name: r156-source-stage
+          github-token: ${{ github.token }}
+          run-id: 47326034689
+          path: r156-stage
+      - name: Install exact verified R156 composition in private original tree
+        run: |
+          set -Eeuo pipefail
+          printf '%s  %s\n' 4f07631d08ba279576b38f32b88f3d9ea2b0f9d96a427e7baa282ac73585efac r156-stage/composition.json | sha256sum --check
+          python3 -B swapz/tests/tools/round156-compose-native.py install "$PWD/r156-stage" "$PWD/product" "$PWD/linux"
+          cp r156-stage/{composition,recovery,native-units}.json evidence/
+          # R157 already carries the guarded DM export on its exact new successor.
+          git -C linux diff --check
+      - uses: actions/download-artifact@v4
+        with:
+          name: r157-source-stage
+          github-token: ${{ github.token }}
+          run-id: 47337912797
+          path: r157-stage
+      - name: Install exact R157 composition including A1 resolution and prior export
+        run: |
+          set -Eeuo pipefail
+          printf '%s  %s\n' d02eae0b40fef539a21cc168408b7a2aed8ddfe148c9ac5e2b6f5755b69f34ed r157-stage/composition.json | sha256sum --check
+          python3 -B swapz/tests/tools/round156-compose-native.py install "$PWD/r157-stage" "$PWD/product" "$PWD/linux"
+          cp r157-stage/composition.json evidence/r157-composition.json
+          cp r157-stage/recovery.json evidence/r157-recovery.json
+          git -C linux diff --check
+      - name: Install exact independently verified R158 composition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          mkdir r158-stage
+          curl --fail --silent --show-error --location --connect-timeout 15 --max-time 120 --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/k1moradi/swapz/actions/artifacts/15863976313/zip" -o r158.zip
+          python3 -B swapz/tests/tools/round159-restore-joined-source.py r158.zip r158-stage/joined
+          cp r158-stage/joined/{composition,recovery}.json r158-stage/
+          python3 -B swapz/tests/tools/round156-compose-native.py install "$PWD/r158-stage" "$PWD/product" "$PWD/linux"
+          cp r158-stage/composition.json evidence/r158-composition.json
+          cp r158-stage/recovery.json evidence/r158-recovery.json
+          cp r158-stage/joined/manifest.json evidence/r158-manifest.json
+          git -C linux diff --check
+      - name: Compile actual original Linux and staged target objects, preserve first failure
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -Eeuo pipefail
+          root="$PWD"
+          mkdir -p "$root/kbuild"
+          cp evidence/original.config kbuild/.config
+          if [ "$LANE" = mm ]; then
+            flags="-Werror -DSWAPZ_ROUND152_MM_FIXTURE -DSWAPZ_COOPERATIVE_OWNER_TEST"
+            objects=(mm/zswap.o mm/zsmalloc.o)
+          else
+            flags=$(python3 -B - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          flags = json.loads(Path("evidence/r126-results.json").read_text())["on_flags"]
+          assert "-DSWAPZ_ROUND121_ORDINARY_ORIGIN_TEST" in flags and "-Werror" in flags
+          flags = re.sub(r"-I\S+/mm/round098-swapz", "-I" + str(Path("linux/mm/round098-swapz").resolve()), flags)
+          flags = re.sub(r"-DSWAPZ_BUILD_SOURCE_SHA=\S+", '-DSWAPZ_BUILD_SOURCE_SHA=\\\"' + os.environ["GITHUB_SHA"] + '\\\"', flags)
+          flags = flags.replace("-DSWAPZ_BUILD_SOURCE_CLEAN=1", "-DSWAPZ_BUILD_SOURCE_CLEAN=0")
+          print(flags + " -DSWAPZ_ROUND152_ORDINARY_LOWER_TEST -DSWAPZ_ROUND153_ORDINARY_EXPORT_TEST -DSWAPZ_ROUND152_OWNER_TEST -DSWAPZ_ROUND153_NATIVE_OWNER_TEST -DSWAPZ_ROUND154_NATIVE_JOIN_TEST -DSWAPZ_ROUND152_LIVE_CENSUS_TEST -DSWAPZ_ROUND153_LIVE_CENSUS_TEST -DSWAPZ_ROUND154_JOINED_CENSUS_TEST -DSWAPZ_ALLOCATION_LEDGER_TEST -DSWAPZ_ROUND152_MM_FIXTURE -DSWAPZ_COOPERATIVE_OWNER_TEST -DSWAPZ_ROUND155_CENSUS_BYTE_OWNER_TEST")
+          PY
+            )
+            objects=(block/bio.o drivers/md/dm.o drivers/md/dm-io.o mm/page_io.o mm/zswap.o mm/zsmalloc.o mm/swapfile.o mm/list_lru.o mm/round098-swapz/native-observation-controller.o mm/round098-swapz/native-ordinary-facts.o mm/round098-swapz/native-observation-recorder.o)
+            mapfile -t provider_units < <(python3 -B -c 'import json; print("\n".join(json.load(open("evidence/native-units.json"))))')
+            objects+=("${provider_units[@]}")
+            objects+=(mm/round098-swapz/zswap-original-ticket.o mm/round098-swapz/codec.o mm/round098-swapz/native-observation-adapter.o mm/round098-swapz/native-observation-owner.o mm/round098-swapz/native-observation-byte-collector.o mm/round098-swapz/native-observation-byte-bridge.o)
+          fi
+          if [ "$LANE" = guard-off ]; then
+            flags="${flags/ -DSWAPZ_COOPERATIVE_OWNER_TEST/}"
+            flags="${flags/ -DSWAPZ_ROUND155_CENSUS_BYTE_OWNER_TEST/}"
+          fi
+          printf '%s\n' "$flags" > evidence/flags.txt
+          make_command=(make -C "$root/linux" "O=$root/kbuild" ARCH=x86_64 CC=gcc "KCFLAGS=$flags")
+          if [ "$LANE" = memcg ] || [ "$LANE" = guard-off ]; then
+            linux/scripts/config --file kbuild/.config -e CGROUPS -e MEMCG -e COMPACTION
+            objects+=(mm/memcontrol.o)
+          fi
+          timeout 1200s "${make_command[@]}" olddefconfig 2>&1 | tee evidence/olddefconfig.log
+          cp kbuild/.config evidence/effective.config
+          grep -Fxq 'CONFIG_SWAP=y' evidence/effective.config
+          grep -Fxq 'CONFIG_ZSWAP=y' evidence/effective.config
+          if [ "$LANE" = memcg ] || [ "$LANE" = guard-off ]; then
+            grep -Fxq 'CONFIG_MEMCG=y' evidence/effective.config
+            grep -Fxq 'CONFIG_MIGRATION=y' evidence/effective.config
+          fi
+          timeout 1200s "${make_command[@]}" -j2 modules_prepare 2>&1 | tee evidence/prepare.log
+          failed=0
+          : > evidence/objects.tsv
+          for object in "${objects[@]}"; do
+            label="${object//\//-}"
+            if timeout 1200s "${make_command[@]}" -j2 W=1 "$object" > "evidence/$label.log" 2>&1; then
+              test -s "kbuild/$object"
+              sha256sum "kbuild/$object" >> evidence/object-sha256.txt
+              nm "kbuild/$object" > "evidence/$label.symbols.txt"
+              printf '%s\tPASS\n' "$object" >> evidence/objects.tsv
+            else
+              status=$?
+              printf '%s\tFAIL\t%s\n' "$object" "$status" >> evidence/objects.tsv
+              tail -n 40 "evidence/$label.log"
+              failed=1
+            fi
+          done
+          if [ "$LANE" != mm ]; then
+            printf '#define SWAPZ_ALPHA_VERSION "%s"\n' "$(cat product/src/kernel/VERSION)" > product/src/kernel/swapz-version.h
+            # Existing real target units: retain separate codec/link domain.
+            cp product/src/kernel/Makefile evidence/target-Makefile.before
+            python3 -B - <<'PY'
+          from pathlib import Path
+          path = Path("product/src/kernel/Makefile")
+          text = path.read_text()
+          anchor = "dm-swapz-y := dm-target.o codec.o authority.o engine.o predictor.o\n"
+          assert text.count(anchor) == 1
+          units = ("zswap-original-extent.o zswap-original-storage.o "
+                   "zswap-original-storage-value.o zswap-original-storage-shared-decoder.o "
+                   "zswap-original-decoder-shared.o zswap-original-decoder-bridge.o "
+                   "zswap-original-decoder-handles.o zswap-original-decode.o "
+                   "zswap-import-decoder-owner.o")
+          path.write_text(text.replace(anchor, anchor +
+              "ifneq ($(filter -DSWAPZ_ORIGINAL_STORAGE_TEST,$(KCFLAGS)),)\n"
+              "dm-swapz-y += " + units + "\nendif\n"))
+          PY
+            cp product/src/kernel/Makefile evidence/target-Makefile.after
+            if timeout 1200s "${make_command[@]}" "M=$root/product/src/kernel" -j2 W=1 dm-swapz.o > evidence/target-composite.log 2>&1; then
+              test -s product/src/kernel/dm-swapz.o
+              cp product/src/kernel/dm-swapz.o evidence/target-composite.o
+              printf '%s\tPASS\n' dm-swapz.o >> evidence/objects.tsv
+            else
+              status=$?
+              printf '%s\tFAIL\t%s\n' dm-swapz.o "$status" >> evidence/objects.tsv
+              tail -n 80 evidence/target-composite.log
+              failed=1
+            fi
+            if [ "$failed" = 0 ]; then
+              native_objects=()
+              for object in "${objects[@]}"; do native_objects+=("kbuild/$object"); done
+              ld -r -o evidence/native-domain.o "${native_objects[@]}"
+              nm -u evidence/native-domain.o > evidence/native-domain-undefined.txt
+              nm -u evidence/target-composite.o > evidence/target-domain-undefined.txt
+              python3 -B swapz/tests/tools/round155-link-inventory.py evidence/native-domain.o evidence/target-composite.o evidence/link-inventory.json
+              printf '%s\n' 'DIRECTED_SEPARATE_DOMAINS; full vmlinux/modpost NOT_RUN unless later full-link step succeeds' > evidence/link-scope.txt
+            fi
+          fi
+          cat evidence/objects.tsv
+          if [ "$LANE" != mm ]; then
+            python3 -B -c 'import json; assert json.load(open("evidence/linux-composition.json"))["all_merges_clean"], "combined original Linux source conflict retained"' || failed=1
+          fi
+          exit "$failed"
+      - name: Attempt complete original kernel and target modpost only if directed project domains close
+        if: matrix.lane != 'guard-off'
+        run: |
+          set -Eeuo pipefail
+          root="$PWD"
+          if ! python3 -B - <<'PY'
+          import json
+          r = json.load(open("evidence/link-inventory.json"))
+          assert not r["project_without_definition_in_either_domain"]
+          assert not r["native_to_target_dependency"]
+          assert not r["target_to_native_export_not_seen"]
+          PY
+          then
+            echo "FULL_LINK_BLOCKED: directed project symbol domains incomplete" | tee evidence/full-link.txt
+            exit 0
+          fi
+          flags="$(cat evidence/flags.txt)"
+          make_command=(make -C "$root/linux" "O=$root/kbuild" ARCH=x86_64 CC=gcc "KCFLAGS=$flags")
+          timeout 1500s "${make_command[@]}" -j2 vmlinux modules > evidence/full-vmlinux.log 2>&1 || { tail -n 80 evidence/full-vmlinux.log; exit 1; }
+          test -s kbuild/vmlinux
+          test -s kbuild/Module.symvers
+          sha256sum kbuild/vmlinux kbuild/Module.symvers > evidence/full-kernel-sha256.txt
+          timeout 300s "${make_command[@]}" "M=$root/product/src/kernel" -j2 W=1 modules > evidence/full-module.log 2>&1 || { tail -n 80 evidence/full-module.log; exit 1; }
+          test -s product/src/kernel/dm-swapz.ko
+          sha256sum kbuild/vmlinux kbuild/Module.symvers product/src/kernel/dm-swapz.ko > evidence/full-link-sha256.txt
+          echo "FULL_LINK_PASS_NO_LOAD" | tee evidence/full-link.txt
+          cp product/src/kernel/dm-swapz.ko evidence/
+      - name: Retain native compile and composition evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r158-linked-domains-${{ matrix.lane }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
