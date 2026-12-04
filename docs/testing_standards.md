@@ -22138,3 +22138,15 @@ Record incomplete workers as incomplete, never manufacture a terminal implementa
 ## R155 A1 — exact byte-owner metadata reconciliation
 
 The immutable worker header SHA256 has 62 hex characters (run 47243234246 stopped after exact forward/reverse blob validation). Admit only the explicitly identified malformed metadata field against the authenticated archive/patch and full exact pre/postimage Git blob checks; record the recomputed SHA256 in a separate correction receipt and retain the original report unchanged. All other supplied postimage SHA256 values remain mandatory. No source or admission exception follows. Export small source projection only after verification, independently of compile outcomes.
+
+## R155 existing native link domains / R156 source availability
+
+Use the verified 130-file scoped worker projection rather than requiring full
+historical source transport for bounded source editing. Verify ZIP SHA256,
+manifest SHA256, exact Git blob/size/mode and every source SHA256 before use;
+never call this a complete Linux or product checkout. Separate actual Kbuild
+target composite and native built-in object link domains (including their
+separate codec copies). Inventory real undefined project symbols and actual
+exports; distinguish absent implementation from existing but unwired code.
+No fixture provider, warning suppression, unresolved-symbol bypass, module
+load or device action. Full vmlinux/modpost remains distinct.
