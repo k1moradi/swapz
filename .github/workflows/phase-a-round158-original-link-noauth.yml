@@ -28,8 +28,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           git -C swapz diff --check HEAD^ HEAD
-          (cd swapz && python3 -B tests/runtime/native/repository-policy-test.py --enforce)
           mkdir -p evidence
+          (cd swapz && python3 -B tests/runtime/native/repository-policy-test.py --enforce) 2>&1 | tee evidence/repository-policy.log
           echo PREREQUISITES_BEGIN
           if ! command -v flex || ! command -v bison || ! printf '#include <gelf.h>\n#include <openssl/ssl.h>\n' | gcc -E -x c - >/dev/null 2>&1; then
             timeout 120s sudo -n apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -qq
@@ -120,7 +120,9 @@ jobs:
           umask 077
           mkdir r158-stage
           curl --fail --silent --show-error --location --connect-timeout 15 --max-time 120 --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/k1moradi/swapz/actions/artifacts/15863976313/zip" -o r158.zip
-          python3 -B swapz/tests/tools/round159-restore-joined-source.py r158.zip r158-stage/joined
+          test "$(git -C swapz hash-object tests/tools/round159-restore-joined-source.py)" = c645228f92ba449d5c2777421e8c5a909d8ffd4e
+          python3 -B swapz/tests/tools/round159-restore-joined-source.py r158.zip r158-stage/joined | tee evidence/r158-restore.log
+          printf '%s  %s\n' 143d0c91efc17449db513f5181b82277489b7720e88b4f34496c5e9ccdf2d737 r158-stage/joined/manifest.json | sha256sum --check
           cp r158-stage/joined/{composition,recovery}.json r158-stage/
           python3 -B swapz/tests/tools/round156-compose-native.py install "$PWD/r158-stage" "$PWD/product" "$PWD/linux"
           cp r158-stage/composition.json evidence/r158-composition.json
