@@ -1,0 +1,8 @@
+PASS registered dispatch remains unconditional EACCES
+PASS exact 1/2/4 page vectors and paired cache maintenance
+PASS foreign backing and stale disk generation refuse before BIO init
+PASS header, misalignment, out-of-range, unsupported extent and unaligned buffer refusal
+PASS missing page and short BIO add uninit without submission
+PASS lower error and late disk generation change refuse after invalidation
+PASS modeled target retirement during actual worker READ retains storage until return
+PASS stop before dispatch retires without lower submission

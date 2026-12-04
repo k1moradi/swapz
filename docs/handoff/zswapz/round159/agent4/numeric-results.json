@@ -1,0 +1,83 @@
+{
+  "round": 159,
+  "agent": 4,
+  "conclusion": "BLOCKED",
+  "scope": "actual source partial; host primitives only",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "phase_b": "OFF",
+  "registration_errno": -13,
+  "watchdog_seconds": 90,
+  "source": {
+    "artifact": 15863976313,
+    "run": 47379728109,
+    "job": 145204257853,
+    "verified_files": 150,
+    "verified_bytes": 3632124,
+    "local_candidate": "ccf57cb11bd83ee0ad97e916d8d0238c53e5427b",
+    "local_parent": "0c7fa18538cf664370c81683ffdd7a3e29200eb9",
+    "local_tree": "935a0aedfb06da9af1201da3251601497f912918",
+    "changed_product_paths": 3,
+    "changed_linux_paths": 0,
+    "patch_reverse_forward": "PASS"
+  },
+  "host": {
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "sanitizers": [
+      "ASan",
+      "UBSan"
+    ],
+    "new_groups_per_compiler": 8,
+    "new_pass": 16,
+    "adapted_compatibility_groups_per_compiler": 8,
+    "adapted_pass": 16,
+    "fail": 0,
+    "first_error": null,
+    "scope": "actual function extraction with fake kernel primitives"
+  },
+  "memory": {
+    "baseline_private_client_default_payload_lower_bound_bytes": 75712,
+    "baseline_private_client_max_payload_lower_bound_bytes": 4825408,
+    "candidate_private_dm_io_client_bytes": 0,
+    "baseline_owner_extent_native_bytes": 152248,
+    "candidate_owner_extent_host_bytes": 152216,
+    "cap_bytes": 163840,
+    "conservative_page_rounded_owner_extent_bytes": 155648,
+    "scratch_bytes": 2048,
+    "baseline_thread_stack_bytes": 16384,
+    "baseline_task_struct_bytes": 2432,
+    "estimated_stack_bio_vectors_bytes": 464,
+    "prior_combined_lower_bound_bytes": 250176,
+    "candidate_combined_conservative_lower_bound_bytes": 174464,
+    "native_candidate_measurement": "NOT_RUN",
+    "actual_resident_bytes": null
+  },
+  "native": {
+    "directed": "NOT_RUN",
+    "full_link": "NOT_RUN",
+    "loaded": "NOT_RUN",
+    "lockdep": "NOT_RUN",
+    "jobs": [],
+    "prior_r158_run": 47380631032
+  },
+  "physical": {
+    "status": "NO_GO",
+    "actual_physical_io": false,
+    "N": null,
+    "M": null,
+    "Craw": null,
+    "Cpacked": null,
+    "peak": null
+  },
+  "blockers": [
+    "independent authenticated boot/kernel/module/workload authority",
+    "whole raw alias exclusion and pending lower I/O drain",
+    "authenticated freeze + retained live table/area/slot lifetime",
+    "native candidate frame/link/chained lifecycle"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "prompt": "f17fb7623a61dd292d8832f614b017b9c5a0ce21",
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "artifact": 15863976313,
+  "zip_bytes": 1940316,
+  "zip_sha256": "b7f244c93dd10ebb3ab51fe47c40c132abf0d49d20d7594f1c9629adc92b8543",
+  "restore_helper_blob": "c645228f92ba449d5c2777421e8c5a909d8ffd4e",
+  "manifest_sha256": "143d0c91efc17449db513f5181b82277489b7720e88b4f34496c5e9ccdf2d737",
+  "patch": {
+    "encoding": "base64(gzip -n -9)",
+    "bytes": 18768,
+    "sha256": "bb3304ff5f511953137911fc3a2b028926c5d5130a0e066e4ace4bec40cb83f6",
+    "transport_bytes": 7745,
+    "transport_sha256": "62077538d34dc50f49387a824a07d31fa67c3f92c05a9b57c3dfd6720a69fc71"
+  },
+  "paths": [
+    {
+      "path": "src/kernel/dm-target.c",
+      "before": "62fd1513a734bbbfae48d6569b2fb6ddcc7d3bf0",
+      "after": "94d7290eef25cc9e3ea3bb8b42b6cb6529f601bd",
+      "sha256": "edaa46a5d0fc946fe6e185ab3269afbfd059e78ec4bf9be9fd64539abbbddfd4"
+    },
+    {
+      "path": "tests/runtime/native/mapping/census-extent-read.py",
+      "before": null,
+      "after": "d4346fba76a1319b4747f7394b6c2794ad7e609c",
+      "sha256": "5b59fc262f8cae34fb8076a9f23035e1f0c204d431d3c373a2f91cb850f907aa"
+    },
+    {
+      "path": "tests/runtime/native/mapping/census-read-lifetime.py",
+      "before": "fd352a70fca8b09c30062824cc51c87daeb49fab",
+      "after": "f60fd44448db04f56effcf53c8efd29a152635f8",
+      "sha256": "021481c2552505b0bd3e4c6352ed6a1c3fc9ac5c2e28ee8e4869f9bbf37cebb1"
+    }
+  ],
+  "read_only_reference_blobs": {
+    "linux/block/bio.c": "d42f94b0945299d4be9786c2b26c933ac5500ae8",
+    "linux/drivers/md/dm-io.c": "72a71a051e90419334b167b710081a82ddf0a17b",
+    "linux/drivers/md/dm.c": "efb2e93abef095fc5b06be60d5c15f213deb6871",
+    "product/src/kernel/native-observation-controller.c": "59affda95d1453a97a61eb80b10e90ec9644adaf",
+    "linux/mm/round098-swapz/native-observation-controller.c": "90506044fd22d2af94c6ab745e2acf47832cd58a"
+  }
+}

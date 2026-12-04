@@ -1,0 +1,5 @@
+PASS exact reverse/forward full-index patch, no tracked differences
+local candidate ccf57cb11bd83ee0ad97e916d8d0238c53e5427b
+local parent 0c7fa18538cf664370c81683ffdd7a3e29200eb9
+local tree 935a0aedfb06da9af1201da3251601497f912918
+3 files changed, 253 insertions(+), 27 deletions(-)

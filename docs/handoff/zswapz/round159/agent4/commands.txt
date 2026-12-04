@@ -1,0 +1,31 @@
+# Private rootless staging; no device or native kernel load.
+# Obtain exact artifact 15863976313 via GitHub connector, and main helper
+# tests/tools/round159-restore-joined-source.py as restore.py.
+sha256sum github-actions-artifact-15863976313.zip
+git hash-object restore.py
+python3 -B restore.py github-actions-artifact-15863976313.zip source
+# Expected R158_JOINED_SOURCE_VERIFIED 150 3632124
+# From this handoff folder:
+sha256sum -c SHA256SUMS
+base64 -d product.patch.gz.b64 | gzip -dc > product.patch
+sha256sum product.patch
+# Expected bb3304ff5f511953137911fc3a2b028926c5d5130a0e066e4ace4bec40cb83f6
+# From restored source root:
+git init -b main
+git add linux product
+git -c user.name=A4 -c user.email=a4@example.invalid commit -m baseline
+git apply --check --directory=product /path/to/product.patch
+git apply --directory=product /path/to/product.patch
+git add product
+git diff --cached --check
+git -c user.name=A4 -c user.email=a4@example.invalid commit -m 'R159 census bounded diagnostic READ'
+for cc in gcc clang; do
+  python3 -B product/tests/runtime/native/mapping/census-extent-read.py product "$cc"
+  python3 -B product/tests/runtime/native/mapping/census-read-lifetime.py product "$cc"
+done
+git apply --reverse --check --directory=product /path/to/product.patch
+git apply --reverse --directory=product /path/to/product.patch
+git apply --check --directory=product /path/to/product.patch
+git apply --directory=product /path/to/product.patch
+git diff --exit-code HEAD -- product
+# Original Linux candidate builds, loaded and real physical experiments NOT_RUN.

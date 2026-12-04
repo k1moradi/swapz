@@ -1,0 +1,17 @@
+PASS registered dispatch remains unconditional EACCES
+PASS exact 1/2/4 page vectors and paired cache maintenance
+PASS foreign backing and stale disk generation refuse before BIO init
+PASS header, misalignment, out-of-range, unsupported extent and unaligned buffer refusal
+PASS missing page and short BIO add uninit without submission
+PASS lower error, late disk generation and resize refuse after invalidation
+PASS modeled target retirement during actual worker READ retains storage until return
+PASS stop before dispatch retires without lower submission
+PASS AUTH0 negative dispatch
+PASS deadline refusal retains debt and fences resume/retry
+PASS late completion joined once, no positive readback
+PASS detached target releases only own ref; late worker frees exactly once
+PASS complete RAW bytes copied only after join
+PASS lower error refuses readback
+PASS completion at deadline refuses readback
+PASS expired deadline does not submit
+groups=8 owner_plus_extent=152216
