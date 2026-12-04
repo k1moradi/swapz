@@ -1,0 +1,73 @@
+{
+  "round": 160,
+  "agent": 7,
+  "status": "REPORT_READY_PARTIAL_FIXTURE_ONLY",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "mode": "ORDINARY",
+  "experiments": "OFF",
+  "phase_b": "OFF",
+  "registration": "-EACCES",
+  "watchdog_seconds": 90,
+  "native_runtime": "NOT_RUN",
+  "physical": "NO_GO",
+  "source": {
+    "prompt": "f24dee4701ebde4655ef71c025c8c786cf3acf6f",
+    "run": 47404402148,
+    "job": 145290985427,
+    "artifact": 15877348051,
+    "zip_sha256": "28d01646ea658021e197af370e5f1c0a59efdef60e369c5b915765b4ec9a92a4",
+    "helper_blob": "fb5ef0494f7932315491d3fb5e784dd71b8765e0",
+    "manifest": "8d593b2e9d096bfde792b9fb7536073af04da001c768406b2146eb64b81c6e57",
+    "files": 154,
+    "bytes": 3705771,
+    "engineering_commit": "087f53b17c41d6ffbfd759a67d40ee18740ff7c8",
+    "authority_blob": "fd86b9008251fd4331f2f7065e8a1585bd95f126",
+    "authority_header_blob": "49adb0b4be56d98f5bfd98be1eca47a87b574d16",
+    "terminal_identity_blob": "75cfddd05bfa3fd8819369ba6a8f3ea5be676b92",
+    "resource_header_blob": "4952e0a5940aae682bae1390ebd44b7433f3d407"
+  },
+  "historical_host": {
+    "open_tail_blob": "0bc4e25d7ad35f9bcc26341b5c7f26670cd99ad4",
+    "sha256": "3e4af0c94c3d1b85b03178708fb93443ad7005884a75dab0d5b88dbf84b76067",
+    "peak_pairs": [
+      [
+        5,
+        4
+      ],
+      [
+        7,
+        5
+      ],
+      [
+        11,
+        7
+      ]
+    ],
+    "external_join": "UNKNOWN",
+    "unknown_peak": 257,
+    "abandoned": 1
+  },
+  "candidate": {
+    "test_methods": 5,
+    "passed": 5,
+    "event_mutations": 14,
+    "scalar_mutations": 4,
+    "patch_apply": "PASS",
+    "first_unexpected_failure": null,
+    "scope": "FIXTURE_ONLY",
+    "peak": 2,
+    "reused": 1,
+    "gc_written": 1,
+    "lower_written": 3,
+    "settled_live": 1,
+    "patch_sha256": "70424d6b1d2f4d1cd3efaa80eb82d486ce51c7365a3f721b234e4afa1e5ce276",
+    "archive_sha256": "73c077b3498806cd02665a0c5881d1e4dd9d89c847f6e8c18f0944bb2b1e2c0a",
+    "transport_sha256": "26c9059ac8641aeea9df9700aff65d00907e79c7bc4719a1dc88f3803ea07f94"
+  },
+  "new_native_ci": "NOT_RUN",
+  "new_device_operations": 0,
+  "blocker": "No independently issued native run/allocator/terminal trace, complete geometry accounting or four-mode matched physical evidence"
+}
