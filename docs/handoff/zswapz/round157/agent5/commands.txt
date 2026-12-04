@@ -1,0 +1,23 @@
+# Private scoped local main, no network clone/full Kbuild or host changes.
+# GitHub connector fetch_file pinned helper 8c8b1a53082f0a0a8a6c88e844f1dd6b5621b19a:tests/tools/round157-restore-joined-source.py and download_workflow_artifact 15835369089.
+test "$(git hash-object /tmp/round157-restore-joined-source.py)" = a58b6836efe5c548c9154006f32617070e7c88d3
+python3 -B /tmp/round157-restore-joined-source.py /mnt/data/github-actions-artifact-15835369089.zip /tmp/new-r157-source
+sha256sum /tmp/new-r157-source/manifest.json
+cd /tmp/new-r157-source
+git init -b main; git add .; git -c user.name=agent5 -c user.email=agent5@localhost commit -m baseline
+# edit actual source; initial old fixture compile (exit 1, missing new state/API); second missing WRITE_ONCE host macro (exit 1); fixed host fixture.
+CC=gcc python3 product/tests/runtime/native/mapping/cooperative-traversal.py linux
+CC=clang python3 product/tests/runtime/native/mapping/cooperative-traversal.py linux
+python3 /tmp/a5-artifacts/guard-off.py 76cd1e8be43671bf7f2604a82bf7345c04944a3a
+git diff --check
+# exact relative patches generated before candidate commit
+for domain in linux product; do git diff --full-index --binary --relative="$domain" -- "$domain" > "/tmp/a5-artifacts/$domain.patch"; done
+git add linux product; git -c user.name=agent5 -c user.email=agent5@localhost commit -m 'R157 A5 bounded epoch-bound memcg traversal'
+# Test actual patch forward and reverse via private index, not extra worktree.
+BASE=76cd1e8be43671bf7f2604a82bf7345c04944a3a; CAND=bc56a6b98729705ac32d29644a1452dc6bfc68b8
+IDX=$(mktemp); rm "$IDX"; export GIT_INDEX_FILE="$IDX"; git read-tree "$BASE"
+for domain in linux product; do git apply --cached --directory="$domain" "/tmp/a5-artifacts/$domain.patch"; done
+test "$(git write-tree)" = "$(git rev-parse "$CAND^{tree}")"
+for domain in product linux; do git apply --cached --reverse --directory="$domain" "/tmp/a5-artifacts/$domain.patch"; done
+test "$(git write-tree)" = "$(git rev-parse "$BASE^{tree}")"
+rm -f "$IDX"; unset GIT_INDEX_FILE

@@ -1,0 +1,48 @@
+{
+  "scope": "exact R156 joined scoped source",
+  "artifact_id": 15835369089,
+  "zip_sha256": "3f94a82f71df25477eeb08d45f4034d99649ebd3bc8d45570a5d9cbddc99b689",
+  "manifest_sha256": "6962465a61aed16dc57b02ea68146b0a471a4ea226e0fd4cb2dea8382345e26a",
+  "restore_helper_blob": "a58b6836efe5c548c9154006f32617070e7c88d3",
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "pinned_review": {
+    "include/linux/cgroup-defs.h": "cbfe8937647c3e0e07ad0d5d0cfbda9a0c462ace",
+    "lib/xarray.c": "bfe7bef80f34eb2a8d6d7b8425790b25b6f3ab7d",
+    "include/linux/xarray.h": "be850174e802e632f12190f40b73e6b5be6dce7c",
+    "kernel/cgroup/cgroup.c": "14634246a666d91d684575acb3282b42050ce4cd"
+  },
+  "changes": [
+    {
+      "path": "linux/include/linux/memcontrol.h",
+      "before_blob": "257ec98f53e53a45d9af3c5c491b4c238cd9d382",
+      "before_sha256": "5701205a617398f07d33de2df88480d0fc089ff9b5472a74f0f2f0b857020472",
+      "after_blob": "6666f862136fdca3b45a04ecaf66bf923c49f87a",
+      "after_sha256": "262de029c09c24c553fbede99a306373c564e787bec315954462922ef02f2497",
+      "after_bytes": 52710
+    },
+    {
+      "path": "linux/mm/memcontrol.c",
+      "before_blob": "7b34ea9e39abcef7f0785f7b75d0b3920ff374e1",
+      "before_sha256": "80c0e1065d15c1943ba19deb027d7ed9d75d77486080d81cbb2a2a2fdcb9aa91",
+      "after_blob": "2bbeeea142b67b039e65fb3b78535fe36df74958",
+      "after_sha256": "85e6224852183e01a7d5c0a9319545d3eb17b8c0f196908e59c92249c0d44f5c",
+      "after_bytes": 182430
+    },
+    {
+      "path": "linux/mm/zswap.c",
+      "before_blob": "269851847d8c31718c7ca7bacb2669b13a232db4",
+      "before_sha256": "a4535318098362efbb87bc1e5d6b4601859720d8ea4efe4c6489aaf0ee3a3e30",
+      "after_blob": "5cf9f56ed9708d3c26d1bd437a91df03ec223ac1",
+      "after_sha256": "45c870f7aa3b204c24d07b99a51762024160e7798d486ed247d1c544fbf46eb4",
+      "after_bytes": 109868
+    },
+    {
+      "path": "product/tests/runtime/native/mapping/cooperative-traversal.py",
+      "before_blob": "97dffcc398fe94835fcef54cfd4019ca3e0f4876",
+      "before_sha256": "1322203b960d768a718a0312a367bd228b5c6d079d7455f9a174b5bec395a3ad",
+      "after_blob": "36d402ecfbc383db164c62bfdbb9386f74f012a3",
+      "after_sha256": "20009084fd0d6134e980b0fe32cfd71c626902933e23d9fc34b96b322e01619e",
+      "after_bytes": 25290
+    }
+  ]
+}
