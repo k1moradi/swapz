@@ -22198,3 +22198,7 @@ Before compiling changed original Linux or external target source, verify the ex
 ## Offline receipt checker (R159)
 
 The offline receipt unit tests live under `tests/tools/physical-receipt/`; fixtures do not establish native or physical evidence, and checker exit 2 is still NO_GO. Preserve raw Python handoff bytes as inert `.py.txt` in documentation and original immutable commit, not executable paths under docs. No policy exception. Execute `python3 -B tests/tools/physical-receipt/test-check-receipt.py`.
+
+## R159 changed-source composition and build gate
+
+Restore the exact R158 source ZIP; verify immutable R159 transports, bounded archive extraction, full-index forward/reverse postimages, and both merge orders before using a joined candidate. Select only A5's in-slice alternative, not its overlapping primary patch or rejected refault experiment. Original native compile/link uses the actual R159 candidate only after successful source composition, preserving first failures. Offline receipt fixture checks are a separate rootless job. Native build success is PASS_NO_LOAD at most; no runtime or physical admission.
