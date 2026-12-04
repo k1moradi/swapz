@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R156 [#274](https://github.com/k1moradi/swapz/issues/274) [closeout](round156/agent1-integration.md): three accessible archives, 48 hashes, 23 worker paths, 21 unique composed no conflicts; A4 not attached. R157 [#275](https://github.com/k1moradi/swapz/issues/275) four independent joined-source-ready lanes. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF native/physical NO_GO.
+R157 [#275](https://github.com/k1moradi/swapz/issues/275) [closeout](round157/agent1-integration.md): all four handoffs attached; 145 verified joined files, two explicit overlap resolutions. R158 [#276](https://github.com/k1moradi/swapz/issues/276) five independent source-ready lanes. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF native/physical NO_GO.
 
 ## Active experiment tracker
 
@@ -12,12 +12,12 @@ R156 [#274](https://github.com/k1moradi/swapz/issues/274) [closeout](round156/ag
 |---|---|---|
 | R147 startup ABBA / R148 fixed cut and stale credits | Retired sampled bounds | New actual native owner evidence only |
 | R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1, decoder hosted PASS | Phase B OFF; no repeated matrix |
-| R152–R155 staged native compile | Historical R155 15/15 directed and ld-r PASS | Superseded for compilation by exact R156 native results |
-| R156 original lower/MEMCG build | [47327248645](https://github.com/k1moradi/swapz/actions/runs/47327248645) 20/20 lower, 21/21 MEMCG+MIGRATION; full original kernel PASS; external modpost missing one guarded export | A1 exact repair [47328578811](https://github.com/k1moradi/swapz/actions/runs/47328578811), in progress at closeout; no load |
-| Source access / worker delivery | R156 130/130 restored; 142 exact joined files verified; A4 orphan handoff unavailable | [R157 joined receipt](round157/source-ready-receipt.json); A4 attach/recover exact artifact |
-| Native observation and cooperation | A2 eight genuine guarded receipt definitions; A3 K1 begin/bind/end and upper/walk join; 44/44 A1 host cases | A2 exact original/DM generation/lower terminal, A3 actual target resource claims; no native authority |
-| Bounded native traversal | A5 32 charged steps, 4/4 joined fixture configurations; >28 ancestry refusal and native XArray/RCU unproven | A5 coherent bounded policy continuation and native lifetime proof; MEMCG/migration compile PASS |
-| Physical allocation | R154 host N6 M6→3 C1295→1034 peak1024; R155 ledger N1 M3 C2604 no capacity witness | A4 recover deadline-safe byte owner and independent admitted scope; actual physical UNKNOWN |
+| R152–R156 native build | R156 [47328578811](https://github.com/k1moradi/swapz/actions/runs/47328578811) full original kernel and external module linkage PASS; no load | R157 exact new stage, original link/guard-off [47338217637](https://github.com/k1moradi/swapz/actions/runs/47338217637) |
+| R157 worker composition | 35 transport files, 51 hashes, 27 paths, 22 unique, 2 explicit resolutions plus builtin controller; 145 verified source files | [R158 source receipt](round158/source-ready-receipt.json); no historical reconstruction |
+| Native observation and cooperation | Immutable BIO identity, actual DM generation, singleton RAW positive receipt; preallocated SIO | A2 packed/multi-child/rollback/split; A3 actual queue/staging/READ and retained scope |
+| Bounded native traversal | 85 ancestors/4 slices, zero retained refs, 32 charges/64 numeric windows; host only | A5 actual RCU/epoch/RT lock correctness; no replay |
+| Physical allocation | R154 host N6 M6→3 C1295→1034 peak1024; R155 N1 M3 C2604 no capacity witness; R157 256-block surplus isolation only | A6 actual allocator transfer, unavailable reserve cost; physical UNKNOWN |
+| Census / byte authority | R157 retained read worker and deadline fence, 152192-byte owner/extent; AUTH0 refusal | A4 independent scope proof and retained dispatch; native concurrency unproven |
 | RAM admission | Private v2 boot/kernel binding active | Owner-host exact loaded RAM qualification required |
 | Real device ordinary trial | NO_GO | Existing admission + loaded prerequisites + matched blocks and rollback |
 | Direct original compressed handoff | OFF | Phase B separate authorization and provenance/codec lease |
@@ -186,3 +186,4 @@ Each row points to the actual round index (where present) and the retained evide
 | [155](round155/README.md) | [R154 closeout](round154/agent1-integration.md) · [issue #273](https://github.com/k1moradi/swapz/issues/273) |
 | [156](round156/README.md) | [R155 closeout](round155/agent1-integration.md) · [source-ready receipt](round156/source-ready-receipt.json) · [issue #274](https://github.com/k1moradi/swapz/issues/274) |
 | [157](round157/README.md) | [R156 closeout](round156/agent1-integration.md) · [joined source receipt](round157/source-ready-receipt.json) · [issue #275](https://github.com/k1moradi/swapz/issues/275) |
+| [158](round158/README.md) | [R157 closeout](round157/agent1-integration.md) · [joined source receipt](round158/source-ready-receipt.json) · [issue #276](https://github.com/k1moradi/swapz/issues/276) |

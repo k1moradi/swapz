@@ -41,7 +41,8 @@
   "a1_guarded_export_repair": {
     "commit": "7525114a94647bd0c0362777b4e27aa533d66bd8",
     "run": 47328578811,
-    "checkpoint": "IN_PROGRESS",
-    "source_projection_excludes_a1_export_repair": true
+    "checkpoint": "FULL_LINK_PASS_NO_LOAD",
+    "source_projection_excludes_a1_export_repair": true,
+    "artifact": 15839006399
   }
 }
