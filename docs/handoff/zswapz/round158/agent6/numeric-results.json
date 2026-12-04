@@ -1,0 +1,96 @@
+{
+  "status": "BLOCKED_NATIVE_INTEGRATION_HOST_CANDIDATE_PASS",
+  "scope": "actual production authority C, host-memory simulated lower completion, liblz4 encode/decode; no native or media",
+  "block_bytes": 4096,
+  "matched": [
+    {
+      "N": 2,
+      "M": 1,
+      "Craw": 2,
+      "Cpacked": 1,
+      "raw_peak_occupied": 2,
+      "packed_peak_occupied": 1,
+      "unavailable_reserve_peak": 256,
+      "unavailable_reserve_after_stage": 255,
+      "unavailable_reserve_final": 0,
+      "raw_and_packed_holes": 0,
+      "raw_and_packed_abandoned": 0,
+      "raw_and_packed_reclaims": 0,
+      "metadata_on_media_bytes": 0
+    },
+    {
+      "N": 4,
+      "M": 2,
+      "Craw": 4,
+      "Cpacked": 2,
+      "raw_peak_occupied": 4,
+      "packed_peak_occupied": 2,
+      "unavailable_reserve_peak": 256,
+      "unavailable_reserve_after_stage": 254,
+      "unavailable_reserve_final": 0,
+      "raw_and_packed_holes": 0,
+      "raw_and_packed_abandoned": 0,
+      "raw_and_packed_reclaims": 0,
+      "metadata_on_media_bytes": 0
+    },
+    {
+      "N": 8,
+      "M": 4,
+      "Craw": 8,
+      "Cpacked": 4,
+      "raw_peak_occupied": 8,
+      "packed_peak_occupied": 4,
+      "unavailable_reserve_peak": 256,
+      "unavailable_reserve_after_stage": 252,
+      "unavailable_reserve_final": 0,
+      "raw_and_packed_holes": 0,
+      "raw_and_packed_abandoned": 0,
+      "raw_and_packed_reclaims": 0,
+      "metadata_on_media_bytes": 0
+    }
+  ],
+  "rollback": {
+    "committed": 1,
+    "abandoned": 1,
+    "holes": 255,
+    "reserved": 2,
+    "peak_occupied": 257,
+    "unavailable_reserve_final": 0
+  },
+  "reuse": {
+    "reclaims": 1,
+    "occupied": 257,
+    "peak_occupied": 512,
+    "cumulative_holes": 255
+  },
+  "host_layout_bytes": {
+    "authority_guarded_before": 3480,
+    "authority_guarded_after": 3504,
+    "capacity_before": 16,
+    "capacity_after": 24,
+    "authority_guard_off_before": 3472,
+    "authority_guard_off_after": 3472
+  },
+  "tests": {
+    "GCC_14_2_Werror": "PASS",
+    "ASan_UBSan": "PASS",
+    "host_guard_off_compile": "PASS",
+    "host_shared_original_with_required_import_guard_compile": "PASS",
+    "forward_reverse_patch": "PASS",
+    "native_compile_link": "NOT_RUN",
+    "target_integration": "BLOCKED",
+    "physical": "NO_GO"
+  },
+  "gates": {
+    "AUTH": 0,
+    "phase_A": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "routing": "ORDINARY",
+    "experiments": "OFF",
+    "phase_B": "OFF",
+    "native": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90
+  }
+}
