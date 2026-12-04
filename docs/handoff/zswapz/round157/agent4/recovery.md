@@ -1,0 +1,5 @@
+# Round 156 reconstruction checkpoint
+
+Original local commit 215af231f09d964c5717a18d58a6d7d5e8a92dad is not reachable (GET commit returned 422). Six blob SHAs absent from #274. Reconstructed actual source against verified R156 joined artifact 15835369089, not a byte-identical recovery of the missing archives. This is an inert source candidate, not an engineering integration or native PASS.
+
+Decode `base64 -d product.patch.gz.b64 | gzip -dc > product.patch`; exact full-index root-relative product patch 13956 bytes, SHA256 70e54e180de43ebd0e2d92241d258492c438045c1aec19dd2b1ddedb6053a311. Encoded blob expected 215d3cde3a4792a19e647e8959b9a5208b5d43d2. Local reverse and forward application verified. No Linux changes. AUTH0, Phase A BLOCKED, Phase B OFF, ORDINARY, experiments OFF, native/physical NO_GO, watchdog 90 seconds unchanged. Independent authority not available; new census dispatch refuses -EACCES. Actual retained read candidate; original-kernel compilation and native lifetime proof NOT_RUN.
