@@ -22169,3 +22169,15 @@ cooperative flag.
 
 Correct R156 A1 transcribed Agent 5 archive blob to the independently fetched
 immutable 40-character worker blob identity. Validate frozen blob syntax.
+
+## R156 joined source / native link closure
+
+All 48 internal worker checksums and 23 exact worker patch paths verified,
+21 unique changed paths and no overlap conflicts, including independent
+reverse-order zswap merge. Freeze the 142-file joined projection and verify
+both base and composition receipts plus every source identity. Keep original
+kernel prerequisites bounded and check actual gelf/OpenSSL headers, not only
+flex/bison. Enable COMPACTION to select MIGRATION and assert effective MEMCG
+and MIGRATION. Link real built-in units and actual target composite separately;
+no duplicate codec copies in a single link, no stub or export suppression.
+Attempt full kernel/module modpost only after directed project closure.
