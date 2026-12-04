@@ -1,0 +1,12 @@
+Rootless private staging only. No install/load/device action. Retrieve exact R159 source artifact 15877348051 and pinned helper tests/tools/round160-restore-joined-source.py at 8b9cad156d06ddba07149ba0f99987a6121b96ae. Verify ZIP SHA256 28d01646ea658021e197af370e5f1c0a59efdef60e369c5b915765b4ec9a92a4 and git hash-object helper fb5ef0494f7932315491d3fb5e784dd71b8765e0. Run python3 -B helper ZIP NEW_DIRECTORY, expect R159_JOINED_SOURCE_VERIFIED 154 3705771. Set HANDOFF to absolute handoff directory. Check sha256sum -c SHA256SUMS in HANDOFF. Decode inert patch: base64 -d "$HANDOFF/product.patch.gz.b64" | gzip -dc > /tmp/a3-r160-product.patch. Check decoded SHA256 9d0cc62e20fe3c055e52915e0f76e7ce676bb2f90bc9ef5d6343b747b7c9e6cb. In NEW_DIRECTORY/product:
+  git apply --check /tmp/a3-r160-product.patch
+  git apply /tmp/a3-r160-product.patch
+  git apply --reverse --check /tmp/a3-r160-product.patch
+  FLAGS='-DSWAPZ_COOPERATIVE_OWNER_TEST -DSWAPZ_ROUND153_LIVE_CENSUS_TEST -DSWAPZ_ROUND154_JOINED_CENSUS_TEST -DSWAPZ_ROUND155_CENSUS_BYTE_OWNER_TEST'
+  INC='-Itests/runtime/native/mapping/stage-mailbox-fixture -Itests/runtime/native/mapping/mm-receipts-fixture -I../linux/include -Isrc/kernel'
+  for CC in gcc clang; do
+    $CC -std=c17 -Wall -Wextra -Werror $FLAGS $INC tests/runtime/native/mapping/cooperative-stage-mailbox.c src/kernel/authority.c src/kernel/codec.c -llz4 -fsanitize=address,undefined -fno-omit-frame-pointer -O1 -g -o /tmp/a3-r160-host-$CC && /tmp/a3-r160-host-$CC || exit
+  done
+  printf '#include "cooperative-stage-mailbox.h"\nint main(void) { return 0; }\n' | gcc -x c -std=c17 -Wall -Wextra -Werror -Isrc/kernel -o /tmp/a3-r160-guardoff -
+  /tmp/a3-r160-guardoff
+Host-only, no native/physical or registration qualification. A1 owns integration.

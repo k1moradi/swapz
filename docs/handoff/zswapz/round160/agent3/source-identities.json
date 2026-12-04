@@ -1,0 +1,74 @@
+{
+  "baseline": [
+    {
+      "path": "product/src/kernel/authority.c",
+      "blob": "fd86b9008251fd4331f2f7065e8a1585bd95f126",
+      "sha256": "4cb18187ff21424315fb189edead0c10129dbec6965dedc68aff8507af4ad2e4"
+    },
+    {
+      "path": "product/src/kernel/authority.h",
+      "blob": "49adb0b4be56d98f5bfd98be1eca47a87b574d16",
+      "sha256": "948a216f33e0f2520104c0a5091d34ddee16bb86f4a2f5ac4c50b2c32d87faa1"
+    },
+    {
+      "path": "product/src/kernel/cooperative-target-resources.h",
+      "blob": "4952e0a5940aae682bae1390ebd44b7433f3d407",
+      "sha256": "6026d6a921588d6115bd876d818926c8aa8c763c529d52e465a46080f9c7af9b"
+    },
+    {
+      "path": "product/src/kernel/dm-target.c",
+      "blob": "cd5fb9b39cfad72da80e7e7e62ada8f88eb4c835",
+      "sha256": "ce53dafcfdaf3151de27c8bfdb56f1e85880e8184101b788a0435bfe4c8d7271"
+    },
+    {
+      "path": "linux/mm/zswap-cooperative.c",
+      "blob": "e9f4999556df4753455b37f0cd5f0e682f42fc66",
+      "sha256": "962a1a1798402dbc1350a38bbbc1042980c5f7a12e5ca7e6a55f6cfa610d0216"
+    },
+    {
+      "path": "linux/include/linux/zswap_cooperative_identity.h",
+      "blob": "75cfddd05bfa3fd8819369ba6a8f3ea5be676b92",
+      "sha256": "3e8f8dc85880e9616d786d701aa5ca380275f1f5947e24bf871b53b64f9ebea0"
+    },
+    {
+      "path": "linux/include/linux/zswap_cooperative.h",
+      "blob": "8d59deff985b819e1678539ec73633e81e01ec0b",
+      "sha256": "59b14c50cbd64077d8f4123f001f71905c21d5eba07220cddd5f1a7a7cb957c3"
+    },
+    {
+      "path": "linux/drivers/md/dm.c",
+      "blob": "6996987d74a39a0627df95de6fde91cd0ea29615",
+      "sha256": "db72d564290f0bc6a3d471fc225d968d84c12860649cfb12fc3a82ffd7e72edb"
+    },
+    {
+      "path": "linux/mm/swapfile.c",
+      "blob": "8b9826f09f7b3127d4cb739a072102763d8e1ecd",
+      "sha256": "80cbaff56165bb4fa1f06b5008e8ad120097159216e414922b82d98e6164719e"
+    },
+    {
+      "path": "linux/mm/zswap.c",
+      "blob": "1ce0ca60fddd4d08474f6b81224b78ab3257f2b0",
+      "sha256": "764e680851737358e7d87d61172526bfe0cdb2e4cbabf086ffd67a7bf6fafcd7"
+    }
+  ],
+  "new_paths": [
+    {
+      "path": "src/kernel/cooperative-stage-mailbox.h",
+      "bytes": 6181,
+      "blob": "ff39891c6cbd2b8468233f14a4bb3f8c1126ac6b",
+      "sha256": "2fcace1ded303dd98736360f06919cc66c14abd1f12b949262777d92af371db1"
+    },
+    {
+      "path": "tests/runtime/native/mapping/cooperative-stage-mailbox.c",
+      "bytes": 7426,
+      "blob": "65d5555c45fe52ff928e9fb26182f2f4c85383cf",
+      "sha256": "1845cc9a8f23f9b7ad76e3399031860c1fa95c14d112f248e146c104491d4f9e"
+    },
+    {
+      "path": "tests/runtime/native/mapping/stage-mailbox-fixture/linux/swap.h",
+      "bytes": 159,
+      "blob": "504af1ac2318ef81c530fc343ec77e62891950b2",
+      "sha256": "33323356f1a6f7e35673d2c82be474a6a7f84fc4687419bd3aa0caa1a47acd4c"
+    }
+  ]
+}
