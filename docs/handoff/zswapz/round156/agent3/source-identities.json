@@ -1,0 +1,57 @@
+{
+  "scope": "EXACT_SCOPED_SOURCE_PROJECTION_NOT_FULL_CHECKOUT",
+  "artifact": 15792064638,
+  "source_files": 130,
+  "source_bytes": 3350731,
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "paths": [
+    {
+      "path": "linux/include/linux/swap_ops.h",
+      "mode": "100644",
+      "preimage": "a39a1921daf6f272e9812eb63b1aa64fec96c57f",
+      "postimage": "be1c67bfedd6b401824f2a44a8b3d5a4704c077f",
+      "postimage_sha256": "457f2e52eef8e095ed7e9557159970ea9eb8f77d352d065506255d6e78ba7af6",
+      "bytes": 1511
+    },
+    {
+      "path": "linux/include/linux/zswap_cooperative.h",
+      "mode": "100644",
+      "preimage": "0000000000000000000000000000000000000000",
+      "postimage": "4b2ddd5434a54d79511e1cce793dbe988435e7d0",
+      "postimage_sha256": "3587c670ff8861ca8f65ee92b770902352b8b8d8293c8d23b732856c3d5370c0",
+      "bytes": 3468
+    },
+    {
+      "path": "linux/mm/page_io.c",
+      "mode": "100644",
+      "preimage": "8578af16dd0432e0457d7075a9f8dfae060d5798",
+      "postimage": "0869298d93ee9f3944a026566aacfbc5b3a15e78",
+      "postimage_sha256": "837c5a1c97e49dcf509228e57fed4c2e1a173c4d7e2ea1c7462018450901656b",
+      "bytes": 28956
+    },
+    {
+      "path": "linux/mm/zswap-cooperative.c",
+      "mode": "100644",
+      "preimage": "0000000000000000000000000000000000000000",
+      "postimage": "41824a423447dfb3f8bda1eafda5860f40d0e4a0",
+      "postimage_sha256": "0f6c40e1016052736a6182b7f33f913b3690e48dfa1d32514e8bd1b9ce19a49d",
+      "bytes": 10412
+    },
+    {
+      "path": "linux/mm/zswap.c",
+      "mode": "100644",
+      "preimage": "88938f562116c87383965cd87e4d697f10b38962",
+      "postimage": "b39537515f072daeef4476bfcf74af186c400fe2",
+      "postimage_sha256": "f9da42fef1e2da4d4a0190181b023dac730b7ea321e025f04f940bf2a1b1d87f",
+      "bytes": 106264
+    },
+    {
+      "path": "product/tests/runtime/native/mapping/cooperative-provider-fixture.py",
+      "mode": "100644",
+      "preimage": "0000000000000000000000000000000000000000",
+      "postimage": "f113482bab86efb77688d543a303f3bf7dea55ed",
+      "postimage_sha256": "b7bdb39d8cfeca575686a6d228967937bb0d066de6e108b6f57458a9d2e3f906",
+      "bytes": 7952
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "archive": "handoff.tar.xz",
+  "bytes": 10572,
+  "sha256": "b26d52db7f0a05cf58e14a7a63e67fd46b97e10e77ad0029ce5caa3eff4c261b",
+  "git_blob": "5c280e37f6ae60ba98a036e40450bac592a81c26",
+  "extraction": "tar -xJf handoff.tar.xz -C NEW_EMPTY_DIRECTORY; cd NEW_EMPTY_DIRECTORY; sha256sum -c SHA256SUMS",
+  "linux_patch_root": "original Linux tree",
+  "product_patch_root": "product repo root",
+  "native_first_error": "Fallback implicit make rule: mm/zswap-cooperative.c:2:10: fatal error: linux/bio.h: No such file or directory; no original Kbuild in projection.",
+  "historical_source_run": 47246003033,
+  "historical_source_job": 144749334668,
+  "new_native_run": null
+}

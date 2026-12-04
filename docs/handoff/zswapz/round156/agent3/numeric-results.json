@@ -1,0 +1,21 @@
+{
+  "status": "BLOCKED_PARTIAL_IMPLEMENTATION",
+  "source_verified_files": 130,
+  "source_verified_bytes": 3350731,
+  "linux_changed_paths": 5,
+  "product_changed_paths": 1,
+  "gcc_fixture_groups_pass": 7,
+  "clang_fixture_groups_pass": 7,
+  "native_original_build": "NOT_RUN_MISSING_MAKEFILE",
+  "target_resource_owner": "MISSING",
+  "native_lower_terminal_producer": "MISSING",
+  "watchdog_seconds": 90,
+  "auth": 0,
+  "phase_A": "BLOCKED",
+  "phase_B": "OFF",
+  "routing": "ORDINARY",
+  "experiments": "OFF",
+  "native": "NO_GO",
+  "physical": "NO_GO",
+  "physical_NMC": null
+}
