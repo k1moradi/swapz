@@ -1,0 +1,22 @@
+# Rootless only; use private directory, no extra branch/worktree.
+# GitHub connector download artifact 15863976313 and fetch pinned helper from main.
+wc -c "$ZIP" # expected 1940316
+sha256sum "$ZIP" # b7f244c93dd10ebb3ab51fe47c40c132abf0d49d20d7594f1c9629adc92b8543
+git hash-object "$RESTORE_HELPER" # c645228f92ba449d5c2777421e8c5a909d8ffd4e
+python3 -B "$RESTORE_HELPER" "$ZIP" "$JOINED" # R158_JOINED_SOURCE_VERIFIED 150 3632124
+# Save the verified patches outside the joined source directory.
+(cd "$JOINED/linux" && git apply --check "$HANDOFF/linux-incremental.patch" && git apply "$HANDOFF/linux-incremental.patch")
+(cd "$JOINED/product" && git apply --check "$HANDOFF/product-incremental.patch" && git apply "$HANDOFF/product-incremental.patch")
+cd "$JOINED"
+CC=gcc python3 product/tests/runtime/native/mapping/cooperative-traversal.py linux --epoch-recovery
+CC=clang python3 product/tests/runtime/native/mapping/cooperative-traversal.py linux --epoch-recovery
+# Verify exact bytes from source-identities.json; reverse check each patch in its domain.
+# NOT_RUN: native LKMM needs herd7 and pinned original Linux full tree (not scoped artifact).
+cd "$ORIGINAL_LINUX/tools/memory-model"
+herd7 -conf linux-kernel.cfg "$HANDOFF/epoch-policy-order.litmus"
+herd7 -conf linux-kernel.cfg "$HANDOFF/epoch-relevant-aba.litmus"
+# Expected: Never for both forbidden outcomes; do not report actual until tool executes.
+# A1 only: restore exact prior guarded Kbuild configs/flags, overlay candidate, then directed build
+# make -C "$ORIGINAL_LINUX" O="$MEMCG_OUT" W=1 KCFLAGS="$EXACT_R158_MEMCG_KCFLAGS" mm/memcontrol.o mm/zswap.o mm/list_lru.o
+# repeat changed applicable targets for lower/no-memcg and guard-off exact configs, then review lockdep/KCSAN/RT design.
+# Refault-rejected.patch.txt is intentionally NOT to be applied. No load or device commands.

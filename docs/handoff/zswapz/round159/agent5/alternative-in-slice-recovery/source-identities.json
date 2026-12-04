@@ -1,0 +1,70 @@
+{
+  "artifact_id": 15863976313,
+  "source_run": 47379728109,
+  "zip_bytes": 1940316,
+  "zip_sha256": "b7f244c93dd10ebb3ab51fe47c40c132abf0d49d20d7594f1c9629adc92b8543",
+  "manifest_sha256": "143d0c91efc17449db513f5181b82277489b7720e88b4f34496c5e9ccdf2d737",
+  "helper_blob": "c645228f92ba449d5c2777421e8c5a909d8ffd4e",
+  "verified_files": 150,
+  "verified_bytes": 3632124,
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "local_projection_parent": "ae2e175cfed902537a4d79a2e326b0ed1b2dcf1b",
+  "local_projection_candidate": "f6cf8d966bc2bce853d0a388f5668dbd948a13cb",
+  "local_projection_tree": "a33e76069d42fd1673d4a608f6f836dc9a157433",
+  "changed": [
+    {
+      "path": "linux/include/linux/memcontrol.h",
+      "before": {
+        "bytes": 52857,
+        "blob": "0f5469ec271798fa568c23dd21180e99a557b8e9",
+        "sha256": "4886f5226e89ecbe5896cb74ffd63b4bc27f04d23bd914383904de99d4a24963"
+      },
+      "after": {
+        "bytes": 53057,
+        "blob": "11071e819e2c6be554fe20aed76113b50f23602b",
+        "sha256": "6ca28c7138349aa0a65f722a334d6f03b43afc97ee2b326f36ab68903a9a9699"
+      }
+    },
+    {
+      "path": "linux/mm/memcontrol.c",
+      "before": {
+        "bytes": 183659,
+        "blob": "6e58086b532d58f859b024ae55d380159ec82779",
+        "sha256": "2893e9ed33d09020d81fba3433fa422be7ab317e2f249b15ac3c9c6bc63c3502"
+      },
+      "after": {
+        "bytes": 185950,
+        "blob": "4e7fd6b44dd903867b6c8b78049aa6a577da281b",
+        "sha256": "3093f9e9cac341a87e9f4cd49504d0e41acba400f964fc4783d223fab83596b3"
+      }
+    },
+    {
+      "path": "linux/mm/zswap.c",
+      "before": {
+        "bytes": 113499,
+        "blob": "14a3d4fe2ae96535bd5bf3d4a3b923d238f75afb",
+        "sha256": "3c469f1815fe3e16a69eb2facbab6dd2565854374a9cd7183f89761af177ee81"
+      },
+      "after": {
+        "bytes": 113920,
+        "blob": "1ce0ca60fddd4d08474f6b81224b78ab3257f2b0",
+        "sha256": "764e680851737358e7d87d61172526bfe0cdb2e4cbabf086ffd67a7bf6fafcd7"
+      }
+    },
+    {
+      "path": "product/tests/runtime/native/mapping/cooperative-traversal.py",
+      "before": {
+        "bytes": 35654,
+        "blob": "aa295ed8618c03bff466fa827d9d43c241d59603",
+        "sha256": "58f9f9a3f48463f6c71ce5c7b7c645325470a7e3b9f25331792fb55a47329796"
+      },
+      "after": {
+        "bytes": 41160,
+        "blob": "12f722f10c3fea743237ffd0b13728ecdce2d71f",
+        "sha256": "d9b2e26d83ae0852c11125dbcc1549ff37bd2aac99a85d1b6a683e08cae7ed7f"
+      }
+    }
+  ],
+  "fallback": false,
+  "cumulative_patch": "NOT_APPLICABLE"
+}
