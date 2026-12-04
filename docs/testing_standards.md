@@ -22160,3 +22160,9 @@ conflict output, block compilation on unresolved overlap. No fixture provider
 or admitted device action. Separate short source job from bounded native runner
 prerequisites. Test actual original MEMCG/non-MEMCG configuration separately;
 no full-link claim from directed objects.
+
+R156 archive transport checks use immutable Git object bytes rather than the
+checkout (which may apply filters). Require matching tree entry, computed Git
+blob, byte count and decoded archive SHA256; no hash exception. Wire the MM
+receipt object under its own MM fixture flag and the resource object under the
+cooperative flag.

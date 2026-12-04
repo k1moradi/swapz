@@ -49,8 +49,15 @@ def recover(agent, output):
     pieces = []
     for name, blob, size in PARTS[agent]:
         path = folder / name
-        require(identity(path)[0] == blob and path.stat().st_size == size, "transport identity " + name)
-        pieces.append(path.read_bytes())
+        # Read the immutable Git object rather than potentially filtered checkout bytes.
+        actual = subprocess.check_output(["git", "rev-parse", "HEAD:" + str(path.relative_to(ROOT))],
+                                         cwd=ROOT, text=True, timeout=30).strip()
+        require(actual == blob, "transport tree identity " + name + " " + actual)
+        data = subprocess.check_output(["git", "cat-file", "blob", actual], cwd=ROOT, timeout=30)
+        computed = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+        require(computed == blob and len(data) == size,
+                f"transport exact blob {name}: {computed} {len(data)} expected {blob} {size}")
+        pieces.append(data)
     raw = b"".join(pieces)
     if agent != 3:
         raw = base64.b64decode(re.sub(rb"\s+", b"", raw), validate=True)
@@ -214,7 +221,7 @@ def install(staged, product, linux):
         require(makefile.is_file(), "missing native Kbuild")
         with makefile.open("a") as out:
             out.write("\n# R156 guarded native provider in private stage.\n"
-                      "ifneq ($(filter -DSWAPZ_COOPERATIVE_OWNER_TEST,$(KCFLAGS)),)\n"
+                      "ifneq ($(filter -D" + ("SWAPZ_ROUND152_MM_FIXTURE" if obj.name == "swapz-mm-receipts.o" else "SWAPZ_COOPERATIVE_OWNER_TEST") + ",$(KCFLAGS)),)\n"
                       "obj-y += " + obj.name + "\nendif\n")
     (staged / "native-units.json").write_text(json.dumps(native_units, indent=2) + "\n")
 
