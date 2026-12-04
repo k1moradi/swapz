@@ -22186,3 +22186,5 @@ Attempt full kernel/module modpost only after directed project closure.
 R156 A1 native link: inventory dm_swapz_ boundary symbols as well as swapz_/zswap_cooperative_; exact guarded snapshot export repair after proven modpost failure; retain kernel hashes before external modpost and module bytes only on complete link. NO_AUTH, no load.
 
 R157 verify all frozen remote transport blobs, bounded decoded archives and complete manifests; A4 separately compressed patches and empty Linux patch; verify exact forward/reverse postimages, merge overlaps in both orders, refuse inconsistent/conflicted stages. Retain independent source and receipts; no authorization or device operation.
+
+R157 A1 resolves exact provider/fixture overlap: require registration-owned preallocated SIO AND active borrow before original BIO freeze; retain through terminal/walk, never free borrowed SIO. Verify exact conflict and resolution hashes. Carry prior guarded DM export onto exact A2 postimage, propagate A4 controller to original builtin via exact three-way merge. No positive admission.
