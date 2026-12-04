@@ -50,9 +50,27 @@ def apply_candidate(product, linux, recovery, evidence):
     require(rows == {p["path"]: (p["preimage"], p["postimage"], p["mode"])
                      for p in expected["paths"]}, "patch identity table mismatch")
     compose.exact(product, data, rows)
+    # The worker's immutable controller-header SHA256 is malformed (62 hex
+    # characters). The authenticated full-index patch and exact forward/
+    # reverse Git blob checks independently establish the bytes. Preserve
+    # that single documented metadata defect, recompute its SHA256 and
+    # verify every other supplied SHA256 without exception.
+    corrected = []
     for row in expected["paths"]:
-        require(archive.digest((product / row["path"]).read_bytes()) ==
-                row["postimage_sha256"], "postimage SHA256 mismatch")
+        actual = archive.digest((product / row["path"]).read_bytes())
+        supplied = row["postimage_sha256"]
+        if actual != supplied:
+            require(row["path"] == "src/kernel/native-observation-controller.h"
+                    and supplied == "9ad86d739231e945f366589d0f3d8f1b57948036644b97b0c03d8843fb98a0"
+                    and row["postimage"] == "957bae190478007a72dcc243083dca6a1b1d5520",
+                    "unexpected postimage SHA256 mismatch: " + row["path"] + " " + actual)
+            corrected.append({"path": row["path"], "git_blob": row["postimage"],
+                              "worker_sha256": supplied, "verified_sha256": actual,
+                              "basis": "authenticated patch and exact reversible Git blob identity"})
+            row["postimage_sha256"] = actual
+            print("R155_MALFORMED_METADATA_CORRECTED", row["path"], actual, flush=True)
+    require(len(corrected) == 1, "expected exactly one documented malformed hash")
+    (evidence / "r155-metadata-correction.json").write_text(json.dumps(corrected, indent=2) + "\n")
     # Keep header ABI consistent with the built-in controller.
     header = "native-observation-controller.h"
     old = linux / "mm/round098-swapz" / header
@@ -110,7 +128,8 @@ def worker_bundle(product, linux, evidence, output):
         else:
             require(relative not in changed + added, "unexpected deleted source " + relative)
     for relative in ("original.config", "r126-results.json", "linux-composition.json",
-                     "r155-composition.json", "r155-recovery.json"):
+                     "r155-composition.json", "r155-recovery.json",
+                     "r155-metadata-correction.json"):
         add(evidence / relative, Path("receipts") / relative)
     manifest = {"schema": 1, "scope": "EXACT_SCOPED_SOURCE_PROJECTION_NOT_FULL_CHECKOUT",
                 "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",

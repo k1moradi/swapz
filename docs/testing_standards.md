@@ -22134,3 +22134,7 @@ Preserve exact three-way conflict inputs and resolve only the pinned nine-hunk c
 ## R155 A1 — worker source projection and byte-owner candidate
 
 Record incomplete workers as incomplete, never manufacture a terminal implementation receipt. Verify the detached A4 artifact tree, encoded parts, archive and full inner manifest; exact six-path reversible overlay and SHA256 postimages before native compilation. Keep built-in and target controller header identities consistent. Export a bounded scoped source projection with per-path Git blob, mode and SHA256 before compilation; workers can implement from those exact files without reconstructing full history. A source projection is not a full kernel checkout or qualification. Original native directed build and relocatable link remain distinct from full vmlinux/module link; do not hide missing providers. No load or device operation, AUTH0 unchanged.
+
+## R155 A1 — exact byte-owner metadata reconciliation
+
+The immutable worker header SHA256 has 62 hex characters (run 47243234246 stopped after exact forward/reverse blob validation). Admit only the explicitly identified malformed metadata field against the authenticated archive/patch and full exact pre/postimage Git blob checks; record the recomputed SHA256 in a separate correction receipt and retain the original report unchanged. All other supplied postimage SHA256 values remain mandatory. No source or admission exception follows. Export small source projection only after verification, independently of compile outcomes.
