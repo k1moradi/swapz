@@ -31,7 +31,7 @@
   "resolved_conflicts": 2,
   "remaining_conflicts": 0,
   "native_run": 47338217637,
-  "native_checkpoint": "native (guard-off) 145058963706: success; native (memcg) 145058964162: in_progress; native (lower) 145058964578: in_progress",
+  "native_checkpoint": "COMPLETED_SUCCESS_ALL_THREE; both guarded full links PASS_NO_LOAD; targeted guard-off directed PASS",
   "r156_full_link": {
     "run": 47328578811,
     "job": 145026040792,
@@ -40,5 +40,29 @@
     "vmlinux_sha256": "dd8136d1185c6594125e51942f69834d4c2d005065718a2cfe1e1a4806a2b524",
     "module_symvers_sha256": "eabef959a1ef4341e8fc93d7bee35bb4bbe56130b897c34df903c459a3db2911",
     "module_sha256": "ef913c3b3d3e44927524bfc95e27472c2e9c3786bbbfd93343361cd35a4d16f6"
-  }
+  },
+  "native_results": "docs/handoff/zswapz/round157/agent1-native-results.json",
+  "native_lanes": [
+    {
+      "lane": "lower",
+      "job": 145058964578,
+      "artifact": 15842697132,
+      "directed_targets": 20,
+      "full_link": "PASS_NO_LOAD"
+    },
+    {
+      "lane": "memcg_migration",
+      "job": 145058964162,
+      "artifact": 15842706601,
+      "directed_targets": 21,
+      "full_link": "PASS_NO_LOAD"
+    },
+    {
+      "lane": "targeted_guard_off_memcg_migration",
+      "job": 145058963706,
+      "artifact": 15842566544,
+      "directed_targets": 21,
+      "full_link": "NOT_RUN"
+    }
+  ]
 }

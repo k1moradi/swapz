@@ -1,0 +1,83 @@
+{
+  "run": 47338217637,
+  "engineering_commit": "871ff7fff02ed2536113a57ce34a7664da9c40e4",
+  "scope": "ORIGINAL_LINUX_7_3_GUARDED_BUILD_LINK_NO_LOAD",
+  "source_composition_sha256": "d02eae0b40fef539a21cc168408b7a2aed8ddfe148c9ac5e2b6f5755b69f34ed",
+  "source_artifact": 15843235190,
+  "source_manifest_sha256": "8b0897b316353838bb312bc2cc28243af3d13d27ac500283d0d1e63738ca6aed",
+  "lanes": [
+    {
+      "lane": "lower",
+      "job": 145058964578,
+      "artifact": 15842697132,
+      "zip_sha256": "e4ffcdfa2c9e4cb609ff0193b2f6abef6aed9e0134dbfe60239b1b6f83d9f8a8",
+      "directed_targets": 20,
+      "full_link": "PASS_NO_LOAD",
+      "vmlinux_sha256": "9871de96057c8df0e204b9fe42363c7f9270bea42407f296cfc8421fdf783e4e",
+      "module_symvers_sha256": "eabef959a1ef4341e8fc93d7bee35bb4bbe56130b897c34df903c459a3db2911",
+      "module_sha256": "02d816b7608d993ae6fab0bc27651c2bf8fedabe643c61552b634d6e1a6e30b5",
+      "module_bytes": 3462112
+    },
+    {
+      "lane": "memcg_migration",
+      "job": 145058964162,
+      "artifact": 15842706601,
+      "zip_sha256": "abed32e4a860c7c5721731175d45c4f79d93709842ab55ccdf6883a0fca38774",
+      "directed_targets": 21,
+      "full_link": "PASS_NO_LOAD",
+      "vmlinux_sha256": "9cf139104cc0399ea575aea4b32c8471b01cd7e734d8cbeaa8c07a2f86e84edb",
+      "module_symvers_sha256": "e3c3a12ba33b61aadb2a818a5bd47e8d5910febb45d33527a311b3a60286899b",
+      "module_sha256": "c40a27e61953f4ec05c70e95f2f28b7be4425d43c8526a4ff313b040615b81a6",
+      "module_bytes": 3489456
+    },
+    {
+      "lane": "targeted_guard_off_memcg_migration",
+      "job": 145058963706,
+      "artifact": 15842566544,
+      "zip_sha256": "e9afc450f397a60f3756daa87f6a96d9a37af1b2da1fdb31bfef6eb99fc4535e",
+      "directed_targets": 21,
+      "full_link": "NOT_RUN",
+      "disabled_guards": [
+        "SWAPZ_COOPERATIVE_OWNER_TEST",
+        "SWAPZ_ROUND155_CENSUS_BYTE_OWNER_TEST"
+      ],
+      "other_historical_guards_retained": true
+    }
+  ],
+  "verification": {
+    "source_files": 145,
+    "source_bytes": 3487797,
+    "local_zip_manifest_git_blob_checks": "PASS",
+    "all_three_r157_composition_receipts_match": true,
+    "all_project_symbol_inventory_missing_sets_empty": true,
+    "external_module_sha256_readback": "PASS_BOTH",
+    "elf_type": "REL",
+    "license": "GPL",
+    "name": "dm_swapz",
+    "vermagic": "7.3.0+ SMP preempt mod_unload",
+    "vmlinux_and_symvers_hash_scope": "CI retained hash receipts; files not downloaded",
+    "active_src_tree": "d6030c23a36e03521f3afbc21ae6c909549e06e3",
+    "native_execution": "NOT_RUN",
+    "physical_qualification": "NO_GO"
+  },
+  "layout": {
+    "method": "readelf --debug-dump=info on actual retained native-domain.o and target-composite.o; DW_TAG_structure_type DW_AT_byte_size, distinct values consistent across compile units",
+    "bio_guard_on": 400,
+    "bio_targeted_guard_off": 296,
+    "bio_delta": 104,
+    "dm_io_guard_on": 824,
+    "dm_io_targeted_guard_off": 624,
+    "dm_io_delta": 200,
+    "dm_io_delta_includes_embedded_bio": 104,
+    "dm_io_other_delta": 96,
+    "cooperative_origin": 88,
+    "cooperative_carrier": 104,
+    "census_byte_owner": 135864,
+    "maximum_extent_buffer": 16384,
+    "census_owner_plus_extent": 152248,
+    "owner_extent_limit": 163840,
+    "remaining_within_owner_extent_limit": 11592,
+    "thread_client_other_allocation_overhead": "NOT_MEASURED",
+    "note": "Struct sizes, not slab allocation sizes or total runtime footprint; do not double count embedded BIO. Guard-off lane has other historical guards enabled."
+  }
+}

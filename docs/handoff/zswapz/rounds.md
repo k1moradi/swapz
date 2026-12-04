@@ -12,12 +12,13 @@ R157 [#275](https://github.com/k1moradi/swapz/issues/275) [closeout](round157/ag
 |---|---|---|
 | R147 startup ABBA / R148 fixed cut and stale credits | Retired sampled bounds | New actual native owner evidence only |
 | R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1, decoder hosted PASS | Phase B OFF; no repeated matrix |
-| R152–R156 native build | R156 [47328578811](https://github.com/k1moradi/swapz/actions/runs/47328578811) full original kernel and external module linkage PASS; no load | R157 exact new stage, original link/guard-off [47338217637](https://github.com/k1moradi/swapz/actions/runs/47338217637) |
+| R152–R157 native build | R157 [47338217637](https://github.com/k1moradi/swapz/actions/runs/47338217637) both guarded full kernel/external module links PASS; directed 20+21+21 targets PASS; targeted guard-off full link NOT_RUN | [Exact evidence](round157/agent1-native-results.json); next build only changed source, no load |
 | R157 worker composition | 35 transport files, 51 hashes, 27 paths, 22 unique, 2 explicit resolutions plus builtin controller; 145 verified source files | [R158 source receipt](round158/source-ready-receipt.json); no historical reconstruction |
 | Native observation and cooperation | Immutable BIO identity, actual DM generation, singleton RAW positive receipt; preallocated SIO | A2 packed/multi-child/rollback/split; A3 actual queue/staging/READ and retained scope |
-| Bounded native traversal | 85 ancestors/4 slices, zero retained refs, 32 charges/64 numeric windows; host only | A5 actual RCU/epoch/RT lock correctness; no replay |
+| Bounded native traversal | 85 ancestors/4 slices, zero retained refs, 32 charges/64 numeric windows; host only | A5 actual RCU/epoch/RT lock correctness; native MEMCG/migration compile/link PASS; no replay |
 | Physical allocation | R154 host N6 M6→3 C1295→1034 peak1024; R155 N1 M3 C2604 no capacity witness; R157 256-block surplus isolation only | A6 actual allocator transfer, unavailable reserve cost; physical UNKNOWN |
-| Census / byte authority | R157 retained read worker and deadline fence, 152192-byte owner/extent; AUTH0 refusal | A4 independent scope proof and retained dispatch; native concurrency unproven |
+| Census / byte authority | R157 retained read worker and deadline fence, native 152248-byte owner/extent; thread/client overhead unmeasured; AUTH0 refusal | A4 independent scope proof and retained dispatch; native concurrency unproven |
+| Native layout cost | Actual DWARF bio 296→400 B, dm_io 624→824 B including embedded BIO; owner+extent 152248 B | A2 minimize ordinary overhead safely; A4 account thread/client/slab separately |
 | RAM admission | Private v2 boot/kernel binding active | Owner-host exact loaded RAM qualification required |
 | Real device ordinary trial | NO_GO | Existing admission + loaded prerequisites + matched blocks and rollback |
 | Direct original compressed handoff | OFF | Phase B separate authorization and provenance/codec lease |
