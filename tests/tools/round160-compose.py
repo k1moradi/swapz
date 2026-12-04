@@ -55,7 +55,8 @@ def unpack(raw, encoding):
             data = tar.extractfile(member).read(member.size + 1)
             require(len(data) == member.size, "archive member length")
             members[name] = data
-    manifests = [name for name in members if Path(name).name in ("SHA256SUMS", "inner-SHA256SUMS", "INNER-SHA256SUMS")]
+    print("ARCHIVE_MEMBERS", sorted(members), flush=True)
+    manifests = [name for name in members if re.fullmatch(r"(?:inner[-_.]?)?sha256(?:sums)?(?:[._-](?:txt|sha256|manifest))?", Path(name).name, re.I)]
     require(len(manifests) == 1, "inner manifest census")
     manifest = manifests[0]
     prefix = manifest[:-len(Path(manifest).name)]
