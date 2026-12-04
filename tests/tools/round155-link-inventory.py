@@ -14,7 +14,7 @@ def symbols(path, flag):
 
 
 def project(name):
-    return name.startswith(("swapz_", "zswap_cooperative_"))
+    return name.startswith(("swapz_", "zswap_cooperative_", "dm_swapz_"))
 
 
 def main():

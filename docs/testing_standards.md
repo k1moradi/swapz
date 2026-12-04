@@ -22181,3 +22181,6 @@ flex/bison. Enable COMPACTION to select MIGRATION and assert effective MEMCG
 and MIGRATION. Link real built-in units and actual target composite separately;
 no duplicate codec copies in a single link, no stub or export suppression.
 Attempt full kernel/module modpost only after directed project closure.
+
+
+R156 A1 native link: inventory dm_swapz_ boundary symbols as well as swapz_/zswap_cooperative_; exact guarded snapshot export repair after proven modpost failure; retain kernel hashes before external modpost and module bytes only on complete link. NO_AUTH, no load.

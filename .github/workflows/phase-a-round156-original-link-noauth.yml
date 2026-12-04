@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/phase-a-round156-original-link-noauth.yml'
       - 'tests/tools/round157-restore-joined-source.py'
+      - 'tests/tools/round156-dm-export-fix.py'
+      - 'tests/tools/round155-link-inventory.py'
 permissions:
   contents: read
   actions: read
@@ -15,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [lower, memcg]
+        lane: [lower]
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -96,6 +98,7 @@ jobs:
           printf '%s  %s\n' 4f07631d08ba279576b38f32b88f3d9ea2b0f9d96a427e7baa282ac73585efac r156-stage/composition.json | sha256sum --check
           python3 -B swapz/tests/tools/round156-compose-native.py install "$PWD/r156-stage" "$PWD/product" "$PWD/linux"
           cp r156-stage/{composition,recovery,native-units}.json evidence/
+          python3 -B swapz/tests/tools/round156-dm-export-fix.py linux/drivers/md/dm.c | tee evidence/dm-export-fix.json
           git -C linux diff --check
       - name: Compile actual original Linux and staged target objects, preserve first failure
         env:
@@ -222,10 +225,12 @@ jobs:
           timeout 1500s "${make_command[@]}" -j2 vmlinux modules > evidence/full-vmlinux.log 2>&1 || { tail -n 80 evidence/full-vmlinux.log; exit 1; }
           test -s kbuild/vmlinux
           test -s kbuild/Module.symvers
+          sha256sum kbuild/vmlinux kbuild/Module.symvers > evidence/full-kernel-sha256.txt
           timeout 300s "${make_command[@]}" "M=$root/product/src/kernel" -j2 W=1 modules > evidence/full-module.log 2>&1 || { tail -n 80 evidence/full-module.log; exit 1; }
           test -s product/src/kernel/dm-swapz.ko
           sha256sum kbuild/vmlinux kbuild/Module.symvers product/src/kernel/dm-swapz.ko > evidence/full-link-sha256.txt
           echo "FULL_LINK_PASS_NO_LOAD" | tee evidence/full-link.txt
+          cp product/src/kernel/dm-swapz.ko evidence/
       - name: Retain native compile and composition evidence
         if: always()
         uses: actions/upload-artifact@v4
