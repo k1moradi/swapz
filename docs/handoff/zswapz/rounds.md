@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R155 [#273](https://github.com/k1moradi/swapz/issues/273) [closeout](round155/agent1-integration.md): A2/A3 incomplete; A4 exact six guarded paths, 20/20 hashes, original directed 15/15 and ld -r PASS. R156 [#274](https://github.com/k1moradi/swapz/issues/274) four independent source-ready lanes. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF native/physical NO_GO.
+R156 [#274](https://github.com/k1moradi/swapz/issues/274) [closeout](round156/agent1-integration.md): three accessible archives, 48 hashes, 23 worker paths, 21 unique composed no conflicts; A4 not attached. R157 [#275](https://github.com/k1moradi/swapz/issues/275) four independent joined-source-ready lanes. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF native/physical NO_GO.
 
 ## Active experiment tracker
 
@@ -12,15 +12,16 @@ R155 [#273](https://github.com/k1moradi/swapz/issues/273) [closeout](round155/ag
 |---|---|---|
 | R147 startup ABBA / R148 fixed cut and stale credits | Retired sampled bounds | New actual native owner evidence only |
 | R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1, decoder hosted PASS | Phase B OFF; no repeated matrix |
-| R152–R154 exact source and MM retirement | R154 nine conflicts resolved, 15/15 directed objects and ld -r PASS, historical CI 10/10 | R155 updated build PASS, no full link |
-| R155 exact original native | [47246003033](https://github.com/k1moradi/swapz/actions/runs/47246003033) 15/15 directed + ld -r PASS; actual missing providers | A1 [existing-unit link 47246772232](https://github.com/k1moradi/swapz/actions/runs/47246772232); full link not proven |
-| Source access | 130 exact files, 872042-byte ZIP verified; A2/A3 no implementation due source setup | [R156 ready receipt](round156/source-ready-receipt.json); no full pack prerequisite |
-| Physical allocation | R154 host N6 M6→3 C1295→1034, peak1024 both; R155 ledger N1 M3 C2604, 8/8 refusals GCC/Clang independently rerun | A4 actual independent authorized dispatcher and deadline lifetime; physical N/M/C UNKNOWN |
-| Observation, resource and bounded scheduling | Seven observed MM unresolved hooks plus migration config, three resource hooks; 32 returned-visit bound not internal bound | A2 receipt, A3 resource, A5 traversal; distinct file/function ownership |
+| R152–R155 staged native compile | R155 original 15/15 directed and ld-r PASS; full link not proven | R156 exact joined source, no new native object result |
+| R156 original lower/MEMCG build | Both modules_prepare missing gelf.h; direct MIGRATION flag ineffective | A1 corrected prereq and COMPACTION; [47327248645](https://github.com/k1moradi/swapz/actions/runs/47327248645) real link domains |
+| Source access / worker delivery | R156 130/130 restored; 142 exact joined files verified; A4 orphan handoff unavailable | [R157 joined receipt](round157/source-ready-receipt.json); A4 attach/recover exact artifact |
+| Native observation and cooperation | A2 eight genuine guarded receipt definitions; A3 K1 begin/bind/end and upper/walk join; 44/44 A1 host cases | A2 exact original/DM generation/lower terminal, A3 actual target resource claims; no native authority |
+| Bounded native traversal | A5 32 charged steps, 4/4 joined fixture configurations; >28 ancestry refusal and native XArray/RCU unproven | A5 coherent bounded policy continuation, native MEMCG/migration build |
+| Physical allocation | R154 host N6 M6→3 C1295→1034 peak1024; R155 ledger N1 M3 C2604 no capacity witness | A4 recover deadline-safe byte owner and independent admitted scope; actual physical UNKNOWN |
 | RAM admission | Private v2 boot/kernel binding active | Owner-host exact loaded RAM qualification required |
 | Real device ordinary trial | NO_GO | Existing admission + loaded prerequisites + matched blocks and rollback |
 | Direct original compressed handoff | OFF | Phase B separate authorization and provenance/codec lease |
-| Dead-code census | R151 968 non-doc paths; 31 declarations/17 unlinked units still users | No justified deletion without new exact dependency proof |
+| Dead-code census | R151 968 non-doc paths; 31 declarations/17 unlinked units still users | No justified deletion without exact dependency proof |
 
 ## Navigation
 
@@ -184,3 +185,4 @@ Each row points to the actual round index (where present) and the retained evide
 | [154](round154/README.md) | [source delta](round154/source-tree-delta.json) · [#272](https://github.com/k1moradi/swapz/issues/272) |
 | [155](round155/README.md) | [R154 closeout](round154/agent1-integration.md) · [issue #273](https://github.com/k1moradi/swapz/issues/273) |
 | [156](round156/README.md) | [R155 closeout](round155/agent1-integration.md) · [source-ready receipt](round156/source-ready-receipt.json) · [issue #274](https://github.com/k1moradi/swapz/issues/274) |
+| [157](round157/README.md) | [R156 closeout](round156/agent1-integration.md) · [joined source receipt](round157/source-ready-receipt.json) · [issue #275](https://github.com/k1moradi/swapz/issues/275) |
