@@ -22206,3 +22206,5 @@ Restore the exact R158 source ZIP; verify immutable R159 transports, bounded arc
 ## R160 exact joined-source restoration
 
 The pinned R159 ZIP is a source candidate, not native or physical qualification. The standalone restore helper verifies archive, composition, recovery and manifest identities, the full file census, exact content SHA256/Git blob identities and declared modes, and refuses an existing destination. No device action.
+
+The exact R159 composition has 23 worker paths and 22 unique changed paths (including one merged shared file), not R158's 24. A1 executed the corrected helper, verified all 154 files/3705771 bytes, and observed both existing-destination and tampered-ZIP refusal.

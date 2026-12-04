@@ -37,7 +37,7 @@ def restore(source, destination):
         index = json.loads(manifest)
         receipt = json.loads(composition)
         require(receipt["all_merges_clean"] and not receipt["conflicts"]
-                and receipt["unique_paths"] == 22 and len(receipt["changes"]) == 24
+                and receipt["unique_paths"] == 22 and len(receipt["changes"]) == 22
                 and receipt["worker_paths"] == 23, "unexpected composition scope")
         entries = {row["path"]: row for row in index["entries"]}
         require(len(entries) == len(index["entries"]) == 154
