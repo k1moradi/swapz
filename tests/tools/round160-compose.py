@@ -20,7 +20,7 @@ spec.loader.exec_module(previous)
 previous.HANDOFF = HANDOFF
 require, identity, ZERO = previous.require, previous.identity, previous.ZERO
 digest = previous.digest
-COUNTS = {2: None, 3: 3, 4: 5, 5: 3, 6: 3, 7: 2, 8: 4}
+COUNTS = {2: 4, 3: 3, 4: 5, 5: 3, 6: 3, 7: 2, 8: 4}
 LIMIT = 2 * 1024 * 1024
 PIN = "9924f34717fa89e1a934887bb806415b1445bfe7"
 
@@ -138,7 +138,7 @@ def stage(base, output):
                    "manifest_entries": verified, "patches": []}
         count, domains = 0, set()
         for name, data in members.items():
-            filename = Path(name).name
+            filename = Path(name).name.removesuffix(".txt")
             if not filename.endswith(".patch") or not data.strip():
                 continue
             # The extra upstream block-core preimage is not in the R159 projection.
