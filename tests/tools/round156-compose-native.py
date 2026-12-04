@@ -29,7 +29,7 @@ PARTS = {
         ("part-02", "aef7f971985475ea495345fd76dd585f33805f77", 6000),
         ("part-03", "6ae51490ed45cf804cbe3793c75b2dc4824c6d2c", 5809)],
     3: [("handoff.tar.xz", "5c280e37f6ae60ba98a036e40450bac592a81c26", 10572)],
-    5: [("handoff.tar.gz.b64", "3479a18dd7c6c377c563e1c8a9d6d9a036494a", 26089)],
+    5: [("handoff.tar.gz.b64", "3479a18dd7c6c377c563e1c8a9d6d9d9a036494a", 26089)],
 }
 
 
@@ -48,6 +48,7 @@ def recover(agent, output):
     folder = HANDOFF / f"agent{agent}"
     pieces = []
     for name, blob, size in PARTS[agent]:
+        require(re.fullmatch(r"[0-9a-f]{40}", blob) is not None, "malformed frozen blob identity")
         path = folder / name
         # Read the immutable Git object rather than potentially filtered checkout bytes.
         actual = subprocess.check_output(["git", "rev-parse", "HEAD:" + str(path.relative_to(ROOT))],

@@ -22166,3 +22166,6 @@ checkout (which may apply filters). Require matching tree entry, computed Git
 blob, byte count and decoded archive SHA256; no hash exception. Wire the MM
 receipt object under its own MM fixture flag and the resource object under the
 cooperative flag.
+
+Correct R156 A1 transcribed Agent 5 archive blob to the independently fetched
+immutable 40-character worker blob identity. Validate frozen blob syntax.
