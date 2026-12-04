@@ -1,0 +1,1 @@
+Original 14-artifact handoff is immutable at 5ba0b11102c30e2467af0196dc48575f001d362d. The two Python files have byte-identical `.py.txt` archival names on current main; exact executable copies live under `tests/tools/physical-receipt/`. Verify historical SHA256SUMS at the original commit, or compare the corresponding `.txt` bytes. No checker admission or physical claim.

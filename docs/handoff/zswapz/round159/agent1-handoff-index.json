@@ -1,0 +1,505 @@
+{
+  "scope": "Immutable R159 handoff census, not source composition or native qualification",
+  "main": "230a4868d3e28adc0f7ba27f39f146c7100f0157",
+  "baseline_artifact": 15863976313,
+  "agents": [
+    {
+      "agent": 2,
+      "commit": "037bbe13f784c7bb3733cab97200735a91bfca9e",
+      "tree": "9b896c0dd99410c1d8b5af3c21887c34cba6be59",
+      "files": [
+        {
+          "name": "README.md",
+          "blob": "0d3afbd8bc999fd61249f33ef59ee941cc8f5445",
+          "size": 861,
+          "mode": "100644"
+        },
+        {
+          "name": "SHA256SUMS",
+          "blob": "6f20cbcedb9410dd838564dd3b714bc4812fca1f",
+          "size": 969,
+          "mode": "100644"
+        },
+        {
+          "name": "handoff.tar.xz.b64.part00",
+          "blob": "3e40dc41c6b96c22eb5c28cc7577219446c82eaa",
+          "size": 5800,
+          "mode": "100644"
+        },
+        {
+          "name": "handoff.tar.xz.b64.part01",
+          "blob": "570d9527218973a2994cd3db591c5e4eb471ba46",
+          "size": 5800,
+          "mode": "100644"
+        },
+        {
+          "name": "handoff.tar.xz.b64.part02",
+          "blob": "e34dae5bf0eb3e8fb614744910fa580af2579e91",
+          "size": 5768,
+          "mode": "100644"
+        },
+        {
+          "name": "numeric-results.json",
+          "blob": "f7420755721d3016d2091a4b24a4a450722bff72",
+          "size": 778,
+          "mode": "100644"
+        },
+        {
+          "name": "report.md",
+          "blob": "2274364cc78b65a1729a41166f9d78ed7d4183d5",
+          "size": 3379,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 3,
+      "commit": "a03ca04ddf319d32342f6016a880c0aa376a589d",
+      "tree": "ecb384dfbbb580e4c00d8f39dc1e2f7ad90b1aba",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "ad61b6bdf7a7e90019b39b26541f420e050f6175",
+          "size": 1132,
+          "mode": "100644"
+        },
+        {
+          "name": "clang.log",
+          "blob": "486566a48025631c5fe8709bf7c68f3b2a7b1db0",
+          "size": 581,
+          "mode": "100644"
+        },
+        {
+          "name": "gcc.log",
+          "blob": "186c9c229215e7b5844435bbaa05de1ef9152879",
+          "size": 501,
+          "mode": "100644"
+        },
+        {
+          "name": "initial.log",
+          "blob": "468c9237603e336f3c38089a118a3c21f3389338",
+          "size": 484,
+          "mode": "100644"
+        },
+        {
+          "name": "layout.log",
+          "blob": "471759fee109e3aa3508005cb22177c718126f1b",
+          "size": 29,
+          "mode": "100644"
+        },
+        {
+          "name": "linux.patch.gz",
+          "blob": "173de078781692d9b1c23626ba32b4003fa987fd",
+          "size": 476,
+          "mode": "100644"
+        },
+        {
+          "name": "numeric-results.json",
+          "blob": "53182c7357162037b56d5aaf5322a85182841ed4",
+          "size": 1564,
+          "mode": "100644"
+        },
+        {
+          "name": "patch-check.log",
+          "blob": "01261be2b8b12bc18e188054433d9bfd4823e00c",
+          "size": 108,
+          "mode": "100644"
+        },
+        {
+          "name": "product.patch.gz",
+          "blob": "2a775e000f9dbdbd54e47493afad315e4b3b05c7",
+          "size": 8897,
+          "mode": "100644"
+        },
+        {
+          "name": "provider-clang.log",
+          "blob": "8a6f57dfb440527cc320a505b4bc5083fb18e818",
+          "size": 153,
+          "mode": "100644"
+        },
+        {
+          "name": "provider-gcc.log",
+          "blob": "8a6f57dfb440527cc320a505b4bc5083fb18e818",
+          "size": 153,
+          "mode": "100644"
+        },
+        {
+          "name": "report.md",
+          "blob": "81cad45ebdd15434734ae604e66bdebe3bd71ea5",
+          "size": 5210,
+          "mode": "100644"
+        },
+        {
+          "name": "reproduction.txt",
+          "blob": "8628c87907ce8ff83882aacd20a6ee3e71ef54e9",
+          "size": 1583,
+          "mode": "100644"
+        },
+        {
+          "name": "restore.log",
+          "blob": "56dd0c3ddf989efb23531e6c5fb9cd99c2285882",
+          "size": 287,
+          "mode": "100644"
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "df29411c34db0481ec5021fd35431a226b71b12f",
+          "size": 3779,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 4,
+      "commit": "9aaef02eff6c7fe775f2dbf2a357c18937324130",
+      "tree": "33038eccc6270440c8bc0c7bde0dd77c82d9fff9",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "de9d2871eb9c14e53897d83dc6f7d5b0c3361166",
+          "size": 827,
+          "mode": "100644"
+        },
+        {
+          "name": "commands.txt",
+          "blob": "a1f208ad762468fefa30442166b152e3f00fa65b",
+          "size": 1571,
+          "mode": "100644"
+        },
+        {
+          "name": "final-clang.txt",
+          "blob": "66c0585443544aaf7161700dd7c20cf118d8025d",
+          "size": 971,
+          "mode": "100644"
+        },
+        {
+          "name": "final-gcc.txt",
+          "blob": "66c0585443544aaf7161700dd7c20cf118d8025d",
+          "size": 971,
+          "mode": "100644"
+        },
+        {
+          "name": "initial-gcc.txt",
+          "blob": "32b101803fb423eb82aae1afcad822419fe38d31",
+          "size": 554,
+          "mode": "100644"
+        },
+        {
+          "name": "numeric-results.json",
+          "blob": "be708b79abdbcf1a07fe43688ae998631715a773",
+          "size": 2489,
+          "mode": "100644"
+        },
+        {
+          "name": "patch-validation.txt",
+          "blob": "8fd9a0a51a8c74e864535d6784246bc6a88449a3",
+          "size": 283,
+          "mode": "100644"
+        },
+        {
+          "name": "product.patch.gz.b64",
+          "blob": "848ce5010961cee3b8c8f1e4e572544d3ba513dd",
+          "size": 7745,
+          "mode": "100644"
+        },
+        {
+          "name": "report.md",
+          "blob": "982ad37c041715f03736c80f98d1ff01afb681af",
+          "size": 7722,
+          "mode": "100644"
+        },
+        {
+          "name": "restore.txt",
+          "blob": "da70c408df8bbf4c7899c8ba6ee6b83fbf77cd67",
+          "size": 81,
+          "mode": "100644"
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "533d4d6813f1d60ab0c13cd98df971ac976a98fe",
+          "size": 1960,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 5,
+      "commit": "230a4868d3e28adc0f7ba27f39f146c7100f0157",
+      "tree": "9ed510953aa8d3f2bacde802704cbeade9fe5f20",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "b1f7201bcf69d058c69a92c09d3fcc1108a4b36a",
+          "size": 412,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/SHA256SUMS",
+          "blob": "2d98bc70d7b443b23ef1106f4253674650fd7a79",
+          "size": 1284,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/alternative-handoff.tar.xz",
+          "blob": "f3ce4ced11edf89ab0073262e9ec144429576a8b",
+          "size": 13388,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/archive-receipt.md",
+          "blob": "66f0e4a173c83651989ca8a2ceec5b15f7b3a434",
+          "size": 854,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/commands.txt",
+          "blob": "bc7b76eb500ffe2997a92b0339ee6db549bebddb",
+          "size": 1850,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/numeric-results.json",
+          "blob": "0243f7ecfec7f2d38b11523da7a82e5d0655edde",
+          "size": 1978,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/report.md",
+          "blob": "2b3aa32a0b2a46b0b63f33fa8f5cfcbc1d35f088",
+          "size": 6975,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/source-identities.json",
+          "blob": "8faa02442dc5b1619d302bb5a9fa53cfcabf1951",
+          "size": 2556,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/transport/part-aa",
+          "blob": "192397cc00b90c688f8aa578d47a91d5fe7080df",
+          "size": 4501,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/transport/part-ab",
+          "blob": "d2ad0789fef0615262e9b28af64887589d4594bf",
+          "size": 4501,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/transport/part-ac",
+          "blob": "8b1c1dd9e24e35023a983c0f7b24cd0585bb9738",
+          "size": 4501,
+          "mode": "100644"
+        },
+        {
+          "name": "alternative-in-slice-recovery/transport/part-ad",
+          "blob": "4a3b97bd8fa1f6cdfe9a003ad074dd72dfbe48cd",
+          "size": 4352,
+          "mode": "100644"
+        },
+        {
+          "name": "commands.txt",
+          "blob": "2184439ec914c4f91f92deb01c664060dac7f1c9",
+          "size": 2168,
+          "mode": "100644"
+        },
+        {
+          "name": "handoff.tar.xz",
+          "blob": "ab3dc4e8798fb6fe834f45a7e93d22d968a104a5",
+          "size": 6712,
+          "mode": "100644"
+        },
+        {
+          "name": "numeric-results.json",
+          "blob": "f4519ed08435d58d600730c98c5715384c1c079a",
+          "size": 1624,
+          "mode": "100644"
+        },
+        {
+          "name": "report.md",
+          "blob": "62cc72f28d57ee2d5c7ed5d8a0de83b046738b21",
+          "size": 7437,
+          "mode": "100644"
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "254bdc43d9e4c49b3b79f171782a5af9c1c91c73",
+          "size": 2736,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 6,
+      "commit": "0b6023f24e2690a0151e2d7a8c7b5f68d657f543",
+      "tree": "3ad8e8a4d026da2304df3143ea9939f0054faefe",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "f00353ad39b660d7e0f9afc63c1336262efaf255",
+          "size": 915,
+          "mode": "100644"
+        },
+        {
+          "name": "commands.txt",
+          "blob": "bbd374a330a4fd500da7cd0f5035530e871fa46b",
+          "size": 2031,
+          "mode": "100644"
+        },
+        {
+          "name": "final.log",
+          "blob": "eecb4258e9aaaf7cee5fed77c8048bfc5cd295b6",
+          "size": 2201,
+          "mode": "100644"
+        },
+        {
+          "name": "initial.log",
+          "blob": "fd823d0ec46acda38c5860a26970da0e67b9535d",
+          "size": 332,
+          "mode": "100644"
+        },
+        {
+          "name": "layout.log",
+          "blob": "23a0a719e3be9a24739784980502d4edf100f886",
+          "size": 137,
+          "mode": "100644"
+        },
+        {
+          "name": "numeric-results.json",
+          "blob": "9006fbe49b069ddd437fb847d2d63dcabb197319",
+          "size": 3330,
+          "mode": "100644"
+        },
+        {
+          "name": "patch-validation.txt",
+          "blob": "62eca838bbe666a6e9005e320be9671e67469f01",
+          "size": 830,
+          "mode": "100644"
+        },
+        {
+          "name": "product.patch.gz.b64.part00",
+          "blob": "705791c7b263a4d7f2748e8ce7b7517212e5ed5e",
+          "size": 3200,
+          "mode": "100644"
+        },
+        {
+          "name": "product.patch.gz.b64.part01",
+          "blob": "926e7f6c1ab533e6e0c67eb271e0eaf25b2fb912",
+          "size": 3156,
+          "mode": "100644"
+        },
+        {
+          "name": "report.md",
+          "blob": "f31e721e2233dd308cdee2546bd34920d6355e5b",
+          "size": 6610,
+          "mode": "100644"
+        },
+        {
+          "name": "restore.log",
+          "blob": "3d39baf782bc9a8efc25118f52e947721e6e40a1",
+          "size": 131,
+          "mode": "100644"
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "cf6876fdffb09850c2d4c2c42a78486f32a3d92c",
+          "size": 1894,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 7,
+      "commit": "5ba0b11102c30e2467af0196dc48575f001d362d",
+      "tree": "e08937b2da1ae635e2d7716d683d0c8b293cf7aa",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "ec48be1e5998e6779b32316b9ea8900f3142d1b5",
+          "size": 1075,
+          "mode": "100644"
+        },
+        {
+          "name": "census.md",
+          "blob": "a55bd3d2a102f10b2fe58bed41b67f857c2113ad",
+          "size": 2753,
+          "mode": "100644"
+        },
+        {
+          "name": "check-receipt.py",
+          "blob": "14859a5d06ff07bc685b24c54cacc50dc83d680e",
+          "size": 7832,
+          "mode": "100755"
+        },
+        {
+          "name": "cleanup.patch",
+          "blob": "141861e6efab9384910f4a0fb30fad76a61d1bc1",
+          "size": 1769,
+          "mode": "100644"
+        },
+        {
+          "name": "final.log",
+          "blob": "ef53fedd59b7da1c580e6eced68d32f1be260726",
+          "size": 482,
+          "mode": "100644"
+        },
+        {
+          "name": "first-failure.log",
+          "blob": "f7416746714b1f754c06496247489b91306b00d6",
+          "size": 60,
+          "mode": "100644"
+        },
+        {
+          "name": "numeric-results.json",
+          "blob": "972fe6b5556cb3763db4e65e07606381c9221bfc",
+          "size": 1570,
+          "mode": "100644"
+        },
+        {
+          "name": "publication-first-failure.log",
+          "blob": "6fab9308d29f9953390bf6750d9a308b0eb71f18",
+          "size": 46,
+          "mode": "100644"
+        },
+        {
+          "name": "report.md",
+          "blob": "96c9406d9b25d7984ce63f5940ea0440b6f0d374",
+          "size": 4639,
+          "mode": "100644"
+        },
+        {
+          "name": "reproduction.md",
+          "blob": "43f95cddcea911e2cd22a3409020c80d2db2211f",
+          "size": 1833,
+          "mode": "100644"
+        },
+        {
+          "name": "restore.log",
+          "blob": "da70c408df8bbf4c7899c8ba6ee6b83fbf77cd67",
+          "size": 81,
+          "mode": "100644"
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "a9dfc001883027fc092538ee40d71b9baa3f513c",
+          "size": 846,
+          "mode": "100644"
+        },
+        {
+          "name": "test-check-receipt.py",
+          "blob": "f7ab7f2bb2af6f50f0dca4ca8ef8c555fa6579bb",
+          "size": 5329,
+          "mode": "100755"
+        },
+        {
+          "name": "trial-plan.md",
+          "blob": "95681a90f2eee7d789b9261f84c3c40bb8c849b8",
+          "size": 5115,
+          "mode": "100644"
+        }
+      ]
+    }
+  ]
+}
