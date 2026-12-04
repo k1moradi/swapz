@@ -1,0 +1,10 @@
+diff --git a/docs/handoff/zswapz/rounds.md b/docs/handoff/zswapz/rounds.md
+--- a/docs/handoff/zswapz/rounds.md
++++ b/docs/handoff/zswapz/rounds.md
+@@ -5,5 +5,5 @@
+ ## Current state
+ 
+-R157 [#275](https://github.com/k1moradi/swapz/issues/275) [native evidence](round157/agent1-native-results.json): both guarded original kernel/external module links PASS_NO_LOAD; targeted guard-off directed PASS only. R158 [#276](https://github.com/k1moradi/swapz/issues/276) [A1 handoff closeout](round158/agent1-integration.md): all five handoffs attached (47 transport files); R158 source composition PASS (150 files), joined host 12/12 PASS, both guarded native full links PASS_NO_LOAD, guard-off 21/21 directed PASS only ([receipt](round158/agent1-native-results.json)); loaded NOT_RUN. R159 [#277](https://github.com/k1moradi/swapz/issues/277) [assignments](round159/README.md): six independent lanes; verified R158 joined artifact with independent R157/predecessor fallback. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native/physical NO_GO; -EACCES; 90s.
++Historical evidence: R157 [#275](https://github.com/k1moradi/swapz/issues/275) [native receipt](round157/agent1-native-results.json); R158 [#276](https://github.com/k1moradi/swapz/issues/276) [A1 closeout](round158/agent1-integration.md), [native receipt](round158/agent1-native-results.json), [joined source receipt](round159/source-ready-receipt.json). See tracker below for build-only results and open gates. R159 [#277](https://github.com/k1moradi/swapz/issues/277) [assignments](round159/README.md): six independent lanes; loaded NOT_RUN. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native/physical NO_GO; -EACCES; 90s.
+ 
+ ## Active experiment tracker

@@ -1,0 +1,62 @@
+{
+  "round": 159,
+  "agent": 7,
+  "kind": "rootless receipt checker unit tests only",
+  "conclusion": "HANDOFF_READY_QUALIFICATION_BLOCKED",
+  "python": "3.13.5",
+  "unittest_methods": 6,
+  "pass": 6,
+  "failed": 0,
+  "negative_mutation_subtests": 15,
+  "fixture_only": {
+    "positive": {
+      "raw_live": 2,
+      "packed_live": 1,
+      "settled_delta": 1,
+      "peak_delta": 1
+    },
+    "peak_penalty": {
+      "raw_peak": 2,
+      "packed_peak": 4,
+      "peak_delta": -2
+    },
+    "holes_abandoned": {
+      "raw_settled": 2,
+      "packed_settled": 3,
+      "settled_delta": -1
+    }
+  },
+  "actual_physical": {
+    "raw_blocks": null,
+    "packed_blocks": null,
+    "settled_unavailable": null,
+    "peak_unavailable": null,
+    "byte_oracle_errors": null
+  },
+  "native_previous": {
+    "run": 47380631032,
+    "jobs": [
+      145207455231,
+      145207454619,
+      145207455393
+    ],
+    "guarded_full_links": "2 PASS_NO_LOAD",
+    "guard_off_full_link": "NOT_RUN"
+  },
+  "new_native": "NOT_RUN",
+  "new_ci": "NOT_RUN",
+  "loaded": "NOT_RUN",
+  "physical": "NO_GO",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "phase_b": "OFF",
+  "registration": "-EACCES",
+  "watchdog_seconds": 90,
+  "proven_deletable_paths": [],
+  "first_actual_failure": "curl: (6) Could not resolve host: raw.githubusercontent.com; recovered with connector and exact helper blob verification",
+  "source_manifest": "143d0c91efc17449db513f5181b82277489b7720e88b4f34496c5e9ccdf2d737"
+}

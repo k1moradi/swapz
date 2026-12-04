@@ -1,0 +1,19 @@
+{
+  "assignment": "f17fb7623a61dd292d8832f614b017b9c5a0ce21",
+  "baseline": {
+    "artifact": 15863976313,
+    "zip_bytes": 1940316,
+    "zip_sha256": "b7f244c93dd10ebb3ab51fe47c40c132abf0d49d20d7594f1c9629adc92b8543",
+    "manifest_sha256": "143d0c91efc17449db513f5181b82277489b7720e88b4f34496c5e9ccdf2d737",
+    "restore_helper_blob": "c645228f92ba449d5c2777421e8c5a909d8ffd4e",
+    "source_files": 150,
+    "source_bytes": 3632124,
+    "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "config_sha256": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d"
+  },
+  "local_verified": true,
+  "checker_git_blob": "14859a5d06ff07bc685b24c54cacc50dc83d680e",
+  "test_git_blob": "f7ab7f2bb2af6f50f0dca4ca8ef8c555fa6579bb",
+  "tracker_blob": "c1a6b2b31ea9b383145fdad87846bad5648d9486",
+  "active_source_changed": false
+}

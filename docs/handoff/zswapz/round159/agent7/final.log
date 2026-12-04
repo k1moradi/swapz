@@ -1,0 +1,11 @@
+test_duplicate_json (__main__.Test.test_duplicate_json) ... ok
+test_fixture_refused_cli_path (__main__.Test.test_fixture_refused_cli_path) ... ok
+test_holes_are_unavailable (__main__.Test.test_holes_are_unavailable) ... ok
+test_matched (__main__.Test.test_matched) ... ok
+test_mutations (__main__.Test.test_mutations) ... ok
+test_peak_penalty (__main__.Test.test_peak_penalty) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.008s
+
+OK
