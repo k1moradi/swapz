@@ -20,7 +20,7 @@ spec.loader.exec_module(previous)
 previous.HANDOFF = HANDOFF
 require, identity, ZERO = previous.require, previous.identity, previous.ZERO
 digest = previous.digest
-COUNTS = {2: 4, 3: 3, 4: 5, 5: 3, 6: 3, 7: 2, 8: 4}
+COUNTS = {2: 5, 3: 3, 4: 5, 5: 3, 6: 3, 7: 2, 8: 4}
 LIMIT = 2 * 1024 * 1024
 PIN = "9924f34717fa89e1a934887bb806415b1445bfe7"
 
@@ -56,7 +56,7 @@ def unpack(raw, encoding):
             require(len(data) == member.size, "archive member length")
             members[name] = data
     print("ARCHIVE_MEMBERS", sorted(members), flush=True)
-    manifests = [name for name in members if re.fullmatch(r"(?:inner[-_.]?)?sha256(?:sums)?(?:[._-](?:txt|sha256|manifest))?", Path(name).name, re.I)]
+    manifests = [name for name in members if re.fullmatch(r"(?:inner[-_.]?)?sha256(?:sums)?(?:[._-](?:txt|sha256|manifest|inner))?", Path(name).name, re.I)]
     require(len(manifests) == 1, "inner manifest census")
     manifest = manifests[0]
     prefix = manifest[:-len(Path(manifest).name)]
@@ -88,6 +88,8 @@ def recover(entry, output):
         raw = remote[name] if agent == 8 else base64.b64decode(b"".join(remote[name].split()), validate=True)
         require(checksum is None or digest(raw) == checksum, "decoded archive identity")
         members, count = unpack(raw, encoding)
+    if agent == 2:
+        members["linux.patch"] = members["linux.patch"] + members["native-block-core.patch"]
     print("RECOVERED", agent, sorted(members), flush=True)
     for name, data in members.items():
         path = output / ("agent" + str(agent)) / previous.prior.safe(name)
@@ -128,6 +130,12 @@ def stage(base, output):
             "8d593b2e9d096bfde792b9fb7536073af04da001c768406b2146eb64b81c6e57",
             "baseline manifest")
     output.mkdir()
+    # Exact upstream preimage absent from the R159 scoped projection.
+    upstream = HANDOFF / "agent1" / "blk-core.c.txt"
+    require(identity(upstream)[0] == "8836c7028568b08640d0a1c26fe908dd8ebead4f", "pinned original block-core identity")
+    core = base / "linux/block/blk-core.c"
+    require(not core.exists(), "unexpected scoped block-core preimage")
+    shutil.copy2(upstream, core)
     entries = json.loads((HANDOFF / "agent1-handoff-index.json").read_text())["agents"]
     entries = [entry for entry in entries if entry["agent"] in COUNTS]
     require([entry["agent"] for entry in entries] == list(COUNTS), "agent census")
