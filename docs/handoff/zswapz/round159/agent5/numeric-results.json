@@ -1,0 +1,10 @@
+{
+  "round": 159, "agent": 5, "status": "REPORT_READY_HOST_CANDIDATE_ONLY",
+  "source_artifact": 15863976313, "source_files": 150, "source_bytes": 3632124,
+  "predecessor_native_run": 47380631032, "predecessor_guarded_full_links": "2/2 PASS_NO_LOAD",
+  "r159_native_ci_run": null, "r159_native_compile": "NOT_RUN", "loaded": "NOT_RUN", "lkmm_parser": "NOT_RUN", "lkmm_execution": "NOT_RUN", "rt_lockdep_kcsan": "NOT_RUN",
+  "host": {"gcc": "14.2.0", "clang": "17.0.0", "compiler_config_groups_pass": 4, "compiler_config_groups_total": 4, "memcg_cases_per_compiler": 7, "no_memcg_cases_per_compiler": 3, "first_failure": "second node handoff after unrelated epoch mutation", "second_failure": "refault pre-claim assertion", "external_slices": 64, "unrelated_mutations": 126, "fixture_handoffs": 64, "ancestor_checks": 128, "deep_prefix_checks": 28, "retained_fixture_refs_after_each_slice": 0, "refault_credits_preserved": [3,7], "max_cold_attempt_per_slice": 1, "traversal_charge_limit": 32, "pool_probe_limit": 255},
+  "changed_linux_paths": 2, "changed_product_paths": 1, "ordinary_function_bodies_unchanged": 11, "full_linux_files_unchanged_checked": 4, "patch_forward_reverse": "PASS",
+  "native_anon_tmpfs": "NOT_RUN", "native_reclaim_offline": "NOT_RUN", "native_read_write_progress": "NOT_RUN", "actual_physical_io": false, "net_capacity_delta": null,
+  "auth": 0, "phase_a": "BLOCKED", "phase_b": "OFF", "observation": "UNKNOWN", "persistence": "UNPROVEN", "route": "ORDINARY", "experiments": "OFF", "registration": "-EACCES", "watchdog_seconds": 90, "physical": "NO_GO", "active_production_source_changed": false
+}

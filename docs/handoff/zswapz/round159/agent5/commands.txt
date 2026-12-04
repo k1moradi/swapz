@@ -1,0 +1,22 @@
+# R159 A5 reproduction (rootless only, no device or module action)
+# Obtain exact artifact 15863976313 and pinned helper tests/tools/round159-restore-joined-source.py via GitHub.
+# Verify helper Git blob c645228f92ba449d5c2777421e8c5a909d8ffd4e.
+git hash-object round159-restore-joined-source.py
+sha256sum github-actions-artifact-15863976313.zip
+python3 -B round159-restore-joined-source.py github-actions-artifact-15863976313.zip joined
+# From published agent5 folder; verify outer hashes, then extract raw patch/log/LKMM archive.
+sha256sum -c SHA256SUMS
+tar -xJf handoff.tar.xz -C "$PRIVATE_HANDOFF_DIR"
+(cd "$PRIVATE_HANDOFF_DIR" && sha256sum -c INNER-SHA256SUMS)
+# Domain-root full-index patches against exact joined source, no R158 reapply.
+(cd joined/linux && git apply --check "$PRIVATE_HANDOFF_DIR/linux.patch" && git apply "$PRIVATE_HANDOFF_DIR/linux.patch")
+(cd joined/product && git apply --check "$PRIVATE_HANDOFF_DIR/product.patch" && git apply "$PRIVATE_HANDOFF_DIR/product.patch")
+(cd joined/linux && git apply --check --reverse "$PRIVATE_HANDOFF_DIR/linux.patch")
+(cd joined/product && git apply --check --reverse "$PRIVATE_HANDOFF_DIR/product.patch")
+CC=gcc python3 -Bu joined/product/tests/runtime/native/mapping/cooperative-traversal.py joined/linux --progress-regression
+CC=clang python3 -Bu joined/product/tests/runtime/native/mapping/cooperative-traversal.py joined/linux --progress-regression
+# New test negative control: before Linux patch apply, apply product patch only and run GCC progress fixture; expect epoch assertion. Original raw logs used initial smaller 3-node variant; final 64-node case extends it.
+# LKMM candidates: exact full original kernel c339f4010dea8b0d754f84ace70cd1b089878ef8 required, herd7 unavailable here. Expected Never, NOT_RUN.
+(cd "$ORIGINAL_LINUX/tools/memory-model" && herd7 -conf linux-kernel.cfg "$PRIVATE_HANDOFF_DIR/epoch-refresh.litmus")
+(cd "$ORIGINAL_LINUX/tools/memory-model" && herd7 -conf linux-kernel.cfg "$PRIVATE_HANDOFF_DIR/rcu-retire.litmus")
+# A1 owns new native directed compile with same exact guarded lane settings as R158, no replay of predecessor; no loaded or physical command authorized.

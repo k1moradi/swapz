@@ -1,0 +1,56 @@
+{
+  "scope": "exact R158 joined projection; local staging commits not upstream kernel commits",
+  "pinned_prompt": "f17fb7623a61dd292d8832f614b017b9c5a0ce21",
+  "source_artifact": 15863976313,
+  "source_run": 47379728109,
+  "source_job": 145204257853,
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "zip_bytes": 1940316,
+  "zip_sha256": "b7f244c93dd10ebb3ab51fe47c40c132abf0d49d20d7594f1c9629adc92b8543",
+  "restore_helper_blob": "c645228f92ba449d5c2777421e8c5a909d8ffd4e",
+  "manifest_sha256": "143d0c91efc17449db513f5181b82277489b7720e88b4f34496c5e9ccdf2d737",
+  "restored_files": 150,
+  "restored_bytes": 3632124,
+  "domains": {
+    "linux": {
+      "baseline_commit": "24a1069e5fafc4251a56ce54a3dfa2c0858d8854",
+      "baseline_tree": "d1d0b5f4cef67ceb9daf3a5278cba730caa615c4",
+      "candidate_commit": "1c54275c658f46f910c965089bf7a95751af627f",
+      "candidate_tree": "3b35c88c5dc5869f2a86418470a9228013917889",
+      "patch_sha256": "8de587f56f7caebb3ec88b91b78188e243466117dd61aa5972adf8de1f2a11de",
+      "paths": [
+        {
+          "path": "mm/memcontrol.c",
+          "before_blob": "6e58086b532d58f859b024ae55d380159ec82779",
+          "after_blob": "2146da671e30e908fa514f05fa061e6098ac6ca5",
+          "before_sha256": "2893e9ed33d09020d81fba3433fa422be7ab317e2f249b15ac3c9c6bc63c3502",
+          "after_sha256": "1bb9ff62d508049e3078eb668433d0931a86d16980d6ff4325e5953fba92a91f"
+        },
+        {
+          "path": "mm/zswap.c",
+          "before_blob": "14a3d4fe2ae96535bd5bf3d4a3b923d238f75afb",
+          "after_blob": "f6607fe6f1447a6233016977ccd6cc1aca82860f",
+          "before_sha256": "3c469f1815fe3e16a69eb2facbab6dd2565854374a9cd7183f89761af177ee81",
+          "after_sha256": "168c28240dece7871b1017ea1b8c941b361673ca24590d6055513d914620ce8d"
+        }
+      ]
+    },
+    "product": {
+      "baseline_commit": "4d2ec85c7b60ed0205886b81f8aab7fafe7fd3fe",
+      "baseline_tree": "816027e391e674d59c21d898c8c5dddfbebb1fab",
+      "candidate_commit": "04dcd186f5418419745409060bcae7cb1acbca83",
+      "candidate_tree": "575fc52ce86801fca003ba584ea1b4443671aefa",
+      "patch_sha256": "8fe1e96c50a7181b0e3602fbb8d49c3d744eb809d92d00e81f1cff85225d51b0",
+      "paths": [
+        {
+          "path": "tests/runtime/native/mapping/cooperative-traversal.py",
+          "before_blob": "aa295ed8618c03bff466fa827d9d43c241d59603",
+          "after_blob": "b31da1b44d3bca601809eaab90fdb24bf18224a6",
+          "before_sha256": "58f9f9a3f48463f6c71ce5c7b7c645325470a7e3b9f25331792fb55a47329796",
+          "after_sha256": "d6dc132a5cf94e7244a412073b73ae9975755596bf3580624bc64d550d25ae29"
+        }
+      ]
+    }
+  },
+  "first_failure_fixture_blob": "662658aede1c60a3ce907066c0389c52b4d2a3f6"
+}
