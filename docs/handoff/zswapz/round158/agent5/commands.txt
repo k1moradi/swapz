@@ -1,0 +1,25 @@
+# GitHub connector download_workflow_artifact 15843235190; fetch_file pinned restore helper 871ff7fff02ed2536113a57ce34a7664da9c40e4:tests/tools/round158-restore-joined-source.py
+# Exact helper transcribed from connector and verified before execution.
+test "$(git hash-object /tmp/round158-restore-joined-source.py)" = 4687b6f7c2e24bc756bb12d4bb4c96f5081f198a
+python3 -B /tmp/round158-restore-joined-source.py /mnt/data/github-actions-artifact-15843235190.zip /tmp/new-r158-source
+cd /tmp/new-r158-source
+sha256sum manifest.json
+git init -b main; git add .; git -c user.name=agent5 -c user.email=agent5@localhost commit -m baseline
+# Reproduction: apply the exact edited candidate (domain-root patches).
+git apply --directory=linux /tmp/a5-r158/linux.patch
+git apply --directory=product /tmp/a5-r158/product.patch
+CC=gcc python3 product/tests/runtime/native/mapping/cooperative-traversal.py linux
+CC=clang python3 product/tests/runtime/native/mapping/cooperative-traversal.py linux
+python3 -B /tmp/a5-r158/guard-off.py HEAD
+git diff --check
+# Patch creation from actual edits:
+for domain in linux product; do git diff --full-index --binary --relative="$domain" -- "$domain" > "/tmp/a5-r158/$domain.patch"; done
+# Exact independent index verification of original local commit trees:
+BASE=9d55ba14b82097ae15b5f820b316747851c0b4be; CAND=58ce555bd75a88a53c018730db75339a61ca113e
+IDX=$(mktemp); rm "$IDX"; export GIT_INDEX_FILE="$IDX"; git read-tree "$BASE"
+for domain in linux product; do git apply --cached --directory="$domain" "/tmp/a5-r158/$domain.patch"; done
+test "$(git write-tree)" = "$(git rev-parse "$CAND^{tree}")"
+for domain in product linux; do git apply --cached --reverse --directory="$domain" "/tmp/a5-r158/$domain.patch"; done
+test "$(git write-tree)" = "$(git rev-parse "$BASE^{tree}")"
+rm -f "$IDX"; unset GIT_INDEX_FILE
+# LKMM candidates supplied, herd7 unavailable; no native load or Kbuild performed.
