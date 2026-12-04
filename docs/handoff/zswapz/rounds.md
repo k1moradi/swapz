@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R158 [#276](https://github.com/k1moradi/swapz/issues/276) [native evidence](round158/agent1-native-results.json): both guarded full links PASS_NO_LOAD; directed guard-off only. R159 [#277](https://github.com/k1moradi/swapz/issues/277) [A1 closeout](round159/agent1-integration.md): 76 handoff files, 23 exact reversible paths, 22 unique, 154 joined files/3705771 bytes, 14/14 combined host checks; A7 checker 6/6 PASS; R159 memcg full link PASS_NO_LOAD, guard-off directed PASS, lower pending at checkpoint. R160 [#278](https://github.com/k1moradi/swapz/issues/278) [assignments](round160/README.md) · [verified source receipt](round160/source-ready-receipt.json): seven independent lanes, no CI dependency. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native runtime/physical NO_GO; -EACCES; 90s.
+R158 [#276](https://github.com/k1moradi/swapz/issues/276) [native evidence](round158/agent1-native-results.json): both guarded full links PASS_NO_LOAD; directed guard-off only. R159 [#277](https://github.com/k1moradi/swapz/issues/277) [A1 closeout](round159/agent1-integration.md): 76 handoff files, 23 exact reversible paths, 22 unique, 154 joined files/3705771 bytes, 14/14 combined host checks; A7 checker 6/6 PASS; both R159 guarded full links PASS_NO_LOAD, guard-off 21/21 directed only ([native evidence](round159/agent1-native-results.json)). R160 [#278](https://github.com/k1moradi/swapz/issues/278) [assignments](round160/README.md) · [verified source receipt](round160/source-ready-receipt.json): seven independent lanes, no CI dependency. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native runtime/physical NO_GO; -EACCES; 90s.
 
 ## Active experiment tracker
 
@@ -14,7 +14,7 @@ R158 [#276](https://github.com/k1moradi/swapz/issues/276) [native evidence](roun
 | R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1, decoder hosted PASS | Phase B OFF; no repeated matrix |
 | R152–R157 native build | Both guarded full links PASS_NO_LOAD; directed 20+21+21 targets PASS; full guard-off link NOT_RUN | [Evidence](round157/agent1-native-results.json); R158 changed-source links now complete; see next row |
 | R158 handoffs | 47 attached files, 27 exact reversible paths, 24 unique, 150 joined files/3632124 bytes, 12/12 combined host checks PASS | [Index](round158/agent1-handoff-index.json); [joined receipt](round159/source-ready-receipt.json); [R158 native receipt](round158/agent1-native-results.json): 20+21+21 directed PASS, two full links PASS_NO_LOAD; next: new changed-source integration only |
-| R159 handoffs | 76 attached files; 23 reversible paths, 22 unique, one overlap; 154 verified source files; 14/14 joined host; checker PASS | [A1 closeout](round159/agent1-integration.md); [ready receipt](round160/source-ready-receipt.json); changed-source native/runtime gates |
+| R159 handoffs | 76 attached files; 23 reversible paths, 22 unique, one overlap; 154 verified source files; 14/14 joined host; checker PASS | [A1 closeout](round159/agent1-integration.md); [ready receipt](round160/source-ready-receipt.json); [R159 native evidence](round159/agent1-native-results.json): both guarded full links PASS_NO_LOAD; loaded/runtime gates remain |
 | A2 terminal | One aligned split/chain and exact root ledger host PASS; +16 B/BIO estimate | Native partition, nested/requeue/remap/reissue, sync packed, definitive pre-submit NO_IO; retain uncertain debt |
 | A3 resources | R159 preallocated ordered mailbox/ACK, FIFO and separate lower READ pools | Actual per-transfer dynamic lease adapter, true DM clone reserve, fallible lifecycle fences; no fixed registration serial substitution |
 | A4 census | R159 stack BIO removes 75712 B private reserve; 250176→174464 B estimated census lower bound | Native stack frame/chained lifetime, independent scope/raw alias/freeze proof; no positive caller |
@@ -23,7 +23,7 @@ R158 [#276](https://github.com/k1moradi/swapz/issues/276) [native evidence](roun
 | Native layout cost | R157 bio +104 B, dm_io +200 B inclusive; R159 A2 +16 B/BIO host, A3 local +72 B, A6 authority +0 host | Native slab/frame and total retained RAM, A3 READ pools separately, no double count |
 | RAM admission and real device | A7 offline checker 6/6, 15 negative subtests, NO_GO | Independent capture/provenance, loaded RAM qualification, owner admission and matched physical/byte evidence |
 | Direct original compressed handoff | OFF; R151 4KiB host builder/decoder historical | A8 class-aware 8/16KiB typed RAW packing and codec lease host-only; no Phase B activation |
-| Dead-code census | R159 scoped 154-predecessor census zero proven deletable; R151 968 non-doc paths with real users | Exact full-config/build/test proof only; no speculative deletion |
+| Dead-code census | R159 scoped 150-file predecessor census zero proven deletable; R151 968 non-doc paths with real users | Exact full-config/build/test proof only; no speculative deletion |
 
 ## Navigation
 
