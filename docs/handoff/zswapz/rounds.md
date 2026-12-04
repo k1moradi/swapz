@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R157 [#275](https://github.com/k1moradi/swapz/issues/275) [native evidence](round157/agent1-native-results.json): both guarded original kernel/external module links PASS_NO_LOAD; targeted guard-off directed PASS only. R158 [#276](https://github.com/k1moradi/swapz/issues/276) [A1 handoff closeout](round158/agent1-integration.md): all five handoffs attached (47 transport files); R158 source composition PASS (150 files), joined host 12/12 PASS, native build pending. R159 [#277](https://github.com/k1moradi/swapz/issues/277) [assignments](round159/README.md): six independent lanes; verified R158 joined artifact with independent R157/predecessor fallback. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native/physical NO_GO; -EACCES; 90s.
+R157 [#275](https://github.com/k1moradi/swapz/issues/275) [native evidence](round157/agent1-native-results.json): both guarded original kernel/external module links PASS_NO_LOAD; targeted guard-off directed PASS only. R158 [#276](https://github.com/k1moradi/swapz/issues/276) [A1 handoff closeout](round158/agent1-integration.md): all five handoffs attached (47 transport files); R158 source composition PASS (150 files), joined host 12/12 PASS, both guarded native full links PASS_NO_LOAD, guard-off 21/21 directed PASS only ([receipt](round158/agent1-native-results.json)); loaded NOT_RUN. R159 [#277](https://github.com/k1moradi/swapz/issues/277) [assignments](round159/README.md): six independent lanes; verified R158 joined artifact with independent R157/predecessor fallback. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native/physical NO_GO; -EACCES; 90s.
 
 ## Active experiment tracker
 
@@ -12,8 +12,8 @@ R157 [#275](https://github.com/k1moradi/swapz/issues/275) [native evidence](roun
 |---|---|---|
 | R147 startup ABBA / R148 fixed cut and stale credits | Retired sampled bounds | New actual native owner evidence only |
 | R148/R149/R151 RAW ordered ACK and decoder | Source-specific host K=1, decoder hosted PASS | Phase B OFF; no repeated matrix |
-| R152–R157 native build | Both guarded full links PASS_NO_LOAD; directed 20+21+21 targets PASS; full guard-off link NOT_RUN | [Evidence](round157/agent1-native-results.json); A1 R158 changed-source composition/native link |
-| R158 handoffs | 47 attached files, 27 exact reversible paths, 24 unique, 150 joined files/3632124 bytes, 12/12 combined host checks PASS | [Index](round158/agent1-handoff-index.json); [joined receipt](round159/source-ready-receipt.json); changed-source native link, no repeat historical rebuild |
+| R152–R157 native build | Both guarded full links PASS_NO_LOAD; directed 20+21+21 targets PASS; full guard-off link NOT_RUN | [Evidence](round157/agent1-native-results.json); R158 changed-source links now complete; see next row |
+| R158 handoffs | 47 attached files, 27 exact reversible paths, 24 unique, 150 joined files/3632124 bytes, 12/12 combined host checks PASS | [Index](round158/agent1-handoff-index.json); [joined receipt](round159/source-ready-receipt.json); [R158 native receipt](round158/agent1-native-results.json): 20+21+21 directed PASS, two full links PASS_NO_LOAD; next: new changed-source integration only |
 | A2 terminal | Bounded multi-child, packed commit/rollback host proof | Split/requeue/chaining/remap, sync packed, pre-submit NO_IO; retain uncertain debt |
 | A3 resources | FIFO cell, workspace, READ buffer exclusion and exact area checks host | Actual clone capacity, pre-suspend/delete fence, lower READ service and allocator/terminal join |
 | A4 census | Diagnostic snapshot, nonrenewable deadline; 152248 B owner+extent, 250176 B total lower-bound estimate | Independent scope/raw alias/freeze proof, private DM-I/O reserve; no positive caller |

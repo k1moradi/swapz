@@ -111,12 +111,16 @@
     "raw_log_directory": "../round158/agent1/"
   },
   "native": {
-    "state": "PENDING",
+    "state": "COMPLETED_SUCCESS_ALL_THREE",
     "initial_run": 47380370387,
     "initial_state": "FAILED_BEFORE_COMPILE_REPOSITORY_POLICY",
     "corrected_run": 47380631032,
     "corrected_commit": "22b5288295a7375a762d7c9d12f55fc69acf5077",
-    "loaded": "NOT_RUN"
+    "loaded": "NOT_RUN",
+    "results": "../round158/agent1-native-results.json",
+    "guarded_full_links": "2/2 PASS_NO_LOAD",
+    "guard_off_directed": "21/21 PASS",
+    "guard_off_full_link": "NOT_RUN"
   },
   "physical": "NO_GO",
   "auth": 0
