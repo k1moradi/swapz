@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "source_commit": "79f375cff7419ae548ccd7bae83437798ffeaaaa",
+  "agents": [
+    {
+      "agent": 4,
+      "archive_sha256": "473739cb7c8a8c9180d2caae4af83f3e6661684073140d67c9dc7e29df6b4d44",
+      "parts": [
+        {
+          "name": "evidence-part-00.base64.txt",
+          "blob": "a7e8d50bb3a3447eb3c918f601ec9fe3130d9351",
+          "size": 7680
+        },
+        {
+          "name": "evidence-part-01.base64.txt",
+          "blob": "79826170468efb6cf67f012f70a619efd73cdf42",
+          "size": 7680
+        },
+        {
+          "name": "evidence-part-02.base64.txt",
+          "blob": "80eb9dc4323e2ffe80c286158b976026ece71147",
+          "size": 7600
+        }
+      ]
+    }
+  ],
+  "missing_agents": [
+    2,
+    3
+  ]
+}

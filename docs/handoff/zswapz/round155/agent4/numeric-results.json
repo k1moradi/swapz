@@ -1,0 +1,41 @@
+{
+  "status": "BLOCKED",
+  "scope": "HOST_AUTHORITY_ONLY_AND_INSTALLED_HEADER_COMPILE_LINK",
+  "auth": 0,
+  "physical_acceptance": false,
+  "original_kernel_native_run": "NOT_RUN",
+  "native_provider_execution": "NOT_RUN",
+  "guard_on_objects_pass": 8,
+  "guard_off_objects_pass": 2,
+  "guard_on_ld_r_exit": 0,
+  "guard_on_swapz_undefined_count": 0,
+  "guard_off_census_symbols": 0,
+  "gcc_exit": 0,
+  "clang_exit": 0,
+  "negative_cases_each": 8,
+  "initial": {
+    "N": 1,
+    "M": 3,
+    "C": 4,
+    "committed": 3,
+    "abandoned": 1,
+    "peak": 4,
+    "occupied": 4
+  },
+  "reuse": {
+    "N": 1,
+    "M": 3,
+    "C": 2604,
+    "peak": 1536,
+    "occupied": 1324,
+    "claims": 11,
+    "reclaims": 5
+  },
+  "physical": {
+    "N": null,
+    "M": null,
+    "C": null,
+    "peak": null
+  },
+  "watchdog_seconds": 90
+}

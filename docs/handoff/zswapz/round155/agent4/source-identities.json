@@ -1,0 +1,55 @@
+{
+  "scope": "exact scoped A1 corrected product preimages, not complete composed checkout or Linux tree",
+  "base_commit": "09b3e9ee99858f94695487feee770f6a1b8cf920",
+  "base_tree": "7a4485eb45398b90ec7b93f1ec0c45fb7519f3b7",
+  "product_transport_run": 47139696312,
+  "product_chunks_verified": 16,
+  "pack_sha256": "e7d9b32e4eba6b8395acfdaf30dc059c476df66360598cfd995d4e0682504a2c",
+  "a1_corrected_run": 47214706686,
+  "a1_native_artifact": 15778232626,
+  "paths": [
+    {
+      "path": "src/kernel/authority.c",
+      "preimage": "daa2a4e1974bbfdf356dbd243a1f947ea4633939",
+      "postimage": "9987a1debd01f556d31a908c612df2e7059e8bbb",
+      "mode": "100644",
+      "postimage_sha256": "4dac1f8178edfbb65e6994f3251872842302c19899745b60f2466ca8a5f27b7e"
+    },
+    {
+      "path": "src/kernel/authority.h",
+      "preimage": "803049a2600725080eeef5260b8b12bdd7ec11cb",
+      "postimage": "031dd17dfb16b2d0f993adb7173834b94fa5d9cc",
+      "mode": "100644",
+      "postimage_sha256": "de90c43b20722b648ab18486b740708326ba635cdf297efd3b38d510ed67c538"
+    },
+    {
+      "path": "src/kernel/census-byte-owner.h",
+      "preimage": "0000000000000000000000000000000000000000",
+      "postimage": "2cc4dbc457bfca02a630834c427d69d9532a317f",
+      "mode": "100644",
+      "postimage_sha256": "2e3a802d7181b4b031c6d5eabb634db6dc7ad02d9923a30de2118ebe5fbb342e"
+    },
+    {
+      "path": "src/kernel/dm-target.c",
+      "preimage": "8949d32568537416cc1d88c121b9444778d772ce",
+      "postimage": "9ba599a93ef66e5aed0bff1f77d5c84285375673",
+      "mode": "100644",
+      "postimage_sha256": "4748826457392ce6f424734893548c157c6de2a0b7263bfe9430e007a8a1a855"
+    },
+    {
+      "path": "src/kernel/native-observation-controller.h",
+      "preimage": "df0112eaa70989a827c5964ae42fecbd51c9860a",
+      "postimage": "957bae190478007a72dcc243083dca6a1b1d5520",
+      "mode": "100644",
+      "postimage_sha256": "9ad86d739231e945f366589d0f3d8f1b57948036644b97b0c03d8843fb98a0"
+    },
+    {
+      "path": "tests/runtime/native/mapping/round155-census-owner.c",
+      "preimage": "0000000000000000000000000000000000000000",
+      "postimage": "62019c7c78a7ebc847d9203dc47afc9848f0e3d1",
+      "mode": "100644",
+      "postimage_sha256": "985e755b26ece5a90d64337ef3aba20f726d3ea9fb41ad679f35b916a180143e"
+    }
+  ],
+  "patch_sha256": "5af406974c25bb5d0ab8745d3511ae79ad0b86732e62a8f0150e78eb33793421"
+}

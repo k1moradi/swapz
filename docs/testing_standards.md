@@ -22130,3 +22130,7 @@ corrects staging, not native compilation or historical failure status.
 ### R154 original-kernel composition correction
 
 Preserve exact three-way conflict inputs and resolve only the pinned nine-hunk conflict SHA256; verify the resolved postimage before compiling. Keep ordinary memcg-limit shrink callable with cooperative guards enabled. Carry the exact staged owner header into built-in Linux alongside its implementation. Report relocatable directed-object linking separately from kernel/module link and never substitute fixture providers for native ownership.
+
+## R155 A1 — worker source projection and byte-owner candidate
+
+Record incomplete workers as incomplete, never manufacture a terminal implementation receipt. Verify the detached A4 artifact tree, encoded parts, archive and full inner manifest; exact six-path reversible overlay and SHA256 postimages before native compilation. Keep built-in and target controller header identities consistent. Export a bounded scoped source projection with per-path Git blob, mode and SHA256 before compilation; workers can implement from those exact files without reconstructing full history. A source projection is not a full kernel checkout or qualification. Original native directed build and relocatable link remain distinct from full vmlinux/module link; do not hide missing providers. No load or device operation, AUTH0 unchanged.
