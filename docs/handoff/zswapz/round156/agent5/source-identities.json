@@ -1,0 +1,67 @@
+{
+  "scope": "EXACT_SCOPED_SOURCE_PROJECTION_NOT_FULL_CHECKOUT",
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "engineering_parent": "c0e85c1c241e274898d898ab79d4f0f316620900",
+  "source_artifact": 15792064638,
+  "source_zip_sha256": "fd10e20745ca3b5dba586fe83a592e3d9c4c6ea3d1278f982ad48c867ef8a764",
+  "source_manifest_sha256": "6f15af5dfb1aef5685ed8d395034577eac35efdfe6051d0422be11c811d190ba",
+  "restore_helper_blob": "11d91e2e6808b1f4f3a21f8ac284807e1a509d5d",
+  "restored_files": 130,
+  "restored_bytes": 3350731,
+  "paths": [
+    {
+      "path": "linux/include/linux/list_lru.h",
+      "preimage": "a450fffe1550be7016997ae90854a90346d8a31b",
+      "preimage_sha256": "a2b211b54810c1f6d8683167e4a028fae5a4deae83eb380bf3f7f34e34cc66a0",
+      "postimage": "e87ce853fe37dc30a7bc878eb2e1028ba0072481",
+      "postimage_sha256": "c278568a602deac25ba8609b023919ff6923424cfb359bf9e14deffc3eff8e69",
+      "mode": "100644",
+      "bytes": 13013
+    },
+    {
+      "path": "linux/include/linux/memcontrol.h",
+      "preimage": "69e1bcc67c588d2071a2cb64a5770458bd8ddaff",
+      "preimage_sha256": "bcfa93377425a783d62416ab29e9c5f7fa0b8cab92f972ecf3ebbdb875ca1006",
+      "postimage": "257ec98f53e53a45d9af3c5c491b4c238cd9d382",
+      "postimage_sha256": "5701205a617398f07d33de2df88480d0fc089ff9b5472a74f0f2f0b857020472",
+      "mode": "100644",
+      "bytes": 52371
+    },
+    {
+      "path": "linux/mm/list_lru.c",
+      "preimage": "d1d256822ccc73af59ee5309da5873a3ec8838ae",
+      "preimage_sha256": "e34387a04f4097d9ec1652c0b017dff6b9c6fb34458858bbb7755d0b7f99466f",
+      "postimage": "80427f84a74b0e607f6be3710d97f047211d0e99",
+      "postimage_sha256": "550e8ed8f2c63ccab7e77010343d0a875ba5d04e416451592465b565561329bf",
+      "mode": "100644",
+      "bytes": 19279
+    },
+    {
+      "path": "linux/mm/memcontrol.c",
+      "preimage": "a05d9a8baa1b6bb9f9d95397543105f781a9f205",
+      "preimage_sha256": "e5c05bb343be8008ae336bfb7495a9eaf7eceb4e42134282a81e0d0d650d77c7",
+      "postimage": "7b34ea9e39abcef7f0785f7b75d0b3920ff374e1",
+      "postimage_sha256": "80c0e1065d15c1943ba19deb027d7ed9d75d77486080d81cbb2a2a2fdcb9aa91",
+      "mode": "100644",
+      "bytes": 178022
+    },
+    {
+      "path": "linux/mm/zswap.c",
+      "preimage": "88938f562116c87383965cd87e4d697f10b38962",
+      "preimage_sha256": "85ef2ea53c839fc256d41b7c6a6a9bcdb6ca5fef013c782268fa28c838a7d367",
+      "postimage": "b3d4becac59ef1459ae20b1d6bd1ee609f4f2f64",
+      "postimage_sha256": "93d33d731a44d68a90f6995cfd5b95780fa99369397552a8799faa884019a2db",
+      "mode": "100644",
+      "bytes": 107435
+    },
+    {
+      "path": "product/tests/runtime/native/mapping/cooperative-traversal.py",
+      "preimage": "0000000000000000000000000000000000000000",
+      "preimage_sha256": null,
+      "postimage": "97dffcc398fe94835fcef54cfd4019ca3e0f4876",
+      "postimage_sha256": "1322203b960d768a718a0312a367bd228b5c6d079d7455f9a174b5bec395a3ad",
+      "mode": "100644",
+      "bytes": 19961
+    }
+  ]
+}
