@@ -1,0 +1,22 @@
+/tmp/tmplmmidli_/fixture.c:39:13: error: static declaration of ‘swapz_census_unseal’ follows non-static declaration
+   39 | static void swapz_census_unseal(struct swapz_authority *a) { assert(a); ++seals; }
+      |             ^~~~~~~~~~~~~~~~~~~
+In file included from /tmp/tmplmmidli_/fixture.c:9:
+src/kernel/authority.h:414:6: note: previous declaration of ‘swapz_census_unseal’ with type ‘void(struct swapz_authority *)’
+  414 | void swapz_census_unseal(struct swapz_authority *a);
+      |      ^~~~~~~~~~~~~~~~~~~
+/tmp/tmplmmidli_/fixture.c:112:18: error: static declaration of ‘swapz_crc32c_bytes’ follows non-static declaration
+  112 | static swapz_u32 swapz_crc32c_bytes(const void *p, swapz_u32 size) {
+      |                  ^~~~~~~~~~~~~~~~~~
+In file included from src/kernel/authority.h:8:
+src/kernel/codec.h:212:11: note: previous declaration of ‘swapz_crc32c_bytes’ with type ‘swapz_u32(const void *, swapz_u32)’ {aka ‘unsigned int(const void *, unsigned int)’}
+  212 | swapz_u32 swapz_crc32c_bytes(const void *bytes, swapz_u32 length);
+      |           ^~~~~~~~~~~~~~~~~~
+Traceback (most recent call last):
+  File "/tmp/a4-handoff/census-read-lifetime.py", line 202, in <module>
+    subprocess.run([sys.argv[2],*flags,str(source),'-o',str(executable)],check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['gcc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter', '-O1', '-g', '-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-no-pie', '-DSWAPZ_ROUND153_LIVE_CENSUS_TEST', '-DSWAPZ_ROUND154_JOINED_CENSUS_TEST', '-DSWAPZ_ROUND155_CENSUS_BYTE_OWNER_TEST', '-I', 'src/kernel', '/tmp/tmplmmidli_/fixture.c', '-o', '/tmp/tmplmmidli_/fixture']' returned non-zero exit status 1.

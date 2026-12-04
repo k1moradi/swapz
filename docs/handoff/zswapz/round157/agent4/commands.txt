@@ -1,0 +1,46 @@
+# Source restoration (actual)
+git hash-object /tmp/round157-restore-joined-source.py
+python3 -B /tmp/round157-restore-joined-source.py /mnt/data/github-actions-artifact-15835369089.zip /tmp/new-r157-source
+sha256sum /tmp/new-r157-source/manifest.json
+# R156_JOINED_SOURCE_VERIFIED 142 3425680
+# Scoped local product main (actual)
+cd /tmp/new-r157-source/product
+git init -q -b main
+git add -f .
+git -c user.name='Agent 4' -c user.email='agent4@invalid' commit -qm 'Exact R156 joined product projection'
+# Edited actual four files. Verified each preimage against restored manifest.
+git diff --check
+git diff --full-index --binary -U1 > /tmp/a4-handoff/product.patch
+git apply --check --reverse /tmp/a4-handoff/product.patch
+git apply --reverse /tmp/a4-handoff/product.patch
+git diff --exit-code
+git apply --check /tmp/a4-handoff/product.patch
+git apply /tmp/a4-handoff/product.patch
+git diff --full-index --binary -U1 | cmp - /tmp/a4-handoff/product.patch
+# Host fixture: initial gcc exit 1, corrected two mock declarations; final exits 0
+python3 /tmp/a4-handoff/census-read-lifetime.py . gcc
+python3 /tmp/a4-handoff/census-read-lifetime.py . clang
+# Final fixture copied to product/tests/runtime/native/mapping/census-read-lifetime.py
+git add -N -f tests/runtime/native/mapping/census-read-lifetime.py
+git diff --full-index --binary -U1 -- tests/runtime/native/mapping/census-read-lifetime.py > /tmp/a4-handoff/tests.patch
+git apply --check --reverse /tmp/a4-handoff/tests.patch
+git apply --reverse /tmp/a4-handoff/tests.patch
+git apply --check /tmp/a4-handoff/tests.patch
+git apply /tmp/a4-handoff/tests.patch
+git add -f tests/runtime/native/mapping/census-read-lifetime.py src/kernel/census-byte-owner.h src/kernel/dm-target.c src/kernel/native-observation-controller.c src/kernel/native-observation-controller.h
+git diff --cached --check
+git -c user.name='Agent 4' -c user.email='agent4@invalid' commit -qm 'R157 recover guarded census lifecycle and deadline read ownership'
+# Artifact encoding (actual)
+gzip -n -9 -c /tmp/a4-handoff/product.patch | base64 -w0 > /tmp/a4-handoff/product.patch.gz.b64
+gzip -n -9 -c /tmp/a4-handoff/tests.patch | base64 -w0 > /tmp/a4-handoff/tests.patch.gz.b64
+# Reproduction (from restored product, after fetching inert artifacts)
+base64 -d product.patch.gz.b64 | gzip -dc > product.patch
+base64 -d tests.patch.gz.b64 | gzip -dc > tests.patch
+# Verify encoded and decoded hashes against SHA256SUMS.
+git apply --check product.patch
+git apply product.patch
+git apply --check tests.patch
+git apply tests.patch
+python3 tests/runtime/native/mapping/census-read-lifetime.py . gcc
+python3 tests/runtime/native/mapping/census-read-lifetime.py . clang
+# Native original-kernel build/link, guard-on/off, loaded and physical: NOT_RUN.

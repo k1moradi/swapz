@@ -1,0 +1,9 @@
+PASS AUTH0 negative dispatch
+PASS deadline refusal retains debt and fences resume/retry
+PASS late completion joined once, no positive readback
+PASS detached target releases only own ref; late worker frees exactly once
+PASS complete RAW bytes copied only after join
+PASS lower error refuses readback
+PASS completion at deadline refuses readback
+PASS expired deadline does not submit
+groups=8 owner_plus_extent=152192

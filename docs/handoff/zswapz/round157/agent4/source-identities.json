@@ -1,0 +1,55 @@
+{
+  "assignment": "e9dc53d53191a63adc6c1b882b82acd326adaf86",
+  "engineering_parent": "8c8b1a53082f0a0a8a6c88e844f1dd6b5621b19a",
+  "engineering_tree": "4700b825b8b03f368d0c4c383f7f10e3e4ebb031",
+  "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+  "artifact": 15835369089,
+  "source_run": 47326034689,
+  "source_job": 145017308828,
+  "zip_sha256": "3f94a82f71df25477eeb08d45f4034d99649ebd3bc8d45570a5d9cbddc99b689",
+  "restore_helper_blob": "a58b6836efe5c548c9154006f32617070e7c88d3",
+  "manifest_sha256": "6962465a61aed16dc57b02ea68146b0a471a4ea226e0fd4cb2dea8382345e26a",
+  "local_product_baseline": "0a2c65bf915804576d836fd5e001685d0af46d2f",
+  "local_product_candidate": "01a8a829b09f2b40d0518060d4e669a1b895a16b",
+  "local_candidate_scope": "scoped projection, not full checkout; patch artifacts remotely attached",
+  "previous_A4_commit": "215af231f09d964c5717a18d58a6d7d5e8a92dad",
+  "previous_A4_commit_lookup": "HTTP 422; missing six SHAs; reconstruction not byte-identical archive recovery",
+  "recovery_commit": "98f062f089760df89977f14888721c4c8901b87d",
+  "paths": [
+    {
+      "path": "src/kernel/census-byte-owner.h",
+      "before": "2cc4dbc457bfca02a630834c427d69d9532a317f",
+      "after": "122aff93084db522324aea192d09df695dbc72ff",
+      "mode": "100644"
+    },
+    {
+      "path": "src/kernel/dm-target.c",
+      "before": "9ba599a93ef66e5aed0bff1f77d5c84285375673",
+      "after": "41e19e7c53efbf85851f2a1998dd1ab3a09f469c",
+      "mode": "100644"
+    },
+    {
+      "path": "src/kernel/native-observation-controller.c",
+      "before": "9bb513508e6abd4e95b41a9890ef9f484043e7fa",
+      "after": "ab9b1022ad51b14a5b6ac9a8b3de906039c5196d",
+      "mode": "100644"
+    },
+    {
+      "path": "src/kernel/native-observation-controller.h",
+      "before": "957bae190478007a72dcc243083dca6a1b1d5520",
+      "after": "a6efe849fca3d8f7c13e3bde9139c5c67ce80b50",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/runtime/native/mapping/census-read-lifetime.py",
+      "before": "0000000000000000000000000000000000000000",
+      "after": "fd352a70fca8b09c30062824cc51c87daeb49fab",
+      "mode": "100644"
+    }
+  ],
+  "product_patch_sha256": "70e54e180de43ebd0e2d92241d258492c438045c1aec19dd2b1ddedb6053a311",
+  "test_patch_sha256": "b123dd6cc2c37a2e4003fbc348ddf32d152e4e835c8cb7c6ede2d833cffda0d5",
+  "test_script_sha256": "786f05042b12df0be9f0ae695741bfea013138432ac6cc62e5c2a1953b1a0cde",
+  "product_transport_blob": "215d3cde3a4792a19e647e8959b9a5208b5d43d2",
+  "test_transport_blob": "fa429df2cef2b9c15e9f14c59307186e74f7a8cb"
+}
