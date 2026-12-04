@@ -27,77 +27,97 @@
         "name": "gcc-terminal.log",
         "exit": 0,
         "bytes": 628,
-        "sha256": "6594ed0350561e81c52c32a5f2dbaf7301d2840851990755c617cb786b1e6ee5"
+        "sha256": "6594ed0350561e81c52c32a5f2dbaf7301d2840851990755c617cb786b1e6ee5",
+        "git_blob": "bea8e3b916b1f33024d2153664665bb99c34356e"
       },
       {
         "name": "clang-terminal.log",
         "exit": 0,
         "bytes": 628,
-        "sha256": "6594ed0350561e81c52c32a5f2dbaf7301d2840851990755c617cb786b1e6ee5"
+        "sha256": "6594ed0350561e81c52c32a5f2dbaf7301d2840851990755c617cb786b1e6ee5",
+        "git_blob": "bea8e3b916b1f33024d2153664665bb99c34356e"
       },
       {
         "name": "gcc-provider.log",
         "exit": 0,
         "bytes": 721,
-        "sha256": "96635ec4d4e75e27bd4672c0c2e12a82679948d7d3faccb2263883d41363a667"
+        "sha256": "96635ec4d4e75e27bd4672c0c2e12a82679948d7d3faccb2263883d41363a667",
+        "git_blob": "5d1e461134d45fc4b6ca55ab57fed5640a2fb065"
       },
       {
         "name": "clang-provider.log",
         "exit": 0,
         "bytes": 721,
-        "sha256": "96635ec4d4e75e27bd4672c0c2e12a82679948d7d3faccb2263883d41363a667"
+        "sha256": "96635ec4d4e75e27bd4672c0c2e12a82679948d7d3faccb2263883d41363a667",
+        "git_blob": "5d1e461134d45fc4b6ca55ab57fed5640a2fb065"
       },
       {
         "name": "gcc-census.log",
         "exit": 0,
         "bytes": 737,
-        "sha256": "bb592e752320cc556f7a12105014a0a5e74bd643aeda737ead8ef4b81c2bdf93"
+        "sha256": "bb592e752320cc556f7a12105014a0a5e74bd643aeda737ead8ef4b81c2bdf93",
+        "git_blob": "eb69d1e868b3096b2c81a9874fbd31840bcb206c"
       },
       {
         "name": "clang-census.log",
         "exit": 0,
         "bytes": 737,
-        "sha256": "bb592e752320cc556f7a12105014a0a5e74bd643aeda737ead8ef4b81c2bdf93"
+        "sha256": "bb592e752320cc556f7a12105014a0a5e74bd643aeda737ead8ef4b81c2bdf93",
+        "git_blob": "eb69d1e868b3096b2c81a9874fbd31840bcb206c"
       },
       {
         "name": "gcc-traversal.log",
         "exit": 0,
         "bytes": 835,
-        "sha256": "9a469261ed29e5e3d1ba41aa2f48183ec3e5311704d43615a177d5741c471f4d"
+        "sha256": "9a469261ed29e5e3d1ba41aa2f48183ec3e5311704d43615a177d5741c471f4d",
+        "git_blob": "3d41f93afb495468e6fbc5f7197793489dfabc1e"
       },
       {
         "name": "clang-traversal.log",
         "exit": 0,
         "bytes": 835,
-        "sha256": "9a469261ed29e5e3d1ba41aa2f48183ec3e5311704d43615a177d5741c471f4d"
+        "sha256": "9a469261ed29e5e3d1ba41aa2f48183ec3e5311704d43615a177d5741c471f4d",
+        "git_blob": "3d41f93afb495468e6fbc5f7197793489dfabc1e"
       },
       {
         "name": "gcc-resources.log",
         "exit": 0,
         "bytes": 352,
-        "sha256": "d0104bbc1c822b7677b6383dcf8a05a5c0927efc639f4d53e903e21fd3341fa6"
+        "sha256": "d0104bbc1c822b7677b6383dcf8a05a5c0927efc639f4d53e903e21fd3341fa6",
+        "git_blob": "d5e23a8ee598e61041b0a0ebe2e0faf2ebbf413b"
       },
       {
         "name": "clang-resources.log",
         "exit": 0,
         "bytes": 352,
-        "sha256": "d0104bbc1c822b7677b6383dcf8a05a5c0927efc639f4d53e903e21fd3341fa6"
+        "sha256": "d0104bbc1c822b7677b6383dcf8a05a5c0927efc639f4d53e903e21fd3341fa6",
+        "git_blob": "d5e23a8ee598e61041b0a0ebe2e0faf2ebbf413b"
       },
       {
         "name": "gcc-transfer.log",
         "exit": 0,
         "bytes": 554,
-        "sha256": "8f3d697fb1201df628fd10b50d2a57dadec558798ba97611036c5bec98732db4"
+        "sha256": "8f3d697fb1201df628fd10b50d2a57dadec558798ba97611036c5bec98732db4",
+        "git_blob": "883b154d5f9ab392903d17e9148f8a4ab64af523"
       },
       {
         "name": "clang-transfer.log",
         "exit": 0,
         "bytes": 554,
-        "sha256": "8f3d697fb1201df628fd10b50d2a57dadec558798ba97611036c5bec98732db4"
+        "sha256": "8f3d697fb1201df628fd10b50d2a57dadec558798ba97611036c5bec98732db4",
+        "git_blob": "883b154d5f9ab392903d17e9148f8a4ab64af523"
       }
-    ]
+    ],
+    "raw_log_directory": "../round158/agent1/"
   },
-  "native": "NOT_RUN",
+  "native": {
+    "state": "PENDING",
+    "initial_run": 47380370387,
+    "initial_state": "FAILED_BEFORE_COMPILE_REPOSITORY_POLICY",
+    "corrected_run": 47380631032,
+    "corrected_commit": "22b5288295a7375a762d7c9d12f55fc69acf5077",
+    "loaded": "NOT_RUN"
+  },
   "physical": "NO_GO",
   "auth": 0
 }

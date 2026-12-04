@@ -1,0 +1,10 @@
+CONFIG_MEMCG
+index unlock: RCU protects raw object across erase/reparent; stale private ID refuses; next CSS ref acquired outside xa_lock
+early kill: completed and fresh snapshots refuse before CSS_DYING; sticky bit survives reset; no extra owner claim
+reparent gap: child reference bit preserved; exact parent candidate handed off; null/root ownership distinguished
+unlocked policy: allocation deny, decode ABA, decode owner move refuse before bind; post-bind deny preserves one handoff
+pressure: max 255 exact lookups; equality/retry/value/full refusals; overflow-free threshold comparison
+PASS exact-source cooperative host fixture (not native progress)
+NO_MEMCG
+pressure: max 255 exact lookups; equality/retry/value/full refusals; overflow-free threshold comparison
+PASS exact-source cooperative host fixture (not native progress)

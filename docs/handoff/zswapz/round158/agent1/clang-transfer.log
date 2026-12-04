@@ -1,0 +1,6 @@
+MATCH N=2 M=1 Craw=2 Cpacked=1 peak=1 reserved_peak=256 held_final=0 holes=0 abandoned=0 reused=0
+MATCH N=4 M=2 Craw=4 Cpacked=2 peak=2 reserved_peak=256 held_final=0 holes=0 abandoned=0 reused=0
+MATCH N=8 M=4 Craw=8 Cpacked=4 peak=4 reserved_peak=256 held_final=0 holes=0 abandoned=0 reused=0
+ROLLBACK abandoned=1 committed=1 holes=255 peak=257 held_final=0; ordinary cursor retained; foreign refusal
+REUSE actual dead-segment claim=1 occupied=257 peak=512 cumulative holes=255
+REFUSAL ordinary partial-open and last available global sequence preserved

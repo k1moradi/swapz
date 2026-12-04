@@ -1,0 +1,6 @@
+R158 PASS actual packed engine publication, 3 child callbacks inline/reverse, foreign map and split/requeue/duplicate-note refusals, lower-before-upper/walk
+R158 PASS real complete rollback after mixed I/O/unsupported children, abandoned debt and upper-status consistency
+R158 PASS partial actual authority abort refuses despite identical primary errno
+R158 PASS missing, duplicate, hole, split/reissue, foreign generation, partial success residual, contradictory aggregate refusals
+R158 PASS bounded 64-child bitmap, highest bit and reverse completion
+R158 PASS 5 directed groups; guarded host receipt bytes=96; native NOT_RUN

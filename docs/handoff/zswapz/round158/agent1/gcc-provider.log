@@ -1,0 +1,10 @@
+PASS cold preallocation refusal / competing registration / claim refusal
+PASS K1 / no candidate rollback
+PASS bind refusal rollback
+PASS terminal before walk / stale duplicate receipt
+PASS walk before error terminal / pause drain resume
+PASS definitive no IO / release refusal / unregister retry
+R157 PASS immutable origin 11 foreign fields, ordered proof, foreign context/BIO, duplicate and late/reuse, join lifetime
+R157 PASS actual DM final helper: 16 foreign/partial/error shapes, first stage, missing aggregate, definitive join
+PASS missing lower quarantined without fabricated success
+R157 PASS sticky invalid original / missing lower debt; 7/7 prior host groups retained; retained registration SIO; native NOT_RUN

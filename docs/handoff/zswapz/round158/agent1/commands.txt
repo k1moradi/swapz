@@ -1,0 +1,13 @@
+# Restore artifact 15863976313 with pinned round159-restore-joined-source.py first.
+# From the verified joined root, run these six suites for each compiler.
+for cc in gcc clang; do
+  python3 -B product/tests/runtime/native/mapping/cooperative-run-terminal.py linux "$cc"
+  python3 -B product/tests/runtime/native/mapping/cooperative-provider-fixture.py linux "$cc"
+  python3 -B product/tests/runtime/native/mapping/census-scope-lifetime.py product linux "$cc"
+  CC="$cc" python3 -B product/tests/runtime/native/mapping/cooperative-traversal.py linux
+  "$cc" -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -pthread -DSWAPZ_COOPERATIVE_OWNER_TEST -Iproduct/tests/runtime/native/mapping/mm-receipts-fixture -Ilinux/include -Iproduct/src/kernel product/tests/runtime/native/mapping/cooperative-target-resources.c -o "/tmp/resources-$cc"
+  "/tmp/resources-$cc"
+  "$cc" -std=c17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -DSWAPZ_COOPERATIVE_OWNER_TEST -DSWAPZ_ROUND153_LIVE_CENSUS_TEST -DSWAPZ_ROUND154_JOINED_CENSUS_TEST -DSWAPZ_ROUND155_CENSUS_BYTE_OWNER_TEST -Iproduct/src/kernel product/tests/runtime/native/mapping/cooperative-transfer.c product/src/kernel/authority.c product/src/kernel/codec.c -llz4 -o "/tmp/transfer-$cc"
+  "/tmp/transfer-$cc"
+done
+# GCC 14.2.0 and Clang 17.0.0, all 12 exited 0; host only.

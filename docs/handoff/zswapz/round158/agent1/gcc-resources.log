@@ -1,0 +1,6 @@
+PASS exact identity and atomic local refusal
+PASS unbound rollback and pause admission
+PASS bound transfer during pause and foreign clone refusal
+PASS separate workspace/FIFO retirement and retained settlement debt
+PASS stale generation cannot reuse or retire new claim
+PASS forced trylock refusal and 16 concurrent contenders K1 (host lock primitive)
