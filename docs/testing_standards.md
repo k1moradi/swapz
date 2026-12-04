@@ -22202,3 +22202,7 @@ The offline receipt unit tests live under `tests/tools/physical-receipt/`; fixtu
 ## R159 changed-source composition and build gate
 
 Restore the exact R158 source ZIP; verify immutable R159 transports, bounded archive extraction, full-index forward/reverse postimages, and both merge orders before using a joined candidate. Select only A5's in-slice alternative, not its overlapping primary patch or rejected refault experiment. Original native compile/link uses the actual R159 candidate only after successful source composition, preserving first failures. Offline receipt fixture checks are a separate rootless job. Native build success is PASS_NO_LOAD at most; no runtime or physical admission.
+
+## R160 exact joined-source restoration
+
+The pinned R159 ZIP is a source candidate, not native or physical qualification. The standalone restore helper verifies archive, composition, recovery and manifest identities, the full file census, exact content SHA256/Git blob identities and declared modes, and refuses an existing destination. No device action.
