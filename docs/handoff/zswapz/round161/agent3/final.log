@@ -1,0 +1,19 @@
+gcc (Debian 14.2.0-19) 14.2.0
+HOST_CONTROL 1024 geometry, registration drift, service/READ, incomplete plan refused
+HOST_CONTROL actual 2->1 packed OK, two 4096-byte oracles, exact ACK
+HOST_CONTROL compact slack exhausted after 4 refunds
+HOST_CONTROL definitive unbound NO_IO refund, monotonic sequence, clone ACK once
+HOST_CONTROL actual allocator + mailbox: exact ERROR, cursor unchanged, abandoned retained
+UNKNOWN retained: serial=3 abandoned=2 stage_bytes=1448 local_bytes=184
+HOST_CONTROL NO_IO without exclusive unbound ownership: sticky refusal, no refund
+gcc both exit 0
+clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+HOST_CONTROL 1024 geometry, registration drift, service/READ, incomplete plan refused
+HOST_CONTROL actual 2->1 packed OK, two 4096-byte oracles, exact ACK
+HOST_CONTROL compact slack exhausted after 4 refunds
+HOST_CONTROL definitive unbound NO_IO refund, monotonic sequence, clone ACK once
+HOST_CONTROL actual allocator + mailbox: exact ERROR, cursor unchanged, abandoned retained
+UNKNOWN retained: serial=3 abandoned=2 stage_bytes=1448 local_bytes=184
+HOST_CONTROL NO_IO without exclusive unbound ownership: sticky refusal, no refund
+clang both exit 0
+full-index forward (index) and reverse (worktree) check PASS

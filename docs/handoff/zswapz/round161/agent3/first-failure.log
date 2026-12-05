@@ -1,0 +1,2 @@
+test: tests/runtime/native/mapping/cooperative-stage-mailbox.c:89: main: Assertion `swapz_cooperative_mailbox_stage(&stage, &authority, &origin, &original, pages, members, lengths, 2, 1, false) == -EAGAIN' failed.
+bash: line 146:   573 Aborted                 /tmp/a3r161/test

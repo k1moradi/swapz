@@ -1,0 +1,30 @@
+# Rootless only; use a new private staging directory. No native load or device operation.
+# Obtain artifact 15902323705 from run 47450970120, job 145452340643.
+# Obtain tests/tools/round161-restore-joined-source.py at commit 0f2b4f3a9f69eae1f07b904e044e3fb0bf4b0c07.
+# With the artifact, helper, and this handoff directory already available:
+set -eu
+sha256sum -c SHA256SUMS
+test "$(git hash-object round161-restore-joined-source.py)" = 5fa358fbddd5479186dee88f66cbeefc0aef2187
+printf '%s\n' 'df95cdcbed0e4e13667dcd6d778b7c7d7db20e11704da60680015b3ffee18e8d  r160-joined.zip' | sha256sum -c -
+python3 -B round161-restore-joined-source.py r160-joined.zip joined
+# Expect R160_JOINED_SOURCE_VERIFIED 164 3829959.
+gzip -dc implementation.patch.gz > implementation.patch
+printf '%s\n' '4ab46cf09e253d3bb2244086d172e7b6b7391e85e047b81a71ec0ff9074b0962  implementation.patch' | sha256sum -c -
+patch_path="$(pwd)/implementation.patch"
+cd joined/product
+git init -q -b main
+git add src/kernel/cooperative-stage-mailbox.h tests/runtime/native/mapping/cooperative-stage-mailbox.c
+git apply --index --check "$patch_path"
+git apply "$patch_path"
+git diff --check
+git apply --reverse --check "$patch_path"
+test "$(git hash-object src/kernel/cooperative-stage-mailbox.h)" = f374261e96064e37d39b4cfa01f1e2a5de32e99d
+test "$(git hash-object tests/runtime/native/mapping/cooperative-stage-mailbox.c)" = 29a02584ad60390318ec1602190f1ceb6a54df15
+D=tests/runtime/native/mapping
+for CC in gcc clang; do
+  "$CC" --version | head -1
+  "$CC" -std=c17 -Wall -Wextra -Werror -DSWAPZ_COOPERATIVE_OWNER_TEST -I"$D/stage-mailbox-fixture" -I"$D/mm-receipts-fixture" -I../linux/include -Isrc/kernel -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie "$D/cooperative-stage-mailbox.c" src/kernel/authority.c src/kernel/codec.c -llz4 -o "/tmp/r161-a3-test-$CC"
+  "/tmp/r161-a3-test-$CC"
+  "/tmp/r161-a3-test-$CC" no-proof
+done
+# No execution of the host fixture is a native witness.

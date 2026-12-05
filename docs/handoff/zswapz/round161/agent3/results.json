@@ -1,0 +1,97 @@
+{
+  "round": 161,
+  "agent": 3,
+  "status": "BLOCKED_NATIVE_HOST_CANDIDATE_PASS",
+  "assignment_commit": "dcb84f52a76bfe4cc322061ccddc422417017e61",
+  "baseline": {
+    "engineering_commit": "dfa9869c2e6289738773a797f2200d9da9873b29",
+    "artifact_id": 15902323705,
+    "run_id": 47450970120,
+    "job_id": 145452340643,
+    "zip_bytes": 1526174,
+    "zip_sha256": "df95cdcbed0e4e13667dcd6d778b7c7d7db20e11704da60680015b3ffee18e8d",
+    "manifest_sha256": "546c9665cbce62a6d2984da65fb67eb163038368073d966c95252b7cf07424eb",
+    "helper_blob": "5fa358fbddd5479186dee88f66cbeefc0aef2187",
+    "verified_files": 164,
+    "verified_bytes": 3829959
+  },
+  "patch": {
+    "path": "implementation.patch.gz",
+    "bytes": 5874,
+    "sha256": "546036788329bc7d46515b261ad0f1b85d2dc0b9fcf982af230e3931dbf104b3",
+    "git_blob": "b51113a42c73e4563bcb497b8718d5886e4ff71f",
+    "uncompressed_bytes": 27435,
+    "uncompressed_sha256": "4ab46cf09e253d3bb2244086d172e7b6b7391e85e047b81a71ec0ff9074b0962",
+    "forward_check": "PASS",
+    "reverse_check": "PASS",
+    "changes": [
+      {
+        "path": "src/kernel/cooperative-stage-mailbox.h",
+        "before": "ff39891c6cbd2b8468233f14a4bb3f8c1126ac6b",
+        "after": "f374261e96064e37d39b4cfa01f1e2a5de32e99d",
+        "after_sha256": "b1bf2a4a0d1781a2fcfe11d685677f2a562a8792ed001e927413826df54fa78a"
+      },
+      {
+        "path": "tests/runtime/native/mapping/cooperative-stage-mailbox.c",
+        "before": "65d5555c45fe52ff928e9fb26182f2f4c85383cf",
+        "after": "29a02584ad60390318ec1602190f1ceb6a54df15",
+        "after_sha256": "821716da28e91a58a2546aa7a094025264c669f076fbb5a902c3549618b1072d"
+      }
+    ],
+    "unchanged_inputs": {
+      "authority.c": "f00acc08df591ed32d3eb6aec88e353fc2286cfe",
+      "authority.h": "cd079f0cb36142a1f7dc9112ef8f51cc3345efeb",
+      "codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
+      "cooperative-target-resources.h": "4952e0a5940aae682bae1390ebd44b7433f3d407"
+    }
+  },
+  "host": {
+    "builds": 2,
+    "processes_passed": 4,
+    "processes_failed_final": 0,
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "first_failure_exit": 134,
+    "first_failure": "Incorrect RAW seed compact-slack assertion; corrected using real compressed seed and measured refunds",
+    "sanitizers": [
+      "ASan",
+      "UBSan"
+    ],
+    "geometry_refused_blocks": 1024,
+    "geometry_success_blocks": 1280,
+    "stage_unchanged_on_refusal": true,
+    "host_packed_input_blocks": 2,
+    "host_packed_output_blocks": 1,
+    "oracle_pages": 2,
+    "oracle_page_bytes": 4096,
+    "compact_refunds_before_refusal": 4,
+    "refund_sequence_increment": 1,
+    "isolated_unavailable_blocks": 0,
+    "final_abandoned_blocks": 2,
+    "final_serial": 3,
+    "stage_bytes": 1448,
+    "mailbox_local_bytes": 184,
+    "stage_delta_bytes": 0,
+    "mailbox_delta_bytes": 0,
+    "read_gate_at_stage_and_issue": "PASS_HOST_CONTROL",
+    "missing_exclusive_unbound": "STICKY_REFUSAL",
+    "native_witness": false
+  },
+  "native": {
+    "compile": "NOT_RUN",
+    "runtime": "NO_GO",
+    "physical": "NO_GO",
+    "target_wiring": "BLOCKED_NO_NATIVE_PREBIND_ORIGINAL_SERVICE_PLAN_TERMINAL_CLONE_AUTHORITY",
+    "original_compressed_transport": "NOT_RUN",
+    "sustained_net_capacity": "NOT_MET_NOT_MEASURED_THIS_LANE",
+    "cpu_ram_psi_read_latency": "NOT_MEASURED"
+  },
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "ordinary_experiments": "OFF",
+  "phase_b": "OFF",
+  "registration": "-EACCES",
+  "watchdog_seconds": 90
+}
