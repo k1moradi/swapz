@@ -1,0 +1,36 @@
+name: Round161 A1 exact source staging NO_AUTH
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase-a-round161-compose-noauth.yml'
+      - 'tests/tools/round161-compose.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Restore exact R160 and stage nine R161 handoffs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          curl --fail --silent --show-error --location --connect-timeout 15 --max-time 120 --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/k1moradi/swapz/actions/artifacts/15902323705/zip" -o "$RUNNER_TEMP/r160.zip"
+          python3 -B tests/tools/round161-restore-joined-source.py "$RUNNER_TEMP/r160.zip" "$RUNNER_TEMP/r160-source"
+          python3 -B tests/tools/round161-compose.py "$RUNNER_TEMP/r160-source" "$RUNNER_TEMP/r161-stage"
+      - name: Preserve source and recovery receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r161-source-stage
+          path: ${{ runner.temp }}/r161-stage/
+          if-no-files-found: warn
+          retention-days: 30
