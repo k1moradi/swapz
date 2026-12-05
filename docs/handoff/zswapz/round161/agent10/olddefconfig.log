@@ -1,0 +1,15 @@
+make: Entering directory '/mnt/data/a10/linux'
+make[1]: Entering directory '/mnt/data/a10/kbuild'
+  UPD     /mnt/data/a10/kbuild/Makefile
+  HOSTCC  scripts/basic/fixdep
+  HOSTCC  scripts/kconfig/conf.o
+  HOSTCC  scripts/kconfig/confdata.o
+  HOSTCC  scripts/kconfig/expr.o
+  LEX     scripts/kconfig/lexer.lex.c
+/bin/sh: 1: flex: not found
+make[3]: *** [/mnt/data/a10/linux/scripts/Makefile.host:9: scripts/kconfig/lexer.lex.c] Error 127
+make[2]: *** [/mnt/data/a10/linux/Makefile:772: olddefconfig] Error 2
+make[1]: *** [/mnt/data/a10/linux/Makefile:248: __sub-make] Error 2
+make[1]: Leaving directory '/mnt/data/a10/kbuild'
+make: *** [Makefile:248: __sub-make] Error 2
+make: Leaving directory '/mnt/data/a10/linux'

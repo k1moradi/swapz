@@ -1,0 +1,50 @@
+C R160-fixed-recovery-epoch
+
+(* Two successful acquisitions of the recovery writer lock, separated by
+ * an arbitrary scheduling gap. A writer may disable and re-enable a
+ * previously checked ancestor. The original stamp threshold and fixed
+ * epoch must reject a proof if that ABA occurred between slices.
+ * Small atomic_t stands for atomic64_t; no saturation in this model.
+ *)
+{
+ atomic_t epoch = ATOMIC_INIT(0);
+ int stamp = 0;
+ int enabled = 1;
+ spinlock_t lock;
+}
+
+P0(atomic_t *epoch, int *stamp, int *enabled, spinlock_t *lock)
+{
+ spin_lock(lock);
+ atomic_inc_return(epoch);
+ WRITE_ONCE(*enabled, 0);
+ WRITE_ONCE(*stamp, 1);
+ atomic_inc_return(epoch);
+ spin_unlock(lock);
+ spin_lock(lock);
+ atomic_inc_return(epoch);
+ WRITE_ONCE(*enabled, 1);
+ WRITE_ONCE(*stamp, 3);
+ atomic_inc_return(epoch);
+ spin_unlock(lock);
+}
+
+P1(atomic_t *epoch, int *stamp, int *enabled, spinlock_t *lock)
+{
+ int r0;
+ int r1;
+ int r2;
+ int r3;
+ int r4;
+ spin_lock(lock);
+ r0 = atomic_read(epoch);
+ r1 = READ_ONCE(*stamp);
+ spin_unlock(lock);
+ spin_lock(lock);
+ r2 = atomic_read(epoch);
+ r3 = READ_ONCE(*stamp);
+ r4 = READ_ONCE(*enabled);
+ spin_unlock(lock);
+}
+
+exists (1:r0=0 /\ 1:r1=0 /\ 1:r2=0 /\ 1:r3=3 /\ 1:r4=1)

@@ -1,0 +1,32 @@
+C R160-scope-less-invalidation
+
+(* Successful recovery-lock samples. Scope-less invalidation is stamped
+ * before the closing even epoch; a completed writer cannot disappear
+ * from a subsequent same-epoch recovery sample. No wrap or saturation.
+ *)
+{
+ atomic_t epoch = ATOMIC_INIT(0);
+ int global_stamp = 0;
+ spinlock_t lock;
+}
+
+P0(atomic_t *epoch, int *global_stamp, spinlock_t *lock)
+{
+ spin_lock(lock);
+ atomic_inc_return(epoch);
+ WRITE_ONCE(*global_stamp, 1);
+ atomic_inc_return(epoch);
+ spin_unlock(lock);
+}
+
+P1(atomic_t *epoch, int *global_stamp, spinlock_t *lock)
+{
+ int r0;
+ int r1;
+ spin_lock(lock);
+ r0 = atomic_read(epoch);
+ r1 = READ_ONCE(*global_stamp);
+ spin_unlock(lock);
+}
+
+exists (1:r0=2 /\ 1:r1=0)

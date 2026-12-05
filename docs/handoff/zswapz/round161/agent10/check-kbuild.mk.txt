@@ -1,0 +1,4 @@
+include linux/block/Makefile
+.PHONY: check
+check:
+	@printf 'built-in=%s module=%s\n' '$(filter swapz-census-bio-kunit.o,$(obj-y))' '$(filter swapz-census-bio-kunit.o,$(obj-m))'

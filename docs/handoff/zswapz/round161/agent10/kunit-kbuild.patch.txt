@@ -1,0 +1,13 @@
+diff --git a/block/Makefile b/block/Makefile
+index e7bd320e3d6971a8abf584f5de42776bb54e8216..9812c7e34ede09edee38a6150301f0a65bf2b986 100644
+--- a/block/Makefile
++++ b/block/Makefile
+@@ -39,3 +39,8 @@ obj-$(CONFIG_BLK_INLINE_ENCRYPTION)	+= blk-crypto.o blk-crypto-profile.o \
+ 					   blk-crypto-sysfs.o
+ obj-$(CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK)	+= blk-crypto-fallback.o
+ obj-$(CONFIG_BLOCK_HOLDER_DEPRECATED)	+= holder.o
++
++# Explicit private native qualification only; never ordinary Kbuild linkage.
++ifeq ($(SWAPZ_R161_CENSUS_KUNIT),1)
++obj-$(CONFIG_KUNIT) += swapz-census-bio-kunit.o
++endif

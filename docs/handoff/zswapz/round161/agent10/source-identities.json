@@ -1,0 +1,170 @@
+{
+  "prompt_commit": "dcb84f52a76bfe4cc322061ccddc422417017e61",
+  "r160": {
+    "run": 47450970120,
+    "job": 145452340643,
+    "artifact": 15902323705,
+    "engineering_commit": "dfa9869c2e6289738773a797f2200d9da9873b29",
+    "engineering_parent": "cd2f450b13928f8d1d3f240858158d7961b27924",
+    "engineering_tree": "47a2d95a8143f38cf77e2024bb6b7e12f98ae683",
+    "zip_bytes": 1526174,
+    "zip_sha256": "df95cdcbed0e4e13667dcd6d778b7c7d7db20e11704da60680015b3ffee18e8d",
+    "manifest_sha256": "546c9665cbce62a6d2984da65fb67eb163038368073d966c95252b7cf07424eb",
+    "composition_sha256": "b0f1c2d8b938bca210774f8e85f970059a451d4bd4168f557f1a28456d5a9a94",
+    "recovery_sha256": "06818dc4fe2cc773f3810b7e08f188be6e42e4d555bed543ef1ae05b17454028",
+    "restore_helper_commit": "0f2b4f3a9f69eae1f07b904e044e3fb0bf4b0c07",
+    "restore_helper_blob": "5fa358fbddd5479186dee88f66cbeefc0aef2187",
+    "restore_helper_sha256": "a031f2c79d086ca35c8e29f47e86bf4e6248658a5a820cb33a41f352f1aba0c7",
+    "restored_files": 164,
+    "restored_bytes": 3829959,
+    "linux_postimages": 59,
+    "restore_status": "PASS; pinned helper and independent verification; directory diff identical"
+  },
+  "linux": {
+    "commit": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "parents": [
+      "d738fbd1a8b9d82ef5ea0d54a9e2b3ab7f1c24dd",
+      "9d3475065167197742b0882aff21cf8e78393277"
+    ],
+    "tree": "7494ea078a05b0b824c3f263260e45c1f78bcfd3",
+    "version": "7.3.0",
+    "transport_run": 46170807374,
+    "manifest_artifact": 15272669102,
+    "manifest_zip_sha256": "cdd57dc7e55312c00f0b06859dde464e0227d8b457744a3c3f7baedefd3ff4e9",
+    "manifest_sha256": "9648dd50e1966ec1f8a2afe9282638e404b0b44f4bba0d4888f8aa714ec6d336",
+    "pack_bytes": 300837789,
+    "pack_sha256": "4fc2d4dd45fb0a95f95a1b39c8c005b60fc6b1c98fb0d177365a74d42cdf55c5",
+    "indexed_pack": "e8cfed29deaaa3841707c40c1313a44288f769ec",
+    "tracked_files": 97310,
+    "reachable_objects": 102990,
+    "chunks": [
+      {
+        "name": "round119-source-chunk-00",
+        "artifact": 15272699164,
+        "zip_sha256": "a3e8fdb2985434717b02acbdb547313b537b139410011e097451fb6d57523101"
+      },
+      {
+        "name": "round119-source-chunk-01",
+        "artifact": 15272754136,
+        "zip_sha256": "6e5aee952483990cdaf7e6c0aae50b47cb4abeb82032b3d2260a5733f3b98f76"
+      },
+      {
+        "name": "round119-source-chunk-02",
+        "artifact": 15273502320,
+        "zip_sha256": "07a62c7edd7b6115c71e50e6a6cf8b068fc58dfdb814711d67a6c8903df393eb"
+      },
+      {
+        "name": "round119-source-chunk-03",
+        "artifact": 15272694186,
+        "zip_sha256": "673a94547c016b858869efe039d974a74662a1ada1a85d1a592b472c036c99b3"
+      },
+      {
+        "name": "round119-source-chunk-04",
+        "artifact": 15272514888,
+        "zip_sha256": "12f810dcd51ed1ab95a80ed7c0300183e1887efcd0209e2627dad90071bec016"
+      },
+      {
+        "name": "round119-source-chunk-05",
+        "artifact": 15272654258,
+        "zip_sha256": "4d13cc35dc1cf0aa5fc56bb0b9c4232ae49c4021b223e339ea95551ec9137264"
+      },
+      {
+        "name": "round119-source-chunk-06",
+        "artifact": 15272908735,
+        "zip_sha256": "ad93c5280ce2e766d36c5f9c538a3438838e7d34916bd8bc90df39044d7283e1"
+      },
+      {
+        "name": "round119-source-chunk-07",
+        "artifact": 15272998431,
+        "zip_sha256": "c552ecfabfad63615c70bef0dcf806823d49478aa49397a28e58aa57b9409f54"
+      },
+      {
+        "name": "round119-source-chunk-08",
+        "artifact": 15272833825,
+        "zip_sha256": "ffc4efb4aee2641294e028483c1d913d18b90d2367c91ce9ace85e9cc615590f"
+      },
+      {
+        "name": "round119-source-chunk-09",
+        "artifact": 15273302847,
+        "zip_sha256": "6d105e40508c2838e7a8953c5e883f0614ccaca4413bdb0575b98eef4edc0ed4"
+      },
+      {
+        "name": "round119-source-chunk-10",
+        "artifact": 15272868653,
+        "zip_sha256": "86efce84106cc70e38bd7a14859eb4385b814459747e4b8f7ba41ad0169e99c7"
+      },
+      {
+        "name": "round119-source-chunk-11",
+        "artifact": 15272903733,
+        "zip_sha256": "e50400da9dc598ff6d9bc371dd0b01cda0fe6c8a27c967a1d396671f07ab67e3"
+      },
+      {
+        "name": "round119-source-chunk-12",
+        "artifact": 15273267941,
+        "zip_sha256": "d8a6acd2b66baa57d1b4840c4a9aa4362bb32606a1d6dc0be4800667a0a10937"
+      },
+      {
+        "name": "round119-source-chunk-13",
+        "artifact": 15272714069,
+        "zip_sha256": "6787b4349a9546c5ffaa1f0ee01971c382f6d014663816b62e99ca27db54b087"
+      },
+      {
+        "name": "round119-source-chunk-14",
+        "artifact": 15272689254,
+        "zip_sha256": "e08a687ce3d0637a26bc85e859efe03dc8676ac7995f3497a77b6ed65cfe0bf5"
+      },
+      {
+        "name": "round119-source-chunk-15",
+        "artifact": 15272854087,
+        "zip_sha256": "d803cb9736f8935cd15353a4c45f50217edad293298f69cf973791fb078b1a34"
+      },
+      {
+        "name": "round119-source-chunk-16",
+        "artifact": 15272793957,
+        "zip_sha256": "43aa1d50c70a47afb7a05457d87a85b1d566daca5b1dcc734863b2b5d27e13eb"
+      },
+      {
+        "name": "round119-source-chunk-17",
+        "artifact": 15272813967,
+        "zip_sha256": "aa5ac5b2e60ab87d3ec2b3dc971faf8e5cc30b5f022db118ed3c35b459e73658"
+      }
+    ],
+    "verification": "All 18 outer ZIP digests matched listed artifact digests; all inner chunk lengths and hashes matched manifest; pack SHA256; strict index-pack; clean checkout; HEAD/tree; tracked and reachable counts; connectivity fsck; all 12 manifest source hashes; 59 joined Linux postimages copied and SHA256-checked. Scoped overlay, not a full native linked composition qualification."
+  },
+  "config": {
+    "artifact": 15311676273,
+    "zip_sha256": "eba4b6da070a133e1f2ab70442624d536b51a2d84fa5ecdb0c107e394743051f",
+    "member": "r126-evidence/on.config",
+    "original_sha256": "baa7cf07515c4b99940628ce10959efff5a01a04560e27cb8d10b602a0976a9d",
+    "results_member": "r126-evidence/results.json",
+    "results_sha256": "78828b51f79e60668ff1ba7e9e41df264cb7d9aa77228406b65191f7f97ca4e2",
+    "requested_kunit_config_sha256": "b2f760a51da654dcff7789ce55c875a9f840d62689b8da3149418e6bdff303ba",
+    "effective_config": null
+  },
+  "kunit": {
+    "path": "block/swapz-census-bio-kunit.c",
+    "blob": "0ead9440f597468fe520ab43ca39fe9fb4a58092",
+    "sha256": "1ad1e335dbdcb3110dddaae065f401bb63b5b854735882c463c3755bf16a3fc9",
+    "patch_path": "block/Makefile",
+    "before": "e7bd320e3d6971a8abf584f5de42776bb54e8216",
+    "after": "9812c7e34ede09edee38a6150301f0a65bf2b986",
+    "patch_sha256": "c7e2839060f676011d0fa5e42230572f118268ad6309adc2307ab24f0f908c22",
+    "candidate_permutations": 24
+  },
+  "lkmm": {
+    "source": "original Linux commit/tree above, tools/memory-model",
+    "model_sha256": {
+      "linux-kernel.cat": "250207709250d308e0a0a6f391c4eda0bbf4876cbc55eccbcd495676a179be",
+      "linux-kernel.cfg": "37c57d82291113c5a4a170f3f6b5b8f01bc18403d701b8e5a6db43aae62d6b32",
+      "linux-kernel.bell": "ab57943799d445327c3c7cf0a1ca9f9fae8e7379e45b9fc90312993bb038e23f",
+      "linux-kernel.def": "a04911d85fd86f5dbcf8ed436c7a2570fcc615f768c0c19b0a101f6212d2504c",
+      "lock.cat": "a51a7f04ae3afea610253a04f4c930eced36c6141ba834517f9b0e2755057a79"
+    },
+    "minimum_herd7": "7.58",
+    "actual_herd7": null,
+    "litmus_sha256": {
+      "R160-fixed-recovery-epoch.litmus": "8186301efc37626b687993ee6d47c298f60b59f6ee8a7033b168ee93512481fa",
+      "R160-scope-less-invalidation.litmus": "23d245854d182c20e92b2ce1232dd7c4cb07f716c370612b708e8bde0aae73b1"
+    }
+  }
+}

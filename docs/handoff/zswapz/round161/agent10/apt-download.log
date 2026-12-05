@@ -1,0 +1,5 @@
+E: Can't select candidate version from package flex as it has no candidate
+E: Can't select candidate version from package bison as it has no candidate
+E: Unable to locate package bc
+E: Unable to locate package libelf-dev
+E: Unable to locate package herdtools7
