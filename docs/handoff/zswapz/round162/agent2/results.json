@@ -1,0 +1,57 @@
+{
+  "round": 162,
+  "agent": 2,
+  "status": "BLOCKED_NATIVE_PREBIND_AND_TARGET_TERMINAL",
+  "artifact": 15905469009,
+  "run": 47460204243,
+  "job": 145483592984,
+  "restore": {
+    "files": 174,
+    "bytes": 3993748,
+    "overlay_bytes": 3993874,
+    "overlay_manifest_sha256": "9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383"
+  },
+  "reversible_paths": 7,
+  "baseline_failure": "installed original accepted NO_IO",
+  "host": {
+    "gcc": "PASS",
+    "clang": "PASS",
+    "sanitizers": [
+      "ASan",
+      "UBSan"
+    ],
+    "pre_stamp_negatives": 5,
+    "submissions": 3,
+    "upper_completions": 3,
+    "release_during_writeback_refused": 2,
+    "partial_error": {
+      "settled_bytes": 8192,
+      "completed_bytes": 4096
+    },
+    "mixed_engine": {
+      "arms": 2,
+      "pages_verified_per_arm": 4,
+      "write_requests_per_arm": 1,
+      "write_blocks_per_arm": 2,
+      "read_requests_per_arm": 2,
+      "read_blocks_per_arm": 2,
+      "page0_sentinel": "PASS",
+      "identical_maps_and_ram_media": true
+    },
+    "native_witness": false
+  },
+  "guarded_optional_writeback": "EAGAIN_BEFORE_ALLOCATION_BIND_ERASE",
+  "native_compile": "NOT_RUN",
+  "native_runtime": "NOT_RUN",
+  "physical": "NO_GO",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "ordinary": "ORDINARY",
+  "experiments": "OFF",
+  "phase_b": "OFF",
+  "registration": "-EACCES",
+  "watchdog_s": 90,
+  "archive_sha256": "909e9d65533d53b4acd1f7fa7a4bf64816fef24caa74f10c6ffe2a263b43cfd3"
+}
