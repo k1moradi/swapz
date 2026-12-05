@@ -1,0 +1,133 @@
+{
+  "round": 162,
+  "agent": 5,
+  "status": "REPORT_READY",
+  "scope": "guarded candidate / exact-source host fixture and conditional source lifetime proof",
+  "supplement": true,
+  "merge_policy": "alternative against corrected R161; overlaps existing agent5; A1 only reconcile, not apply both blindly",
+  "baseline": {
+    "artifact": 15905469009,
+    "run": 47460204243,
+    "job": 145483592984,
+    "zip_bytes": 1832288,
+    "zip_sha256": "949d9f7faa5286643abf405b3e41ff1ce1f8aeed2be3301cdedac8a4c3b97425",
+    "restore_helper_blob": "689e1fe4b1dbfb2199409c45cac5b8dd05dcd557",
+    "overlay_helper_blob": "1f04050b3ec55d42c01853865d1af6420c218b56",
+    "restored_files": 174,
+    "restored_bytes": 3993748,
+    "restored_manifest": "2c5ca232f6da390a015859a0f2cd1767becc60d2d1ca2179b86f07b43e29ce68",
+    "corrected_files": 174,
+    "corrected_bytes": 3993874,
+    "corrected_manifest": "9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383",
+    "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8"
+  },
+  "private_projection": {
+    "candidate": "b3845086b1cd120063ffb3cfed2128923a004c92",
+    "parent": "c42478f7a2d9f0eaf08f99e1546a0c223281d92a",
+    "tree": "1c78907ba10b613599ff5c21cd2e68194e3e6227"
+  },
+  "patch": {
+    "paths": 3,
+    "full_index": true,
+    "forward": "PASS",
+    "reverse": "PASS",
+    "diff_check": "PASS"
+  },
+  "first_failures": [
+    {
+      "case": "baseline-idle",
+      "wrapper_exit": 1,
+      "signal": "SIGABRT",
+      "assertion": "!cooperative_scope_id && !cooperative_policy.active"
+    },
+    {
+      "case": "baseline-refault",
+      "wrapper_exit": 1,
+      "signal": "SIGABRT",
+      "assertion": "first.referenced && l0->nr_items == 1 && !l0->lock"
+    }
+  ],
+  "host": {
+    "gcc": "14.2.0 PASS",
+    "clang": "17.0.0 PASS",
+    "ubsan": true,
+    "commands": 6,
+    "process_invocations": 8,
+    "idle_reset_cases_per_compiler": 3,
+    "identity_refusals_per_compiler": 2,
+    "positive_wrapped_missing_refault_cases_per_compiler": 3,
+    "late_refault_cases_per_compiler": 3,
+    "late_refault_samples": [
+      1,
+      2,
+      3
+    ],
+    "late_cold_attempts": [
+      0,
+      1,
+      1
+    ],
+    "late_decodes": [
+      0,
+      0,
+      1
+    ],
+    "late_binds": [
+      0,
+      0,
+      0
+    ],
+    "late_handoffs": [
+      0,
+      0,
+      0
+    ],
+    "clearance_external_slices": 33,
+    "protected_nodes": 80,
+    "protected_slices": 3,
+    "max_node_samples_per_slice": 29,
+    "protected_lru_lookups": 0,
+    "protected_handoffs": 0,
+    "counter_consumed_by_optional": 0,
+    "disabled_cases_per_compiler": 2,
+    "disabled_refault_reads": 0,
+    "worker_max_budget": 32,
+    "k": 1,
+    "added_per_css_bytes": 0,
+    "added_worker_cursor_bytes": 0,
+    "added_static_scalar_bytes": 0
+  },
+  "native": {
+    "source_lifetime_proof": "CONDITIONAL",
+    "compile": "NOT_RUN",
+    "lkmm": "NOT_RUN",
+    "new_litmus_inputs": 2,
+    "herd7": "NOT_FOUND",
+    "opam": "NOT_FOUND",
+    "rt_lockdep_kcsan": "NOT_RUN",
+    "refault_sample": "guarded non-consuming CSS-owned nodeinfo; no pgdat dereference; advisory only",
+    "anon_shmem_actual_measurement": "NOT_RUN",
+    "real_service_latency": "NOT_RUN",
+    "physical_capacity": "NOT_RUN",
+    "limitations": "positive debt may persist without native consumption; no-MEMCG unchanged; NUMA attribution not per-page; late refault after final sample not cancellation"
+  },
+  "archive": {
+    "name": "handoff.tar.xz",
+    "bytes": 12948,
+    "sha256": "8369e20e08134f92fe6bf7f2a9fdca41ca18b03620d1960770c9a8e6bd4190ee",
+    "blob": "750bc058e0a72aace8d56b8de16082b77e6ea8c9"
+  },
+  "gates": {
+    "auth": "AUTH0",
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "mode": "ORDINARY",
+    "experiments": "OFF",
+    "phase_b": "OFF",
+    "registration": "-EACCES",
+    "native_runtime": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90
+  }
+}
