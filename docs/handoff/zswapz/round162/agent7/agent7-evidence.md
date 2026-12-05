@@ -1,0 +1,37 @@
+# R162 Agent 7 — disjoint source-host capacity trace, exact receipt range join, native provenance BLOCKED
+
+Status **BLOCKED native and full final receipt**, guarded test-only implementation ready for A1 integration review. All safety gates unchanged: AUTH0, Phase A BLOCKED, observation UNKNOWN, persistence UNPROVEN, ORDINARY, experiments OFF, Phase B OFF, registration -EACCES, watchdog 90 s, native runtime NOT_RUN, physical NO_GO. No install/load, swapon/swapoff, format, device, privilege, branch, PR, force push or source-body mutation.
+
+## Exact mandatory corrected baseline
+
+R162 pinned prompt e40da68601b32d426335ef3461a664e39a83fa68. Downloaded exact R161 joined artifact **15905469009** from source run 47460204243/job 145483592984; ZIP 1832288 B SHA256 `949d9f7faa5286643abf405b3e41ff1ce1f8aeed2be3301cdedac8a4c3b97425`. Pinned helpers independently verified by Git blob `689e1fe4b1dbfb2199409c45cac5b8dd05dcd557` (restore) and `1f04050b3ec55d42c01853865d1af6420c218b56` (overlay). Ran **both** in exact order: `R161_JOINED_SOURCE_VERIFIED 174 3993748`, then `R161_A1_OVERLAY_VERIFIED 174 3993874 9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383`. Source/preimage and postimage blobs in `source-identities.json` inside inert archive. R161 joined 24/24 host, corrected two guarded full native links PASS_NO_LOAD remain historical; not rerun or claimed for new candidate.
+
+## New checked implementation, actual source-owned input
+
+**Two new test-only paths** under `product/tests/tools/physical-receipt/`: `check-disjoint-history.py` and `test-check-disjoint-history.py` in a full-index reversible patch SHA256 `70873b1f75804d18feb420fa850f4b109411317cb28fa2c0cbc82e23dd75edd5`. Forward `git apply --check`/apply/reverse check pass in a fresh private source copy. No kernel allocator, terminal, A6 or A9 body changes. Existing source checker `check-allocator-history.py` runs **first** to validate 233 ordered events, exact 4096-byte host readbacks, sequence/refund/GC/closure. New checker *separately* reconstructs each one of 1280 data-block classifications across every transition: live, active reserved, occupied dead, alignment hole, closed/paused foreground tail, GC-role unallocated suffix, abandoned, foreground free. It tracks exact logical extent overwrites, per-segment alignment origin, live extents, role swap, source net/gross/refund counters and host READ/WRITE copy counts. It explicitly counts role capacity as unavailable once (not fixed GC geometry again) and normalizes physical-facing data ranges starting at **ordinal 1**: backing byte 4096, protected SWAPSPACE2 page0 excluded.
+
+Actual unchanged joined source producer `tests/runtime/native/mapping/allocator-history-producer.c` compiled with GCC 14.2 and Clang 17 `-Wall -Wextra -Werror -fsanitize=address,undefined`; source `authority.c`/`codec.c` called, not emulated scalar trace. Both produced byte-identical **148762 B**, SHA256 `5db434b33e6c505d58b7f5de8cb586777e9636c0f94693c61a5973ebee523fab`, 233 events and 14 host READ memcpy requests/30 4KiB blocks, 71 host WRITE memcpy requests/262 blocks. No native lower BIO, identity attestation or actual device operation. This pinned R161 trace is used as **input to a new independently computed unavailable-capacity projection**, not replayed as a new primary proof. New tests 6/6 PASS; same-total but wrong-location receipt, block0, gap/overlap, boolean length, stale SHA, spoofed PHYSICAL_CAPTURE, missing end, corrupted read oracle and too-large input refused. Initial stale-trace test CLI construction error caused first failure (test-only harness); corrected, raw initial/final logs included.
+
+## Newly exposed capacity finding: per-transition unavailable union
+
+Source observed **5 × 256 = 1280** data-block host geometry with exactly 2 GC-role segments (=512 blocks) and an open/paused foreground segment. This replay's source-conservative counts are:
+
+| cut | disjoint unavailable blocks | interpretation |
+|---|---:|---|
+| initial begin | **512** | two GC-role segments, not extra 512 reserved beyond capacity |
+| GC begin seq 202 through seq 222 | **1024** | prefix 258 then up to 263, **254 paused foreground tail**, remaining GC suffix 512 down to 507; union stays 1024 |
+| after role exchange and final seq 233 | **773** | 7 live + 255 occupied dead + 1 alignment + 254 closed tail + 256 GC-role unallocated; 507 foreground free |
+
+Source ledger's occupied-prefix peak **263** is a *different metric*; earlier occupied+closed peak 517 did not include unavailable GC-role suffix. This is a conservative host owner analysis: during in-progress GC, `swapz_stage`/`swapz_open_segment_fits` cannot grant ordinary append (`gc_allocation` guard), so paused old foreground tail is not counted as free. A6 could change this, requiring source requalification. The finding is not a physical capacity peak measurement, not a matched RAW/packed saving, and not proof a device would reach the same pressure. Final role-unallocated 256 and fixed 512 represent overlapping geometry; we never add fixed 512 again.
+
+Gross reserved event blocks **263**, 1 source fixture *unbound* refund, net **262**, current active reserved **0**; 1 GC role exchange, 0 verified reclaim/reuse. The refund is not independent native definitive NO_IO. No physical duration, CPU, peak RAM, PSI, p95/p99 READ, ordinary service, matched cycles or net savings measured. In particular R161 negative longer-lived N=2 and saturated peak controls remain mandatory and are not overwritten.
+
+## Existing final receipt bridge and precise blocked provenance
+
+`match_host_legacy_ranges` maps the full disjoint 1280-element state vector onto legacy final-receipt states with exact interval positions; it rejects a **same-total, wrong-position** LIVE/holes swap that aggregate-only comparison would miss, plus block-zero/gap/overlap. The CLI accepts only a digest-pinned `HOST_ONLY` receipt tied to source trace SHA256; result remains `NO_GO`. It will not accept `PHYSICAL_CAPTURE` or claims of independent `OBSERVED`, header or rollback. Existing legacy full final checker still requires full immutable header/readback/rollback and both arms; it cannot safely be satisfied with an untrusted source scalar or a host-only trace. The new bridge is a **host exact-range contract**, not an already completed native same-run history/final physical join.
+
+To close: implement native source-owned loss/overflow-proven BEGIN/END, independent boot/source/build/module/config/mapper/table/area/incarnation/run/workload identity and exact lower request/clone submit/complete/upper/walk/ACK with byte-oracle; independently held A4 freeze/exclusion and A9 ingress/service lifetime; reconcile every source transition to captured physical range without fabricating page0/UUID/rollback. Refuse on UNKNOWN debt or partial/duplicate/stale terminal. Four matched modes only after independent loaded/source runtime and explicit owner authorization. No speculative cleanup: exact all-config caller/build/test proof absent. `operator-gates.md` provides future stop/drain/rollback controls without device commands.
+
+## Handoff
+
+`candidate.tar.xz.b64.txt` decodes to 12964-byte inert XZ archive SHA256 `3b8263df4cdd2010b374fdb51d2a140b3b44e1a6d796ffdf2f4c6192f8424f14` containing full-index patch, source identities, reproduction, operator gates, raw first/final tests and source trace, JSON projections and inner SHA256SUMS. No shared source integration performed; A1 alone integrates.
