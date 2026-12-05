@@ -1,0 +1,97 @@
+{
+  "round": 162,
+  "agent": 10,
+  "status": "BLOCKED_NATIVE_TOOLCHAIN",
+  "source": {
+    "run": 47460204243,
+    "job": 145483592984,
+    "artifact": 15905469009,
+    "commit": "9ff8d1bf5bc53136f3afe55d66b05cd69cc52013",
+    "parent": "9901b66783bac3c63d2562d678d09c18024d1005",
+    "restore": "PASS",
+    "overlay": "PASS",
+    "files": 174,
+    "bytes": 3993874,
+    "corrected_manifest": "9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383"
+  },
+  "archive": {
+    "path": "native-readiness.tar.xz",
+    "bytes": 14720,
+    "files": 19,
+    "sha256": "fb956b3c45e24260bcdd008e3fbf2f39f5c1a760815985b3e3199ad0ba94a7c8",
+    "blob": "304ce53fdfb0489661ffb214aec8baa4887ae265",
+    "inner_checksums": "PASS"
+  },
+  "implementation": {
+    "path": "block/swapz-census-bio-kunit.c",
+    "patch_member": "kunit-parameters.patch.txt",
+    "before": "0ead9440f597468fe520ab43ca39fe9fb4a58092",
+    "after": "430be5f4a6c81697e92d2bdc46fdb4f87947e8db",
+    "forward_reverse": "PASS",
+    "diff_check": "PASS",
+    "macro_expansion": {
+      "gcc": 28,
+      "clang": 28,
+      "scope": "PREPROCESS_ONLY"
+    },
+    "ktap_structure_fixtures": {
+      "pass": 13,
+      "total": 13,
+      "negative": 12,
+      "scope": "SYNTHETIC_NOT_RUNTIME"
+    }
+  },
+  "native": {
+    "historical_memcg_run": 47461837284,
+    "historical_memcg_job": 145489011854,
+    "historical_module_hash_verified": true,
+    "new_compile": "NOT_RUN",
+    "preflight_exit": 1,
+    "first_failure": "missing flex, bison, bc, libelf/OpenSSL headers check",
+    "rt_on": "NOT_RUN",
+    "rt_off": "NOT_RUN",
+    "kcsan_on": "NOT_RUN",
+    "kcsan_off": "NOT_RUN",
+    "serial_planned": 24,
+    "serial_executed": 0,
+    "concurrent_planned": 4,
+    "concurrent_executed": 0,
+    "ktap": null,
+    "service_terminal_concurrency": "BLOCKED_NO_ACTUAL_PRODUCER",
+    "isolated_boot": "NOT_RUN"
+  },
+  "lkmm": {
+    "model_verified": true,
+    "minimum_herd7": "7.58",
+    "release_assets": 0,
+    "tool_version": null,
+    "runner_exit": 2,
+    "first_failure": "herd7 not found",
+    "planned": 5,
+    "new_inputs": 3,
+    "executed": 0,
+    "observations": []
+  },
+  "ci_launched": false,
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "ordinary": "ORDINARY",
+  "experiments": "OFF",
+  "phase_b": "OFF",
+  "registration": "-EACCES",
+  "watchdog_seconds": 90,
+  "runtime": "NO_GO",
+  "physical": "NO_GO",
+  "device_operations": 0,
+  "privilege_changes": 0,
+  "production_source_edits": 0,
+  "limitations": [
+    "Changed candidate not native compiled or executed",
+    "New litmus syntax and outcomes unverified",
+    "KTAP parser fixtures and macro expansion not native tests",
+    "Future isolated procedure is design only, no boot launch tool or authorization",
+    "No capacity/physical or performance claim"
+  ]
+}
