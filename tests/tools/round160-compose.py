@@ -131,11 +131,11 @@ def stage(base, output):
             "baseline manifest")
     output.mkdir()
     # Exact upstream preimage absent from the R159 scoped projection.
-    upstream = HANDOFF / "agent1" / "blk-core.c.txt"
-    require(identity(upstream)[0] == "8836c7028568b08640d0a1c26fe908dd8ebead4f", "pinned original block-core identity")
+    upstream = HANDOFF / "agent1" / "blk-core.c.b64"
     core = base / "linux/block/blk-core.c"
     require(not core.exists(), "unexpected scoped block-core preimage")
-    shutil.copy2(upstream, core)
+    core.write_bytes(base64.b64decode(b"".join(upstream.read_bytes().split()), validate=True))
+    require(identity(core)[0] == "8836c7028568b08640d0a1c26fe908dd8ebead4f", "pinned original block-core identity")
     entries = json.loads((HANDOFF / "agent1-handoff-index.json").read_text())["agents"]
     entries = [entry for entry in entries if entry["agent"] in COUNTS]
     require([entry["agent"] for entry in entries] == list(COUNTS), "agent census")

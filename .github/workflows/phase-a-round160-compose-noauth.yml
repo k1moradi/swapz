@@ -1,4 +1,4 @@
-name: Round160 A1 exact source staging NO_AUTH
+name: Round160 A1 exact source staging and native build NO_AUTH
 on:
   push:
     branches: [main]
