@@ -1,0 +1,33 @@
+{
+  "run": 47452385735,
+  "source_manifest_sha256": "546c9665cbce62a6d2984da65fb67eb163038368073d966c95252b7cf07424eb",
+  "lower": {
+    "job": 145458249345,
+    "artifact": 15903667146,
+    "zip_sha256": "31ba4d147949749c8a1dabb96d0e2865f064bdef699337fefd997c5226369a03",
+    "directed_pass": 21,
+    "directed_total": 21,
+    "full_link": "PASS_NO_LOAD",
+    "module_sha256": "fe53363e0096a6e75f2f6f9aefa199f3d8c46d1f071ab67b6e31d75fb685dc94"
+  },
+  "memcg": {
+    "job": 145458249292,
+    "artifact": 15903622142,
+    "zip_sha256": "2219c947a777ae780ed9e3a4ab30f752bb48260ecdf37870616bd8f088d8cdc2",
+    "directed_pass": 22,
+    "directed_total": 22,
+    "full_link": "PASS_NO_LOAD",
+    "module_sha256": "4f1cc5fce29068a26f7e1d14ae62f1a404c4d95b7657291d5b3e57a385a81c05"
+  },
+  "guard_off": {
+    "job": 145458249606,
+    "artifact": 15902802140,
+    "zip_sha256": "5696b0030b801ec2139b34ab1f93f429e6f8360d92f8b07cd726ad75a93cd7d1",
+    "directed_pass": 22,
+    "directed_total": 22,
+    "full_link": "NOT_RUN"
+  },
+  "verified": "Downloaded all three archives, CRC, exact manifest SHA256 and both retained .ko SHA256 match. Full vmlinux hashes CI-recorded only.",
+  "runtime": "NOT_RUN",
+  "physical": "NO_GO"
+}

@@ -1,0 +1,82 @@
+{
+  "scope": "EXACT_R161_JOINED_SOURCE_PLUS_MANDATORY_A1_PROTOTYPE_OVERLAY_NOT_RUNTIME_QUALIFIED",
+  "artifact_id": 15905469009,
+  "run_id": 47460204243,
+  "job_id": 145483592984,
+  "engineering_commit": "9ff8d1bf5bc53136f3afe55d66b05cd69cc52013",
+  "zip_bytes": 1832288,
+  "zip_sha256": "949d9f7faa5286643abf405b3e41ff1ce1f8aeed2be3301cdedac8a4c3b97425",
+  "zip_members": 338,
+  "uncompressed_zip_bytes": 7395513,
+  "manifest_sha256": "2c5ca232f6da390a015859a0f2cd1767becc60d2d1ca2179b86f07b43e29ce68",
+  "composition_sha256": "14192e52be0228ae310b85c0724c45cc177cdbe5ff5653fe3205494862da8eec",
+  "recovery_sha256": "f0c2c77ff93e93d6e1b257109ec12ff3c1d01c333e275a4d0593f344b5f6fd31",
+  "files": 174,
+  "pre_overlay_bytes": 3993748,
+  "source_bytes": 3993874,
+  "worker_paths": 34,
+  "unique_paths": 32,
+  "merge_conflicts": 0,
+  "handoff_files": 57,
+  "restore_helper": {
+    "path": "tests/tools/round162-restore-joined-source.py",
+    "commit": "41f185cc38553629a3eafa8d949ecf1e539b80f1",
+    "blob": "689e1fe4b1dbfb2199409c45cac5b8dd05dcd557",
+    "verified": "PASS, tampered ZIP and existing destination refused"
+  },
+  "overlay": {
+    "path": "tests/tools/round162-apply-a1-overlay.py",
+    "commit": "da8f0e6455ef79d40ca7f669b6bbc076ab2a597d",
+    "blob": "1f04050b3ec55d42c01853865d1af6420c218b56",
+    "corrected_manifest_sha256": "9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383",
+    "source": "linux/mm/swapfile.c",
+    "before": "a2f78c2ad7b5cf3e58db8f620b82b66ac8ac7ddd",
+    "after": "5fa8c806953f3e6b323c3ce04fbbd0e36debac88",
+    "after_sha256": "7c00e4a14374205853b062360845845addb70a6f78fa14012fecc2ad94edc226",
+    "patch_sha256": "0897d6da63face284f089c8f15220a58bf27a7a93ca5524424a6b31f8b706150",
+    "patch_transport": "../round161/agent1/native-prototypes.patch.b64",
+    "verified": "PASS; duplicate application refused; A9 two host compiler checks pass after overlay"
+  },
+  "host": {
+    "focused_commands_pass": 24,
+    "focused_commands_total": 24,
+    "explicit_build_commands": 6,
+    "additional_combined_guard_gcc": "PASS",
+    "history_checker_exit": 2,
+    "history_scope": "HOST_ONLY NO_GO",
+    "a6_log_sha256": "53e1909711cc2184e5ab66995fd1e60137f78964d2c197bfd00e9b4dca34ec0e",
+    "a7_trace_sha256": "5db434b33e6c505d58b7f5de8cb586777e9636c0f94693c61a5973ebee523fab",
+    "archive": "../round161/agent1/host-evidence.tar.xz",
+    "archive_bytes": 5908,
+    "archive_sha256": "f77524f8263c382c243d4f5f98330c16bad631274b1e136dcd2ba929267462d9",
+    "archive_git_blob": "53ec74e4c308a0258bb1982572bf731d46bbfca2",
+    "deduplicated_logs": "A6 gcc/clang and A7 trace-final/trace-clang exactly match immutable worker archives; recover these and scripts from source stage when verifying SHA256SUMS"
+  },
+  "native": {
+    "historical_r160": {
+      "run": 47452385735,
+      "lower": "21/21 + full link PASS_NO_LOAD",
+      "memcg": "22/22 + full link PASS_NO_LOAD",
+      "guard_off": "22/22 directed only"
+    },
+    "pre_overlay": {
+      "run": 47460753609,
+      "lower": "20/21, swapfile missing-prototypes",
+      "memcg": "21/22, swapfile missing-prototypes",
+      "guard_off": "22/22 PASS",
+      "kunit": "1/1 object compile PASS, exact Linux 7.3, 0/24 executed",
+      "lkmm": "0/2 executed"
+    },
+    "corrected_retry": {
+      "run": 47461837284,
+      "engineering_commit": "ad522bd3c5deb742890d755d31617f5ae017c68b",
+      "status_at_checkpoint": "QUEUED",
+      "previous_retry": 47461656201,
+      "previous_retry_failure": "whitespace-only patch context transport, corrected base64"
+    },
+    "loaded": "NOT_RUN",
+    "physical": "NO_GO"
+  },
+  "auth": 0,
+  "physical": "NO_GO"
+}

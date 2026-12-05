@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R159 [#277](https://github.com/k1moradi/swapz/issues/277) [native evidence](round159/agent1-native-results.json): both guarded full links PASS_NO_LOAD, guard-off directed only. R160 [#278](https://github.com/k1moradi/swapz/issues/278) [A1 closeout](round160/agent1-integration.md): 43 handoff files, 25 exact reversible paths, 25 unique, 164 joined files/3829959 B, 17/17 host PASS; A1 negative cross-candidate mailbox/allocator mismatch. Current native retry [47452385735](https://github.com/k1moradi/swapz/actions/runs/47452385735), prior preflight failed, no current native PASS at checkpoint. R161 [#279](https://github.com/k1moradi/swapz/issues/279) [assignments](round161/README.md) · [verified source receipt](round161/source-ready-receipt.json): nine independent lanes, no CI dependency. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native runtime/physical NO_GO; -EACCES; 90s.
+R160 [#278](https://github.com/k1moradi/swapz/issues/278): [native evidence](round160/agent1-native-results.json) 65/65 directed, both guarded full links PASS_NO_LOAD. R161 [#279](https://github.com/k1moradi/swapz/issues/279) [A1 closeout](round161/agent1-integration.md): 57 files, 34 reversible paths/32 unique, 174 verified files/3993748 B, 24/24 joined host commands PASS. A1 guarded prototype overlay gives 174/3993874 B; R161 pre-overlay guard-off 22/22, exact 7.3 KUnit object 1/1, guarded swapfile compile failures corrected, [retry](https://github.com/k1moradi/swapz/actions/runs/47461837284) pending checkpoint. R162 [#280](https://github.com/k1moradi/swapz/issues/280) [assignments](round162/README.md) · [verified corrected source](round162/source-ready-receipt.json): ten independent lanes. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native runtime/physical NO_GO; -EACCES; 90s.
 
 ## Active experiment tracker
 
@@ -16,15 +16,16 @@ R159 [#277](https://github.com/k1moradi/swapz/issues/277) [native evidence](roun
 | R158 handoffs | 47 attached files, 27 exact reversible paths, 24 unique, 150 joined files/3632124 bytes, 12/12 combined host checks PASS | [Index](round158/agent1-handoff-index.json); [joined receipt](round159/source-ready-receipt.json); [R158 native receipt](round158/agent1-native-results.json): 20+21+21 directed PASS, two full links PASS_NO_LOAD; next: new changed-source integration only |
 | R159 handoffs | 76 attached files; 23 reversible paths, 22 unique, one overlap; 154 verified source files; 14/14 joined host; checker PASS | [A1 closeout](round159/agent1-integration.md); [ready receipt](round160/source-ready-receipt.json); [R159 native evidence](round159/agent1-native-results.json): both guarded full links PASS_NO_LOAD; loaded/runtime gates remain |
 | R160 handoffs | 43 attached files; 25 reversible/unique paths; 164 files; 17/17 joined host PASS | [A1 report](round160/agent1-integration.md); [source receipt](round161/source-ready-receipt.json); native retry and runtime gates |
-| A2 terminal | R160 direct-partition host PASS, protected header and remap identity; +48 B lower receipt host | Real nested/sync/pre-submit NO_IO, geometry exclusion, foreground mixed-run |
-| A3 resources | Actual dynamic stage/mailbox host PASS; A1 legacy admits 1024 while bound refuses; joined stage 1448 B | Use bounded stage/issue/cancel adapter, actual K=1 complete pack plan, no fixed serial; A9 true service clone/lifecycle |
-| A4 census | R160 geometry drift guards; native R159 BIO 416 B, local READ frame 496 B, owner+extent rounded 155648 B | Held independent scope/alias/freeze/drain; exact 7.3 KUnit candidate, no positive register |
-| A5 traversal | R160 depth 85 in 5 external slices, 113 visits, 3 lookups; +8 worker B, +0 CSS | Continuous churn, LKMM/RT/lockdep/KCSAN, refault/node lifetime, actual shmem/anon fairness |
-| A6 physical allocation | R160 1500 overwrites: occupied 736→735,738→736,742→738; peak 768/768 all, live equal, strict net peak NOT MET; real host reclaim 4 + GC 1 unknown pin case | New reclaim/capacity policy, exact refund accounting, matched sustained peak/live/settled or safe refusal |
-| Native layout cost | R160 A2 +48 B lower receipt, A6 authority +8 B/lease +16 host, A3 joined stage 1448 B; R159 stack BIO compiled layout | Exact current native slab/frame/total retained RAM, A9 READ/clone resources separate |
-| RAM admission and real device | R160 A7 offline history checker 5 fixture tests, no authenticated collection | Actual source-owned complete trace, reconcile final/history, four-mode loaded/physical qualification owner-authorized only |
-| Direct original compressed handoff | Phase B OFF; R160 host image 2→1,3→2,5→4,9→4,16→4, same classes as recompress | A8 atomic actual mapping/allocator, native codec/decoder lease, matched end-to-end net capacity and CPU |
-| Dead-code census | Prior scoped zero proven deletable; new components have test users | Exact full-config/caller/build/test proof only; remove obsolete path after migrated users, no speculative deletion |
+| R161 handoffs | 57 attached, 34 exact reversible/32 unique, two clean overlaps, 174 files, 24/24 host commands | [A1 closeout](round161/agent1-integration.md), [corrected source](round162/source-ready-receipt.json); guarded native retry pending |
+| A2 terminal | R161 packed lower dispatch/sync wrapper and stale receipt refusal host PASS | Actual pre-bind original/NO_IO, sync upper/walk, partition nested reissue, ordinary peer retry |
+| A3 resources | R160 legacy defect CLOSED host; 1024 ENOSPC, 1280 actual 2→1, four refunds, 1448/184 B | Native original/service/complete K=1 plan and exact ACK, A6 EAGAIN fallback, no fixed serial |
+| A4 census | R161 diagnostic-only registry, mutation callbacks NULL/refused | Independent held scope/alias/freeze/drain, concrete safe owner procedure or refusal; unused mutation paths only with proof |
+| A5 traversal | R161 100 CSS/5 slices/128 visits/3 lookups under unrelated churn, +0 CSS | LKMM/RT/lockdep/KCSAN, watch lifetime, refault-safe anon/shmem scheduling |
+| A6 physical allocation | R161 1024 cycles peak 768/768, short-lived settled estimated 514→258/272/314; long-lived 2→1 514→625; 255-block closed tail | Fix GC closed-tail stranding, actual disjoint peak/settled/reuse; no universal or physical savings claim |
+| Native layout cost | R161 joined stage 1448/184 B; combined typed+cooperative+census host authority 4224 B; native resident unknown | Exact current native slab/frame, A9 clone/READ credits, A11 bounded read memory |
+| RAM admission and real device | R161 actual host trace 233 events, ledger peak 263 vs 517 incl closed tail; supplement 7 tests, native provenance absent | A7 actual source-owned collector and reconciliation; exact native runtime and explicit owner admission |
+| Direct original compressed handoff | R161 actual append-only peak 64→32,96→64,160→128,512→128, equal recompress; READ 1664 vs 576 largest | A8 bounded typed atomic rotating mapping; A11 READ and matched CPU/latency; Phase B OFF |
+| Dead-code census | No proven new deletions; A4 mutation registry no longer exposes callbacks but dormant test users may remain | Exact all-config/caller/build/test proof only |
 
 ## Navigation
 
@@ -193,3 +194,5 @@ Each row points to the actual round index (where present) and the retained evide
 | [159](round159/README.md) | [A1 closeout](round159/agent1-integration.md) · [#277](https://github.com/k1moradi/swapz/issues/277) |
 | [160](round160/README.md) | [A1 closeout](round160/agent1-integration.md) · [#278](https://github.com/k1moradi/swapz/issues/278) |
 | [161](round161/README.md) | [source-ready receipt](round161/source-ready-receipt.json) · [#279](https://github.com/k1moradi/swapz/issues/279) |
+
+R162: [assignments](round162/README.md) · [corrected source receipt](round162/source-ready-receipt.json) · [#280](https://github.com/k1moradi/swapz/issues/280).
