@@ -124,6 +124,18 @@ def stage(base, output):
                 filename = Path(name).name.removesuffix(".txt")
                 if not filename.endswith(".patch") or not data.strip():
                     continue
+                if agent == 7 and label == "supplement":
+                    # Independently applied all-new-file patch in private staging,
+                    # reverse checked and computed complete postimage Git identities.
+                    require(digest(data) == "ccdc6e1cd113a4066faef96b1d5896a0b1f2dfebc13d2f32ca1f6acf8766d2b4", "A7 abbreviated patch identity")
+                    for short, full in (
+                        ("b2f912a", "b2f912aa5a9998dcf97927b4060401f7ad53ac9f"),
+                        ("1ad4b92", "1ad4b921bbd11ae1d920d164b9f6ed2cd7f7a9f0"),
+                        ("347bb06", "347bb0658f0774c28cea6141e543581f914edc04"),
+                    ):
+                        old = f"index 0000000..{short}\n".encode()
+                        require(data.count(old) == 1, "A7 index census")
+                        data = data.replace(old, f"index {ZERO}..{full}\n".encode())
                 for domain, patch in domains(data, filename, agent).items():
                     rows, flags = prior.patch_rows(patch, domain)
                     work = output / "independent" / f"agent{agent}" / label / filename / domain
