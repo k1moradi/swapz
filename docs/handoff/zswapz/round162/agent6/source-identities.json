@@ -1,0 +1,63 @@
+{
+  "round": 162,
+  "agent": 6,
+  "baseline_artifact": 15905469009,
+  "run": 47460204243,
+  "source_job": 145483592984,
+  "zip_sha256": "949d9f7faa5286643abf405b3e41ff1ce1f8aeed2be3301cdedac8a4c3b97425",
+  "restore_helper_blob": "689e1fe4b1dbfb2199409c45cac5b8dd05dcd557",
+  "restored_manifest_sha256": "2c5ca232f6da390a015859a0f2cd1767becc60d2d1ca2179b86f07b43e29ce68",
+  "overlay_helper_blob": "1f04050b3ec55d42c01853865d1af6420c218b56",
+  "corrected_manifest_sha256": "9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383",
+  "verified_files": 174,
+  "verified_bytes": 3993874,
+  "patch_sha256": "b7d7092b3efd486ad31bb6bb6bc0d2e582029298948b144a2455169f5c8d5e22",
+  "forward_reverse": "PASS",
+  "paths": [
+    {
+      "domain": "product",
+      "path": "src/kernel/authority.c",
+      "mode": "100644",
+      "before": {
+        "blob": "3893f2557e486c235659099790edf86a9c678a77",
+        "sha256": "6fa77dde0555f37354603df1d00b54b179dcc17d1bb5ea1c74c08eed07f3da76",
+        "bytes": 239814
+      },
+      "after": {
+        "blob": "031d0a2f6cc3c6b30739d62f9072041ac00125ec",
+        "sha256": "e8786de72420239107e06b756889f8e3f62c996baf3b4cce8ec1beef4bf61009",
+        "bytes": 248852
+      }
+    },
+    {
+      "domain": "product",
+      "path": "src/kernel/authority.h",
+      "mode": "100644",
+      "before": {
+        "blob": "ff29a7d7c9386cabca115dab79cafb856c72cc8a",
+        "sha256": "1a8e2d6170d7b5f8076a37f99cec48b813701d601c5adb36a39090dbaf6e2810",
+        "bytes": 52741
+      },
+      "after": {
+        "blob": "4fdc7d9633acd0ea2c406af1100f272016c97260",
+        "sha256": "67f4ecb8971874948b9a0b50e33e76de7f5f3d7bc7856f29fa11990da99e39cf",
+        "bytes": 53497
+      }
+    },
+    {
+      "domain": "product",
+      "path": "tests/runtime/native/mapping/cooperative-gc-tail.c",
+      "mode": "100644",
+      "before": {
+        "blob": "0000000000000000000000000000000000000000",
+        "sha256": null,
+        "bytes": 0
+      },
+      "after": {
+        "blob": "90d2178176dde846080a39bd3a691298406a366f",
+        "sha256": "78a32f5f42753b1ca4780e53bc7a5b36876a697e9690ad476227fe194597ab11",
+        "bytes": 18389
+      }
+    }
+  ]
+}

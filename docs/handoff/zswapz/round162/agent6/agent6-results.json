@@ -1,0 +1,107 @@
+{
+  "round": 162,
+  "agent": 6,
+  "status": "REPORT_READY_HOST_ONLY",
+  "base_artifact": 15905469009,
+  "restored": {
+    "files": 174,
+    "bytes": 3993874,
+    "manifest": "9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383"
+  },
+  "checks": {
+    "gcc14_asan_ubsan": "PASS",
+    "clang17_asan_ubsan": "PASS",
+    "exact_42_line_match": true,
+    "gcc_guard_off_object": "PASS",
+    "clang_guard_off_object": "PASS",
+    "gcc_combined_object": "PASS",
+    "clang_combined_object": "PASS",
+    "full_index_forward_reverse": "PASS"
+  },
+  "directed": {
+    "legacy_initial_closed": 255,
+    "candidate_initial_closed": 0,
+    "legacy_initial_unavailable": 513,
+    "candidate_initial_unavailable": 258,
+    "actual_reopened_blocks": 255,
+    "legacy_rotations": 2,
+    "candidate_rotations": 1,
+    "legacy_claims": 5,
+    "candidate_claims": 4,
+    "compact_positive_reopened": 4,
+    "compact_old_sequence": 383,
+    "compact_new_sequence": 520,
+    "compact_base": 321,
+    "compact_refusal_stranded": 255,
+    "compact_optional_result": -11,
+    "legacy_optional_result": 0,
+    "unknown_abandoned_retained": 1,
+    "unknown_refund": 0,
+    "unknown_stranded": 254
+  },
+  "layout": {
+    "guard_off_authority_before": 3472,
+    "guard_off_authority_after": 3472,
+    "combined_authority_before": 4224,
+    "combined_authority_after": 4272,
+    "map_bytes": 20,
+    "additional_per_segment_bytes": 0,
+    "additional_reserved_blocks": 0
+  },
+  "matched_rows": 36,
+  "matched_cycles": 1024,
+  "matched_geometry": {
+    "logical": 256,
+    "physical": 1280,
+    "foreground": 768,
+    "gc_fixed": 512
+  },
+  "modes": {
+    "0": "short 1 cycle",
+    "1": "long 96/(N+1) cycles",
+    "2": "alternating short and long disjoint streams"
+  },
+  "peak_unavailable_all_arms": 768,
+  "peak_closed_legacy": 255,
+  "peak_closed_candidate": 0,
+  "candidate_gc_rotations_saved_each_arm": 1,
+  "settled_raw_packed_by_N": [
+    [
+      2,
+      525,
+      521
+    ],
+    [
+      4,
+      533,
+      525
+    ],
+    [
+      8,
+      549,
+      533
+    ]
+  ],
+  "strict_sustained_peak": "NOT_MET",
+  "native_compile": "NOT_RUN",
+  "native_runtime": "NO_GO",
+  "physical": "NO_GO",
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "ordinary": "ORDINARY",
+  "experiments": "OFF",
+  "phase_b": "OFF",
+  "registration": "-EACCES",
+  "watchdog_seconds": 90,
+  "limitations": [
+    "offline host lower copy/codec only; no native I/O, native READ p95/p99, PSI or service qualification",
+    "GC initiated early once as fixed directed setup, then real stage ENOSPC triggers rotation; same workload per arm",
+    "deferred tail availability only from ordered cursor/sequence/prefix proof; GC paused tail is not foreground service during rotation",
+    "legacy single-cursor trace incompatible; current native collector not adapted",
+    "single deferred slot, further rotation or compact/pin failure strands tail and sticky refuses bound optional work",
+    "recovery advance counts closed suffix but not executed in this host matrix; existing census marks that path failed",
+    "matched full rows in archive; wall/RSS are process-wide not end-to-end route comparison",
+    "no actual typed mapping/decoder modifications or original-compressed route activation"
+  ]
+}
