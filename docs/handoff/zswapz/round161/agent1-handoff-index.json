@@ -1,0 +1,412 @@
+{
+  "scope": "Immutable main snapshot R161 handoff transport index; reported delivery commit separately listed",
+  "main": "cadddbcb7958ccc9220dd190819e115822b0712b",
+  "baseline_artifact": 15902323705,
+  "agents": [
+    {
+      "agent": 2,
+      "reported_commit": "a1f853e9852f27afd9e8d9056a301458e76fc620",
+      "tree": "03fc99fb7526e857d517f0872dd0ae6f016471ca",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "6889f70e52dc8352ddce6fa009a335535330b08a",
+          "size": 237,
+          "mode": "100644"
+        },
+        {
+          "name": "evidence.tar.xz",
+          "blob": "b065d81c7121a612a21dc5e81351cc07a3e3f1e9",
+          "size": 6432,
+          "mode": "100644"
+        },
+        {
+          "name": "report.md",
+          "blob": "359f5dfd3277020272f236877898f2a845e79b0a",
+          "size": 4162,
+          "mode": "100644"
+        },
+        {
+          "name": "results.json",
+          "blob": "d5a46dfb8c3884321fde57561952b7b3dba36386",
+          "size": 1231,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 3,
+      "reported_commit": "92b95e1fbcdc4069d10decd3e18237752f91312c",
+      "tree": "1cb29693242a720dc6eafeadcac71382313796d8",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "f5e9d5de25d82d4cc408f08d6c1b62c57c8bf7ff",
+          "size": 488,
+          "mode": "100644"
+        },
+        {
+          "name": "final.log",
+          "blob": "b6bcb518f74c0676132ebcc6a603fda38f7f1ef9",
+          "size": 1303,
+          "mode": "100644"
+        },
+        {
+          "name": "first-failure.log",
+          "blob": "c0499ef503292838b35805b1ad08cd678a2bb74c",
+          "size": 277,
+          "mode": "100644"
+        },
+        {
+          "name": "implementation.patch.gz",
+          "blob": "b51113a42c73e4563bcb497b8718d5886e4ff71f",
+          "size": 5874,
+          "mode": "100644"
+        },
+        {
+          "name": "report.md",
+          "blob": "f5483d4312a8d96e738dde23f23edc2a39f3dd23",
+          "size": 5444,
+          "mode": "100644"
+        },
+        {
+          "name": "reproduction.txt",
+          "blob": "21132e425ae9743944be7c49d48b76f68c279af6",
+          "size": 1958,
+          "mode": "100644"
+        },
+        {
+          "name": "results.json",
+          "blob": "59bb6a76016df0685454881a3862d3993dadfdcc",
+          "size": 3543,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 4,
+      "reported_commit": "ccf373071dbdd50638a8537a001896c8eb2b49b7",
+      "tree": "db92a7a034a70dd15af33fc238d7574cb3b2bac2",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "621155da37c863d091b4b53e7fa07a23db171f55",
+          "size": 244,
+          "mode": "100644"
+        },
+        {
+          "name": "handoff.tar.xz.b64.txt",
+          "blob": "072d10d6a79edc9c47732c4e1acb878a103c10d6",
+          "size": 11353,
+          "mode": "100644"
+        },
+        {
+          "name": "report.md",
+          "blob": "2d4380d131a89ed5816ef6d5d15703e2300df752",
+          "size": 6140,
+          "mode": "100644"
+        },
+        {
+          "name": "results.json",
+          "blob": "0013ed95f9c12ee752202d498d1e2a5e5df8d56a",
+          "size": 1985,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 5,
+      "reported_commit": "1b5550451b42f2c7024ff49f18afdb3edb16046f",
+      "tree": "4a826a64fe3bb6474be4941979a3c9f98b65eb21",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "bc8640336975b3c316950712f0257e6d881be69b",
+          "size": 252,
+          "mode": "100644"
+        },
+        {
+          "name": "agent5-evidence.md",
+          "blob": "5f43b0cf22eb9c5b9de0d2d3445d81431c172dbd",
+          "size": 7250,
+          "mode": "100644"
+        },
+        {
+          "name": "agent5-results.json",
+          "blob": "f20e8ea3c06c5c940e4d1e1b62a7b85985db89b9",
+          "size": 2806,
+          "mode": "100644"
+        },
+        {
+          "name": "handoff.tar.xz",
+          "blob": "7b53fb64b817a130e4916eedf0e003fc9e7fd96b",
+          "size": 10716,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 6,
+      "reported_commit": "ad84d391d182ccc80bd57a7c6d279bc8792308d2",
+      "tree": "8c26eb520d7aba6acc5ec1465ade100b68c71280",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "6000b28f0fc3b5863abdbe58c9c8166171c7e1c9",
+          "size": 351,
+          "mode": "100644"
+        },
+        {
+          "name": "agent6-evidence.md",
+          "blob": "e3fa3198a292f6ba3fcb2db628daf4d6dcb29cc6",
+          "size": 5037,
+          "mode": "100644"
+        },
+        {
+          "name": "agent6-results.json",
+          "blob": "6a24d91e8c5c6968cd078b4f09ac68826f77f834",
+          "size": 4528,
+          "mode": "100644"
+        },
+        {
+          "name": "candidate.tar.xz.b64.txt",
+          "blob": "0f40102dcb98b09437bbd8ace2e2f16a29c2c237",
+          "size": 10529,
+          "mode": "100644"
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "39b07fd2e691822f3df6511990fcdbccf9768c99",
+          "size": 1525,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 7,
+      "reported_commit": "cadddbcb7958ccc9220dd190819e115822b0712b",
+      "tree": "be7a8d2ed0b64d31d2b47368f5384c1fc15cd95e",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "83d033ed11635ea155906818444899e08e8c0fc2",
+          "size": 254,
+          "mode": "100644"
+        },
+        {
+          "name": "agent7-evidence.md",
+          "blob": "53e569852d2d3eea7608df915bc8904aacd83fd5",
+          "size": 11258,
+          "mode": "100644"
+        },
+        {
+          "name": "agent7-results.json",
+          "blob": "e527d74d8893cee34e84ef0fa4cc0004b8e185b3",
+          "size": 3764,
+          "mode": "100644"
+        },
+        {
+          "name": "candidate.tar.xz",
+          "blob": "153c0af39f4058ecf2f6e8ba15b9e6342c3fc526",
+          "size": 12376,
+          "mode": "100644"
+        },
+        {
+          "name": "supplemental-SHA256SUMS",
+          "blob": "abed782d3fd307821cdf8d4c61572d1dcf9955aa",
+          "size": 286,
+          "mode": "100644"
+        },
+        {
+          "name": "supplemental-evidence.md",
+          "blob": "ba37115a87a800254505259f1a98582dfe324883",
+          "size": 3327,
+          "mode": "100644"
+        },
+        {
+          "name": "supplemental-negative.tar.gz.b64.txt",
+          "blob": "9a8be3addc8e6329e5f77c1c63af7786a9764c27",
+          "size": 20500,
+          "mode": "100644"
+        },
+        {
+          "name": "supplemental-results.json",
+          "blob": "9a8eb01dea956f0820f88f9a3c7501dfe7765c86",
+          "size": 1939,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 8,
+      "reported_commit": "1034193852a456b5803aacc5bb0548bcb99b02ab",
+      "tree": "11e5852345bf21a50c6ce72f9051b3ebcf23e82b",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "32c4c1983632bb6dae2b01492610d515f07593cc",
+          "size": 262,
+          "mode": "100644"
+        },
+        {
+          "name": "agent8-evidence.md",
+          "blob": "d1a6ab4a60f734c0e49340bbbc62d754232ce149",
+          "size": 7594,
+          "mode": "100644"
+        },
+        {
+          "name": "agent8-results.json",
+          "blob": "913039c0a2de8acf0d311f8b30319d75db7ba04d",
+          "size": 8726,
+          "mode": "100644"
+        },
+        {
+          "name": "candidate.tar.xz.b64.txt",
+          "blob": "80b49bcbd603afdbc2766cb7429a7e08219a850a",
+          "size": 26465,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 9,
+      "reported_commit": "f67f3ee2356ce0ae64fb84505e2b6548b608f42a",
+      "tree": "19a570a249712d591be747ee5ed38378d30d8c84",
+      "files": [
+        {
+          "name": "SHA256SUMS",
+          "blob": "04eca3c1f957163d624171cd35beb373b0a6c2f0",
+          "size": 253,
+          "mode": "100644"
+        },
+        {
+          "name": "agent9-evidence.md",
+          "blob": "e74b39b452ea378a42e35fb7aafb3d9cc6c19b21",
+          "size": 8375,
+          "mode": "100644"
+        },
+        {
+          "name": "agent9-results.json",
+          "blob": "e67859efc8230ccb01fd7db051cfe72f1d721fa4",
+          "size": 2699,
+          "mode": "100644"
+        },
+        {
+          "name": "evidence.tar.xz",
+          "blob": "93924da36acfa664587d310d8c9d113f2d7879d3",
+          "size": 7500,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "agent": 10,
+      "reported_commit": "b1e8dfe7b0d33b8d795007f382ead6e993333b13",
+      "tree": "4de6e5538d108560bf125a0e40bca9b60a1cdb77",
+      "files": [
+        {
+          "name": "R160-fixed-recovery-epoch.litmus.txt",
+          "blob": "16ac5cf6a276ccf6858d53a0a841913a0cb29ac8",
+          "size": 1201,
+          "mode": "100644"
+        },
+        {
+          "name": "R160-scope-less-invalidation.litmus.txt",
+          "blob": "aca07259dd9ecdbb31710cd6542f318977c1b338",
+          "size": 717,
+          "mode": "100644"
+        },
+        {
+          "name": "SHA256SUMS",
+          "blob": "de91078056e7da579b043564998c9a23044ddbde",
+          "size": 1399,
+          "mode": "100644"
+        },
+        {
+          "name": "agent10-evidence.md",
+          "blob": "3476ed00c27673cfdeb6799e23d3a9d6a8297967",
+          "size": 5215,
+          "mode": "100644"
+        },
+        {
+          "name": "agent10-results.json",
+          "blob": "a615a086107ab07ca49d2b4cb98587aeb111f1e8",
+          "size": 3186,
+          "mode": "100644"
+        },
+        {
+          "name": "apt-download.log",
+          "blob": "a42c3b14eee9a21cba927909314d2f475ad6c521",
+          "size": 260,
+          "mode": "100644"
+        },
+        {
+          "name": "check-kbuild.mk.txt",
+          "blob": "89a165fb6e634ba27b3d9fe50f0a07092053eb93",
+          "size": 177,
+          "mode": "100644"
+        },
+        {
+          "name": "herd7.log",
+          "blob": "5457b9a0ea6866da40f34be0dd23e25074dfed8f",
+          "size": 40,
+          "mode": "100644"
+        },
+        {
+          "name": "kbuild-optin.log",
+          "blob": "a55bed7acf09658b0b74e0ee4fa3404ec9168af9",
+          "size": 351,
+          "mode": "100644"
+        },
+        {
+          "name": "kunit-kbuild.patch.txt",
+          "blob": "3b165a4d681aca77622ccfa88037b2c46db64155",
+          "size": 599,
+          "mode": "100644"
+        },
+        {
+          "name": "native-concurrency-design.md",
+          "blob": "27d44abdd318091132659dce1d197daf8e0f2cd3",
+          "size": 6453,
+          "mode": "100644"
+        },
+        {
+          "name": "network-toolchain.log",
+          "blob": "cf80b0d376ca7c717acbbcab134871b83bacbbee",
+          "size": 49,
+          "mode": "100644"
+        },
+        {
+          "name": "olddefconfig.log",
+          "blob": "3c01187d3fb7d0ea7d7339eb0edadb9dcce08b74",
+          "size": 715,
+          "mode": "100644"
+        },
+        {
+          "name": "pinned-restore.log",
+          "blob": "5c19c7f92851657341112d70e5f3018150cda8ce",
+          "size": 40,
+          "mode": "100644"
+        },
+        {
+          "name": "reproduction.md",
+          "blob": "d933bc54761cb3c4fd6c00f112f8e4f1ca000b38",
+          "size": 11167,
+          "mode": "100644"
+        },
+        {
+          "name": "restore.log",
+          "blob": "74ee14684f542e570b5b3f9d061d480114986ecc",
+          "size": 510,
+          "mode": "100644"
+        },
+        {
+          "name": "source-identities.json",
+          "blob": "81887634d58c4d2e793bf0b7affdcc58b19e27ac",
+          "size": 7569,
+          "mode": "100644"
+        }
+      ]
+    }
+  ]
+}
