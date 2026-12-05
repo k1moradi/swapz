@@ -1,0 +1,35 @@
+gcc (Debian 14.2.0-19) 14.2.0
+gcc repeat elapsed=0.01 RSS_KiB=11224 exit=0
+gcc repeat byte-identical
+gcc recovery elapsed=0.11 RSS_KiB=10072 exit=0
+gcc recovery byte-identical
+gcc unknown elapsed=0.01 RSS_KiB=8152 exit=0
+gcc unknown byte-identical
+clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+clang repeat elapsed=0.03 RSS_KiB=10204 exit=0
+clang repeat byte-identical
+clang recovery elapsed=0.12 RSS_KiB=9052 exit=0
+clang recovery byte-identical
+clang unknown elapsed=0.01 RSS_KiB=7388 exit=0
+clang unknown byte-identical
+repeat CLI rc=2 SHA256=18d716c88919f4ba737b2eb7306f9773837d6e1d790a49322c2112ac4de48b17
+recovery CLI rc=2 SHA256=1f2986dcb396a0d7a3af8367de1d9dd543d5bf81e08528758c8294bc84b69959
+unknown CLI rc=2 SHA256=80d1d8ccae7f4905ee8da4cb6944837294b6b37287836f5b14f7f25c5f7fbeed
+REFUSED repeat block0
+REFUSED recovery block0
+REFUSED unknown block0
+REFUSED lost event
+REFUSED missing end
+REFUSED scope
+REFUSED altered program
+REFUSED deferred availability
+REFUSED advance role
+REFUSED census cleared
+REFUSED refund sequence
+REFUSED unknown pin lost
+REFUSED oracle byte
+PASS 13 hostile controls; 3 source traces and exact range joins
+BLOCKED TRACE_DIGEST_MISMATCH
+stale digest rc=1
+legacy A7 schema compatibility rc=2 (existing trace only)
+actual reverse+forward byte-identical full-index patch PASS

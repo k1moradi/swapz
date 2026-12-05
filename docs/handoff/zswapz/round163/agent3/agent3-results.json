@@ -1,0 +1,284 @@
+{
+  "round": 163,
+  "agent": 3,
+  "status": "REPORT_READY_HOST_ONLY_PASS",
+  "strict_sustained_peak": "NOT_MET",
+  "matched_new_arms": 0,
+  "native": "NOT_RUN",
+  "physical": "NO_GO",
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "ordinary_experiments": "OFF",
+  "phase_b": "OFF",
+  "registration": "-EACCES",
+  "watchdog_seconds": 90,
+  "block_bytes": 4096,
+  "capacity": 1280,
+  "protected_page_zero": true,
+  "initial_gc_geometry": 512,
+  "initial_unavailable": 512,
+  "final_reserved": 0,
+  "final_alignment_holes": 0,
+  "authority_bytes": 4248,
+  "map_bytes": 20,
+  "fixture_disk_bytes": 5242880,
+  "gcc_rss_KiB": [
+    11224,
+    10072,
+    8152
+  ],
+  "clang_rss_KiB": [
+    10204,
+    9052,
+    7388
+  ],
+  "compiler_build_pass": 2,
+  "execution_pass": 6,
+  "host_range_joins": 3,
+  "host_cli_rc": 2,
+  "hostile_refusals": 14,
+  "trace_events": 1525,
+  "exact_page_oracles": 274,
+  "raw_trace_cross_compiler": "BYTE_IDENTICAL",
+  "first_failure": "repeat/unknown at discard event 203: missing ledger event delta, fixed",
+  "rows": [
+    {
+      "scenario": "repeat",
+      "source_events": 641,
+      "sha256": "18d716c88919f4ba737b2eb7306f9773837d6e1d790a49322c2112ac4de48b17",
+      "bytes": 224024,
+      "peak": 1280,
+      "settled": 772,
+      "live": 10,
+      "dead": 507,
+      "closed": 0,
+      "gc_unallocated": 255,
+      "abandoned": 0,
+      "free": 508,
+      "roles": 512,
+      "reads": 17,
+      "read_requests": 11,
+      "writes": 773,
+      "write_requests": 206,
+      "gross": 773,
+      "net": 773,
+      "refund": 0,
+      "exchanges": 3,
+      "advances": 0,
+      "reclaimed": 1,
+      "preserved": 764,
+      "reopened": 255,
+      "stranded": 255,
+      "pin": 0,
+      "census_failed": false,
+      "final_ranges": [
+        [
+          1,
+          2,
+          "live"
+        ],
+        [
+          3,
+          254,
+          "foreground_free"
+        ],
+        [
+          257,
+          257,
+          "occupied_dead"
+        ],
+        [
+          514,
+          255,
+          "gc_role_unallocated"
+        ],
+        [
+          769,
+          2,
+          "live"
+        ],
+        [
+          771,
+          254,
+          "foreground_free"
+        ],
+        [
+          1025,
+          1,
+          "live"
+        ],
+        [
+          1026,
+          248,
+          "occupied_dead"
+        ],
+        [
+          1274,
+          4,
+          "live"
+        ],
+        [
+          1278,
+          2,
+          "occupied_dead"
+        ],
+        [
+          1280,
+          1,
+          "live"
+        ]
+      ]
+    },
+    {
+      "scenario": "recovery",
+      "source_events": 658,
+      "sha256": "1f2986dcb396a0d7a3af8367de1d9dd543d5bf81e08528758c8294bc84b69959",
+      "bytes": 2254314,
+      "peak": 1024,
+      "settled": 773,
+      "live": 258,
+      "dead": 256,
+      "closed": 258,
+      "gc_unallocated": 0,
+      "abandoned": 1,
+      "free": 507,
+      "roles": 256,
+      "reads": 1027,
+      "read_requests": 259,
+      "writes": 514,
+      "write_requests": 130,
+      "gross": 515,
+      "net": 515,
+      "refund": 0,
+      "exchanges": 1,
+      "advances": 1,
+      "reclaimed": 0,
+      "preserved": 0,
+      "reopened": 0,
+      "stranded": 258,
+      "pin": 0,
+      "census_failed": true,
+      "final_ranges": [
+        [
+          1,
+          256,
+          "occupied_dead"
+        ],
+        [
+          257,
+          1,
+          "live"
+        ],
+        [
+          258,
+          255,
+          "closed_tail"
+        ],
+        [
+          513,
+          256,
+          "foreground_free"
+        ],
+        [
+          769,
+          1,
+          "abandoned"
+        ],
+        [
+          770,
+          252,
+          "live"
+        ],
+        [
+          1022,
+          3,
+          "closed_tail"
+        ],
+        [
+          1025,
+          5,
+          "live"
+        ],
+        [
+          1030,
+          251,
+          "foreground_free"
+        ]
+      ]
+    },
+    {
+      "scenario": "unknown",
+      "source_events": 226,
+      "sha256": "80d1d8ccae7f4905ee8da4cb6944837294b6b37287836f5b14f7f25c5f7fbeed",
+      "bytes": 77589,
+      "peak": 1024,
+      "settled": 770,
+      "live": 3,
+      "dead": 256,
+      "closed": 254,
+      "gc_unallocated": 256,
+      "abandoned": 1,
+      "free": 510,
+      "roles": 512,
+      "reads": 4,
+      "read_requests": 4,
+      "writes": 260,
+      "write_requests": 71,
+      "gross": 261,
+      "net": 260,
+      "refund": 1,
+      "exchanges": 1,
+      "advances": 0,
+      "reclaimed": 0,
+      "preserved": 0,
+      "reopened": 0,
+      "stranded": 254,
+      "pin": 2,
+      "census_failed": false,
+      "final_ranges": [
+        [
+          1,
+          256,
+          "occupied_dead"
+        ],
+        [
+          257,
+          1,
+          "live"
+        ],
+        [
+          258,
+          1,
+          "abandoned"
+        ],
+        [
+          259,
+          254,
+          "closed_tail"
+        ],
+        [
+          513,
+          256,
+          "foreground_free"
+        ],
+        [
+          769,
+          2,
+          "live"
+        ],
+        [
+          771,
+          254,
+          "foreground_free"
+        ],
+        [
+          1025,
+          256,
+          "gc_role_unallocated"
+        ]
+      ]
+    }
+  ]
+}

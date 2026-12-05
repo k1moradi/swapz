@@ -1,0 +1,38 @@
+repeat
+Traceback (most recent call last):
+  File "<stdin>", line 6, in <module>
+  File "/tmp/r163a3/joined/product/tests/tools/physical-receipt/check-disjoint-history.py", line 99, in project
+    return checker.replay(raw, one_based_ranges)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/r163a3/joined/product/tests/tools/physical-receipt/check-deferred-history.py", line 89, in replay
+    need(sequence == old['sequence']+(kind == 'reserve') and gross == old['gross']+(blocks if kind == 'reserve' else 0)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         and refunded == old['refunded']+(blocks if kind == 'refund' else 0)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+         and rotations == old['rotations']+(kind == 'gc_commit')
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         and serial-old['serial'] in ((0,1) if kind == 'reserve' else (0,)), 'source event/counter delta')
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/r163a3/joined/product/tests/tools/physical-receipt/check-deferred-history.py", line 18, in need
+    raise ValueError(reason)
+ValueError: source event/counter delta
+unknown
+Traceback (most recent call last):
+  File "<stdin>", line 6, in <module>
+  File "/tmp/r163a3/joined/product/tests/tools/physical-receipt/check-disjoint-history.py", line 99, in project
+    return checker.replay(raw, one_based_ranges)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/r163a3/joined/product/tests/tools/physical-receipt/check-deferred-history.py", line 89, in replay
+    need(sequence == old['sequence']+(kind == 'reserve') and gross == old['gross']+(blocks if kind == 'reserve' else 0)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         and refunded == old['refunded']+(blocks if kind == 'refund' else 0)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+         and rotations == old['rotations']+(kind == 'gc_commit')
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         and serial-old['serial'] in ((0,1) if kind == 'reserve' else (0,)), 'source event/counter delta')
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/r163a3/joined/product/tests/tools/physical-receipt/check-deferred-history.py", line 18, in need
+    raise ValueError(reason)
+ValueError: source event/counter delta

@@ -1,0 +1,62 @@
+# Reproduction (private rootless staging only; A1 integration)
+# Retrieve the exact R161 ZIP via GitHub artifact 15905469009 and the two
+# helper scripts via the immutable links in R162 README.
+# Retrieve exact A6 and A7 candidate.tar.xz.b64.txt via pinned commits in source-identities.json.
+# Name local files baseline.zip restore.py overlay.py a6.b64 a7.b64.
+# Set E to this handoff directory (absolute path); run in a new private directory.
+set -eu
+test "$(git hash-object restore.py)" = 689e1fe4b1dbfb2199409c45cac5b8dd05dcd557
+test "$(git hash-object overlay.py)" = 1f04050b3ec55d42c01853865d1af6420c218b56
+printf '%s\n' '949d9f7faa5286643abf405b3e41ff1ce1f8aeed2be3301cdedac8a4c3b97425  baseline.zip' '15948f77bef5b1661f6560ac1fa9fa87c7bdd394eee6202c9ecb5dda228c3232  a6.b64' '1727afab154183f38d347bce8613dc83399a37bb0647f34ff1f8f3a5689e9dae  a7.b64' | sha256sum -c -
+(cd "$E" && sha256sum -c SHA256SUMS)
+python3 -B restore.py baseline.zip joined
+python3 -B overlay.py joined
+# Require R161_A1_OVERLAY_VERIFIED 174 3993874 9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383
+base64 -d a6.b64 > a6.tar.xz
+base64 -d a7.b64 > a7.tar.xz
+printf '%s\n' '8e2f828ed7a9f64d373b5322f825cc4d5b0854ef85d6d8100defcb497ce43641  a6.tar.xz' '3b8263df4cdd2010b374fdb51d2a140b3b44e1a6d796ffdf2f4c6192f8424f14  a7.tar.xz' | sha256sum -c -
+mkdir a6 a7
+tar -xJf a6.tar.xz -C a6
+tar -xJf a7.tar.xz -C a7
+(cd a6 && sha256sum -c SHA256SUMS)
+(cd a7 && sha256sum -c SHA256SUMS-inner)
+R="$(pwd)"
+xz -dc "$E/incremental.patch.xz" > incremental.patch
+printf '%s\n' 'fd2d182996bd22abd0d29ab26443c26b9ef24f07479f85779522d6ffb3b9e614  incremental.patch' | sha256sum -c -
+cat "$E/traces.tar.xz.part0" "$E/traces.tar.xz.part1" "$E/traces.tar.xz.part2" > traces.tar.xz
+printf '%s\n' '48213e2957a718362ea0aa94adf86e19945a180b64ac459282737b574455ac6c  traces.tar.xz' | sha256sum -c -
+mkdir traces
+tar -xJf traces.tar.xz -C traces
+(cd traces && printf '%s\n' '18d716c88919f4ba737b2eb7306f9773837d6e1d790a49322c2112ac4de48b17  repeat.trace' '1f2986dcb396a0d7a3af8367de1d9dd543d5bf81e08528758c8294bc84b69959  recovery.trace' '80d1d8ccae7f4905ee8da4cb6944837294b6b37287836f5b14f7f25c5f7fbeed  unknown.trace' | sha256sum -c -)
+cd joined/product
+git init -q -b main
+git add .
+git -c user.name=R163 -c user.email=private@example.invalid commit -qm baseline
+for p in "$R/a6/patches/product.patch" "$R/a7/candidate.patch"; do
+  git apply --index --check "$p"
+  git apply --index "$p"
+  git apply --reverse --index --check "$p"
+done
+test "$(git hash-object src/kernel/authority.c)" = 031d0a2f6cc3c6b30739d62f9072041ac00125ec
+test "$(git hash-object src/kernel/authority.h)" = 4fdc7d9633acd0ea2c406af1100f272016c97260
+test "$(git hash-object tests/tools/physical-receipt/check-disjoint-history.py)" = 2f1c518cb35a97baafc61ec693ca79906bfc1057
+git -c user.name=R163 -c user.email=private@example.invalid commit -qm 'verified A6 A7 private join'
+git apply --index --check "$R/incremental.patch"
+git apply "$R/incremental.patch"
+git apply --reverse --check "$R/incremental.patch"
+git diff --check
+flags='-DSWAPZ_COOPERATIVE_OWNER_TEST -DSWAPZ_ROUND153_LIVE_CENSUS_TEST -DSWAPZ_ROUND154_JOINED_CENSUS_TEST -DSWAPZ_ROUND155_CENSUS_BYTE_OWNER_TEST'
+for cc in gcc clang; do
+  "$cc" -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie $flags -Isrc/kernel tests/runtime/native/mapping/allocator-deferred-history.c src/kernel/authority.c src/kernel/codec.c -llz4 -o "$R/$cc"
+  for c in repeat recovery unknown; do
+    "$R/$cc" "$c" > "$R/$c.$cc.trace"
+    cmp "$R/$c.$cc.trace" "$R/traces/$c.trace"
+  done
+done
+for c in repeat recovery unknown; do
+  rc=0
+  python3 -B tests/tools/physical-receipt/check-disjoint-history.py "$R/traces/$c.trace" "$(sha256sum "$R/traces/$c.trace" | cut -d' ' -f1)" || rc=$?
+  test "$rc" = 2
+done
+python3 -B tests/tools/physical-receipt/test-check-deferred-history.py "$R/traces"
+# Host only; no native or physical operation.
