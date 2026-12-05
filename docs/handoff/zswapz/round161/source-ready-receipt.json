@@ -1,0 +1,59 @@
+{
+  "scope": "EXACT_R160_JOINED_SOURCE_CANDIDATE_NOT_NATIVE_RUNTIME_QUALIFIED",
+  "artifact_id": 15902323705,
+  "run_id": 47450970120,
+  "job_id": 145452340643,
+  "engineering_commit": "dfa9869c2e6289738773a797f2200d9da9873b29",
+  "zip_bytes": 1526174,
+  "zip_sha256": "df95cdcbed0e4e13667dcd6d778b7c7d7db20e11704da60680015b3ffee18e8d",
+  "zip_members": 282,
+  "uncompressed_zip_bytes": 5834597,
+  "manifest_sha256": "546c9665cbce62a6d2984da65fb67eb163038368073d966c95252b7cf07424eb",
+  "composition_sha256": "b0f1c2d8b938bca210774f8e85f970059a451d4bd4168f557f1a28456d5a9a94",
+  "recovery_sha256": "06818dc4fe2cc773f3810b7e08f188be6e42e4d555bed543ef1ae05b17454028",
+  "files": 164,
+  "source_bytes": 3829959,
+  "worker_paths": 25,
+  "unique_paths": 25,
+  "merge_conflicts": 0,
+  "handoff_files": 43,
+  "restore_helper": "tests/tools/round161-restore-joined-source.py",
+  "helper_commit": "0f2b4f3a9f69eae1f07b904e044e3fb0bf4b0c07",
+  "helper_blob": "5fa358fbddd5479186dee88f66cbeefc0aef2187",
+  "restore": "PASS; ZIP CRC/file length/SHA256/Git blob, existing destination and tampered ZIP refusal",
+  "upstream": {
+    "path": "linux/block/blk-core.c",
+    "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "before": "8836c7028568b08640d0a1c26fe908dd8ebead4f",
+    "after": "770beeb91c0e7aacb97eee3205ee9eb26a552cc3"
+  },
+  "host": {
+    "gcc": 8,
+    "clang": 8,
+    "python": 1,
+    "pass": 17,
+    "explicit_builds": 4,
+    "archive": "../round160/agent1/host-evidence.tar.xz",
+    "archive_bytes": 5528,
+    "archive_sha256": "2fda164bcfa6520a614f6a3cbec4d4bc0a4b62b78d9da183192f752101e761fb",
+    "archive_git_blob": "ac5efbbcb69183db80dd25dc022c0245ea55b7c2",
+    "cross_candidate": "PASS negative control: 1024-block geometry bounded ENOSPC, legacy mailbox admitted",
+    "stage_bytes_host": 1448
+  },
+  "native": {
+    "historical_r159": "both guarded full links PASS_NO_LOAD",
+    "current": "R160 native preflight failures, corrected retry pending at publication checkpoint",
+    "runs": [
+      47450970120,
+      47451362216,
+      47451697885,
+      47452385735
+    ],
+    "latest_run": 47452385735,
+    "latest_engineering_commit": "020c8795a95fae777899ba3a70ce2efdb313900a",
+    "loaded": "NOT_RUN",
+    "physical": "NO_GO"
+  },
+  "auth": 0,
+  "physical": "NO_GO"
+}
