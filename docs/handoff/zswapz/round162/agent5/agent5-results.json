@@ -1,0 +1,116 @@
+{
+  "round": 162,
+  "agent": 5,
+  "status": "REPORT_READY",
+  "scope": "guarded candidate / exact-source host fixture, not native",
+  "baseline": {
+    "artifact": 15905469009,
+    "run": 47460204243,
+    "job": 145483592984,
+    "zip_bytes": 1832288,
+    "zip_sha256": "949d9f7faa5286643abf405b3e41ff1ce1f8aeed2be3301cdedac8a4c3b97425",
+    "restore_helper_blob": "689e1fe4b1dbfb2199409c45cac5b8dd05dcd557",
+    "overlay_helper_blob": "1f04050b3ec55d42c01853865d1af6420c218b56",
+    "restore_manifest_sha256": "2c5ca232f6da390a015859a0f2cd1767becc60d2d1ca2179b86f07b43e29ce68",
+    "corrected_manifest_sha256": "9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383",
+    "files": 174,
+    "restored_bytes": 3993748,
+    "corrected_bytes": 3993874,
+    "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8",
+    "historical_native_retry": 47461837284
+  },
+  "patch": {
+    "paths": 3,
+    "forward": "PASS",
+    "reverse": "PASS",
+    "diff_check": "PASS",
+    "full_index": true,
+    "insertions": 141,
+    "deletions": 11,
+    "preimages_verified": 3,
+    "postimages_verified": 3
+  },
+  "first_failure": {
+    "baseline_wrapper_exit": 1,
+    "child_signal": "SIGABRT",
+    "assertion": "!cooperative_scope_id && !retired_lookups",
+    "initial_classifier_lookups": 1,
+    "retired_lookups": 127,
+    "foreign_write_attempts": 128,
+    "watched_id": 1,
+    "reproduced_final_test": true
+  },
+  "host": {
+    "gcc": "14.2.0 PASS",
+    "clang": "17.0.0 PASS",
+    "ubsan": true,
+    "compiler_runs": 2,
+    "config_executions_passed": 4,
+    "config_executions_total": 4,
+    "cases_per_compiler": {
+      "invalidation": 4,
+      "external_idle": 3,
+      "scheduled_reset_interleaving": 1,
+      "no_memcg": 1
+    },
+    "foreign_write_attempts_per_invalidation": 128,
+    "initial_lookups_by_invalidation": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "retired_lookups_by_invalidation": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "retired_lookups_by_idle": [
+      0,
+      0,
+      0
+    ],
+    "old_epoch": 2,
+    "idle_fresh_epoch": 4,
+    "interleaving_fresh_epoch": 6,
+    "owner_begins": 0,
+    "handoffs": 0,
+    "per_css_added_bytes": 0,
+    "worker_added_bytes": 0,
+    "static_added_bytes": 0,
+    "worker_max_budget_unchanged": 32,
+    "native_layout": "NOT_RUN"
+  },
+  "native": {
+    "compile": "NOT_RUN",
+    "lkmm_inputs": 2,
+    "lkmm_executed": 0,
+    "rt_lockdep_kcsan": "NOT_RUN",
+    "blocker": "herd7/opam and full pinned tree absent",
+    "refault_veto": "NOT_ADDED",
+    "native_recency_fairness": "NOT_RUN",
+    "pressure_relief": "NOT_RUN",
+    "physical_capacity": "NOT_RUN",
+    "service_latency": "NOT_RUN"
+  },
+  "archive": {
+    "name": "handoff.tar.xz",
+    "bytes": 9016,
+    "sha256": "74c924767ee1298ef99af0d971e6ef412b0a7fe9b60600b271af8b597e6ca43e",
+    "blob": "6851c4aa2ff7359a6af15f14a178a5e25191b46d"
+  },
+  "gates": {
+    "auth": "AUTH0",
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "mode": "ORDINARY",
+    "experiments": "OFF",
+    "phase_b": "OFF",
+    "registration": "-EACCES",
+    "native_runtime": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90
+  }
+}
