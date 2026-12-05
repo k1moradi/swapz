@@ -178,7 +178,8 @@ jobs:
       - name: Apply exact guarded prototype correction
         run: |
           set -Eeuo pipefail
-          patch="$PWD/swapz/docs/handoff/zswapz/round161/agent1/native-prototypes.patch.txt"
+          patch="$PWD/r161-native-prototypes.patch"
+          base64 -d swapz/docs/handoff/zswapz/round161/agent1/native-prototypes.patch.b64 > "$patch"
           printf '%s  %s\n' 0897d6da63face284f089c8f15220a58bf27a7a93ca5524424a6b31f8b706150 "$patch" | sha256sum --check
           test "$(git -C linux hash-object mm/swapfile.c)" = a2f78c2ad7b5cf3e58db8f620b82b66ac8ac7ddd
           git -C linux apply --check "$patch"
