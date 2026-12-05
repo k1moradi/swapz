@@ -1,0 +1,34 @@
+{
+  "baseline_artifact": 15902323705,
+  "zip_sha256": "df95cdcbed0e4e13667dcd6d778b7c7d7db20e11704da60680015b3ffee18e8d",
+  "manifest_sha256": "546c9665cbce62a6d2984da65fb67eb163038368073d966c95252b7cf07424eb",
+  "restore_helper_blob": "5fa358fbddd5479186dee88f66cbeefc0aef2187",
+  "verified_files": 164,
+  "verified_bytes": 3829959,
+  "patches": [
+    {
+      "domain": "product",
+      "path": "src/kernel/authority.c",
+      "before": "f00acc08df591ed32d3eb6aec88e353fc2286cfe",
+      "before_sha256": "1256581d6729b848a15e10f6eedc6369315bf95bfa2b49809481cc1c262d0203",
+      "after": "7d946a804c7efe0b6ac786effc263d38af6bdd47",
+      "after_sha256": "e32000def5c9117f747bfe838601aa9312a226b29f9da29dd70ea5e36b22a4e0"
+    },
+    {
+      "domain": "product",
+      "path": "src/kernel/authority.h",
+      "before": "cd079f0cb36142a1f7dc9112ef8f51cc3345efeb",
+      "before_sha256": "bc980152c96118e097a0ca4b4e52b19505767f7f27739b3ac38bfb0a503e2d2a",
+      "after": "e28bc6435481b464011baa8b4ed38a87c8812300",
+      "after_sha256": "b06a27ad71a27c4bea1bf327a1f99f025452cdc05ff5f8c288d9999642314069"
+    },
+    {
+      "domain": "product",
+      "path": "tests/runtime/native/mapping/cooperative-reclaim-bound.c",
+      "before": "34d182838aa7514047bbeca1f3a0ea32d8632063",
+      "before_sha256": "69c5414b4cb6eaf05a79fed74b2ba2856de1ec81e7606d43bc1b6b8f386b6039",
+      "after": "adf7f1b82152532ab80da1d2e6b31196c7834838",
+      "after_sha256": "ed0cc5304f004de13ac6789ae51c3b63838ac87057f6cc12f5cb66bef617c8f5"
+    }
+  ]
+}
