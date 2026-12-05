@@ -1,0 +1,83 @@
+{
+  "round": 161,
+  "agent": 9,
+  "status": "BLOCKED",
+  "kind": "exact-restored-source-candidate-and-host-extracted-fixture",
+  "assignment": "dcb84f52a76bfe4cc322061ccddc422417017e61",
+  "baseline": {
+    "artifact": 15902323705,
+    "run": 47450970120,
+    "job": 145452340643,
+    "engineering_commit": "dfa9869c2e6289738773a797f2200d9da9873b29",
+    "zip_bytes": 1526174,
+    "zip_sha256": "df95cdcbed0e4e13667dcd6d778b7c7d7db20e11704da60680015b3ffee18e8d",
+    "manifest_sha256": "546c9665cbce62a6d2984da65fb67eb163038368073d966c95252b7cf07424eb",
+    "helper_blob": "5fa358fbddd5479186dee88f66cbeefc0aef2187",
+    "verified_files": 164,
+    "verified_bytes": 3829959
+  },
+  "patch": {
+    "sha256": "f366b8929446fb5cfcf7ca06f50fe53c5aa613092068a72717e381d40ccfe390",
+    "paths": 3,
+    "additions": 187,
+    "deletions": 0,
+    "forward_check": "PASS",
+    "reverse_check": "PASS",
+    "diff_check": "PASS",
+    "postimages": {
+      "linux/drivers/md/dm.c": "fdcd04a50efa71d3942dc26e717591ca8648ba94",
+      "linux/include/linux/zswap_cooperative.h": "88e3e1de6c993eb47c50775fd359758c02a471c7",
+      "linux/mm/swapfile.c": "a2f78c2ad7b5cf3e58db8f620b82b66ac8ac7ddd"
+    }
+  },
+  "host": {
+    "gcc": "14.2.0 PASS",
+    "clang": "17.0.0 PASS",
+    "asan_ubsan": true,
+    "pass": 2,
+    "bioset_successful_inits_per_compiler": 2,
+    "bioset_exits_per_compiler": 2,
+    "clone_allocs_per_compiler": 1,
+    "clone_puts_per_compiler": 1,
+    "guard_errno": -13,
+    "dm_transition_sites_unwired": 6,
+    "first_failure": "source-order assertion matched percpu_ref_kill in comment; corrected to exact call",
+    "native_primitives": "fixture only"
+  },
+  "read_buffer_requested_bytes": {
+    "grouped_slots": 8,
+    "base": 458752,
+    "with_predictor": 491520,
+    "lower_client_default_min_ios": 16,
+    "actual_resident_bytes": null
+  },
+  "native": {
+    "clone_storage_candidate": true,
+    "area_early_veto_candidate": true,
+    "ingress_wired": false,
+    "clone_retirement_wired": false,
+    "dm_fallible_lifecycle_wired": false,
+    "exact_compile": "NOT_RUN",
+    "loaded": "NOT_RUN",
+    "physical": "NO_GO",
+    "read_latency": "NOT_RUN",
+    "net_physical_savings": "NOT_MEASURED"
+  },
+  "archive": {
+    "path": "evidence.tar.xz",
+    "bytes": 7500,
+    "sha256": "467e6cb21997a8f65471d7c4215db95e3358ff34a9a69fd03ddc7632c3ac1ddd",
+    "blob": "93924da36acfa664587d310d8c9d113f2d7879d3"
+  },
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "route": "ORDINARY",
+  "experiments": "OFF",
+  "phase_b": "OFF",
+  "registration_errno": -13,
+  "watchdog_seconds": 90,
+  "actual_physical_io": false,
+  "shared_engineering_mutated": false
+}
