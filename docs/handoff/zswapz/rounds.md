@@ -17,14 +17,7 @@ R161 [#279](https://github.com/k1moradi/swapz/issues/279) corrected full native 
 | R159 handoffs | 76 attached files; 23 reversible paths, 22 unique, one overlap; 154 verified source files; 14/14 joined host; checker PASS | [A1 closeout](round159/agent1-integration.md); [ready receipt](round160/source-ready-receipt.json); [R159 native evidence](round159/agent1-native-results.json): both guarded full links PASS_NO_LOAD; loaded/runtime gates remain |
 | R160 handoffs | 43 attached files; 25 reversible/unique paths; 164 files; 17/17 joined host PASS | [A1 report](round160/agent1-integration.md); [source receipt](round161/source-ready-receipt.json); native retry and runtime gates |
 | R161 handoffs | 57 attached, 34 exact reversible/32 unique, two clean overlaps, 174 files, 24/24 host commands | [A1 closeout](round161/agent1-integration.md), [corrected source](round162/source-ready-receipt.json); both corrected guarded full links PASS_NO_LOAD |
-| A2 terminal | R161 packed lower dispatch/sync wrapper and stale receipt refusal host PASS | Actual pre-bind original/NO_IO, sync upper/walk, partition nested reissue, ordinary peer retry |
-| A3 resources | R160 legacy defect CLOSED host; 1024 ENOSPC, 1280 actual 2→1, four refunds, 1448/184 B | Native original/service/complete K=1 plan and exact ACK, A6 EAGAIN fallback, no fixed serial |
-| A4 census | R161 diagnostic-only registry, mutation callbacks NULL/refused | Independent held scope/alias/freeze/drain, concrete safe owner procedure or refusal; unused mutation paths only with proof |
-| A5 traversal | R161 100 CSS/5 slices/128 visits/3 lookups under unrelated churn, +0 CSS | LKMM/RT/lockdep/KCSAN, watch lifetime, refault-safe anon/shmem scheduling |
-| A6 physical allocation | R161 1024 cycles peak 768/768, short-lived settled estimated 514→258/272/314; long-lived 2→1 514→625; 255-block closed tail | Fix GC closed-tail stranding, actual disjoint peak/settled/reuse; no universal or physical savings claim |
 | Native layout cost | R161 joined stage 1448/184 B; combined typed+cooperative+census host authority 4224 B; native resident unknown | Exact current native slab/frame, A9 clone/READ credits, A11 bounded read memory |
-| RAM admission and real device | R161 actual host trace 233 events, ledger peak 263 vs 517 incl closed tail; supplement 7 tests, native provenance absent | A7 actual source-owned collector and reconciliation; exact native runtime and explicit owner admission |
-| Direct original compressed handoff | R161 actual append-only peak 64→32,96→64,160→128,512→128, equal recompress; READ 1664 vs 576 largest | A8 bounded typed atomic rotating mapping; A11 READ and matched CPU/latency; Phase B OFF |
 | R162 terminal/service/target | A2 bound NO_IO and private SIO defects, A3 ordered adapter 2→1 host, A9 private borrow/clone partial; native caller absent | A1 reconcile alternatives and join actual source only after native build prerequisites; no refund without independent NO_IO |
 | R162 admission and scheduling | A4 geometry diagnostic only; A5 two overlapping watch/refault candidates, no native LKMM/RT | A1 reconcile, hold authority remains absent, no speculative deletion |
 | R162 A6/A7 true capacity | Directed 255→0 tail, 513→258 unavailable; 36 arms peak 768/768; disjoint trace peak 1024 settled 773 vs prefix 263 | R163 A3 adapt deferred transitions and exercise recovery advance, exact matched joined host tests |
@@ -199,5 +192,5 @@ Each row points to the actual round index (where present) and the retained evide
 | [159](round159/README.md) | [A1 closeout](round159/agent1-integration.md) · [#277](https://github.com/k1moradi/swapz/issues/277) |
 | [160](round160/README.md) | [A1 closeout](round160/agent1-integration.md) · [#278](https://github.com/k1moradi/swapz/issues/278) |
 | [161](round161/README.md) | [source-ready receipt](round161/source-ready-receipt.json) · [#279](https://github.com/k1moradi/swapz/issues/279) |
-
-R162: [assignments](round162/README.md) · [corrected source receipt](round162/source-ready-receipt.json) · [#280](https://github.com/k1moradi/swapz/issues/280).
+| [162](round162/README.md) | [corrected source receipt](round162/source-ready-receipt.json) · [A1 partial disposition](round162/agent1-review.md) · [#280](https://github.com/k1moradi/swapz/issues/280) |
+| [163](round163/README.md) | [#281](https://github.com/k1moradi/swapz/issues/281) — scoped prerequisite / host verification |
