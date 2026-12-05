@@ -1,0 +1,94 @@
+{
+  "round": 161,
+  "agent": 5,
+  "status": "REPORT_READY",
+  "scope": "guarded candidate / exact-source host fixture, not native",
+  "baseline": {
+    "artifact": 15902323705,
+    "run": 47450970120,
+    "job": 145452340643,
+    "zip_sha256": "df95cdcbed0e4e13667dcd6d778b7c7d7db20e11704da60680015b3ffee18e8d",
+    "helper_blob": "5fa358fbddd5479186dee88f66cbeefc0aef2187",
+    "manifest_sha256": "546c9665cbce62a6d2984da65fb67eb163038368073d966c95252b7cf07424eb",
+    "files": 164,
+    "bytes": 3829959,
+    "original_linux": "c339f4010dea8b0d754f84ace70cd1b089878ef8"
+  },
+  "patch": {
+    "paths": 4,
+    "forward": "PASS",
+    "reverse": "PASS",
+    "diff_check": "PASS",
+    "full_index": true
+  },
+  "first_failure": {
+    "baseline_wrapper_exit": 1,
+    "child_signal": "SIGABRT",
+    "assertion": "handoffs == 1 && owner_begins == 1 && owner_ends == 1",
+    "candidate_initial_failure": "parent visit accounting assertion; offline parent observations separated"
+  },
+  "host": {
+    "gcc": "14.2.0 PASS",
+    "clang": "17.0.0 PASS",
+    "ubsan": true,
+    "compiler_runs": 2,
+    "cases_per_compiler": {
+      "positive": 2,
+      "pre_reservation_refusal": 9,
+      "post_reservation_pre_bind_refusal": 3,
+      "lock_held_reset": 1
+    },
+    "ancestors": 100,
+    "external_slices": 5,
+    "charged_ancestor_visits": 128,
+    "worker_resume_lookups": 3,
+    "worker_max_budget": 32,
+    "worker_max_ancestor_visits_per_slice": 28,
+    "mode_foreign_only": {
+      "total_index_lookups": 14,
+      "writer_lookups_between_slices": 5,
+      "offline_parent_visits": 0,
+      "modeled_handoff": 1
+    },
+    "mode_foreign_offline": {
+      "total_index_lookups": 17,
+      "writer_lookups_between_slices": 8,
+      "offline_parent_visits": 3,
+      "modeled_handoff": 1
+    },
+    "retained_fixture_refs": 0,
+    "per_css_added_bytes": 0,
+    "logical_worker_added_bytes": 8,
+    "logical_static_scalar_added_bytes": 20,
+    "native_layout": "NOT_RUN"
+  },
+  "native": {
+    "compile": "NOT_RUN",
+    "lkmm": "NOT_RUN",
+    "rt_lockdep_kcsan": "NOT_RUN",
+    "blocker": "herd7/opam and full pinned Linux/LKMM tree absent",
+    "refault_veto": "NOT_ADDED",
+    "native_recency_fairness": "NOT_RUN",
+    "physical_capacity": "NOT_RUN",
+    "real_service_latency": "NOT_RUN"
+  },
+  "archive": {
+    "name": "handoff.tar.xz",
+    "bytes": 10716,
+    "sha256": "cb7abf66f82176e7faef72823b757e8955422367de31be6984df0fc53df217f7",
+    "blob": "7b53fb64b817a130e4916eedf0e003fc9e7fd96b"
+  },
+  "gates": {
+    "auth": "AUTH0",
+    "phase_a": "BLOCKED",
+    "observation": "UNKNOWN",
+    "persistence": "UNPROVEN",
+    "mode": "ORDINARY",
+    "experiments": "OFF",
+    "phase_b": "OFF",
+    "registration": "-EACCES",
+    "native_runtime": "NO_GO",
+    "physical": "NO_GO",
+    "watchdog_seconds": 90
+  }
+}
