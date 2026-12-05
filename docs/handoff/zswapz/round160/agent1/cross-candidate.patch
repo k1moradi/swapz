@@ -1,0 +1,25 @@
+diff --git a/tests/runtime/native/mapping/cooperative-stage-mailbox.c b/tests/runtime/native/mapping/cooperative-stage-mailbox.c
+index 65d5555c45fe52ff928e9fb26182f2f4c85383cf..3089b361374fdf723d00322a6610e8cacf3ae6c5 100644
+--- a/tests/runtime/native/mapping/cooperative-stage-mailbox.c
++++ b/tests/runtime/native/mapping/cooperative-stage-mailbox.c
+@@ -61,7 +61,20 @@
+ 	assert(!swapz_enable_segment_program_counts(&authority, programs, SEGMENTS));
+ 	assert(!swapz_enable_extent_sequence_index(&authority, deltas, bases, SEGMENTS));
+ 	raw(0);
++	/* A1 cross-candidate audit: the bounded allocator rejects the same
++	 * minimum geometry that the R160 A3 mailbox still admits through
++	 * its historical, unbounded entry point. Host control only. */
++	{
++		const swapz_u32 pages[] = {1, 2};
++		struct swapz_cooperative_lease bounded = {0};
++		struct swapz_tx pending;
++		assert(swapz_cooperative_stage_open_bound(&authority, origin.lease.incarnation,
++			origin.lease.generation, &original, pages, 2, 1, &bounded, &pending) == -ENOSPC);
++		assert(!bounded.capacity.serial && !authority.cooperative_segment_plus_one);
++		puts("A1_BOUNDED_REFUSAL min_geometry=1024 result=-ENOSPC");
++	}
+ 	open_stage();
++	puts("A1_LEGACY_MAILBOX_ADMITTED same_geometry=1024 bounded_contract_not_wired=1");
+ 	first_serial = stage.allocator.capacity.serial;
+ 	assert(!swapz_cooperative_mailbox_post(&local, &stage, &origin, &original, ZSWAP_COOP_NO_IO));
+ 	assert(!swapz_cooperative_mailbox_post(&local, &stage, &origin, &alias, ZSWAP_COOP_ERROR));

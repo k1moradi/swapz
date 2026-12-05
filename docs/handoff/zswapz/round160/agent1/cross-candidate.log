@@ -1,0 +1,4 @@
+A1_BOUNDED_REFUSAL min_geometry=1024 result=-ENOSPC
+A1_LEGACY_MAILBOX_ADMITTED same_geometry=1024 bounded_contract_not_wired=1
+HOST_CONTROL actual allocator + mailbox: exact ERROR, cursor unchanged, abandoned retained
+UNKNOWN retained: serial=2 abandoned=2 stage_bytes=1448 local_bytes=184
