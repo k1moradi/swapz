@@ -70,9 +70,27 @@
     "corrected_retry": {
       "run": 47461837284,
       "engineering_commit": "ad522bd3c5deb742890d755d31617f5ae017c68b",
-      "status_at_checkpoint": "QUEUED",
+      "status_at_checkpoint": "COMPLETED_SUCCESS_BOTH_GUARDED_FULL_LINKS",
       "previous_retry": 47461656201,
-      "previous_retry_failure": "whitespace-only patch context transport, corrected base64"
+      "previous_retry_failure": "whitespace-only patch context transport, corrected base64",
+      "lower": {
+        "job": 145489011541,
+        "artifact": 15908280647,
+        "zip_sha256": "d679a2068bd47c166d71c2d16cd2ed940c6a26ee4279615463144ae30999d5c7",
+        "directed_pass": 21,
+        "directed_total": 21,
+        "full_link": "PASS_NO_LOAD",
+        "module_sha256": "94807788d1cb28439ebfb6ff29755b6ba75eac4085a74bd7607b37aefaadaec0"
+      },
+      "memcg": {
+        "job": 145489011854,
+        "artifact": 15907861254,
+        "zip_sha256": "96e5e08bdd848994d91b63c38105f1e8c7d56a4aad54724c09dcb3be3a76cbbd",
+        "directed_pass": 22,
+        "directed_total": 22,
+        "full_link": "PASS_NO_LOAD",
+        "module_sha256": "4b8757c380104d81491f1e3e076f5d16eff887379a2f0f13d97c02c869de6503"
+      }
     },
     "loaded": "NOT_RUN",
     "physical": "NO_GO"

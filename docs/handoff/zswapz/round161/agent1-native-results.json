@@ -1,0 +1,50 @@
+{
+  "run": 47461837284,
+  "engineering_commit": "ad522bd3c5deb742890d755d31617f5ae017c68b",
+  "corrected_manifest_sha256": "9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383",
+  "lower": {
+    "job": 145489011541,
+    "artifact": 15908280647,
+    "zip_sha256": "d679a2068bd47c166d71c2d16cd2ed940c6a26ee4279615463144ae30999d5c7",
+    "directed_pass": 21,
+    "directed_total": 21,
+    "full_link": "PASS_NO_LOAD",
+    "module_sha256": "94807788d1cb28439ebfb6ff29755b6ba75eac4085a74bd7607b37aefaadaec0"
+  },
+  "memcg": {
+    "job": 145489011854,
+    "artifact": 15907861254,
+    "zip_sha256": "96e5e08bdd848994d91b63c38105f1e8c7d56a4aad54724c09dcb3be3a76cbbd",
+    "directed_pass": 22,
+    "directed_total": 22,
+    "full_link": "PASS_NO_LOAD",
+    "module_sha256": "4b8757c380104d81491f1e3e076f5d16eff887379a2f0f13d97c02c869de6503"
+  },
+  "pre_overlay": {
+    "run": 47460753609,
+    "guard_off": {
+      "job": 145485426938,
+      "artifact": 15907470040,
+      "zip_sha256": "6aa409e4aeb3e9c4a4372d26078348817a7dc9f5639361f28cf565e130219ee7",
+      "directed_pass": 22,
+      "directed_total": 22,
+      "full_link": "NOT_RUN"
+    },
+    "kunit": {
+      "job": 145485426842,
+      "artifact": 15907010298,
+      "zip_sha256": "dd50ed5c0235560a58786737379fac471ad5d697d58db203f83378a89e5d7434",
+      "object_pass": 1,
+      "object_total": 1,
+      "permutations_executed": 0,
+      "permutations_planned": 24,
+      "object_sha256_ci_recorded": "592e7909fbc413b3532f3990386739bef77e6780de6430e70f733c392d87d45d"
+    },
+    "lower_first_failure": "20/21, swapfile missing-prototypes",
+    "memcg_first_failure": "21/22, swapfile missing-prototypes"
+  },
+  "verified": "All six R161 native ZIPs independently downloaded, CRC, exact manifest identities, corrected two module hashes match; full kernel hashes and KUnit object hash CI-recorded only.",
+  "lkmm": "0/2 executed",
+  "loaded": "NOT_RUN",
+  "physical": "NO_GO"
+}
