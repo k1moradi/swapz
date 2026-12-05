@@ -39,6 +39,10 @@ jobs:
           command -v flex
           flex --version
           bison --version
+          command -v bc
+          bc --version
+          pkg-config --modversion liblz4
+          clang --version
       - name: Restore pinned original Linux
         uses: actions/download-artifact@v4
         with:
