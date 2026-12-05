@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/phase-a-round160-compose-noauth.yml'
       - 'tests/tools/round160-compose.py'
+      - 'tests/tools/round160-install-native.py'
 permissions:
   contents: read
   actions: read
@@ -173,7 +174,7 @@ jobs:
         with:
           name: r160-source-stage
           path: r160-stage
-      - name: Verify and apply exact R160 guarded candidate after pinned R159
+      - name: Verify pinned R160 manifest, composition and recovery; apply exact postimages after R159
         run: |
           set -Eeuo pipefail
           python3 -B swapz/tests/tools/round160-install-native.py r160-stage product linux

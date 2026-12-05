@@ -18,6 +18,15 @@ def identity(path):
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest(), "100755" if path.stat().st_mode & 0o111 else "100644", hashlib.sha256(data).hexdigest()
 
 def install(staged, product, linux):
+    # The native stage may be re-uploaded in a new ZIP, but its source
+    # identities must remain byte-exact to the independently checked R160 candidate.
+    for name, checksum in (
+        ("joined/manifest.json", "546c9665cbce62a6d2984da65fb67eb163038368073d966c95252b7cf07424eb"),
+        ("composition.json", "b0f1c2d8b938bca210774f8e85f970059a451d4bd4168f557f1a28456d5a9a94"),
+        ("recovery.json", "06818dc4fe2cc773f3810b7e08f188be6e42e4d555bed543ef1ae05b17454028"),
+    ):
+        need(hashlib.sha256((staged / name).read_bytes()).hexdigest() == checksum,
+             "R160 pinned source identity " + name)
     receipt = json.loads((staged / "composition.json").read_text())
     need(receipt["all_merges_clean"] and not receipt["conflicts"], "unresolved composition")
     roots = {"linux": linux, "product": product}
