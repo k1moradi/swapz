@@ -4,7 +4,7 @@ The authoritative execution state is the exact GitHub issue ROUND_OPEN / closeou
 
 ## Current state
 
-R161 [#279](https://github.com/k1moradi/swapz/issues/279) corrected full native links PASS_NO_LOAD historical; [verified source](round162/source-ready-receipt.json). R162 [#280](https://github.com/k1moradi/swapz/issues/280) [A1 partial disposition](round162/agent1-review.md): 10/10 lanes reported, no shared source join or native qualification, issue stays open. R163 [#281](https://github.com/k1moradi/swapz/issues/281) [assignments](round163/README.md): 2 independent prerequisite/host verification lanes; no full native ROUND_OPEN. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native runtime/physical NO_GO; -EACCES; 90s.
+R161 [#279](https://github.com/k1moradi/swapz/issues/279) corrected native full links PASS_NO_LOAD historical. R162 [#280](https://github.com/k1moradi/swapz/issues/280) [A1 disposition](round162/agent1-review.md), integration open. R163 [#281](https://github.com/k1moradi/swapz/issues/281) [A1 disposition](round163/agent1-review.md): two reported, 15 payloads independently rehashed, corrected 174/3993874 independently verified, full original recovered by A2 but local toolchain blocked, A3 joined host PASS reported, actual A1 replay/native CI in progress. R164 [#282](https://github.com/k1moradi/swapz/issues/282) [assignments](round164/README.md): 2 independent scoped guarded host lanes. AUTH0 Phase A BLOCKED UNKNOWN UNPROVEN ORDINARY experiments OFF Phase B OFF native runtime/physical NO_GO; -EACCES; 90s.
 
 ## Active experiment tracker
 
@@ -18,11 +18,11 @@ R161 [#279](https://github.com/k1moradi/swapz/issues/279) corrected full native 
 | R160 handoffs | 43 attached files; 25 reversible/unique paths; 164 files; 17/17 joined host PASS | [A1 report](round160/agent1-integration.md); [source receipt](round161/source-ready-receipt.json); native retry and runtime gates |
 | R161 handoffs | 57 attached, 34 exact reversible/32 unique, two clean overlaps, 174 files, 24/24 host commands | [A1 closeout](round161/agent1-integration.md), [corrected source](round162/source-ready-receipt.json); both corrected guarded full links PASS_NO_LOAD |
 | Native layout cost | R161 joined stage 1448/184 B; combined typed+cooperative+census host authority 4224 B; native resident unknown | Exact current native slab/frame, A9 clone/READ credits, A11 bounded read memory |
-| R162 terminal/service/target | A2 bound NO_IO and private SIO defects, A3 ordered adapter 2→1 host, A9 private borrow/clone partial; native caller absent | A1 reconcile alternatives and join actual source only after native build prerequisites; no refund without independent NO_IO |
+| R162 terminal/service/target | A2 bound NO_IO/private SIO defects, A3 ordered adapter, A9 private borrow/clone partial; native caller absent | R164 A3 reconcile one guarded joined source candidate; A1 sole integration; no refund without independent NO_IO |
 | R162 admission and scheduling | A4 geometry diagnostic only; A5 two overlapping watch/refault candidates, no native LKMM/RT | A1 reconcile, hold authority remains absent, no speculative deletion |
-| R162 A6/A7 true capacity | Directed 255→0 tail, 513→258 unavailable; 36 arms peak 768/768; disjoint trace peak 1024 settled 773 vs prefix 263 | R163 A3 adapt deferred transitions and exercise recovery advance, exact matched joined host tests |
+| R162/R163 true capacity | A6 directed 255→0 tail, 513→258 unavailable, R162 36 arms peak 768/768; A3 R163 actual joined peak/settled 1280/772 repeat, 1024/773 recovery, 1024/770 unknown, 274 byte oracles | R164 A2 matched actual saturation/sequence-bound improvement, no repeated matrix; NOT_MET sustained |
 | R162 A8/A11 typed route | GC writes 36→24, READ blocks 72→96; typed split 1664→1472 vs recompress 576 equal capacity | No activation, one alternative only; new route evidence not repeated matrix |
-| R162 A10 native readiness | 0/28 KUnit, 0/5 LKMM; flex/bison/bc/headers/herd7 absent | R163 A2 recover full source and toolchain, actual executable preflight |
+| Native readiness | R163 A2 full original Linux recovered, 15 PASS/7 MISSING/3 FAIL/1 NOT_RUN, local flex/bison/bc/libelf/herd7 unavailable; R162 KUnit 0/28, LKMM 0/5 | A1 hosted R163 exact replay/native build: run 47510612420 policy failure, corrected run 47510741983 in progress; no inherited PASS |
 | Dead-code census | No proven new deletions; A4 mutation registry no longer exposes callbacks but dormant test users may remain | Exact all-config/caller/build/test proof only |
 
 ## Navigation
@@ -194,3 +194,4 @@ Each row points to the actual round index (where present) and the retained evide
 | [161](round161/README.md) | [source-ready receipt](round161/source-ready-receipt.json) · [#279](https://github.com/k1moradi/swapz/issues/279) |
 | [162](round162/README.md) | [corrected source receipt](round162/source-ready-receipt.json) · [A1 partial disposition](round162/agent1-review.md) · [#280](https://github.com/k1moradi/swapz/issues/280) |
 | [163](round163/README.md) | [#281](https://github.com/k1moradi/swapz/issues/281) — scoped prerequisite / host verification |
+| [164](round164/README.md) | [R163 A1 disposition](round163/agent1-review.md) · [#282](https://github.com/k1moradi/swapz/issues/282) — scoped guarded source/host |
