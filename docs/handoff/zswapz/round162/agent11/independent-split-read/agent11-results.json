@@ -1,0 +1,21 @@
+{
+  "round": 162,
+  "agent": 11,
+  "status": "REPORT_READY_INDEPENDENT_HOST_CORROBORATION_NO_ACTIVATION",
+  "canonical_existing_handoff_preserved": true,
+  "alternative_patch_not_cumulative": true,
+  "assignment": "e40da68601b32d426335ef3461a664e39a83fa68",
+  "source_artifact": 15905469009,
+  "source_run": 47460204243,
+  "source_job": 145483592984,
+  "restoration": {"files":174,"bytes":3993748,"result":"PASS"},
+  "overlay": {"files":174,"bytes":3993874,"manifest_sha256":"9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383","result":"PASS"},
+  "archive": {"bytes":8544,"sha256":"81dba04e0811794b26653765569e45b9b56128c9fa5e098e4a4bac13fe837473","git_blob":"440a16f6ab1cbbae505b057ff957b473d345d846"},
+  "patch_sha256":"4262abdb000c8a8c96839960a2e92daa7fa72bc6b1949d10da3737f76d8f972f",
+  "host":{"gcc_initial":"PASS","gcc_final":"PASS","clang_final":"PASS","clang_asan_ubsan":"PASS","processes_per_run":3,"matched_arms_per_run":48,"rounds_per_arm":32,"peak_rss_kib_initial_final":[13088,13088],"value_storage_bytes":47856,"short_first_second":"PASS","corruption":"PASS","stale_read":"PASS","retirement":"PASS","gc_relocation":"REFUSED"},
+  "sequential":{"pairs":["2:1","3:2","5:4","16:4"],"raw_read_blocks":[64,96,160,512],"recompress_read_blocks":[64,128,224,576],"typed_initial_read_blocks":[64,192,512,1664],"typed_final_read_blocks":[64,192,480,1472],"typed_initial_requests":[64,96,160,512],"typed_final_requests":[64,96,192,704],"raw_peak_settled":[64,96,160,512],"packed_peak_settled":[32,64,128,128]},
+  "hot_16_to_4":{"raw_read_blocks":1024,"recompress_read_blocks":1088,"typed_initial_read_blocks":3712,"typed_final_read_blocks":3008,"typed_initial_requests":1024,"typed_final_requests":1728,"final_cpu_ns_raw_recompress_typed":[5908726,5701478,12572013],"final_p95_ns":[3415,3285,11236],"final_p99_ns":[5639,3425,30816]},
+  "sequential_16_to_4":{"final_cpu_ns_raw_recompress_typed":[4944582,5854455,6818619],"final_p95_ns":[3495,3596,11157],"final_p99_ns":[6019,15213,23064]},
+  "fixed_reserve_blocks":512,"matched_gc_reuse":0,"sustained_rotating_net_savings":"UNPROVEN","native_changed_source":"NOT_RUN","native_runtime":"NO_GO","physical":"NO_GO","route":"DECLINE_EQUAL_CLASS_WITHOUT_SERVICE_BENEFIT","first_blocker":"equal classes with excess READ and requests; no native service proof",
+  "safety":{"auth":0,"phase_a":"BLOCKED","observation":"UNKNOWN","persistence":"UNPROVEN","ordinary_experiments":"OFF","phase_b":"OFF","registration":"-EACCES","watchdog_seconds":90}
+}
