@@ -1,0 +1,2 @@
+test-gcc: tests/runtime/native/mapping/cooperative-stage-mailbox.c:167: ordered_adapter: Assertion `!swapz_cooperative_ordered_stage(&adapter, &authority, &registration, &local, &plan, &service, false)' failed.
+bash: line 99:   605 Aborted                 /tmp/a3r162/test-gcc ordered-adapter

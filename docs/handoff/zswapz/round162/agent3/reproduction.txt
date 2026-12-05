@@ -1,0 +1,34 @@
+# Rootless only, private staging; no native load or device operation.
+# Obtain artifact 15905469009 (run 47460204243, job 145483592984)
+# and both pinned helper files from the immutable R162 assignment.
+set -eu
+sha256sum -c SHA256SUMS
+test "$(git hash-object restore.py)" = 689e1fe4b1dbfb2199409c45cac5b8dd05dcd557
+test "$(git hash-object overlay.py)" = 1f04050b3ec55d42c01853865d1af6420c218b56
+printf '%s\n' '949d9f7faa5286643abf405b3e41ff1ce1f8aeed2be3301cdedac8a4c3b97425  r161-joined.zip' | sha256sum -c -
+python3 -B restore.py r161-joined.zip joined
+python3 -B overlay.py joined
+# Expect R161_JOINED_SOURCE_VERIFIED 174 3993748 and R161_A1_OVERLAY_VERIFIED 174 3993874 9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383.
+gzip -dc implementation.patch.gz > implementation.patch.txt
+printf '%s\n' 'cd1e7b626f5588c2834c6413deb713a8cc4ce88cba72a79671c0fbe326314f63  implementation.patch.txt' | sha256sum -c -
+patch_path="$(pwd)/implementation.patch.txt"
+cd joined/product
+git init -q -b main
+D=tests/runtime/native/mapping
+git add src/kernel/cooperative-stage-mailbox.h src/kernel/dm-target.c "$D/cooperative-stage-mailbox.c"
+git apply --index --check "$patch_path"
+git apply "$patch_path"
+git diff --check
+git apply --reverse --check "$patch_path"
+test "$(git hash-object src/kernel/cooperative-stage-mailbox.h)" = 273df4e7297cf119ec355145fc8a18df14069a47
+test "$(git hash-object src/kernel/dm-target.c)" = a028b92146ba6964153ccbc0228d3bf03db6b304
+test "$(git hash-object "$D/cooperative-stage-mailbox.c")" = 568b2e20e222639a50bcfbd0e63f300815daf136
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+for CC in gcc clang; do
+  "$CC" --version | head -1
+  "$CC" -std=c17 -Wall -Wextra -Werror -DSWAPZ_COOPERATIVE_OWNER_TEST -DSWAPZ_ORIGINAL_EXTENT_TEST -I"$D/stage-mailbox-fixture" -I"$D/mm-receipts-fixture" -I../linux/include -Isrc/kernel -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie "$D/cooperative-stage-mailbox.c" src/kernel/authority.c src/kernel/codec.c -llz4 -o "$tmp/test-$CC"
+  "$tmp/test-$CC" ordered-adapter
+  echo "$CC exit=0"
+done
+# This does not compile the dormant dm-target.c wrapper in a native kernel.

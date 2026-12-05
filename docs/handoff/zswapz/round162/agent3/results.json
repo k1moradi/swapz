@@ -1,0 +1,98 @@
+{
+  "round": 162,
+  "agent": 3,
+  "status": "BLOCKED_NATIVE_HOST_CANDIDATE_PASS",
+  "assignment_commit": "e40da68601b32d426335ef3461a664e39a83fa68",
+  "baseline": {
+    "artifact": 15905469009,
+    "run": 47460204243,
+    "job": 145483592984,
+    "zip_bytes": 1832288,
+    "zip_sha256": "949d9f7faa5286643abf405b3e41ff1ce1f8aeed2be3301cdedac8a4c3b97425",
+    "restore_helper_blob": "689e1fe4b1dbfb2199409c45cac5b8dd05dcd557",
+    "overlay_helper_blob": "1f04050b3ec55d42c01853865d1af6420c218b56",
+    "manifest": "2c5ca232f6da390a015859a0f2cd1767becc60d2d1ca2179b86f07b43e29ce68",
+    "overlay_manifest": "9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383",
+    "files": 174,
+    "pre_overlay_bytes": 3993748,
+    "post_overlay_bytes": 3993874,
+    "overlay_postimage": "5fa8c806953f3e6b323c3ce04fbbd0e36debac88",
+    "restore_and_overlay": "PASS"
+  },
+  "patch": {
+    "file": "implementation.patch.gz",
+    "bytes": 4601,
+    "sha256": "56af0b8bef3e46994f285354f225ec5337bc989b87a0daffff28f6e1f4b60e32",
+    "blob": "49d8aa005a5a06d61a46fe6502e633335fb2fac4",
+    "decoded_bytes": 17045,
+    "decoded_sha256": "cd1e7b626f5588c2834c6413deb713a8cc4ce88cba72a79671c0fbe326314f63",
+    "forward_reverse": "PASS",
+    "additions": 296,
+    "deletions": 0,
+    "paths": [
+      {
+        "path": "src/kernel/cooperative-stage-mailbox.h",
+        "before": "f374261e96064e37d39b4cfa01f1e2a5de32e99d",
+        "after": "273df4e7297cf119ec355145fc8a18df14069a47"
+      },
+      {
+        "path": "src/kernel/dm-target.c",
+        "before": "eef0444f2eeff17e3b885866f75935b02c3a87c2",
+        "after": "a028b92146ba6964153ccbc0228d3bf03db6b304"
+      },
+      {
+        "path": "tests/runtime/native/mapping/cooperative-stage-mailbox.c",
+        "before": "29a02584ad60390318ec1602190f1ceb6a54df15",
+        "after": "568b2e20e222639a50bcfbd0e63f300815daf136"
+      }
+    ]
+  },
+  "host": {
+    "builds_pass": 2,
+    "processes_pass": 2,
+    "first_failure_exit": 134,
+    "first_failure": "valid predecessor rejected by actual bounded stage; fresh plan fixed",
+    "gcc": "14.2.0",
+    "clang": "17.0.0",
+    "sanitizers": [
+      "ASan",
+      "UBSan"
+    ],
+    "geometry_blocks": 1280,
+    "pressure_refusal": "EAGAIN_NO_RESERVATION",
+    "ordinary_progress": "PASS_HOST",
+    "typed_route": "EOPNOTSUPP",
+    "read_gate": "EAGAIN_RETAINS_CHARGE",
+    "independent_no_io": "HOST_CONTROL",
+    "ack": "EXACT_ORIGINAL_CLONE_SERVICE_ONCE_HOST_CONTROL",
+    "packed_input_pages": 2,
+    "packed_extent_blocks": 1,
+    "oracle_pages": 2,
+    "oracle_page_bytes": 4096,
+    "final_cursor": 519,
+    "adapter_bytes": 1456,
+    "stage_bytes": 1448,
+    "plan_bytes": 176,
+    "service_bytes": 120,
+    "local_bytes": 184,
+    "independent_plan_service_total_bytes": 1752
+  },
+  "native": {
+    "compile": "NOT_RUN_CHANGED_SOURCE",
+    "runtime": "NO_GO",
+    "physical": "NO_GO",
+    "positive_caller": false,
+    "registration": "-EACCES",
+    "reason": "Original BIO constructed after bind; no private clone consumer/retirement and no genuine pre-bind ownership producer",
+    "sustained_net_capacity": "NOT_MEASURED",
+    "read_efficiency": "NOT_MEASURED",
+    "typed_transport": "REFUSED"
+  },
+  "auth": 0,
+  "phase_a": "BLOCKED",
+  "observation": "UNKNOWN",
+  "persistence": "UNPROVEN",
+  "ordinary_experiments": "OFF",
+  "phase_b": "OFF",
+  "watchdog_seconds": 90
+}

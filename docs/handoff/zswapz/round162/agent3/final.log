@@ -1,0 +1,13 @@
+gcc (Debian 14.2.0-19) 14.2.0
+R162 HOST_CONTROL pressure EAGAIN: no lease, ordinary write progressed; invalid service/peer and typed route refused
+R162 HOST_CONTROL READ gate retains charge until independent NO_IO; exact original+clone+service ACK once
+R162 HOST_CONTROL fresh peer plan issue before bind, exact packed terminal ACK, ordinary predecessor retained
+R162 adapter_bytes=1456 plan_bytes=176 service_bytes=120 ordinary_cursor=519
+gcc exit=0
+clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+R162 HOST_CONTROL pressure EAGAIN: no lease, ordinary write progressed; invalid service/peer and typed route refused
+R162 HOST_CONTROL READ gate retains charge until independent NO_IO; exact original+clone+service ACK once
+R162 HOST_CONTROL fresh peer plan issue before bind, exact packed terminal ACK, ordinary predecessor retained
+R162 adapter_bytes=1456 plan_bytes=176 service_bytes=120 ordinary_cursor=519
+clang exit=0
+full-index forward/reverse check PASS

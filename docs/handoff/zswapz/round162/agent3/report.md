@@ -1,0 +1,28 @@
+# R162 A3 - ordered service/peer adapter, native producer blocked (AUTH0)
+
+## Exact source
+
+Assignment e40da68601b32d426335ef3461a664e39a83fa68. Downloaded source artifact 15905469009, run 47460204243 job 145483592984, 1832288 bytes, SHA256 949d9f7faa5286643abf405b3e41ff1ce1f8aeed2be3301cdedac8a4c3b97425. Recreated both pinned helpers byte-for-byte, checked their Git blobs, and executed them in a new private staging directory. Actual output:
+```
+R161_JOINED_SOURCE_VERIFIED 174 3993748
+R161_A1_OVERLAY_VERIFIED 174 3993874 9b5b75683a2418c8eb7558714d9db77876c2f67e07fd24e269e0bb5b08832383
+```
+The overlay is applied exactly once. Native corrected R161 full links are historical baseline evidence only, not a PASS for this changed source.
+
+## Implementation
+
+[Full-index compressed patch](implementation.patch.gz), three product paths, 296 insertions and zero deletions. The new ordered adapter retains an immutable plan reference and requires an independently supplied service object naming the exact original, distinct clone, table, area and complete origin identity. Validates claimed generation, distinct already-prepared entries, complete plan shape through the actual existing mailbox, and exact service identity at stage, issue and ACK. No fixed registration capacity, extra isolated reserve, new allocation, GC, queue waiting or IRQ-held allocator access is introduced in this adapter. It calls actual stage_open_bound and issue_reserved. Issue refusal preserves charge; cancellation requires independent definitive NO_IO and exclusive unbound ownership through existing post/take/settle. ACK requires the matching original and clone retirement controls, matching service and exact existing mailbox ACK, then consumes once. The caller must retain immutable plan/service/array storage and references until successful ACK; the helper itself cannot establish native ownership or put references. No new per-page metadata.
+
+Two dormant guarded dm-target.c entry points consume the ordered adapter with actual ctx authority, target table check, accepting/failed state, atomic READ-pressure observation and lockdep assertion for ordered_owner. The old provider callbacks are not redirected; no native caller exists and no registration is enabled. The typed input is an explicit pointer to the existing original extent input type, and is refused EOPNOTSUPP before reservation: the current A8 append-only typed mapper cannot consume this bounded transaction. No decode/recompress substitution or ordinary RAW overload.
+
+## New focused evidence
+
+Two GCC/Clang C17 Werror ASan/UBSan builds and two new ordered-adapter processes, exit 0. No previous full matrix rerun. Actual rotating allocator pressure in 1280-block geometry: closed segments each retain live maps; complete plan returns EAGAIN without stage, cursor, sequence or cooperative reservation mutation. Ordinary fallback writes logical 2, then ordinary overwrite of logical 4 frees the closed segment's live-map count. Fresh peer plan uses logical 5, not the completed ordinary BIO. Invalid service object, mismatched clone, missing/aliased prepared peer and typed route refuse. Actual reservation after pressure relief remains charged when READ blocks issue; independently supplied host NO_IO plus exclusive-unbound control permits exact cancellation. Missing retirement, wrong clone, wrong service and duplicate ACK refuse. Fresh generation issues before bind, actual packed transaction completes and both 4096-byte LZ4 byte oracles pass; prior ordinary RAW mapping remains valid. Final cursor 519. Host adapter 1456 B (existing stage 1448 plus one pointer), immutable plan 176 B, service snapshot 120 B; total 1752 B if all retained independently, local mailbox 184 B unchanged. No native slab, resident RAM, CPU, READ latency or physical capacity inference.
+
+First failure exit 134 at success assertion: attempted retry with existing logical map(s); actual stage_open refuses valid predecessors. Changed pressure logical pages to 3/4, ordinary fallback to logical 2, freed closed segment by ordinary overwrite, and used a fresh peer logical 5. Raw first failure transcript and final logs retained. Full-index forward/reverse check passed. The source patch was applied only in private staging; remote contains inert handoff artifacts, A1 owns integration.
+
+## Native blocker and constraints
+
+Pinned linux/mm/zswap.c:2301 binds provider lease before page_io.c:882 calls zswap_cooperative_submit with original BIO. Existing provider bind signature lacks original. linux/drivers/md/dm.c:729 guarded private clone constructor/preflight has no live consumer and preflight returns EACCES. Existing target registration still demands fixed capacity; cannot lawfully wire it to the new ordered entry points or make original/clone ownership from pointer equality. Need an independently retained pre-bind native service/original, actual already-owned prepared peer entries, independently valid lower/upper/walk terminal and original/clone retirement, and lifecycle exclusion. The host service, peer and terminal values are explicit fixture controls only. No native caller, compile, runtime or positive registration established. No sustained net physical capacity measurement, GC closed-tail fix, original transport or READ-efficiency claim in this lane; the R161 negative results remain controlling. No owner or peer wait.
+
+AUTH0 Phase A BLOCKED, observation UNKNOWN, persistence UNPROVEN, ORDINARY experiments OFF, Phase B OFF, native runtime/physical NO_GO, registration -EACCES, watchdog 90s. No install/load, swap, privilege, device or gate changes. No branches, PRs, forks, extra worktrees or force pushes.
