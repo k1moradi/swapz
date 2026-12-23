@@ -15,7 +15,8 @@ compressed handoff is involved. AUTH=0 for those paths is unchanged.
 | Source | Status |
 |---|---|
 | `e3b749a6` | `make test_full` PASS, five of five stages, report commit `442206c5`; CI green; first real `make install` succeeded |
-| `9786ef23` | Adds the boot-graph and kernel-upgrade fixes (packaging, unit, tests, docs). Focused suites and the loaded lifecycle pass. **`make test_full` not run yet** |
+| `9786ef23` | Adds the boot-graph and kernel-upgrade fixes (packaging, unit, tests, docs). Focused suites and the loaded lifecycle pass |
+| `98d780cc` | Adds the boot-observer and health-monitor fixes. Focused suites and a live observer rehearsal pass. **No `make test_full` result is claimed here for this source** |
 
 `e3b749a6` was qualified and installed for kernel 7.0.0-48. The owner started a
 system upgrade to 7.0.0-56 the same evening, so swapz was not armed: the next
@@ -26,7 +27,7 @@ no arm record exists, and `/etc/fstab` still activates ordinary swap.
 ## Zswap cooperation on `/dev/sda4`
 
 Source `c63ce160`, `algorithm-physical.py --zswap-cooperation`: PASS. The kernel
-module sources are identical in `c63ce160`, `e3b749a6` and `9786ef23`; the
+module sources are identical in `c63ce160`, `e3b749a6` and `98d780cc`; the
 coordinator, packaging and tests changed.
 
 - 192 MiB workload, 64 MiB resident limit, 16 MiB zswap limit, two workers.
@@ -67,7 +68,11 @@ buffer wrapped, so only its phase times are usable.
    cycle by deleting jobs, `swap.target` included.
 7. **A kernel upgrade stranded the package** (`9786ef23`). Neither install nor
    uninstall accepted a package owned by the previous kernel.
-8. Test-harness faults: durability walk across a mount point (`0f2e3a26`),
+8. **A healthy boot could never be recorded as PASS** (`98d780cc`). The observer
+   rejected systemd's own alias units for the active mapper, and both observers
+   used a `journalctl` option that does not exist, so the kernel log was never
+   read.
+9. Test-harness faults: durability walk across a mount point (`0f2e3a26`),
    already-dead orphans counted as leaked workers (`3dad8004`), and an executed
    late-race failure reported without its name (`e3b749a6`).
 
@@ -83,6 +88,11 @@ buffer wrapped, so only its phase times are usable.
   enablement and same-boot preflight refusal behaved as specified, and the boot
   graph check exposed defect 6. `/etc/fstab`, enablement and ordinary swap were
   restored and compared afterwards.
+- Boot observer and health monitor in their own sandboxes against a live swapz
+  mapper on owned null_blk with real systemd: capacity, priority, target counters
+  and passive swap unit all as expected. The remaining reported reasons came from
+  the rehearsal itself: no mapper service, a non-removable RAM disk, and kernel
+  errors injected by that day's fault tests.
 - Next-boot preflight with the real target identity but private state, inside the
   service sandbox: PASS. No production authorization was created.
 
@@ -90,6 +100,9 @@ buffer wrapped, so only its phase times are usable.
 
 - A production start at boot. It needs `make test_full`, install and arming on
   the running kernel, then an owner reboot.
+- The shutdown path. systemd may run its own `swapoff` for the alias units while
+  the manager stops. Swap contents are volatile and the raw header is never
+  written, so the expected cost is a failed unit, but this was not observed.
 - Removing a package owned by an older kernel with real DKMS; only the hermetic
   tests cover it.
 - Sustained GC at high occupancy on real hardware, and endurance.

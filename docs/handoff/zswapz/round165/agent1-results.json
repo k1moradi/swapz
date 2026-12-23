@@ -14,10 +14,11 @@
     "qualification_import": "PASS"
   },
   "current_source": {
-    "commit": "9786ef23274058a8e3ee0192919b030eec3772e6",
-    "make_test_full": "NOT_RUN",
+    "commit": "98d780cc80f96e13e61e736da27dba758c8cad2a",
+    "make_test_full": "NOT_CLAIMED",
     "focused_suites": "PASS",
-    "loaded_lifecycle_null_blk_in_service_sandbox": "PASS"
+    "loaded_lifecycle_null_blk_in_service_sandbox": "PASS at 9786ef23",
+    "observer_rehearsal_live_mapper": "PASS except rehearsal-specific reasons"
   },
   "zswap_cooperation_dev_sda4": {
     "commit": "c63ce160",
