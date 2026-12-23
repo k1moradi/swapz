@@ -3050,6 +3050,26 @@ exec "{flock_binary}" "$@"
             extra.unlink()
         self.assertEqual(self.invoke("uninstall").returncode, 0)
 
+    def test_refusal_names_every_file_with_a_wrong_mode(self):
+        self.assertEqual(self.invoke("install").returncode, 0)
+        changed = [self.prefix / "sbin/swapz-primary-boot-verify",
+                   *self.kernel_support_paths()]
+        modes = {path: path.stat().st_mode & 0o777 for path in changed}
+        for path in changed:
+            path.chmod(0o666)
+        refused = self.invoke("uninstall")
+        self.assertNotEqual(refused.returncode, 0)
+        named = sorted(line.split("artifact=")[1].split()[0]
+                       for line in refused.stderr.splitlines()
+                       if "check=file_metadata" in line and "_mode_666_links_1 " in line)
+        self.assertEqual(named, sorted(path.name for path in changed))
+        self.assertNotIn(str(self.home), refused.stderr)
+        for path, mode in modes.items():
+            path.chmod(mode)
+        removed = self.invoke("uninstall")
+        self.assertEqual(removed.returncode, 0, removed.stderr)
+        self.assertNotIn("check=file_metadata", removed.stderr)
+
     def test_uninstall_failed_reverification_revokes_activation(self):
         self.assertEqual(self.invoke("install").returncode, 0)
         failed = self.invoke("uninstall", {

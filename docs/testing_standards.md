@@ -235,6 +235,8 @@ Method, models and thresholds are in [benchmark.md](benchmark.md). In qualificat
 - A package from before a file was added must still upgrade, roll back, recover and
   uninstall. A partial set of the added files is damage, not an old package.
 - Ambiguous state, foreign files or a changed snapshot stop the operation.
+- A refusal names every file with a wrong owner, mode or link count, by base name only.
+  Test each with unchanged content, so that no digest can explain the refusal.
 
 ## systemd and boot tests
 
