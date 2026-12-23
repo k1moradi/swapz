@@ -56,6 +56,18 @@ MODULE_SHA = "b" * 64
 ACTIVE_RUN_ID = "0123456789abcdef0123456789abcdef"
 TARGET_BYTES = 124_787_884_032
 FIXTURE_SUBPROCESS_TIMEOUT_SECONDS = 30
+# Each of these gives a service its own mount namespace (systemd.exec(5)).
+MOUNT_NAMESPACE_DIRECTIVES = (
+    "BindPaths", "BindReadOnlyPaths", "DynamicUser", "ExecPaths",
+    "ExtensionDirectories", "ExtensionImages", "InaccessiblePaths",
+    "LogNamespace", "MountAPIVFS", "MountFlags", "MountImages", "NoExecPaths",
+    "PrivateDevices", "PrivateIPC", "PrivateMounts", "PrivateNetwork",
+    "PrivatePIDs", "PrivateTmp", "ProcSubset", "ProtectControlGroups",
+    "ProtectHome", "ProtectHostname", "ProtectKernelLogs",
+    "ProtectKernelModules", "ProtectKernelTunables", "ProtectProc",
+    "ProtectSystem", "ReadOnlyPaths", "ReadWritePaths", "RootDirectory",
+    "RootImage", "TemporaryFileSystem",
+)
 
 
 def read_text(path: Path) -> str:
@@ -559,8 +571,6 @@ class UnitSandboxContractTests(unittest.TestCase):
         self.assertNotIn(("Service", "ReadOnlyPaths"), files["mapper"])
         for directive, value in (
             ("NoNewPrivileges", "yes"),
-            ("ProtectSystem", "full"),
-            ("ProtectHome", "yes"),
             ("LockPersonality", "yes"),
             ("RestrictRealtime", "yes"),
             ("RestrictSUIDSGID", "yes"),
@@ -569,11 +579,11 @@ class UnitSandboxContractTests(unittest.TestCase):
             ("SystemCallErrorNumber", "EPERM"),
         ):
             require("mapper", "Service", directive, value)
-        self.assertNotIn(("Service", "ProtectKernelModules"), files["mapper"])
-        self.assertNotIn(("Service", "PrivateDevices"), files["mapper"])
-        # tmp.mount can be ordered after swap.target; early PrivateTmp would
-        # introduce a boot cycle even when the rest of the sandbox is valid.
-        self.assertNotIn(("Service", "PrivateTmp"), files["mapper"])
+        # swapon pins the device path of its mount namespace. A namespace that
+        # ends with the start command leaves /proc/swaps with an unresolvable
+        # path. PrivateTmp would also order tmp.mount into a boot cycle.
+        for directive in MOUNT_NAMESPACE_DIRECTIVES:
+            self.assertNotIn(("Service", directive), files["mapper"], directive)
 
         for unit in ("verifier", "health"):
             require(unit, "Service", "NoNewPrivileges", "yes")
@@ -702,11 +712,12 @@ class UnitSandboxContractTests(unittest.TestCase):
             ("privilege escalation", "mapper", "NoNewPrivileges=yes", "NoNewPrivileges=no"),
             ("module capability excluded", "mapper", "CAP_NET_RAW", "CAP_SYS_MODULE"),
             ("cross-process visibility excluded", "mapper", "CAP_SYS_BOOT", "CAP_SYS_PTRACE CAP_SYS_BOOT"),
-            ("module loading disabled", "mapper", "ProtectSystem=full", "ProtectKernelModules=yes"),
+            ("module loading disabled", "mapper", "LockPersonality=yes", "LockPersonality=yes\nProtectKernelModules=yes"),
             ("mapper mount namespace mutable", "mapper", "SystemCallFilter=~@mount", "SystemCallFilter="),
-            ("early tmp.mount ordering cycle", "mapper", "ProtectHome=yes", "ProtectHome=yes\nPrivateTmp=yes"),
-            ("unprotected filesystem", "mapper", "ProtectSystem=full", "ProtectSystem=no"),
-            ("journal mount substitution", "mapper", "ProtectSystem=full", "ProtectSystem=full\nReadOnlyPaths=-/var/lib/swapz-package-transactions"),
+            ("early tmp.mount ordering cycle", "mapper", "LockPersonality=yes", "LockPersonality=yes\nPrivateTmp=yes"),
+            ("private system view", "mapper", "LockPersonality=yes", "LockPersonality=yes\nProtectSystem=full"),
+            ("private home view", "mapper", "LockPersonality=yes", "LockPersonality=yes\nProtectHome=yes"),
+            ("journal mount substitution", "mapper", "LockPersonality=yes", "LockPersonality=yes\nReadOnlyPaths=-/var/lib/swapz-package-transactions"),
             ("verifier starts mapper", "verifier", "After=swapz-primary-mapper.service", "Wants=swapz-primary-mapper.service\nAfter=swapz-primary-mapper.service"),
             ("verifier recovery mount substitution", "verifier", "ProtectSystem=full", "ProtectSystem=full\nReadOnlyPaths=-/var/lib/swapz/physical-recovery"),
             ("verifier module evidence hidden", "verifier", "ProtectControlGroups=yes", "ProtectControlGroups=yes\nProtectKernelModules=yes"),
@@ -1285,7 +1296,8 @@ class EffectiveUnitContractTests(unittest.TestCase):
             ("mapper", "[Service]\nTimeoutStartSec=infinity\n", "Service.TimeoutStartSec"),
             ("mapper", "[Service]\nTimeoutStopSec=infinity\n", "Service.TimeoutStopSec"),
             ("mapper", "[Service]\nNoNewPrivileges=no\n", "Service.NoNewPrivileges"),
-            ("mapper", "[Service]\nProtectSystem=no\n", "Service.ProtectSystem"),
+            ("mapper", "[Service]\nProtectSystem=full\n", "Service.ProtectSystem"),
+            ("mapper", "[Service]\nProtectHome=yes\n", "Service.ProtectHome"),
             ("mapper", "[Service]\nProtectKernelModules=yes\n", "Service.ProtectKernelModules"),
             ("mapper", "[Service]\nPrivateDevices=yes\n", "Service.PrivateDevices"),
             ("mapper", "[Service]\nPrivateTmp=yes\n", "Service.PrivateTmp"),

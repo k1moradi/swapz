@@ -9,17 +9,21 @@ Last updated 2026-12-23.
 
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
-- **Installed and armed for the next boot:** `85b54616` on 7.0.0-56-generic. The package
-  is bound to that commit and kernel; `/usr/src/swapz-*/.swapz-qualification` records both.
-- **First real boot (2026-12-23, `0429dda0`):** swapz refused to start and the host had
-  no swap. The boot check rejected systemd's empty placeholder for the raw swap unit.
-  Fixed in `85b54616`. With that package, the boot check and `primary prepare` pass in the
-  service sandbox in the exact next-boot state; only the start itself is unobserved.
-- **Proven:** `make test_full` on 7.0.0-56; a byte-exact zswap and swapz trial on
-  `/dev/sda4` at `c63ce160` (98,304 pages, none wrong; 110.6 s against 693.8 s for
-  ordinary swap in one pair).
-- **Not proven:** a successful production boot start, shutdown with swapz active,
-  sustained GC near full, endurance, and the frozen acceptance policy.
+- **Active:** swapz is the default swap since the boot of 2026-12-23 02:57, with package
+  `85b54616` on 7.0.0-56-generic: 14.2 GiB, priority -1. The package is bound to that
+  commit and kernel; `/usr/src/swapz-*/.swapz-qualification` records both.
+- **Known defect in `85b54616`:** the boot report says FAIL although swap works. The mapper
+  service had a private mount namespace, so `/proc/swaps` shows `/dm-0` and the observers
+  cannot resolve it. The unit no longer has one; the fix needs a new full test, install and
+  arming. Until then, after each boot, run
+  `sudo swapoff /dev/mapper/swapz-primary && sudo swapon /dev/mapper/swapz-primary` while
+  little is swapped out.
+- **Proven:** `make test_full` for `85b54616`. A byte-exact zswap and swapz run on the active
+  default swap (98,304 pages, none wrong; 490 MiB of page writes became 189 MiB on the
+  device). An earlier trial at `c63ce160` took 110.6 s against 693.8 s for ordinary swap in
+  one pair.
+- **Not proven:** a boot report with PASS, shutdown with swapz active, sustained GC near
+  full, endurance, and the frozen acceptance policy.
 
 ## Authorized storage
 

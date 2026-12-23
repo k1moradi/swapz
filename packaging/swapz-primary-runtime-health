@@ -34,6 +34,8 @@ poll_seconds=60
 max_polls=0
 stall_poll_threshold=5
 command_timeout_seconds=5
+# A slow boot disk can take many seconds to open a cold journal.
+journal_timeout_seconds=60
 
 # Rootless systemd regression fixtures can redirect observation roots and bound
 # monitor execution. Production units never set this marker. Tests must supply
@@ -50,6 +52,7 @@ if [ "${SWAPZ_PRIMARY_SYSTEMD_TESTING:-0}" = 1 ]; then
 	max_polls=${SWAPZ_PRIMARY_TEST_MAX_POLLS:-1}
 	stall_poll_threshold=${SWAPZ_PRIMARY_TEST_STALL_POLLS:-3}
 	command_timeout_seconds=${SWAPZ_PRIMARY_TEST_COMMAND_TIMEOUT_SECONDS:-5}
+	journal_timeout_seconds=$command_timeout_seconds
 fi
 case "$command_timeout_seconds" in
 [1-9]|[1-9][0-9]*) ;;
@@ -694,7 +697,7 @@ kernel_error_snapshot()
 	# Bound journal work and process memory independently of system uptime.
 	# The DM target keeps cumulative failure counters; this is a recent-error
 	# diagnostic window, not a cumulative all-boot error count.
-	if journal=$(run_bounded journalctl --boot=0 --dmesg --priority=err..alert --lines=256 --no-pager --output=cat 2>/dev/null); then
+	if journal=$(timeout --signal=TERM --kill-after=1s "${journal_timeout_seconds}s" journalctl --boot=0 --dmesg --priority=err..alert --lines=256 --no-pager --output=cat 2>/dev/null); then
 		:
 	else
 		kernel_log_command_status=$?

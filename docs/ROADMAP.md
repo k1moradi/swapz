@@ -6,8 +6,8 @@ What to do next, and what has already been decided. Rules for the code are in
 
 ## Next work
 
-1. **Observe a real boot into swapz** on the Lubuntu host, then shutdown and a second
-   boot. Fix what appears.
+1. **Get a boot report with PASS** on the Lubuntu host with the mount-namespace fix, and
+   observe a shutdown with swapz active. The first working boot was on 2026-12-23.
 2. **Run sustained load** on the real partition: high occupancy with incompressible
    pages, GC and overwrites, with byte-exact checks and bounded memory.
 3. **Endurance:** days of normal use with the health monitor's evidence.

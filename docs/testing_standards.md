@@ -246,6 +246,9 @@ Method, models and thresholds are in [benchmark.md](benchmark.md). In qualificat
 - The alias check needs both sides: a `not-found`, inactive unit without `What=`
   passes; any other empty, active, masked or unreadable unit blocks.
 - The mapper must not gain `Conflicts=` on the raw swap unit.
+- The mapper unit must contain no directive that creates a private mount namespace.
+  Test swap state after the command that ran `swapon` has exited, and from outside its
+  sandbox; inside, the path still looks right.
 - Run a changed observer once inside its own service sandbox against a live mapper on
   owned RAM, and explain every reason it reports.
 - The boot verifier can pass only in a later boot than the one that armed it. The

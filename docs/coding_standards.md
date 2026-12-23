@@ -371,6 +371,10 @@ UUID is compiled in.
 
 - The mapper service is the only owner of `swapon` and `swapoff`. The `.swap` unit
   is a passive, static view with `DefaultDependencies=no`; never enable or start it.
+- The mapper service runs in the host's mount namespace. `swapon` pins the device path
+  of its namespace, and once a private one ends, `/proc/swaps` shows `/dm-0`, which
+  nothing can resolve. So no `ProtectSystem=`, `ProtectHome=`, `PrivateTmp=` or similar
+  there; the capability and system-call limits stay. Observers keep their full sandbox.
 - The generator gets unit names from the manager. It masks the mapper in
   `generator.early`, publishes verified drop-ins without clobbering, and unmasks
   last. Any failure leaves the mapper masked. Invocations serialize on a lock.
@@ -389,7 +393,7 @@ UUID is compiled in.
   DEGRADED or INCOMPLETE; a proven contradiction is FAIL; only complete evidence is
   HEALTHY or PASS. A probe that exits nonzero has no usable output.
 - Give every external probe a deadline that a slow boot disk can meet. The boot
-  verifier allows 60 seconds for the kernel journal.
+  verifier and the health monitor allow 60 seconds for the kernel journal.
 - Never log raw journal text, device identities or paths. Log state changes, not
   every poll.
 - Hibernation is unsupported because the mapping is lost at power-off. The mapper

@@ -132,7 +132,9 @@ priority -1, and `status=PASS` in the report.
 ## If swapz does not start
 
 The computer runs without swap; nothing on the partition changed. The first line of the
-mapper's journal that contains `BLOCKED` or `FAILED` names the reason.
+mapper's journal that contains `BLOCKED` or `FAILED` names the reason, except
+`PRIMARY_RECOVER=FAILED ... errno=1`: a fresh boot has nothing to recover, and the service
+ignores that line.
 
 To use ordinary swap in this boot, run both commands:
 

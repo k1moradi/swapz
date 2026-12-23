@@ -50,14 +50,11 @@ UMask=0077
 # Exclude unrelated privileges rather than guessing a tighter untested allowlist.
 CapabilityBoundingSet=~CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_SYS_BOOT CAP_SYS_TIME CAP_SYSLOG CAP_MAC_ADMIN CAP_MAC_OVERRIDE CAP_BPF CAP_PERFMON CAP_CHECKPOINT_RESTORE
 NoNewPrivileges=yes
-# Full (rather than strict) intentionally keeps /run/lock/swapz and /run/swapz
-# writable for ownership, while /var/lib/swapz retains qualification evidence.
-# udev coordination remains available to the lifecycle owner.
-ProtectSystem=full
-ProtectHome=yes
-# PrivateTmp=yes implicitly orders tmp.mount ahead of this early swap owner;
-# tmp.mount can wait for swap.target, creating an unfixable boot ordering cycle.
-# This is intentionally not enabled on the mapper (unlike the later observers).
+# Never give this service a private mount namespace: no ProtectSystem=,
+# ProtectHome=, PrivateTmp=, PrivateDevices=, ReadOnlyPaths= or similar. swapon
+# pins the device path of the namespace it runs in. When that namespace ends
+# with the start command, /proc/swaps shows /dm-0 instead of /dev/dm-0, and no
+# later stop, health check or status command can resolve the swap area.
 LockPersonality=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
@@ -66,9 +63,7 @@ SystemCallArchitectures=native
 # mutation explicitly; module and swap syscalls remain available to the owner.
 SystemCallFilter=~@mount
 SystemCallErrorNumber=EPERM
-# Do not bind-mount the package journal read-only: the native manager checks
-# its mount ID against its parent and refuses mount substitution. The journal
-# is only inspected by this service; completion belongs to the installer.
+# The package journal is only inspected here; completion belongs to the installer.
 
 [Install]
 WantedBy=swap.target
