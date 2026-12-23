@@ -9,20 +9,19 @@ Last updated 2026-12-23.
 
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
-- **Installed and armed:** package `7c181ce5` on 7.0.0-56-generic, waiting for the owner's
-  restart. It adds the cheap dead-segment proof and [automatic kernel
-  support](compile.md#kernel-updates). Until then the machine runs on ordinary swap. The
-  module for the other installed kernel, 7.0.0-48-generic, is already built.
-- **Published but not installed:** clearer refusals of the installer and the kernel hook. They
-  go in with the next package.
-- **Proven:** `make test_full` for `7c181ce5`. With that module at the 16 GiB geometry on RAM,
-  overwriting 1.5 GiB took 57% less kernel CPU than with `51586a78`, and swapz itself about
-  7.5 times less. The real build and RAM self-test pass on the running kernel, and refuse a
+- **Installed and armed:** package `bed00fa9` on 7.0.0-56-generic, waiting for the owner's
+  restart. It adds the cheap dead-segment proof, [automatic kernel
+  support](compile.md#kernel-updates) and TRIM only when it helps the device. Until then the
+  machine runs on ordinary swap. The module for the other installed kernel, 7.0.0-48-generic,
+  is already built. The USB stick supports no TRIM, so swapz sends none here.
+- **Proven:** `make test_full` for `bed00fa9`. At the 16 GiB geometry on RAM, overwriting
+  1.5 GiB took 57% less kernel CPU with `7c181ce5` than with `51586a78`, and swapz itself about
+  7.5 times less. The real build and RAM self-test passed on the running kernel and refused a
   module that returns one wrong bit. The installed `swapzctl` accepts another kernel release
   only with a valid record. With `51586a78`: a boot with report PASS, byte-exact zswap and
   swapz runs on the active default swap, and a clean `primary stop` with 276 MiB in use.
 - **Not proven:** a boot into a kernel that swapz was not qualified on, a real shutdown with
-  swapz active, sustained GC near full, endurance, and the frozen acceptance policy.
+  swapz active, TRIM on a real device, sustained GC near full, endurance, and the frozen acceptance policy.
 
 ## Authorized storage
 
