@@ -9,18 +9,18 @@ Last updated 2026-12-23.
 
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
-- **Installed and armed for the next boot:** package `51586a78` on 7.0.0-56-generic, after a
-  `make test_full` PASS on that commit. The package is bound to that commit and kernel;
-  `/usr/src/swapz-*/.swapz-qualification` records both. Ordinary swap is on until the reboot.
-- **First working boot (2026-12-23 02:57, `85b54616`):** swapz started by itself as the default
-  swap with 14.2 GiB at priority -1. The boot report said FAIL because the mapper service had a
-  private mount namespace and `/proc/swaps` showed `/dm-0`. `51586a78` removes that namespace.
-- **Proven:** a byte-exact zswap and swapz run on the active default swap (98,304 pages, none
-  wrong; 490 MiB of page writes became 189 MiB on the device). A clean `primary stop` with
-  276 MiB of pages in use. An earlier trial at `c63ce160` took 110.6 s against 693.8 s for
-  ordinary swap in one pair.
-- **Not proven:** a boot report with PASS, a real shutdown with swapz active, sustained GC near
-  full, endurance, and the frozen acceptance policy.
+- **Active:** swapz is the default swap since the boot of 2026-12-23 05:31, package `51586a78`
+  on 7.0.0-56-generic: 14.2 GiB, priority -1. The boot report is PASS and the health monitor
+  says HEALTHY. The package is bound to that commit and kernel;
+  `/usr/src/swapz-*/.swapz-qualification` records both.
+- **Published but not installed:** the longer systemd limit in the activation check (`317a066b`).
+  It goes in with the next package.
+- **Proven:** `make test_full` for `51586a78`. Two byte-exact zswap and swapz runs on the active
+  default swap (98,304 pages each, none wrong; in the second, 488 MiB of page writes became
+  187 MiB on the device). A clean `primary stop` with 276 MiB of pages in use. An earlier trial
+  at `c63ce160` took 110.6 s against 693.8 s for ordinary swap in one pair.
+- **Not proven:** a real shutdown with swapz active, sustained GC near full, endurance, and the
+  frozen acceptance policy.
 
 ## Authorized storage
 

@@ -6,8 +6,8 @@ What to do next, and what has already been decided. Rules for the code are in
 
 ## Next work
 
-1. **Get a boot report with PASS** on the Lubuntu host with the mount-namespace fix, and
-   observe a shutdown with swapz active. The first working boot was on 2026-12-23.
+1. **Observe a shutdown with swapz active** on the Lubuntu host. Boot is proven since
+   2026-12-23.
 2. **Run sustained load** on the real partition: high occupancy with incompressible
    pages, GC and overwrites, with byte-exact checks and bounded memory.
 3. **Endurance:** days of normal use with the health monitor's evidence.
@@ -26,6 +26,7 @@ Each kernel update or new swapz commit needs a new full test, install and arming
 | Install that survives kernel updates | Owner decision: today a new kernel boots without swap until swapz is qualified for it |
 | Fall back to ordinary swap when swapz cannot start | Owner decision; the current rule is no swap |
 | Asynchronous segment DISCARD | Measured stalls. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
+| Cheaper proof that a freed segment is dead | Each 1 MiB segment freed scans the whole 74 MB map, about 10 ms of CPU, and the kernel logs `swapz_worker hogged CPU`. The proof must stay independent of the counters it checks |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
 | Exact-content deduplication (59) | Measured overlap in real content. Needs full byte comparison, reference counts and copy-on-write |
