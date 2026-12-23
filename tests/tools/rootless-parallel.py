@@ -151,6 +151,35 @@ def _owned_worker_group_exists(process):
     return True
 
 
+def _owned_worker_group_runs(process, proc_root=Path("/proc")):
+    """Report whether any member of the worker group can still run.
+
+    An orphan that has exited stays visible to killpg until its reaper, often
+    a busy user systemd, collects it. A zombie owns no files, memory or locks.
+    Anything that cannot be classified counts as running.
+    """
+    if not _owned_worker_group_exists(process):
+        return False
+    try:
+        entries = [entry for entry in proc_root.iterdir()
+                   if entry.name.isdigit()]
+    except OSError:
+        return True
+    for entry in entries:
+        try:
+            # The command name may itself contain spaces or parentheses.
+            state, _parent, group = (entry / "stat").read_text(
+                encoding="utf-8", errors="replace").rpartition(
+                    ")")[2].split()[:3]
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        except (OSError, ValueError):
+            return True
+        if group == str(process.pid) and state not in ("Z", "X"):
+            return True
+    return False
+
+
 def _stop_owned_worker(process):
     """Stop the entire owned group even when its leader exits before children."""
     try:
@@ -236,7 +265,7 @@ def execute_group(directory, tasks, *, jobs, timeout_seconds=MAX_WORKER_SECONDS,
                     continue
                 process.wait()
                 cleanup_failure = False
-                if not timed_out and _owned_worker_group_exists(process):
+                if not timed_out and _owned_worker_group_runs(process):
                     # A zero-exit worker must not advertise PASS while its
                     # process-group descendants still own live resources.
                     _stop_owned_worker(process)

@@ -22364,3 +22364,11 @@ unrelated stall traces wrapped the buffer during a long run. It now follows
 `/dev/kmsg` from its start, keeps messages of warning level or worse, and
 fails when the kernel reports that messages were lost. Lost messages are
 never treated as a clean log.
+
+The parallel rootless coordinator may report `parallel_worker_cleanup` only
+for a process-group member that can still run. An orphan that has already
+exited stays visible to `killpg` until its reaper collects it; on this host the
+user systemd took about 300 ms, which failed the passing resource-admission
+suite in roughly one of three runs. Zombie members own no resources and are
+ignored. Members in any other state, and any member that cannot be
+classified, still fail the phase.

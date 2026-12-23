@@ -15,6 +15,7 @@ import subprocess
 import sys
 import time
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -344,6 +345,51 @@ class RootlessParallelPilotContract(unittest.TestCase):
                     self.assertEqual(
                         (directory / f"worker-{index}.{suffix}").stat().st_mode
                         & 0o777, 0o600)
+
+    def test_only_running_group_members_count_as_leftover_workers(self):
+        worker = SimpleNamespace(pid=4242)
+        runs = parallel_runner._owned_worker_group_runs
+        with tempfile.TemporaryDirectory(prefix="swapz-worker-group-") as name:
+            proc = Path(name)
+
+            def member(pid, state, group=4242, command="bash"):
+                (proc / str(pid)).mkdir(exist_ok=True)
+                (proc / str(pid) / "stat").write_text(
+                    f"{pid} ({command}) {state} 1 {group} {group} 0\n")
+
+            with mock.patch.object(parallel_runner.os, "killpg"):
+                member(10, "Z")
+                member(11, "X", command="odd) R 1 4242 (name")
+                member(12, "S", group=77)
+                (proc / "13").mkdir()  # exited between listing and reading
+                self.assertFalse(runs(worker, proc))
+                for state in "RSDTtI":
+                    member(14, state)
+                    self.assertTrue(runs(worker, proc), state)
+                member(14, "Z")
+                (proc / "15").mkdir()
+                (proc / "15/stat").write_text("unparseable")
+                self.assertTrue(runs(worker, proc))
+                self.assertTrue(runs(worker, proc / "missing"))
+            with mock.patch.object(parallel_runner.os, "killpg",
+                                   side_effect=ProcessLookupError):
+                self.assertFalse(runs(worker, proc))
+
+    def test_unreaped_orphan_is_not_a_leaked_worker(self):
+        # The orphan exits at once; only its reaper decides when it vanishes.
+        source = ("import os, time\n"
+                  "if os.fork() == 0:\n"
+                  "    if os.fork() == 0:\n"
+                  "        time.sleep(0.05)\n"
+                  "    os._exit(0)\n"
+                  "os.wait(); time.sleep(0.06)\n")
+        for attempt in range(5):
+            with tempfile.TemporaryDirectory(
+                    prefix="swapz-worker-orphan-") as name:
+                self.assertEqual(parallel_runner.execute_group(
+                    Path(name), (("orphan", (sys.executable, "-B", "-c",
+                                             source)),), jobs=1,
+                    timeout_seconds=10), 0, attempt)
 
     def test_single_worker_fallback_keeps_original_test_sequence(self):
         with tempfile.TemporaryDirectory(prefix="swapz-serial-fallback-") as name:
