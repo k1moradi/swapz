@@ -5,7 +5,8 @@ After=swapz-primary-mapper.service dev-mapper-swapz\x2dprimary.swap
 [Service]
 Type=oneshot
 ExecStart=@SWAPZ_SBINDIR@/swapz-primary-boot-verify observe
-TimeoutStartSec=30s
+# Covers a cold kernel-journal read and synced reports on slow boot media.
+TimeoutStartSec=180s
 UMask=0077
 # Observe is not an activator, but can persist cold-boot evidence and revoke
 # /run/swapz authorization. /var and /run therefore cannot be globally read-only.

@@ -203,7 +203,7 @@ class GeneratorPublicationTest(unittest.TestCase):
             previous_inode = current_inode
             self.assertEqual(self.mapper_dropin().read_text(),
                 "[Unit]\n" + f"Requires={device}\nAfter={device}\n"
-                + f"Conflicts={raw}\nBefore={raw}\n"
+                + f"Before={raw}\n"
                 + "JobTimeoutSec=300s\nJobTimeoutAction=none\n")
             self.assertEqual(self.device_dropin(SELECTED).read_text(),
                 "[Unit]\nJobTimeoutSec=30s\nJobTimeoutAction=none\n")
@@ -1433,11 +1433,12 @@ class GeneratorPublicationTest(unittest.TestCase):
         for relationship, unit in (
             ("Requires", device),
             ("After", device),
-            ("Conflicts", raw),
             ("Before", raw),
         ):
             with self.subTest(relationship=relationship):
                 self.assertIn(f"{relationship}: {unit}", accepted_output)
+        # An enabled but inactive mapper must never stop ordinary swap.
+        self.assertNotIn(f"Conflicts: {raw}", accepted_output)
 
         # A refused selector after an authorized run retires target-specific
         # dependencies and leaves a real generator.early unit mask.
@@ -1451,7 +1452,6 @@ class GeneratorPublicationTest(unittest.TestCase):
         for relationship, unit in (
             ("Requires", device),
             ("After", device),
-            ("Conflicts", raw),
             ("Before", raw),
         ):
             with self.subTest(relationship=relationship):

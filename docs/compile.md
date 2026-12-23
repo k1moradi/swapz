@@ -453,12 +453,16 @@ no swap until the owner runs `swapon` on the partition.
 7. `sudo systemctl enable swapz-primary-mapper.service
    swapz-primary-boot-verify.service swapz-primary-runtime-health.service`.
    Never use `--now`. Leave `dev-mapper-swapz\x2dprimary.swap` static.
-8. `sudo swapon /dev/sdXN` keeps ordinary swap for the rest of this boot.
-9. The owner reboots. Check `swapon --show` and
+8. The owner reboots. There is no swap until then. Check `swapon --show` and
    `journalctl -b -u swapz-primary-mapper -u swapz-primary-boot-verify`.
 
-To return to ordinary swap, disable the three services, restore the `/etc/fstab`
-line and reboot.
+If swapz does not start, the computer runs without swap. To use ordinary swap in
+that boot, run `sudo systemctl disable swapz-primary-mapper.service`, then
+`sudo swapon /dev/sdXN`. Packages built before 2026-12-23 need the first command:
+their enabled mapper unit makes systemd turn ordinary swap off again.
+
+To return to ordinary swap permanently, disable the three services, restore the
+`/etc/fstab` line and reboot.
 
 ## Removed build paths
 

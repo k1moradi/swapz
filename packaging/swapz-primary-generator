@@ -615,8 +615,8 @@ if [ -d "$mapper_dropin_dir" ]; then
 		*) refuse_unowned_dropin unowned-mapper-dropin ;;
 		esac
 		previous_swap_unit=${previous_device_unit%.device}.swap
-		if printf '[Unit]\nRequires=%s\nAfter=%s\nConflicts=%s\nBefore=%s\nJobTimeoutSec=300s\nJobTimeoutAction=none\n' \
-			"$previous_device_unit" "$previous_device_unit" "$previous_swap_unit" "$previous_swap_unit" |
+		if printf '[Unit]\nRequires=%s\nAfter=%s\nBefore=%s\nJobTimeoutSec=300s\nJobTimeoutAction=none\n' \
+			"$previous_device_unit" "$previous_device_unit" "$previous_swap_unit" |
 			cmp -s - "$old_mapper_pin"; then :; else
 			compare_status=$?
 			[ "$compare_status" -eq 1 ] && refuse_unowned_dropin unowned-mapper-dropin
@@ -851,8 +851,11 @@ for dropin in "$mapper_dropin" "$device_dropin"; do
 done
 mapper_temporary=$stage_dir/mapper.conf
 device_temporary=$stage_dir/device.conf
-if printf '[Unit]\nRequires=%s\nAfter=%s\nConflicts=%s\nBefore=%s\nJobTimeoutSec=300s\nJobTimeoutAction=none\n' \
-	"$device_unit" "$device_unit" "$swap_unit" "$swap_unit" > "$mapper_temporary"; then :; else
+# Do not add Conflicts= on the raw swap unit. While the mapper is enabled but
+# not running, every service start would make systemd stop that unit and turn
+# ordinary swap off. The preflight refuses an active or configured raw swap.
+if printf '[Unit]\nRequires=%s\nAfter=%s\nBefore=%s\nJobTimeoutSec=300s\nJobTimeoutAction=none\n' \
+	"$device_unit" "$device_unit" "$swap_unit" > "$mapper_temporary"; then :; else
 	fail "$?" publication generator-output write-mapper-dropin mapper-active-job
 fi
 if printf '[Unit]\nJobTimeoutSec=30s\nJobTimeoutAction=none\n' > "$device_temporary"; then :; else

@@ -787,11 +787,21 @@ device_like_swap_source()
 	esac
 }
 
+absent_swap_unit()
+{
+	# systemd keeps an empty placeholder for every unit name that another unit
+	# mentions, including the raw swap unit in the generated mapper drop-in.
+	# Without a unit file and while inactive it can activate nothing.
+	unit_state=$(systemctl show --property=LoadState --value "$1" 2>/dev/null) || return 1
+	[ "$unit_state" = not-found ] || return 1
+	unit_state=$(systemctl show --property=ActiveState --value "$1" 2>/dev/null) || return 1
+	[ "$unit_state" = inactive ]
+}
+
 raw_swap_alias_guard()
 {
-	# The stable by-PARTUUID unit is handled by the generator's Conflicts=. This
-	# identity scan closes by-UUID/by-id/by-path/plain-device aliases without
-	# ever stopping or modifying an unrelated swap area.
+	# Refuse the selected partition as raw swap under any name, active or
+	# configured, without ever stopping or modifying a swap area.
 	# No second unit may activate this mapper through a different pathname.
 	# Prior to mapper creation its block identity may be absent; the literal
 	# canonical path is rejected independently below.
@@ -869,6 +879,9 @@ raw_swap_alias_guard()
 			echo "swapz-primary-boot-verify: cannot inspect loaded swap unit: $unit" >&2
 			rm -f -- "$loaded_swaps"
 			return 1
+		fi
+		if [ -z "$what" ] && absent_swap_unit "$unit"; then
+			continue
 		fi
 		case "$what" in
 		*'
@@ -1715,10 +1728,11 @@ SWAPS
 		# its deadline. Background the owned supervisor so the shell wait is
 		# interruptible; --foreground keeps the supervisor alive to reap the
 		# direct journal child if kill-after escalation is required.
+		# A slow boot disk can take many seconds to open a cold journal.
 		# journalctl takes a boot ID only as an attached value without dashes.
 		journal_boot_id=$(printf '%s' "$boot_id" | tr -d '-')
 		journal_launch_in_progress=1
-		timeout --foreground --signal=TERM --kill-after=1s 5s journalctl \
+		timeout --foreground --signal=TERM --kill-after=1s 60s journalctl \
 			--boot="$journal_boot_id" --dmesg --priority=err..alert --lines=256 \
 			--no-pager --output=short-monotonic >"$journal_raw" 2>/dev/null &
 		journal_timeout_pid=$!

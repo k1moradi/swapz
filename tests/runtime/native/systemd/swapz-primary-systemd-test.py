@@ -156,7 +156,6 @@ class GeneratorTests(unittest.TestCase):
             "[Unit]\n"
             f"Requires=dev-disk-by\\x2dpartuuid-{expected_encoded}.device\n"
             f"After=dev-disk-by\\x2dpartuuid-{expected_encoded}.device\n"
-            f"Conflicts=dev-disk-by\\x2dpartuuid-{expected_encoded}.swap\n"
             f"Before=dev-disk-by\\x2dpartuuid-{expected_encoded}.swap\n"
             "JobTimeoutSec=300s\n"
             "JobTimeoutAction=none\n"
@@ -602,7 +601,7 @@ class UnitSandboxContractTests(unittest.TestCase):
         # The read-only probe must not introduce bind mounts that appear as
         # forged recovery storage or package-journal mount substitution.
         self.assertNotIn(("Service", "ReadOnlyPaths"), files["verifier"])
-        require("verifier", "Service", "TimeoutStartSec", "30s")
+        require("verifier", "Service", "TimeoutStartSec", "180s")
         require("verifier", "Install", "WantedBy", "multi-user.target")
         require("health", "Service", "ProtectSystem", "strict")
         require("health", "Service", "ProtectKernelModules", "yes")
@@ -917,7 +916,7 @@ class EffectiveUnitContractTests(unittest.TestCase):
                     "50-selected-target.conf": (
                         "[Unit]\n"
                         f"Requires={selected_device}\nAfter={selected_device}\n"
-                        f"Conflicts={selected_swap}\nBefore={selected_swap}\n"
+                        f"Before={selected_swap}\n"
                         "JobTimeoutSec=300s\nJobTimeoutAction=none\n"
                     ),
                 },
@@ -1093,9 +1092,9 @@ class EffectiveUnitContractTests(unittest.TestCase):
             mapper[("Unit", "Before")],
             ("swap.target", "shutdown.target", raw_swap),
         )
-        self.assertEqual(
-            mapper[("Unit", "Conflicts")], ("shutdown.target", raw_swap)
-        )
+        # Conflicting with the raw swap unit would let any service start turn
+        # ordinary swap off while the mapper is enabled but not running.
+        self.assertEqual(mapper[("Unit", "Conflicts")], ("shutdown.target",))
         self.assertEqual(
             mapper[("Service", "ExecStartPre")],
             (
@@ -1839,7 +1838,7 @@ class BootVerifierTests(unittest.TestCase):
                 if [ "$1" = list-units ]; then
                     printf 'dev-mapper-swapz\\x2dprimary.swap loaded %s %s Primary swap\n' "${MOCK_SWAP_ACTIVE:-active}" "${MOCK_SWAP_SUB:-active}"
                     if [ -n "${MOCK_RAW_UNIT_WHAT:-}" ] || [ "${MOCK_RAW_UNIT_PRESENT:-0}" = 1 ]; then
-                        printf 'raw-target.swap loaded inactive dead Raw target\n'
+                        printf 'raw-target.swap %s inactive dead Raw target\n' "${MOCK_RAW_UNIT_LOAD_STATE:-loaded}"
                     fi
                     # Real systemd loads a unit without a unit file for each
                     # other name of an active swap device.
@@ -1870,6 +1869,10 @@ class BootVerifierTests(unittest.TestCase):
                         exit 0
                     fi
                     case "$unit:$property" in
+                    raw-target.swap:LoadState)
+                        [ "${MOCK_RAW_UNIT_LOAD_STATE:-loaded}" != unavailable ] || exit 1
+                        printf '%s\n' "${MOCK_RAW_UNIT_LOAD_STATE:-loaded}" ;;
+                    raw-target.swap:ActiveState) printf '%s\n' "${MOCK_RAW_UNIT_ACTIVE:-inactive}" ;;
                     swapz-primary-mapper.service:ActiveState) printf '%s\n' "$MOCK_MAPPER_ACTIVE" ;;
                     swapz-primary-mapper.service:SubState) printf '%s\n' "$MOCK_MAPPER_SUB" ;;
                     swapz-primary-mapper.service:Result) printf '%s\n' "$MOCK_MAPPER_RESULT" ;;
@@ -1950,7 +1953,7 @@ class BootVerifierTests(unittest.TestCase):
             '[ "$1" = "--foreground" ] &&\n'
             '[ "$2" = "--signal=TERM" ] &&\n'
             '[ "$3" = "--kill-after=1s" ] &&\n'
-            '[ "$4" = "5s" ] || exit 91\n'
+            '[ "$4" = "60s" ] || exit 91\n'
             'printf "%s\\n" "$4" > "$MOCK_OBSERVE_TIMEOUT_REQUESTED" || exit 92\n'
             'shift 4\n'
             f'exec {shlex.quote(timeout_binary)} --foreground --signal=TERM '
@@ -2413,7 +2416,7 @@ class BootVerifierTests(unittest.TestCase):
                 r"timeout_wait_status=(?:124|143) deadline_proof=not_established "
                 r"child_disposition=timeout_supervisor_reaped token_disposition=revoked",
             )
-            self.assertEqual(timeout_requested.read_text(encoding="ascii"), "5s\n")
+            self.assertEqual(timeout_requested.read_text(encoding="ascii"), "60s\n")
             self.assertIn(
                 "token_cleanup_phase=none token_cleanup_exit_status=0",
                 stderr,
@@ -2501,7 +2504,7 @@ class BootVerifierTests(unittest.TestCase):
                 "child_disposition=timeout_supervisor_reaped",
                 stderr,
             )
-            self.assertEqual(timeout_requested.read_text(encoding="ascii"), "5s\n")
+            self.assertEqual(timeout_requested.read_text(encoding="ascii"), "60s\n")
             self.assertIn(
                 "token_disposition=unknown "
                 "token_cleanup_phase=token_revoke_consumed_unlink "
@@ -2742,6 +2745,40 @@ class BootVerifierTests(unittest.TestCase):
         observed = self.run_verifier("arm", env=env)
         self.assertNotEqual(observed.returncode, 0)
         self.assertIn("ambiguous What= of loaded swap unit", observed.stderr)
+
+    def test_placeholder_for_absent_raw_swap_unit_does_not_block_boot(self) -> None:
+        # The generated mapper drop-in names the raw swap unit. Once fstab no
+        # longer configures it, systemd lists that name as not-found.
+        self.arm_then_reboot()
+        self.write_proc_swaps(active=False)
+        env = self.env.copy()
+        env["MOCK_SWAP_ACTIVE"] = "inactive"
+        env["MOCK_RAW_UNIT_PRESENT"] = "1"
+        env["MOCK_RAW_UNIT_LOAD_STATE"] = "not-found"
+        result = self.run_verifier("preflight", env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("PRIMARY_BOOT_PREFLIGHT=PASS", result.stdout)
+
+    def test_unproven_placeholder_swap_unit_still_blocks_boot(self) -> None:
+        self.arm_then_reboot()
+        self.write_proc_swaps(active=False)
+        for load_state, active_state in (
+            ("not-found", "active"),
+            ("not-found", "activating"),
+            ("loaded", "inactive"),
+            ("error", "inactive"),
+            ("masked", "inactive"),
+            ("unavailable", "inactive"),
+        ):
+            with self.subTest(load_state=load_state, active_state=active_state):
+                env = self.env.copy()
+                env["MOCK_SWAP_ACTIVE"] = "inactive"
+                env["MOCK_RAW_UNIT_PRESENT"] = "1"
+                env["MOCK_RAW_UNIT_LOAD_STATE"] = load_state
+                env["MOCK_RAW_UNIT_ACTIVE"] = active_state
+                result = self.run_verifier("preflight", env=env)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("ambiguous What= of loaded swap unit", result.stderr)
 
     def test_active_raw_alias_blocks_arm(self) -> None:
         self.write_proc_swaps(active=False)
@@ -3148,7 +3185,7 @@ class BootVerifierTests(unittest.TestCase):
             "token_cleanup_phase=none token_cleanup_exit_status=0",
             observed.stderr,
         )
-        self.assertEqual(timeout_requested.read_text(encoding="ascii"), "5s\n")
+        self.assertEqual(timeout_requested.read_text(encoding="ascii"), "60s\n")
         report = (self.report / f"report-{BOOT_B}.env").read_text(encoding="utf-8")
         self.assertIn("kernel_log_unavailable", report)
         self.assert_activation_revoked()

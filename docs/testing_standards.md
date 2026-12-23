@@ -22499,3 +22499,25 @@ same test had passed 15 minutes earlier. Limits that only catch hangs must allow
 for such stalls; that one is now 180 seconds. Do not raise limits that measure
 the product. Start a qualification on a quiet host, because a competing build
 also invalidates the loaded timing evidence.
+
+### The first real boot refused a placeholder swap unit (2026-12-23)
+
+The first cold boot into the installed package ended with no swap. The preflight
+reported `ambiguous What= of loaded swap unit` for the raw by-PARTUUID unit and
+blocked. systemd lists every unit name that another unit mentions, even in an
+ordering line. The generated mapper drop-in mentions the raw swap unit, and with
+its `/etc/fstab` line disabled that name is a `not-found`, inactive placeholder
+without a device.
+
+- The alias check skips a swap unit only when `What=` is empty, `LoadState` is
+  `not-found` and `ActiveState` is `inactive`. Every other empty or unreadable
+  unit still blocks. Tests must cover both sides.
+- The earlier rehearsal passed because the units were not enabled yet, so the
+  placeholder did not exist. Rehearse boot checks with the units enabled, the
+  `/etc/fstab` line disabled and `daemon-reload` done.
+- The mapper drop-in must not contain `Conflicts=` on the raw swap unit. While
+  the mapper is enabled but inactive, any service start makes systemd stop that
+  unit, which turns ordinary swap off.
+- The observer read the kernel log with a 5-second limit and timed out. A cold
+  read takes 3.5 seconds on this host when idle. The limit is now 60 seconds and
+  the observer unit allows 180 seconds.
