@@ -22482,3 +22482,11 @@ systemd reports an ordering cycle differently by version: one line naming every
 unit in 259, but one "Found ordering cycle on" line followed by "Found dependency
 on" lines in 255. A test that looks for a unit in a cycle must read both forms;
 the first version of the boot-graph test passed locally and failed on CI.
+
+### Delegating mocks resolve the real tool from the fixed path (2026-12-22)
+
+The signature-cleanup mock looked up the real `rm` through the caller's `PATH`
+but ran under a fixed system path. With an `rm` wrapper first on the caller's
+`PATH`, the wrapper found the mock again and looped until it stopped with exit
+126, which read as a signing cleanup failure. A mock that delegates must resolve
+the real tool from the same fixed path that the code under test receives.

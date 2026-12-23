@@ -1353,7 +1353,9 @@ exec "{flock_binary}" "$@"
 
         # Cleanup failures must refuse an otherwise valid signature, and
         # must not replace an earlier cryptographic verification failure.
-        real_rm = shutil.which("rm")
+        # Use the fixed path the script runs with. An rm wrapper on the
+        # caller's PATH would find this mock again and loop.
+        real_rm = shutil.which("rm", path="/usr/bin:/bin")
         self.assertIsNotNone(real_rm)
         cleanup_rm = crypto_bin / "rm"
         cleanup_rm.write_text(
