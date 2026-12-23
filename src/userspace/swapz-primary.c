@@ -249,6 +249,8 @@ _Static_assert(SWAPZ_BLOCK_BYTES % 512U == 0U,
 #define SWAPZ_PRIMARY_MAPPER_NODE_RETRY_NS 50000000L
 #define SWAPZ_PRIMARY_MODULE_SUFFIX "/sbin/swapzctl"
 #define SWAPZ_PRIMARY_MODULE_RELATIVE_PATH "libexec/swapz/dm-swapz.ko"
+/* Modules and admission records for other kernels; see swapz-primary-kernel. */
+#define SWAPZ_PRIMARY_KERNEL_STORE "/var/lib/swapz/kernels"
 #define SWAPZ_PRIMARY_STATE_JSON_PREFIX \
 	"{\"schema\":\"swapz-primary-state-v1\",\"run_id\":"
 
@@ -2929,27 +2931,16 @@ static int swapz_primary_module_directory_owner_allowed(uid_t observed,
 #endif
 }
 
+static int swapz_primary_open_module_path_fd(
+	const char *absolute_path, const char expected_sha256[65]);
+
 int swapz_primary_open_qualified_module_fd(
 	const char *control_executable, const char expected_sha256[65])
 {
-	struct stat opened;
-	struct stat named;
 	char module_path[PATH_MAX];
-	char digest[65];
-	char *cursor;
-	char *component;
-	char *separator;
-	char *end;
-	int directory_fd = -1;
-	int module_fd = -1;
 	int length;
 	size_t prefix_length;
 	size_t remaining;
-	uid_t expected_owner = 0;
-
-#ifdef SWAPZ_PRIMARY_ROOTLESS_TEST
-	expected_owner = geteuid();
-#endif
 
 	if (!control_executable || control_executable[0] != '/' ||
 	    !swapz_primary_valid_sha256(expected_sha256) ||
@@ -2981,6 +2972,35 @@ int swapz_primary_open_qualified_module_fd(
 		errno = ENAMETOOLONG;
 		return -1;
 	}
+	return swapz_primary_open_module_path_fd(module_path, expected_sha256);
+}
+
+/* Walk to the module without following links, then bind it by digest. */
+static int swapz_primary_open_module_path_fd(
+	const char *absolute_path, const char expected_sha256[65])
+{
+	struct stat opened;
+	struct stat named;
+	char module_path[PATH_MAX];
+	char digest[65];
+	char *cursor;
+	char *component;
+	char *separator;
+	char *end;
+	int directory_fd = -1;
+	int module_fd = -1;
+	uid_t expected_owner = 0;
+
+#ifdef SWAPZ_PRIMARY_ROOTLESS_TEST
+	expected_owner = geteuid();
+#endif
+	if (!absolute_path || absolute_path[0] != '/' ||
+	    !swapz_primary_valid_sha256(expected_sha256) ||
+	    strlen(absolute_path) >= sizeof(module_path)) {
+		errno = EINVAL;
+		return -1;
+	}
+	memcpy(module_path, absolute_path, strlen(absolute_path) + 1U);
 	directory_fd = open("/", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
 	if (directory_fd < 0)
 		return -1;
@@ -8463,7 +8483,120 @@ invalid:
 	return -1;
 }
 
+int swapz_primary_kernel_adoption_apply(
+	const char *record, size_t length, const char *running_release,
+	struct swapz_primary_qualification *qualification)
+{
+	static const char module_key[] = "\nmodule_sha256=";
+	char expected[1024];
+	char module_sha256[SWAPZ_PRIMARY_SHA256_LENGTH + 1U];
+	const char *module_field;
+	int expected_length;
+
+	if (!record || !length || !qualification ||
+	    !swapz_primary_valid_kernel_release(running_release) ||
+	    strlen(record) != length) {
+		errno = EINVAL;
+		return -1;
+	}
+	module_field = strstr(record, module_key);
+	if (!module_field ||
+	    strlen(module_field) < sizeof(module_key) - 1U +
+				   SWAPZ_PRIMARY_SHA256_LENGTH) {
+		errno = EPERM;
+		return -1;
+	}
+	memcpy(module_sha256, module_field + sizeof(module_key) - 1U,
+	       SWAPZ_PRIMARY_SHA256_LENGTH);
+	module_sha256[SWAPZ_PRIMARY_SHA256_LENGTH] = '\0';
+	expected_length = snprintf(
+		expected, sizeof(expected),
+		"schema=swapz-kernel-adoption-v1\n"
+		"kernel_release=%s\nsource_sha=%s\n"
+		"qualification_report_sha256=%s\nswapzctl_sha256=%s\n"
+		"module_sha256=%s\noracle_sha256=%s\nram_self_test=PASS\n",
+		running_release, qualification->source_sha,
+		qualification->report_sha256, qualification->formatter_sha256,
+		module_sha256, qualification->oracle_sha256);
+	if (!swapz_primary_valid_sha256(module_sha256) || expected_length <= 0 ||
+	    (size_t)expected_length >= sizeof(expected) ||
+	    (size_t)expected_length != length ||
+	    memcmp(record, expected, length)) {
+		errno = EPERM;
+		return -1;
+	}
+	memcpy(qualification->module_sha256, module_sha256,
+	       sizeof(module_sha256));
+	(void)snprintf(qualification->kernel_release,
+		       sizeof(qualification->kernel_release), "%s",
+		       running_release);
+	return 0;
+}
+
 #ifndef SWAPZ_PRIMARY_ROOTLESS_TEST
+/* Fixed text plus a validated release: never a caller-supplied path. */
+static int swapz_primary_kernel_store_path(char *path, size_t capacity,
+					   const char *name)
+{
+	struct utsname system;
+	int length;
+
+	if (uname(&system) < 0)
+		return -1;
+	if (!swapz_primary_valid_kernel_release(system.release)) {
+		errno = EINVAL;
+		return -1;
+	}
+	length = snprintf(path, capacity, SWAPZ_PRIMARY_KERNEL_STORE "/%s%s%s",
+			  system.release, name[0] ? "/" : "", name);
+	if (length < 0 || (size_t)length >= capacity) {
+		errno = ENAMETOOLONG;
+		return -1;
+	}
+	return 0;
+}
+
+static int swapz_primary_running_kernel_adopted(
+	struct swapz_primary_qualification *qualification)
+{
+	char path[PATH_MAX];
+	char record[1024];
+	struct stat directory;
+	struct utsname system;
+	size_t length = 0;
+	int directory_fd;
+	int result = -1;
+	int saved_errno;
+
+	if (uname(&system) < 0 ||
+	    swapz_primary_kernel_store_path(path, sizeof(path), "") < 0)
+		return -1;
+	directory_fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW |
+				  O_CLOEXEC);
+	if (directory_fd < 0)
+		return -1;
+	if (fstat(directory_fd, &directory) < 0)
+		goto out;
+	if (directory.st_uid != 0 || (directory.st_mode & 0077U)) {
+		errno = EPERM;
+		goto out;
+	}
+	if (swapz_primary_record_read_at(directory_fd, "adopted.env", 0, record,
+					 sizeof(record), &length, NULL) < 0)
+		goto out;
+	record[length] = '\0';
+	result = swapz_primary_kernel_adoption_apply(
+		record, length, system.release, qualification);
+out:
+	saved_errno = errno;
+	if (close(directory_fd) < 0 && !result) {
+		result = -1;
+		saved_errno = errno;
+	}
+	errno = saved_errno;
+	return result;
+}
+
 static int swapz_primary_running_kernel_matches_qualification(
 	const struct swapz_primary_qualification *qualification)
 {
@@ -9718,9 +9851,18 @@ static int swapz_primary_read_qualification_report(
 	}
 	if (swapz_primary_qualification_parse_json(
 		    bytes, length, SWAPZ_BUILD_SOURCE_SHA,
-		    host_identity_sha256, qualification) < 0 ||
-	    swapz_primary_running_kernel_matches_qualification(qualification) < 0)
+		    host_identity_sha256, qualification) < 0)
 		goto out;
+	if (swapz_primary_running_kernel_matches_qualification(
+		    qualification) < 0) {
+		/* ESTALE alone means "another kernel"; keep it if not admitted. */
+		if (errno != ESTALE)
+			goto out;
+		if (swapz_primary_running_kernel_adopted(qualification) < 0) {
+			errno = ESTALE;
+			goto out;
+		}
+	}
 	result = 0;
 out:
 	{
@@ -9873,8 +10015,22 @@ static int swapz_primary_live_artifact_hashes(char swapzctl_sha256[65],
 #endif
 	module_fd = swapz_primary_open_qualified_module_fd(
 		control_path, expected_module_sha256);
-	if (module_fd < 0)
-		return -1;
+	if (module_fd < 0) {
+		/* An admitted kernel has its own module. The digest decides in
+		 * both cases, so trying both locations admits nothing new. */
+		char adopted_module[PATH_MAX];
+		int packaged_errno = errno;
+
+		if (swapz_primary_kernel_store_path(
+			    adopted_module, sizeof(adopted_module),
+			    "dm-swapz.ko") == 0)
+			module_fd = swapz_primary_open_module_path_fd(
+				adopted_module, expected_module_sha256);
+		if (module_fd < 0) {
+			errno = packaged_errno;
+			return -1;
+		}
+	}
 	result = swapz_primary_sha256_regular_fd(
 		module_fd, 0, SWAPZ_PRIMARY_HASH_FILE_MAX_BYTES,
 		module_sha256);

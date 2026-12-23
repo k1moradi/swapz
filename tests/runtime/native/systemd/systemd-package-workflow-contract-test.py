@@ -88,6 +88,8 @@ class SystemdPackageWorkflowContractTest(unittest.TestCase):
             "packaging/swapz-primary-generator",
             "packaging/swapz-primary-runtime-health",
             "packaging/swapz-primary-boot-verify",
+            "packaging/swapz-primary-kernel",
+            "packaging/swapz-kernel-hook",
             "python3 -B tests/runtime/native/package-dkms-test.py -v",
             "python3 -B tests/runtime/native/systemd/swapz-primary-systemd-test.py -v",
             "python3 -B tests/runtime/native/systemd/systemd-package-workflow-contract-test.py -v",

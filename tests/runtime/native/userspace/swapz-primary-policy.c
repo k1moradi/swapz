@@ -2695,6 +2695,79 @@ static void test_qualified_module_fd(void)
 		    FTW_DEPTH | FTW_PHYS) == 0);
 }
 
+static void fill_digest(char *digest, char value, size_t length)
+{
+	memset(digest, value, length);
+	digest[length] = '\0';
+}
+
+static int adopt(const char *record, const char *release,
+		 struct swapz_primary_qualification *qualification)
+{
+	return swapz_primary_kernel_adoption_apply(record, strlen(record),
+						   release, qualification);
+}
+
+/* A record admits exactly one kernel and module for exactly one report. */
+static void test_kernel_adoption_record(void)
+{
+	static const char *const altered[][2] = {
+		{ "adoption-v1", "adoption-v2" },
+		{ "kernel_release=9.9.9-1", "kernel_release=9.9.9-2" },
+		{ "source_sha=a", "source_sha=0" },
+		{ "report_sha256=b", "report_sha256=0" },
+		{ "swapzctl_sha256=c", "swapzctl_sha256=0" },
+		{ "oracle_sha256=d", "oracle_sha256=0" },
+		{ "module_sha256=e", "module_sha256=E" },
+		{ "module_sha256=e", "module_sha256=" },
+		{ "ram_self_test=PASS", "ram_self_test=FAIL" },
+		{ "ram_self_test=PASS\n", "ram_self_test=PASS" },
+		{ "ram_self_test=PASS\n", "ram_self_test=PASS\n\n" },
+		{ "schema=", "\nmodule_sha256=" },
+	};
+	struct swapz_primary_qualification base = {0}, qualification;
+	char record[1024], changed[1100], module[65];
+	size_t index;
+
+	fill_digest(base.source_sha, 'a', 40U);
+	fill_digest(base.report_sha256, 'b', 64U);
+	fill_digest(base.formatter_sha256, 'c', 64U);
+	fill_digest(base.oracle_sha256, 'd', 64U);
+	fill_digest(base.module_sha256, '1', 64U);
+	fill_digest(module, 'e', 64U);
+	strcpy(base.kernel_release, "7.0.0-1");
+	assert(snprintf(record, sizeof(record),
+		"schema=swapz-kernel-adoption-v1\nkernel_release=9.9.9-1\n"
+		"source_sha=%s\nqualification_report_sha256=%s\n"
+		"swapzctl_sha256=%s\nmodule_sha256=%s\noracle_sha256=%s\n"
+		"ram_self_test=PASS\n", base.source_sha, base.report_sha256,
+		base.formatter_sha256, module, base.oracle_sha256) > 0);
+	qualification = base;
+	assert(adopt(record, "9.9.9-1", &qualification) == 0);
+	assert(!strcmp(qualification.kernel_release, "9.9.9-1"));
+	assert(!strcmp(qualification.module_sha256, module));
+	/* Only kernel and module change; the evidence stays what it was. */
+	assert(!strcmp(qualification.report_sha256, base.report_sha256));
+	assert(!strcmp(qualification.source_sha, base.source_sha));
+	assert(!strcmp(qualification.formatter_sha256, base.formatter_sha256));
+	assert(!strcmp(qualification.oracle_sha256, base.oracle_sha256));
+
+	qualification = base;
+	assert(adopt(record, "7.0.0-1", &qualification) < 0 && errno == EPERM);
+	assert(adopt(record, "../9.9.9-1", &qualification) < 0);
+	assert(adopt("", "9.9.9-1", &qualification) < 0);
+	for (index = 0; index < sizeof(altered) / sizeof(altered[0]); ++index) {
+		const char *found = strstr(record, altered[index][0]);
+
+		assert(found);
+		assert(snprintf(changed, sizeof(changed), "%.*s%s%s",
+				(int)(found - record), record, altered[index][1],
+				found + strlen(altered[index][0])) > 0);
+		assert(adopt(changed, "9.9.9-1", &qualification) < 0);
+	}
+	assert(!memcmp(&qualification, &base, sizeof(base)));
+}
+
 static void test_build_source_provenance_policy(void)
 {
 	const char *same_sha =
@@ -3767,6 +3840,7 @@ int main(void)
 	test_module_mapper_identity_policy();
 	test_primary_module_parameter_parser();
 	test_qualified_module_fd();
+	test_kernel_adoption_record();
 	test_build_source_provenance_policy();
 	test_primary_qualification_report_parser();
 	test_primary_qualification_report_store();

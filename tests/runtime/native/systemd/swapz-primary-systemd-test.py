@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import ast
+import hashlib
 import os
 import re
 import shlex
@@ -46,6 +47,10 @@ BOOT_VERIFY = PACKAGING / "swapz-primary-boot-verify"
 BOOT_VERIFY_SERVICE = PACKAGING / "swapz-primary-boot-verify.service"
 RUNTIME_HEALTH = PACKAGING / "swapz-primary-runtime-health"
 RUNTIME_HEALTH_SERVICE = PACKAGING / "swapz-primary-runtime-health.service"
+KERNEL_HELPER = PACKAGING / "swapz-primary-kernel"
+KERNEL_SERVICE = PACKAGING / "swapz-primary-kernel.service"
+KERNEL_HOOK = PACKAGING / "swapz-kernel-hook"
+NEW_KERNEL = "9.9.9-1-generic"
 
 PARTUUID = "01234567-89abcdef"
 OTHER_PARTUUID = "fedcba98-76543210"
@@ -296,7 +301,7 @@ class UnitContractTests(unittest.TestCase):
                 "ExecStop=@SWAPZ_SBINDIR@/swapzctl primary stop",
             ],
         )
-        self.assertIn("After=-.mount systemd-modules-load.service dev-mapper-swapz\\x2dprimary.swap", service)
+        self.assertIn("After=-.mount systemd-modules-load.service dev-mapper-swapz\\x2dprimary.swap swapz-primary-kernel.service", service)
         self.assertIn("Before=swap.target shutdown.target", service)
         self.assertIn("WantedBy=swap.target", service)
         self.assertIn("RuntimeDirectory=swapz", service)
@@ -450,6 +455,10 @@ class UnitContractTests(unittest.TestCase):
                 "@SWAPZ_SBINDIR@/swapz-primary-runtime-health", "/usr/bin/true"
             )
             (unit_dir / "swapz-primary-runtime-health.service").write_text(runtime, encoding="utf-8")
+            kernel = read_text(KERNEL_SERVICE).replace(
+                "@SWAPZ_SBINDIR@/swapz-primary-kernel", "/usr/bin/true"
+            )
+            (unit_dir / "swapz-primary-kernel.service").write_text(kernel, encoding="utf-8")
             env = isolated_test_environment()
             env["SYSTEMD_UNIT_PATH"] = f"{unit_dir}:/usr/lib/systemd/system:/lib/systemd/system"
             result = subprocess.run(
@@ -460,6 +469,7 @@ class UnitContractTests(unittest.TestCase):
                     str(unit_dir / r"dev-mapper-swapz\x2dprimary.swap"),
                     str(unit_dir / "swapz-primary-boot-verify.service"),
                     str(unit_dir / "swapz-primary-runtime-health.service"),
+                    str(unit_dir / "swapz-primary-kernel.service"),
                 ],
                 check=False,
                 text=True,
@@ -544,8 +554,12 @@ class UnitSandboxContractTests(unittest.TestCase):
         require("mapper", "Unit", "RequiresMountsFor", "/var/lib/swapz/physical-recovery")
         require(
             "mapper", "Unit", "After",
-            r"-.mount systemd-modules-load.service dev-mapper-swapz\x2dprimary.swap",
+            r"-.mount systemd-modules-load.service dev-mapper-swapz\x2dprimary.swap "
+            "swapz-primary-kernel.service",
         )
+        # Wanted, never required: a failed kernel test must reach the preflight,
+        # which reports why there is no swap.
+        require("mapper", "Unit", "Wants", "swapz-primary-kernel.service")
         require("mapper", "Unit", "Before", "swap.target shutdown.target")
         require("mapper", "Unit", "Conflicts", "shutdown.target")
         require("mapper", "Unit", "RefuseManualStart", "yes")
@@ -781,6 +795,7 @@ class EffectiveUnitContractTests(unittest.TestCase):
         "verifier": ("swapz-primary-boot-verify.service", BOOT_VERIFY_SERVICE),
         "health": ("swapz-primary-runtime-health.service", RUNTIME_HEALTH_SERVICE),
         "passive_swap": (r"dev-mapper-swapz\x2dprimary.swap", PRIMARY_SWAP),
+        "kernel": ("swapz-primary-kernel.service", KERNEL_SERVICE),
     }
     SOURCE_PRIORITIES = {"generator": 0, "admin": 1}
 
@@ -1097,7 +1112,8 @@ class EffectiveUnitContractTests(unittest.TestCase):
         self.assertEqual(
             mapper[("Unit", "After")],
             ("-.mount", "systemd-modules-load.service",
-             r"dev-mapper-swapz\x2dprimary.swap", device),
+             r"dev-mapper-swapz\x2dprimary.swap",
+             "swapz-primary-kernel.service", device),
         )
         self.assertEqual(
             mapper[("Unit", "Before")],
@@ -1355,7 +1371,7 @@ class EffectiveUnitContractTests(unittest.TestCase):
             for unit, (filename, source) in self.UNIT_PATHS.items():
                 installed = read_text(source).replace("@SWAPZ_SBINDIR@", "/usr/bin")
                 # Existing helpers need not exist: no service is executed.
-                for helper in ("swapzctl", "swapz-primary-boot-verify",
+                for helper in ("swapzctl", "swapz-primary-boot-verify", "swapz-primary-kernel",
                                "swapz-primary-runtime-health"):
                     installed = installed.replace(f"/usr/bin/{helper}", "/usr/bin/true")
                 unit_path = unit_dir / filename
@@ -3717,6 +3733,86 @@ class BootVerifierTests(unittest.TestCase):
                 if scenario == "selected_card_removed":
                     (self.dev / "disk" / "by-partuuid" / PARTUUID).touch()
 
+    def boot_new_kernel(self, module_sha: str = "f" * 64) -> dict[str, str]:
+        """Run NEW_KERNEL, whose own module is what sha256sum and modinfo see."""
+        write_executable(self.bin / "uname",
+                         '#!/bin/sh\n[ "$1" = -r ] || exit 2\n'
+                         'echo "${MOCK_RUNNING_KERNEL:?}"\n')
+        env = self.env.copy()
+        env.update({"MOCK_RUNNING_KERNEL": NEW_KERNEL,
+                    "MOCK_MODULE_VERMAGIC": NEW_KERNEL + " SMP",
+                    "MOCK_MODULE_SHA": module_sha})
+        return env
+
+    def admit_new_kernel(self, module_sha: str = "f" * 64) -> Path:
+        store = self.report / "kernels" / NEW_KERNEL
+        store.mkdir(parents=True, exist_ok=True)
+        store.chmod(0o700)
+        (store / "dm-swapz.ko").write_bytes(b"module for the new kernel")
+        (store / "dm-swapz.ko").chmod(0o644)
+        record = store / "adopted.env"
+        record.write_text(
+            "schema=swapz-kernel-adoption-v1\n"
+            f"kernel_release={NEW_KERNEL}\nsource_sha={SOURCE_SHA}\n"
+            f"qualification_report_sha256={'c' * 64}\n"
+            f"swapzctl_sha256={'d' * 64}\nmodule_sha256={module_sha}\n"
+            f"oracle_sha256={'e' * 64}\nram_self_test=PASS\n", encoding="ascii")
+        record.chmod(0o600)
+        return record
+
+    def test_new_kernel_starts_only_with_its_own_admission_record(self) -> None:
+        self.arm_then_reboot()
+        env = self.boot_new_kernel()
+        refused = self.run_verifier("preflight", env=env)
+        self.assertEqual(refused.returncode, 1, refused.stderr)
+        self.assertIn("swapz-primary-kernel has not admitted it", refused.stderr)
+        self.assert_activation_revoked()
+
+        record = self.admit_new_kernel()
+        accepted = self.run_verifier("preflight", env=env)
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        observed = self.run_verifier("observe", env=env)
+        self.assertEqual(observed.returncode, 0, observed.stderr)
+        latest = (self.report / "latest.env").read_text()
+        self.assertIn(f"kernel_release={NEW_KERNEL}\nkernel_adopted=1\n", latest)
+        self.assertIn("status=PASS", latest)
+
+        good = record.read_text()
+        for line in good.splitlines():
+            with self.subTest(altered=line.split("=")[0]):
+                record.write_text(good.replace(line, line + "0"))
+                refused = self.run_verifier("preflight", env=env)
+                self.assertEqual(refused.returncode, 1, refused.stderr)
+        record.write_text(good)
+        for path, mode in ((record, 0o644), (record.parent, 0o755),
+                           (record.parent / "dm-swapz.ko", 0o666)):
+            with self.subTest(mode=path.name):
+                before = path.stat().st_mode & 0o777
+                path.chmod(mode)
+                refused = self.run_verifier("preflight", env=env)
+                self.assertEqual(refused.returncode, 1, refused.stderr)
+                path.chmod(before)
+        accepted = self.run_verifier("preflight", env=env)
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        # A replaced module no longer has the recorded digest.
+        refused = self.run_verifier("preflight", env=self.boot_new_kernel("0" * 64))
+        self.assertEqual(refused.returncode, 1, refused.stderr)
+
+    def test_packaged_kernel_starts_after_arming_on_an_admitted_one(self) -> None:
+        self.write_proc_swaps(active=False)
+        env = self.boot_new_kernel()
+        self.admit_new_kernel()
+        armed = self.run_verifier("arm", env=env)
+        self.assertEqual(armed.returncode, 0, armed.stderr)
+        self.write_boot_id(BOOT_B)
+        env = self.env | {"MOCK_RUNNING_KERNEL": os.uname().release}
+        accepted = self.run_verifier("preflight", env=env)
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        # The package itself still decides about the module of that kernel.
+        env["MOCK_MODULE_SHA"] = env["MOCK_INSTALLED_MODULE_SHA"] = "0" * 64
+        refused = self.run_verifier("preflight", env=env)
+        self.assertEqual(refused.returncode, 1, refused.stderr)
+
     def test_forged_post_boot_pass_is_not_start_authorization(self) -> None:
         self.arm_then_reboot()
         self.assertTrue((self.report / "runtime" / "primary-execution.env").exists())
@@ -3782,6 +3878,368 @@ class BootVerifierTests(unittest.TestCase):
             },
             saved_records,
         )
+
+
+class KernelAdmissionTests(unittest.TestCase):
+    """swapz-primary-kernel with every privileged tool replaced by a mock."""
+
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory(prefix="swapz-kernel-")
+        self.addCleanup(self.temp_dir.cleanup)
+        self.root = Path(self.temp_dir.name)
+        self.bin = self.root / "bin"
+        self.sbin = self.root / "local/sbin"
+        self.log = self.root / "calls.log"
+        self.log.touch()
+        self.store = self.root / "store"
+        self.release = self.store / NEW_KERNEL
+        self.configfs = self.root / "sys/kernel/config"
+        for directory in (self.bin, self.sbin, self.root / "local/libexec/swapz",
+                          self.configfs / "nullb", self.root / "sys/module",
+                          self.root / "sys/block", self.root / "mok",
+                          self.root / "proc/sys/kernel/random",
+                          self.root / "modules" / NEW_KERNEL / "build"):
+            directory.mkdir(parents=True)
+        self.store.mkdir(mode=0o700)
+        for name in ("Makefile", "Module.symvers"):
+            (self.root / "modules" / NEW_KERNEL / "build" / name).touch()
+        (self.root / "proc/sys/kernel/tainted").write_text("4096\n")
+        (self.root / "proc/sys/kernel/random/boot_id").write_text(BOOT_A + "\n")
+        shutil.copy2(KERNEL_HELPER, self.sbin / "swapz-primary-kernel")
+        self.oracle = self.root / "local/libexec/swapz/device-roundtrip"
+        write_executable(self.oracle, r"""\
+            #!/bin/sh
+            shift
+            echo "oracle $*" >> "$MOCK_LOG"
+            [ "${MOCK_ORACLE_WARNS:-}" != 1 ] || echo 4608 > "$MOCK_ROOT/proc/sys/kernel/tainted"
+            if [ "${MOCK_ORACLE_SLEEP:-}" = "${1:-roundtrip}" ]; then
+                touch "$MOCK_ROOT/oracle-running"
+                sleep 30
+            fi
+            [ "${MOCK_ORACLE_FAILS:-}" != "${1:-roundtrip}" ]
+            """)
+        self.create_mocks()
+        self.package = self.root / "src/swapz-3.0.0-alpha.1"
+        (self.package / "src/kernel").mkdir(parents=True)
+        self.write_package(SOURCE_SHA)
+        self.env = isolated_test_environment() | {
+            "PATH": f"{self.bin}:/usr/sbin:/usr/bin:/sbin:/bin",
+            "SWAPZ_PRIMARY_SYSTEMD_TESTING": "1",
+            "SWAPZ_PRIMARY_TEST_KERNEL_ROOT": str(self.root),
+            "MOCK_ROOT": str(self.root), "MOCK_LOG": str(self.log)}
+
+    def write_package(self, source_sha: str, kernel: str = "7.0.0-1-generic") -> None:
+        (self.package / "src/kernel/source.c").write_text(source_sha)
+        marker = self.package / ".swapz-qualification"
+        marker.write_text(
+            "schema=swapz-package-v1\nversion=3.0.0-alpha.1\n"
+            f"kernel_release={kernel}\nsource_sha={source_sha}\n"
+            f"qualification_report_sha256={'c' * 64}\nswapzctl_sha256={'d' * 64}\n"
+            f"module_sha256={MODULE_SHA}\n"
+            f"oracle_sha256={hashlib.sha256(self.oracle.read_bytes()).hexdigest()}\n")
+        marker.chmod(0o644)
+        manifest = "".join(
+            f"{hashlib.sha256((self.package / name).read_bytes()).hexdigest()}  {name}\n"
+            for name in ("src/kernel/source.c", ".swapz-qualification"))
+        (self.package / ".swapz-sources.sha256").write_text(manifest)
+
+    def create_mocks(self) -> None:
+        mocks = {
+            "uname": f"echo {NEW_KERNEL}",
+            # The "module" is a text file that the modinfo mock reads. The helper
+            # clears the environment of make, so this mock uses only files.
+            "make": rf"""
+                echo make >> '{self.log}'
+                [ ! -e '{self.root}/make-fails' ] || {{ echo "error: no such member"; exit 2; }}
+                """ + r"""
+                headers=${3#KDIR=}; headers=${headers%/build}
+                mkdir -p "$2/../../build/kernel/experimental"
+                printf 'vermagic %s SMP\nswapz_build_source_sha %s\nswapz_build_source_clean 1\n' \
+                    "${headers##*/}" "$(cat "$2/source.c")" \
+                    > "$2/../../build/kernel/experimental/dm-swapz.ko"
+                """,
+            "modinfo": r"""sed -n "s/^$2 //p" "$3" """,
+            "mokutil": 'echo "SecureBoot ${MOCK_SECURE_BOOT:-disabled}"',
+            "kmodsign": 'echo kmodsign >> "$MOCK_LOG"; echo "signer owner" >> "$4"',
+            "mountpoint": "exit 0",
+            "modprobe": "exit 0",
+            # Real configfs and null_blk create and remove the block device.
+            "mkdir": r"""
+                /usr/bin/mkdir "$@" || exit
+                for last do :; done
+                case "$last" in */nullb/*)
+                    disk=$MOCK_ROOT/sys/block/${last##*/}
+                    /usr/bin/mkdir -p "$disk/holders"
+                    echo 250:0 > "$disk/dev"; echo 131072 > "$disk/size"
+                    echo 0 > "$last/index"
+                esac""",
+            "rmdir": r"""
+                for last do :; done
+                rm -r "$last" "$MOCK_ROOT/sys/block/${last##*/}" """,
+            "insmod": r"""
+                echo insmod >> "$MOCK_LOG"
+                [ "${MOCK_INSMOD_FAILS:-}" != 1 ] || exit 1
+                /usr/bin/mkdir -p "$MOCK_ROOT/sys/module/dm_swapz/parameters"
+                sed -n 's/^swapz_build_source_sha //p' "$1" \
+                    > "$MOCK_ROOT/sys/module/dm_swapz/parameters/build_source_sha" """,
+            "rmmod": 'echo "rmmod $1" >> "$MOCK_LOG"; rm -r "$MOCK_ROOT/sys/module/$1"',
+            "dmsetup": r"""
+                state=$MOCK_ROOT/mapper
+                case "$1" in
+                create) echo "create $6" >> "$MOCK_LOG"; echo "$4" > "$state" ;;
+                info) [ -e "$state" ] || exit 1; [ "$2" != -c ] || cat "$state" ;;
+                remove) rm "$state" ;;
+                status) echo "0 32768 swapz ${MOCK_STATUS:-compressed=8193 raw=1024 failed=0 error=0 gc_victims=3}" ;;
+                esac""",
+        }
+        for name, body in mocks.items():
+            write_executable(self.bin / name, "#!/bin/sh\n" + textwrap.dedent(body) + "\n")
+
+    def run_helper(self, *arguments: str, **mocks: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", str(self.sbin / "swapz-primary-kernel"), *arguments],
+            env=self.env | mocks, capture_output=True, text=True,
+            timeout=FIXTURE_SUBPROCESS_TIMEOUT_SECONDS, check=False)
+
+    def calls(self, prefix: str = "") -> list[str]:
+        return [line for line in self.log.read_text().splitlines() if line.startswith(prefix)]
+
+    def assert_host_clean(self) -> None:
+        """Nothing that the self-test created may outlive it."""
+        self.assertFalse((self.root / "mapper").exists())
+        for directory in ("sys/module", "sys/block", "sys/kernel/config/nullb"):
+            self.assertEqual(list((self.root / directory).iterdir()), [], directory)
+
+    def assert_refused(self, result: subprocess.CompletedProcess[str], reason: str) -> None:
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(reason, result.stderr)
+        self.assertFalse((self.release / "adopted.env").exists())
+        self.assert_host_clean()
+
+    def test_packaged_kernel_needs_nothing(self) -> None:
+        self.write_package(SOURCE_SHA, NEW_KERNEL)
+        for arguments in (("check",), ("build", NEW_KERNEL), ("hook", NEW_KERNEL)):
+            result = self.run_helper(*arguments)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("NOT_NEEDED", result.stdout)
+        self.assertEqual(list(self.store.iterdir()), [])
+        self.assertEqual(self.calls(), [])
+        self.assertIn("state=qualified", self.run_helper("status").stdout)
+
+    def test_install_hook_builds_and_the_first_boot_tests_once(self) -> None:
+        hooked = self.run_helper("hook", NEW_KERNEL)
+        self.assertEqual(hooked.returncode, 0, hooked.stderr)
+        self.assertIn("swapz: ready", hooked.stdout)
+        self.assertEqual(self.calls(), ["make"])
+        self.assertIn("state=not-admitted", self.run_helper("status").stdout)
+
+        first = self.run_helper("check")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertIn("KERNEL_CHECK=PASS", first.stdout)
+        self.assertEqual(self.calls("make"), ["make"])
+        self.assertEqual(len(self.calls("oracle")), 9)
+        self.assertEqual(self.calls("create"), [
+            "create 0 32768 swapz 250:0 0 64 1 2 0 1 0",
+            "create 0 32768 swapz 250:0 0 64 0 2 0 1 0 2"])
+        self.assert_host_clean()
+        module = self.release / "dm-swapz.ko"
+        record = self.release / "adopted.env"
+        self.assertEqual(record.read_text(), (
+            "schema=swapz-kernel-adoption-v1\n"
+            f"kernel_release={NEW_KERNEL}\nsource_sha={SOURCE_SHA}\n"
+            f"qualification_report_sha256={'c' * 64}\nswapzctl_sha256={'d' * 64}\n"
+            f"module_sha256={hashlib.sha256(module.read_bytes()).hexdigest()}\n"
+            f"oracle_sha256={hashlib.sha256(self.oracle.read_bytes()).hexdigest()}\n"
+            "ram_self_test=PASS\n"))
+        self.assertEqual(record.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(module.stat().st_mode & 0o777, 0o644)
+        self.assertEqual(self.release.stat().st_mode & 0o777, 0o700)
+        self.assertFalse((self.release / "attempt.env").exists())
+
+        calls = self.calls()
+        later = self.run_helper("check")
+        self.assertIn("KERNEL_CHECK=ADMITTED", later.stdout)
+        self.assertEqual(self.calls(), calls)
+        self.assertIn("state=admitted", self.run_helper("status").stdout)
+
+    def test_first_boot_builds_what_the_hook_could_not(self) -> None:
+        headers = self.root / "modules" / NEW_KERNEL / "build/Makefile"
+        headers.unlink()
+        early = self.run_helper("hook", NEW_KERNEL)
+        self.assertEqual((early.returncode, early.stdout, early.stderr), (0, "", ""))
+        self.assert_refused(self.run_helper("check"),
+                            f"install linux-headers-{NEW_KERNEL}")
+        headers.touch()
+        (self.root / "make-fails").touch()
+        failed = self.run_helper("hook", NEW_KERNEL)
+        self.assertEqual(failed.returncode, 0)
+        self.assertIn("WARNING: no module for kernel", failed.stderr)
+        self.assertIn("without swap", failed.stderr)
+        self.assertIn("no such member", (self.release / "build.log").read_text())
+        (self.root / "make-fails").unlink()
+        self.assertEqual(self.run_helper("check").returncode, 0)
+
+    def test_every_self_test_step_can_fail_and_is_retried(self) -> None:
+        steps = {
+            "roundtrip": {"MOCK_ORACLE_FAILS": "roundtrip"},
+            "compressed_write": {"MOCK_ORACLE_FAILS": "--parallel-write-series"},
+            "compressed_verify": {"MOCK_ORACLE_FAILS": "--verify-series"},
+            "delta64_write": {"MOCK_ORACLE_FAILS": "--delta64-write-series"},
+            "delta64_verify": {"MOCK_ORACLE_FAILS": "--delta64-verify-series"},
+            "raw_write": {"MOCK_ORACLE_FAILS": "--raw-write-series"},
+            "raw_verify": {"MOCK_ORACLE_FAILS": "--raw-verify-series"},
+            "garbage_collection": {"MOCK_ORACLE_FAILS": "--gc-stress"},
+            "module_load": {"MOCK_INSMOD_FAILS": "1"},
+            "kernel_warnings": {"MOCK_ORACLE_WARNS": "1"},
+            "counters": {"MOCK_STATUS": "compressed=8193 raw=1024 failed=1 error=0 gc_victims=3"},
+        }
+        for step, mocks in steps.items():
+            with self.subTest(step=step):
+                (self.root / "proc/sys/kernel/tainted").write_text("4096\n")
+                result = self.run_helper("check", **mocks)
+                self.assert_refused(result, "the RAM self-test failed")
+                self.assertIn(f"step={step}\n", result.stderr)
+                self.assertIn("result=failed", (self.release / "attempt.env").read_text())
+        for status in ("raw=1024 failed=0 error=0 gc_victims=3",
+                       "compressed=8193 raw=0 failed=0 error=0 gc_victims=3",
+                       "compressed=8193 raw=1024 failed=0 error=-5 gc_victims=3",
+                       "compressed=8193 raw=1024 failed=0 error=0 gc_victims=0"):
+            with self.subTest(status=status):
+                self.assert_refused(self.run_helper("check", MOCK_STATUS=status),
+                                    "the RAM self-test failed")
+        (self.root / "proc/sys/kernel/tainted").write_text("4096\n")
+        self.assertEqual(self.run_helper("check").returncode, 0)
+
+    def test_a_test_that_never_finished_is_not_repeated(self) -> None:
+        self.assertEqual(self.run_helper("build", NEW_KERNEL).returncode, 0)
+        attempt = self.release / "attempt.env"
+        attempt.write_text(f"boot_id={BOOT_A}\nresult=running\n")
+        self.assert_refused(self.run_helper("check"), "may have crashed the machine")
+        self.assertEqual(self.calls("insmod"), [])
+        attempt.unlink()
+        self.assertEqual(self.run_helper("check").returncode, 0)
+
+    def test_a_stopped_test_counts_as_failed_not_as_a_crash(self) -> None:
+        helper = subprocess.Popen(
+            ["bash", str(self.sbin / "swapz-primary-kernel"), "check"],
+            env=self.env | {"MOCK_ORACLE_SLEEP": "roundtrip"}, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+        try:
+            deadline = time.monotonic() + FIXTURE_SUBPROCESS_TIMEOUT_SECONDS
+            while not (self.root / "oracle-running").exists():
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(0.02)
+            # systemd signals every process of the unit; timeout(1) leaves the
+            # process group, but not the session.
+            subprocess.run(["pkill", "-TERM", "--session", str(helper.pid)], check=True,
+                           timeout=FIXTURE_SUBPROCESS_TIMEOUT_SECONDS)
+            _, stderr = helper.communicate(timeout=FIXTURE_SUBPROCESS_TIMEOUT_SECONDS)
+        finally:
+            if helper.poll() is None:
+                subprocess.run(["pkill", "-KILL", "--session", str(helper.pid)], check=False,
+                               timeout=FIXTURE_SUBPROCESS_TIMEOUT_SECONDS)
+                helper.communicate()
+        self.assertEqual(helper.returncode, 1, stderr)
+        self.assertIn("interrupted", stderr)
+        self.assertIn("result=failed", (self.release / "attempt.env").read_text())
+        self.assert_host_clean()
+        self.assertEqual(self.run_helper("check").returncode, 0)
+
+    def test_new_or_changed_package_and_module_are_tested_again(self) -> None:
+        self.assertEqual(self.run_helper("check").returncode, 0)
+        self.write_package("9" * 40)
+        self.assertIn("state=not-admitted", self.run_helper("status").stdout)
+        self.assertEqual(self.run_helper("check").returncode, 0)
+        self.assertEqual(self.calls("make"), ["make"] * 2)
+        with (self.release / "dm-swapz.ko").open("a") as module:
+            module.write("changed\n")
+        self.assertIn("state=not-admitted", self.run_helper("status").stdout)
+        self.assertEqual(self.run_helper("check").returncode, 0)
+        self.assertEqual(len(self.calls("insmod")), 3)
+
+    def test_altered_source_checker_and_package_record_are_refused(self) -> None:
+        source = self.package / "src/kernel/source.c"
+        source.write_text("altered")
+        self.assert_refused(self.run_helper("check"), "differs from the qualified source")
+        self.assertEqual(self.calls("make"), [])
+        source.write_text(SOURCE_SHA)
+        with self.oracle.open("a") as oracle:
+            oracle.write("# altered\n")
+        result = self.run_helper("check")
+        self.assert_refused(result, "the RAM self-test failed")
+        self.assertIn("step=preconditions", result.stderr)
+        (self.package / ".swapz-qualification").chmod(0o666)
+        self.assert_refused(self.run_helper("check"), "package record is not trusted")
+
+    def test_secure_boot_needs_a_signature(self) -> None:
+        (self.root / "sys/firmware/efi").mkdir(parents=True)
+        self.assert_refused(self.run_helper("check", MOCK_SECURE_BOOT="enabled"),
+                            "signing key is missing")
+        (self.root / "mok/MOK.priv").touch()
+        (self.root / "mok/MOK.der").touch()
+        self.assert_refused(self.run_helper("check", MOCK_SECURE_BOOT="unknown"),
+                            "Secure Boot state is unclear")
+        self.assertEqual(self.calls("kmodsign"), [])
+        self.assertEqual(self.run_helper("check", MOCK_SECURE_BOOT="enabled").returncode, 0)
+        self.assertEqual(self.calls("kmodsign"), ["kmodsign"])
+
+    def test_a_build_removes_leftovers_and_modules_of_removed_kernels(self) -> None:
+        for name in (NEW_KERNEL + "/.build.lost", "8.8.8-1-generic", ".keep"):
+            (self.store / name).mkdir(parents=True)
+        self.release.chmod(0o700)
+        self.assertEqual(self.run_helper("build", NEW_KERNEL).returncode, 0)
+        self.assertEqual(sorted(path.name for path in self.store.iterdir()),
+                         [".keep", NEW_KERNEL])
+        self.assertEqual(sorted(path.name for path in self.release.iterdir()),
+                         ["build.log", "dm-swapz.ko"])
+
+    def test_invalid_releases_and_open_stores_are_refused(self) -> None:
+        for release in ("../x", "a/b", "", "-x", "a b"):
+            self.assertNotEqual(self.run_helper("build", release).returncode, 0, release)
+        self.store.chmod(0o755)
+        self.assert_refused(self.run_helper("check"), "not a private directory")
+
+    def test_kernel_hook_never_fails_the_kernel_installation(self) -> None:
+        hook = self.root / "zz-swapz"
+        body = read_text(KERNEL_HOOK).replace("@SWAPZ_SBINDIR@", str(self.sbin))
+        write_executable(hook, body)
+        # run-parts, which runs /etc/kernel hooks, skips names with other characters.
+        self.assertRegex(hook.name, r"^[A-Za-z0-9_-]+$")
+        def run_hook(*arguments: str) -> None:
+            result = subprocess.run(
+                [str(hook), *arguments], env=self.env, capture_output=True,
+                text=True, timeout=FIXTURE_SUBPROCESS_TIMEOUT_SECONDS, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+        run_hook()
+        self.assertEqual(self.calls(), [])
+        (self.root / "make-fails").touch()
+        run_hook(NEW_KERNEL)
+        self.assertFalse((self.release / "dm-swapz.ko").exists())
+        (self.root / "make-fails").unlink()
+        run_hook(NEW_KERNEL, "/boot/vmlinuz")
+        self.assertTrue((self.release / "dm-swapz.ko").exists())
+        (self.sbin / "swapz-primary-kernel").unlink()
+        self.assertEqual(subprocess.run(
+            [str(hook), NEW_KERNEL], capture_output=True, check=False,
+            timeout=FIXTURE_SUBPROCESS_TIMEOUT_SECONDS).returncode, 0)
+
+    def test_unit_runs_before_the_mapper_and_cannot_touch_swap(self) -> None:
+        unit = read_text(KERNEL_SERVICE)
+        self.assertIn("ExecStart=@SWAPZ_SBINDIR@/swapz-primary-kernel check\n", unit)
+        self.assertIn("Before=swapz-primary-mapper.service", unit)
+        self.assertIn("systemd-remount-fs.service", unit)
+        self.assertIn("SystemCallFilter=~@swap", unit)
+        self.assertNotIn("[Install]", unit)
+        limit = int(re.search(r"TimeoutStartSec=(\d+)s", unit)[1])
+        mapper_job = int(re.search(r"JobTimeoutSec=(\d+)s\\nJobTimeoutAction=none\\n' \\",
+                                   read_text(GENERATOR))[1])
+        self.assertLess(limit, mapper_job)
+        mapper = read_text(MAPPER_SERVICE)
+        self.assertIn("Wants=swapz-primary-kernel.service", mapper)
+        self.assertRegex(mapper, r"(?m)^After=.*swapz-primary-kernel\.service")
+        # Neither the helper nor its test may name a real disk or swap tool.
+        self.assertNotRegex(read_text(KERNEL_HELPER), r"/dev/sd|mkswap|swapon|swapoff")
 
 
 class RuntimeHealthTests(unittest.TestCase):

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Kernel package hook, installed as zz-swapz in /etc/kernel/postinst.d and
+# /etc/kernel/header_postinst.d. $1 is the release being installed. It builds the
+# swap module for that kernel and never fails the kernel installation itself.
+helper=@SWAPZ_SBINDIR@/swapz-primary-kernel
+if [ -n "${1:-}" ] && [ -x "$helper" ]; then
+	"$helper" hook "$1" || :
+fi
+exit 0

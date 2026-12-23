@@ -1,0 +1,423 @@
+#!/bin/bash
+# Build, test and admit the swapz module for a kernel other than the one the
+# package was qualified on. "build" runs from the kernel install hooks, "check"
+# at boot before the mapper service. Nothing here touches the swap partition.
+set -Eeuo pipefail
+umask 077
+
+usage() {
+	echo "Usage: swapz-primary-kernel build RELEASE | hook RELEASE | check | status" >&2
+	exit 2
+}
+
+[[ $# -ge 1 ]] || usage
+mode=$1
+case "$mode" in
+build|hook) [[ $# -ge 2 ]] || usage; release=$2 ;;
+check|status) [[ $# == 1 ]] || usage; release= ;;
+*) usage ;;
+esac
+
+self_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+libexec=$(dirname -- "$self_dir")/libexec/swapz
+store=/var/lib/swapz/kernels
+sources=/usr/src
+modules_root=/lib/modules
+sys_root=/sys
+proc_root=/proc
+mok_key=/var/lib/shim-signed/mok/MOK.priv
+mok_certificate=/var/lib/shim-signed/mok/MOK.der
+expected_uid=0
+build_seconds=150
+# Rootless tests replace the roots and tools. Production units never set this.
+if [[ ${SWAPZ_PRIMARY_SYSTEMD_TESTING:-0} == 1 ]]; then
+	root=${SWAPZ_PRIMARY_TEST_KERNEL_ROOT:?missing test root}
+	store=$root/store sources=$root/src modules_root=$root/modules
+	sys_root=$root/sys proc_root=$root/proc
+	mok_key=$root/mok/MOK.priv mok_certificate=$root/mok/MOK.der
+	expected_uid=$(id -u)
+else
+	PATH=/usr/sbin:/usr/bin:/sbin:/bin
+	export PATH
+fi
+export LC_ALL=C
+
+say() { printf 'swapz-primary-kernel: %s\n' "$*"; }
+fail() {
+	printf 'swapz-primary-kernel: %s=FAILED kernel=%s reason=%s\n' \
+		"${phase:-ADMISSION}" "${release:-unknown}" "$*" >&2
+	exit 1
+}
+
+valid_release() { [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$ ]]; }
+digest() { sha256sum -- "$1" | cut -d' ' -f1; }
+
+trusted_file() {
+	# regular, single link, ours, and not writable by anyone else
+	local meta
+	[[ -f $1 && ! -L $1 ]] || return 1
+	meta=$(stat -c '%u:%h:%a' -- "$1") || return 1
+	[[ ${meta%%:*} == "$expected_uid" ]] || return 1
+	meta=${meta#*:}
+	[[ ${meta%%:*} == 1 ]] && (( (8#${meta#*:} & 8#022) == 0 ))
+}
+
+# Exactly one owned package describes what was qualified.
+read_package() {
+	local candidate found=()
+	for candidate in "$sources"/swapz-*/.swapz-qualification; do
+		[[ -e $candidate || -L $candidate ]] && found+=("$candidate")
+	done
+	[[ ${#found[@]} == 1 ]] || fail "expected one installed swapz package, found ${#found[@]}"
+	trusted_file "${found[0]}" || fail "the package record is not trusted"
+	package_dir=${found[0]%/*}
+	local -a line
+	mapfile -t line < "${found[0]}"
+	[[ ${#line[@]} == 8 && ${line[0]} == schema=swapz-package-v1 &&
+	   ${line[2]} == kernel_release=* && ${line[3]} =~ ^source_sha=[0-9a-f]{40}$ &&
+	   ${line[4]} =~ ^qualification_report_sha256=[0-9a-f]{64}$ &&
+	   ${line[5]} =~ ^swapzctl_sha256=[0-9a-f]{64}$ &&
+	   ${line[6]} =~ ^module_sha256=[0-9a-f]{64}$ &&
+	   ${line[7]} =~ ^oracle_sha256=[0-9a-f]{64}$ ]] ||
+		fail "the package record is malformed"
+	package_kernel=${line[2]#*=}
+	source_sha=${line[3]#*=}
+	report_sha=${line[4]#*=}
+	control_sha=${line[5]#*=}
+	oracle_sha=${line[7]#*=}
+	valid_release "$package_kernel" || fail "the package record names an invalid kernel"
+}
+
+# One text for writer and readers. swapzctl and swapz-primary-boot-verify
+# rebuild the same eight lines and compare them byte for byte.
+adoption_text() {
+	printf '%s\n' schema=swapz-kernel-adoption-v1 \
+		"kernel_release=$release" "source_sha=$source_sha" \
+		"qualification_report_sha256=$report_sha" \
+		"swapzctl_sha256=$control_sha" "module_sha256=$1" \
+		"oracle_sha256=$oracle_sha" ram_self_test=PASS
+}
+
+module_is_current() {
+	# built from the qualified source for exactly this kernel
+	local module=$1 vermagic
+	trusted_file "$module" || return 1
+	vermagic=$(modinfo -F vermagic "$module" 2>/dev/null) || return 1
+	[[ ${vermagic%% *} == "$release" ]] &&
+		[[ $(modinfo -F swapz_build_source_sha "$module" 2>/dev/null) == "$source_sha" ]] &&
+		[[ $(modinfo -F swapz_build_source_clean "$module" 2>/dev/null) == 1 ]]
+}
+
+adopted() {
+	local module=$store/$release/dm-swapz.ko record=$store/$release/adopted.env
+	module_is_current "$module" && trusted_file "$record" &&
+		cmp -s -- "$record" <(adoption_text "$(digest "$module")")
+}
+
+secure_store() {
+	local directory
+	for directory in "$store" "$store/$release"; do
+		[[ -d $directory ]] || mkdir -p -m 0700 -- "$directory"
+		[[ ! -L $directory && $(stat -c '%u:%a' -- "$directory") == "$expected_uid:700" ]] ||
+			fail "$directory is not a private directory"
+	done
+}
+
+# Files of a build that lost power, and modules of kernels that are gone.
+remove_leftovers() {
+	local directory
+	rm -rf -- "$store/$release"/.build.* "$store/$release"/.attempt.* \
+		"$store/$release"/.adopted.*
+	for directory in "$store"/*/; do
+		directory=${directory%/}
+		valid_release "${directory##*/}" || continue
+		[[ -e $modules_root/${directory##*/} ]] || rm -rf -- "$directory"
+	done
+}
+
+publish() { # temporary destination mode
+	chmod "$3" -- "$1"
+	sync -- "$1"
+	mv -fT -- "$1" "$2"
+	sync -- "$(dirname -- "$2")"
+}
+
+secure_boot_enabled() {
+	local state
+	[[ -d $sys_root/firmware/efi ]] || return 1
+	state=$(mokutil --sb-state 2>/dev/null) || fail "cannot read the Secure Boot state"
+	case "$state" in
+	*"SecureBoot enabled"*) return 0 ;;
+	*"SecureBoot disabled"*) return 1 ;;
+	*) fail "the Secure Boot state is unclear" ;;
+	esac
+}
+
+build() {
+	local headers=$modules_root/$release/build log module status=0
+	phase=KERNEL_BUILD
+	secure_store
+	module=$store/$release/dm-swapz.ko
+	if module_is_current "$module"; then
+		say "KERNEL_BUILD=CURRENT kernel=$release"
+		return 0
+	fi
+	[[ -f $headers/Makefile && -f $headers/Module.symvers ]] ||
+		fail "kernel headers are missing; install linux-headers-$release"
+	log=$store/$release/build.log
+	remove_leftovers
+	work=$(mktemp -d "$store/$release/.build.XXXXXX")
+	trap 'rm -rf -- "$work"' EXIT
+	cp -R -- "$package_dir/." "$work/"
+	(cd -- "$work" && sha256sum --quiet -c .swapz-sources.sha256) > "$log" 2>&1 ||
+		fail "the installed source differs from the qualified source; log=$log"
+	timeout --signal=TERM --kill-after=10s "$build_seconds" \
+		env -i PATH="$PATH" LC_ALL=C HOME=/nonexistent TMPDIR="$work" \
+		make -C "$work/src/kernel" "KDIR=$headers" >> "$log" 2>&1 || status=$?
+	(( status == 0 )) || fail "the module does not build for this kernel (status $status); log=$log"
+	module=$work/build/kernel/experimental/dm-swapz.ko
+	[[ -f $module ]] || fail "the build produced no module; log=$log"
+	if secure_boot_enabled; then
+		[[ -r $mok_key && -r $mok_certificate ]] ||
+			fail "Secure Boot is on and the signing key is missing"
+		kmodsign sha512 "$mok_key" "$mok_certificate" "$module" >> "$log" 2>&1 ||
+			fail "the module could not be signed; log=$log"
+		[[ -n $(modinfo -F signer "$module" 2>/dev/null) ]] ||
+			fail "the module carries no signature"
+	fi
+	module_is_current "$module" || fail "the built module does not match kernel and source"
+	# A new image needs a new test, whatever an older record says.
+	rm -f -- "$store/$release/adopted.env" "$store/$release/attempt.env"
+	publish "$module" "$store/$release/dm-swapz.ko" 0644
+	rm -rf -- "$work"
+	trap - EXIT
+	say "KERNEL_BUILD=PASS kernel=$release"
+}
+
+# Warnings, oopses and bad pages since boot. A test must not add any of them.
+kernel_taint() {
+	local taint
+	read -r taint < "$proc_root/sys/kernel/tainted"
+	echo $(( taint & (1 << 5 | 1 << 7 | 1 << 9 | 1 << 14) ))
+}
+
+status_value() {
+	local field
+	for field in $1; do
+		[[ $field == "$2="* ]] && { echo "${field#*=}"; return 0; }
+	done
+	return 1
+}
+
+self_test_cleanup() {
+	local status=$?
+	trap - EXIT
+	trap '' TERM INT HUP
+	set +e
+	if [[ -n ${mapper:-} ]] && dmsetup info "$mapper" >/dev/null 2>&1; then
+		if [[ $(dmsetup info -c --noheadings -o uuid "$mapper" 2>/dev/null) == "$mapper_uuid" ]]; then
+			dmsetup remove --retry "$mapper" || status=1
+		else
+			status=1
+		fi
+	fi
+	(( ${module_loaded:-0} == 0 )) || rmmod dm_swapz || status=1
+	if [[ -n ${device_config:-} && -d $device_config ]]; then
+		echo 0 > "$device_config/power"
+		rmdir -- "$device_config" || status=1
+	fi
+	(( ${null_blk_loaded:-0} == 0 )) || rmmod null_blk || status=1
+	(( status == 0 )) || printf 'swapz-primary-kernel: KERNEL_TEST=FAILED kernel=%s step=%s\n' \
+		"$release" "${step:-cleanup}" >&2
+	exit "$status"
+}
+
+# Runs in its own subshell and uses only a RAM disk that it creates itself. Start
+# it in the background and wait for it: bash ignores errexit inside a condition,
+# and a failed check would then go unnoticed.
+self_test() (
+	module=$1
+	oracle=$libexec/device-roundtrip
+	configfs=$sys_root/kernel/config
+	token=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
+	mapper=
+	mapper_uuid=SWAPZ-TEST-$token
+	module_loaded=0
+	null_blk_loaded=0
+	trap self_test_cleanup EXIT
+	trap 'exit 143' TERM INT HUP
+
+	step=preconditions
+	# One check per line: errexit ignores all but the last command of a && list.
+	trusted_file "$oracle"
+	[[ $(digest "$oracle") == "$oracle_sha" ]]
+	[[ ! -e $sys_root/module/dm_swapz ]]
+	taint_before=$(kernel_taint)
+
+	step=ram_disk
+	mountpoint -q "$configfs" || { modprobe configfs; mount -t configfs configfs "$configfs"; }
+	if [[ ! -d $configfs/nullb ]]; then
+		modprobe null_blk nr_devices=0
+		null_blk_loaded=1
+	fi
+	device_name=nullb-swapz-$token
+	mkdir -- "$configfs/nullb/$device_name"
+	device_config=$configfs/nullb/$device_name
+	for setting in size=64 blocksize=4096 memory_backed=1 discard=1 queue_mode=2 \
+		submit_queues=1 hw_queue_depth=64 irqmode=2 completion_nsec=10000 power=1; do
+		echo "${setting#*=}" > "$device_config/${setting%%=*}"
+	done
+	[[ $(< "$device_config/memory_backed") == 1 ]]
+	disk=
+	for candidate in "$device_name" "nullb$(< "$device_config/index")"; do
+		[[ -e $sys_root/block/$candidate/dev ]] || continue
+		[[ -z $disk ]]
+		disk=$candidate
+	done
+	[[ -n $disk && -z $(ls -A -- "$sys_root/block/$disk/holders") ]]
+	disk_number=$(< "$sys_root/block/$disk/dev")
+	[[ $(< "$sys_root/block/$disk/size") == 131072 ]]
+
+	step=module_load
+	modprobe lz4_compress
+	insmod "$module"
+	module_loaded=1
+	[[ $(< "$sys_root/module/dm_swapz/parameters/build_source_sha") == "$source_sha" ]]
+
+	step=mapper_create
+	mapper=swapz-demo-$token
+	dmsetup create "$mapper" --uuid "$mapper_uuid" \
+		--table "0 32768 swapz $disk_number 0 64 1 2 0 1 0"
+	for ((attempt = 0; attempt < 100; ++attempt)); do
+		[[ -b /dev/mapper/$mapper || ${SWAPZ_PRIMARY_SYSTEMD_TESTING:-0} == 1 ]] && break
+		sleep 0.1
+	done
+
+	# Every page is written with direct I/O and read back byte for byte.
+	run() { step=$1; shift; timeout --signal=TERM --kill-after=5s 40 "$oracle" "/dev/mapper/$mapper" "$@" >/dev/null; }
+	run roundtrip
+	run compressed_write --parallel-write-series 4096 1
+	run compressed_overwrite --parallel-write-series 4096 2
+	run compressed_verify --verify-series 4096 2
+	run delta64_write --delta64-write-series 1024 3
+	run delta64_verify --delta64-verify-series 1024 3
+	run raw_write --raw-write-series 1024 4
+	run raw_verify --raw-verify-series 1024 4
+	step=counters
+	counters=$(dmsetup status "$mapper")
+	[[ $(status_value "$counters" failed) == 0 && $(status_value "$counters" error) == 0 ]]
+	(( $(status_value "$counters" compressed) > 4096 && $(status_value "$counters" raw) > 0 ))
+	dmsetup remove --retry "$mapper"
+
+	step=garbage_collection
+	dmsetup create "$mapper" --uuid "$mapper_uuid" \
+		--table "0 32768 swapz $disk_number 0 64 0 2 0 1 0 2"
+	for ((attempt = 0; attempt < 100; ++attempt)); do
+		[[ -b /dev/mapper/$mapper || ${SWAPZ_PRIMARY_SYSTEMD_TESTING:-0} == 1 ]] && break
+		sleep 0.1
+	done
+	run garbage_collection --gc-stress 5
+	counters=$(dmsetup status "$mapper")
+	[[ $(status_value "$counters" failed) == 0 ]]
+	(( $(status_value "$counters" gc_victims) >= 2 ))
+
+	step=kernel_warnings
+	[[ $(kernel_taint) == "$taint_before" ]]
+	step=cleanup
+)
+
+# Uses the caller's "attempt" and "boot".
+record_attempt() {
+	local temporary
+	temporary=$(mktemp "$store/$release/.attempt.XXXXXX")
+	printf 'boot_id=%s\nresult=%s\n' "$boot" "$1" > "$temporary"
+	publish "$temporary" "$attempt" 0600
+}
+
+check() {
+	local record=$store/$release/adopted.env attempt=$store/$release/attempt.env
+	local log=$store/$release/self-test.log module=$store/$release/dm-swapz.ko
+	local temporary boot tester result=0
+	phase=KERNEL_CHECK
+	if [[ $release == "$package_kernel" ]]; then
+		say "KERNEL_CHECK=NOT_NEEDED kernel=$release"
+		return 0
+	fi
+	if [[ -d $store/$release ]] && adopted; then
+		say "KERNEL_CHECK=ADMITTED kernel=$release"
+		return 0
+	fi
+	secure_store
+	module_is_current "$module" || build
+	phase=KERNEL_CHECK
+	read -r boot < "$proc_root/sys/kernel/random/boot_id"
+	# A test that crashed the machine must not crash every following boot.
+	if [[ -e $attempt ]]; then
+		grep -qx 'result=failed' "$attempt" ||
+			fail "the last test for this kernel never finished and may have crashed the machine; inspect $log, then delete $attempt"
+	fi
+	record_attempt running
+	self_test "$module" > "$log" 2>&1 &
+	tester=$!
+	# systemd ends a slow test with TERM. That is a failed test, not a crash.
+	# Poll for its cleanup: "wait" returns at once inside a trap that ended a wait.
+	trap 'kill -TERM "$tester" 2>/dev/null || :
+		while kill -0 "$tester" 2>/dev/null; do sleep 0.2; done
+		record_attempt failed
+		fail "the RAM self-test was interrupted; log=$log"' TERM INT HUP
+	wait "$tester" || result=$?
+	trap - TERM INT HUP
+	if (( result != 0 )); then
+		sync -- "$log"
+		record_attempt failed
+		tail -n 5 -- "$log" >&2
+		fail "the RAM self-test failed; log=$log"
+	fi
+	temporary=$(mktemp "$store/$release/.adopted.XXXXXX")
+	adoption_text "$(digest "$module")" > "$temporary"
+	publish "$temporary" "$record" 0600
+	rm -f -- "$attempt"
+	adopted || fail "the admission record does not verify"
+	say "KERNEL_CHECK=PASS kernel=$release"
+}
+
+if [[ $mode == check || $mode == status ]]; then
+	release=$(uname -r)
+fi
+# Hook callers pass whatever the kernel package gives them.
+valid_release "$release" || fail "invalid kernel release"
+
+case "$mode" in
+status)
+	read_package
+	if [[ $release == "$package_kernel" ]]; then
+		echo "kernel=$release state=qualified"
+	elif [[ -d $store/$release ]] && adopted; then
+		echo "kernel=$release state=admitted"
+	else
+		echo "kernel=$release state=not-admitted"
+	fi
+	;;
+hook)
+	# A kernel installation must never fail because of swapz. The headers can
+	# arrive after the kernel; their own hook then runs this again.
+	[[ -f $modules_root/$release/build/Makefile ]] || exit 0
+	compgen -G "$sources/swapz-*/.swapz-qualification" >/dev/null || exit 0
+	echo "swapz: building the swap module for kernel $release"
+	# A separate process, so that errexit stays in force inside it.
+	if "$BASH" -- "$0" build "$release"; then
+		echo "swapz: ready. The first boot into $release tests it on a RAM disk, then uses it."
+	else
+		echo "swapz: WARNING: no module for kernel $release. Booting it now would leave this computer without swap." >&2
+	fi
+	;;
+build)
+	read_package
+	[[ $release != "$package_kernel" ]] || { say "KERNEL_BUILD=NOT_NEEDED kernel=$release"; exit 0; }
+	build
+	;;
+check)
+	read_package
+	check
+	;;
+esac

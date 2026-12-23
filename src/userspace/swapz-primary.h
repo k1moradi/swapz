@@ -69,6 +69,16 @@ struct swapz_primary_qualification {
 	char report_sha256[SWAPZ_PRIMARY_SHA256_LENGTH + 1U];
 };
 
+/*
+ * swapz-primary-kernel admits a kernel other than the qualified one after it
+ * rebuilt the qualified source for it and tested that module on a RAM disk. The
+ * record must match the qualification field by field. On success the caller's
+ * qualification names the admitted kernel and module instead.
+ */
+int swapz_primary_kernel_adoption_apply(
+	const char *record, size_t length, const char *running_release,
+	struct swapz_primary_qualification *qualification);
+
 const char *swapz_primary_stage_name(enum swapz_primary_stage stage);
 int swapz_primary_stage_parse(const char *name,
 			      enum swapz_primary_stage *stage);

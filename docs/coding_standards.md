@@ -19,6 +19,7 @@ This file holds the invariants of the current code. Settled experiments are in t
 - [Counters and timing](#counters-and-timing)
 - [swapzctl observation](#swapzctl-observation)
 - [Primary lifecycle](#primary-lifecycle)
+- [Kernels other than the qualified one](#kernels-other-than-the-qualified-one)
 - [systemd units, generator and observers](#systemd-units-generator-and-observers)
 - [Host safety](#host-safety)
 
@@ -249,7 +250,6 @@ a source of recovered metadata.
   A nonzero count rejects reuse in O(1). A zero count is not permission: prove
   against the logical map that nothing refers to the segment before reusing it,
   exchanging GC roles or trimming it.
-- Releasing a shared extent must be bounded by the segment, never by
 - One scan of the map proves every dead segment at once and records it in
   `segment_proven_dead`. A claimed segment loses its proof, so a proof covers one
   reuse. Open segments and GC destinations never hold one, and publication into a
@@ -257,6 +257,7 @@ a source of recovered metadata.
 - Freeing or overwriting pages must not scan the map. Check the touched segments
   through their page lists. Without device DISCARD support do no TRIM work at all;
   with it, batch emptied segments so that one scan serves many.
+- Releasing a shared extent must be bounded by the segment, never by
   `logical_pages`.
 - GC selects victims by scanning segments and relocates through the per-segment
   page list. It moves only live records, keeps payload and encoding, and never
@@ -373,6 +374,23 @@ UUID is compiled in.
   [AGENT_CONTEXT](AGENT_CONTEXT.md#lubuntu-host-devsda4).
 - Report one failure line with the phase and the original errno, before any repair,
   without paths, run IDs or secrets.
+
+## Kernels other than the qualified one
+
+`packaging/swapz-primary-kernel` is the only way to run on another kernel.
+
+- It builds the installed, hash-checked source and nothing else, and signs the module
+  with the owner's key when Secure Boot is on.
+- It tests that module only on a RAM disk that it creates, and removes everything it
+  created on every exit path.
+- The admission record names kernel, source, report, `swapzctl`, module and checker.
+  `swapzctl` and the boot check rebuild its exact text from the installed package and
+  compare bytes, so a new package or a changed module invalidates it.
+- Admission replaces the kernel and the module of the qualification, never its
+  evidence. The packaged kernel never uses a record.
+- A test that never finished may have crashed the machine. Do not repeat it at the next
+  boot.
+- The hook in `/etc/kernel` always exits 0 and says loudly when a kernel has no module.
 
 ## systemd units, generator and observers
 

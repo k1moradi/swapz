@@ -232,6 +232,8 @@ Method, models and thresholds are in [benchmark.md](benchmark.md). In qualificat
 - A failed build must leave the transaction directory empty; its log lives in
   `/var/lib/swapz-package-diagnostics`.
 - `make uninstall` must work for a package of the previous kernel.
+- A package from before a file was added must still upgrade, roll back, recover and
+  uninstall. A partial set of the added files is damage, not an old package.
 - Ambiguous state, foreign files or a changed snapshot stop the operation.
 
 ## systemd and boot tests
@@ -254,6 +256,12 @@ Method, models and thresholds are in [benchmark.md](benchmark.md). In qualificat
   owned RAM, and explain every reason it reports.
 - The boot verifier can pass only in a later boot than the one that armed it. The
   report is durable before it returns.
+- `swapz-primary-kernel` runs against mocks of every privileged tool. Fail each
+  self-test step in turn, stop it with a signal, and require that nothing it created
+  remains. Shell `errexit` is off inside conditions and `&&` lists, so only a failed step
+  proves that a step can fail.
+- The writer and both readers of the admission record are tested against the same text.
+  Alter each of its fields.
 - A probe that can refuse activation needs a test with a slow answer, not only with a
   missing one.
 - Health states: definite contradictions are FAIL, missing evidence is DEGRADED,
@@ -299,4 +307,5 @@ Only the partition authorized for that host in
 - Sustained GC near full on real hardware, and endurance.
 - The frozen physical acceptance policy: not met.
 - Production qualification on ARM64 hardware.
-- A supported kernel range: none is defined.
+- A supported kernel range: none is defined. Another kernel gets the RAM self-test at its
+  first boot, not a full run.

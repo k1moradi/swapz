@@ -16,15 +16,15 @@ What to do next, and what has already been decided. Rules for the code are in
 5. **Performance**, only after the above: SATA and NVMe mixed loads and fast QD4 still
    trail raw.
 
-Each kernel update or new swapz commit needs a new full test, install and arming; see
-[Make swapz the primary swap](compile.md#make-swapz-the-primary-swap).
+Each new swapz commit needs a full test, install and arming; see
+[Make swapz the primary swap](compile.md#make-swapz-the-primary-swap). Kernel updates do
+not; see [Kernel updates](compile.md#kernel-updates).
 
 ## Open ideas
 
 | Idea | What would justify it |
 | --- | --- |
-| Install that survives kernel updates | Owner decision: today a new kernel boots without swap until swapz is qualified for it |
-| Fall back to ordinary swap when swapz cannot start | Owner decision; the current rule is no swap |
+| Replace a package whose kernel was purged | Needed before the second kernel update removes the packaged kernel. `make uninstall` then refuses, because DKMS removed the module that it checks. Swap is not affected |
 | Asynchronous segment DISCARD | Measured stalls. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
@@ -110,6 +110,7 @@ The full rows, numbers and evidence are in `docs/ROADMAP.md` at commit `3c176525
 | 164 | Early acknowledgement: removes the kernel's recovery from failed swap writes |
 | 165 to 168, 171 | Ready-prefix dispatch, wake suppression, submitter placement, early snapshot release |
 | 179 to 181 | Seal-ahead, append to an active window, successor-first dispatch |
+| none | Ordinary swap as a fallback when swapz cannot start: owner decision |
 | none | Joint compression of several pages and bounded page retry: measured cost too high |
 | none | Direct compressed handoff from zswap: needs a patched kernel; the stock route works |
 

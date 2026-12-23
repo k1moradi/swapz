@@ -11,6 +11,7 @@
 - [Secure Boot signing](#secure-boot-signing)
 - [Install and uninstall](#install-and-uninstall)
 - [Make swapz the primary swap](#make-swapz-the-primary-swap)
+- [Kernel updates](#kernel-updates)
 - [If swapz does not start](#if-swapz-does-not-start)
 - [Stop swapz in this boot](#stop-swapz-in-this-boot)
 - [Return to ordinary swap](#return-to-ordinary-swap)
@@ -71,7 +72,8 @@ owner key in `/var/lib/shim-signed/mok/` (`MOK.priv`, `MOK.der`). Set
 
 ## Install and uninstall
 
-DKMS runs with `AUTOINSTALL="no"`: a new kernel never gets an untested module.
+DKMS runs with `AUTOINSTALL="no"`: a new kernel never gets an untested module. The
+[kernel hooks](#kernel-updates) build and test one instead.
 
 **Install** requires a PASS report from `make test_full` for the running kernel and
 matching hashes for the module, `swapzctl` and the oracle. DKMS builds once for
@@ -86,7 +88,7 @@ checks that `modinfo -n dm_swapz` finds it.
 
 **Uninstall** refuses while a unit is enabled or active or the module is in use. It
 acts on the kernel that the package recorded, so it also works after an upgrade. Run it
-before that old kernel is purged.
+before that old kernel is purged. Swap itself does not need the old kernel.
 
 Both operations are journaled in `/var/lib/swapz-package-transactions` and roll back on
 failure. If a journal remains, later operations stop until it is recovered; never
@@ -97,12 +99,9 @@ Packaging never loads or unloads a module, removes a mapper or changes swap.
 
 ## Make swapz the primary swap
 
-The package is bound to one commit and one kernel. Repeat all of this after either
-changes. Replace `/dev/sdXN` with the partition selected in
+The package is bound to one commit. Repeat all of this to install a newer swapz; a kernel
+update [does not need it](#kernel-updates). Replace `/dev/sdXN` with the partition selected in
 `/etc/swapz/primary-target`; it must be [authorized](AGENT_CONTEXT.md#authorized-storage).
-
-**Finish pending kernel updates and reboot first.** The boot check refuses a kernel
-other than the armed one, and that boot then has no swap.
 
 1. If swapz is active, [stop it in this boot](#stop-swapz-in-this-boot).
 2. If an older package is installed, run `make uninstall`.
@@ -130,12 +129,42 @@ sudo python3 -I -B tests/tools/zswap-cooperation.py --expect swapz
 Expect one swap device, `/dev/mapper/swapz-primary` or its `/dev/dm-N` name, with
 priority -1, and `status=PASS` in the report.
 
+## Kernel updates
+
+swapz follows a kernel update by itself:
+
+1. The kernel package runs `/etc/kernel/postinst.d/zz-swapz` and
+   `/etc/kernel/header_postinst.d/zz-swapz`. As soon as the headers are there, they build
+   the installed source for the new kernel, in about 20 seconds. The update prints
+   `swapz: ready`, or a warning that the new kernel has no module yet.
+2. The first boot into that kernel runs `swapz-primary-kernel.service` before swap starts.
+   It builds the module if step 1 could not, writes and reads 16 MiB in every encoding on a
+   RAM disk, runs garbage collection, and requires no failed request and no kernel warning.
+3. On PASS it stores an admission record, and swapz starts in the same boot. Later boots
+   only check the record.
+
+Modules, records and logs are in `/var/lib/swapz/kernels/<release>/`. This test is much
+shorter than `make test_full`. It proves that the qualified source works on that kernel,
+not that it stays fast or survives long pressure. The packaged kernel keeps working, also
+after another one was used.
+
+~~~sh
+sudo swapz-primary-kernel status
+sudo swapz-primary-kernel build <release>
+journalctl -b -u swapz-primary-kernel
+~~~
+
+If the test fails, there is no swap in that boot, and the next boot tests again. Fix the
+source for the new kernel, then qualify and install it. If the computer crashed during the
+test, it is not repeated: read `self-test.log` first, then delete `attempt.env`.
+
 ## If swapz does not start
 
 The computer runs without swap; nothing on the partition changed. The first line of the
 mapper's journal that contains `BLOCKED` or `FAILED` names the reason, except
 `PRIMARY_RECOVER=FAILED ... errno=1`: a fresh boot has nothing to recover, and the service
-ignores that line.
+ignores that line. `has not admitted it` means that the kernel is new; the reason is in
+`journalctl -b -u swapz-primary-kernel`.
 
 To use ordinary swap in this boot, run both commands:
 

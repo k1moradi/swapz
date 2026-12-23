@@ -87,7 +87,10 @@ there.
 - The stock-kernel route is final. The direct compressed handoff from zswap needs a
   patched kernel and was removed on 2026-12-23.
 - `/dev/sda4` is the only swap device on the Lubuntu host. No fallback device or VM is
-  needed. If swapz cannot start, the machine has no swap.
+  needed. If swapz cannot start, the machine has no swap; never fall back to ordinary
+  swap automatically (2026-12-23).
+- swapz must install itself on a new kernel. If it does not, debug it until it does
+  (2026-12-23).
 - After a successful trial, ask the owner whether to keep swapz or return to ordinary
   swap.
 - Agents never reboot, crash or panic a computer. The owner reboots.

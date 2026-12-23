@@ -644,7 +644,30 @@ esac
         return subprocess.CompletedProcess(
             command, process.returncode, stdout, stderr)
 
+    KERNEL_SUPPORT = {
+        "usr/local/sbin/swapz-primary-kernel": ("swapz-primary-kernel", 0o755),
+        "usr/local/lib/systemd/system/swapz-primary-kernel.service":
+            ("swapz-primary-kernel.service", 0o644),
+        "etc/kernel/postinst.d/zz-swapz": ("swapz-kernel-hook", 0o755),
+        "etc/kernel/header_postinst.d/zz-swapz": ("swapz-kernel-hook", 0o755),
+    }
+
+    def remove_from_installed_package(self, *paths):
+        """Turn the installed package into one from before these files existed."""
+        for path in paths:
+            path.unlink()
+        manifest = (self.home / "usr/src" / ("swapz-" + VERSION) /
+                    ".swapz-binaries.sha256")
+        manifest.write_text("".join(
+            line for line in manifest.read_text().splitlines(keepends=True)
+            if not line.rstrip().endswith(tuple(str(path) for path in paths))))
+
+    def kernel_support_paths(self):
+        return [self.home / name for name in self.KERNEL_SUPPORT]
+
     def assert_absent(self):
+        for path in self.kernel_support_paths():
+            self.assertFalse(path.exists(), path.name)
         self.assertFalse((self.prefix / "sbin/swapzctl").exists())
         self.assertFalse((self.prefix / "sbin/swapz-primary-runtime-health").exists())
         self.assertFalse((self.prefix / "lib/systemd/system/swapz-primary-runtime-health.service").exists())
@@ -653,6 +676,12 @@ esac
         self.assertFalse(self.installed_module.exists())
 
     def assert_installed_exact(self):
+        for name, (source, mode) in self.KERNEL_SUPPORT.items():
+            self.assertEqual(
+                (self.home / name).read_text(),
+                (self.repo_root / "packaging" / source).read_text().replace(
+                    "@SWAPZ_SBINDIR@", str(self.prefix / "sbin")))
+            self.assertEqual((self.home / name).stat().st_mode & 0o777, mode)
         self.assertEqual(
             (self.prefix / "sbin/swapzctl").read_bytes(),
             self.cli.read_bytes())
@@ -677,6 +706,7 @@ esac
         package_entries = [self.dkms_state]
         for package_root in (
                 self.prefix,
+                self.home / "etc/kernel",
                 self.home / "usr/src" / ("swapz-" + VERSION),
                 self.installed_module.parent):
             if not package_root.exists() and not package_root.is_symlink():
@@ -2896,12 +2926,10 @@ exec "{flock_binary}" "$@"
         (source / ".swapz-qualification").unlink()
         # Represent a verified installation from before Agent 9 added the
         # observer: neither monitoring artifact nor manifest line exists.
-        (self.prefix / "sbin/swapz-primary-runtime-health").unlink()
-        (self.prefix / "lib/systemd/system/swapz-primary-runtime-health.service").unlink()
-        binary_manifest = source / ".swapz-binaries.sha256"
-        binary_manifest.write_text("".join(
-            line for line in binary_manifest.read_text().splitlines(keepends=True)
-            if "swapz-primary-runtime-health" not in line))
+        self.remove_from_installed_package(
+            self.prefix / "sbin/swapz-primary-runtime-health",
+            self.prefix / "lib/systemd/system/swapz-primary-runtime-health.service",
+            *self.kernel_support_paths())
         manifest = source / ".swapz-sources.sha256"
         manifest.write_text("".join(
             line for line in manifest.read_text().splitlines(keepends=True)
@@ -2926,12 +2954,10 @@ exec "{flock_binary}" "$@"
         original_module = self.installed_module.read_bytes()
         source = self.home / "usr/src" / ("swapz-" + VERSION)
         (source / ".swapz-qualification").unlink()
-        (self.prefix / "sbin/swapz-primary-runtime-health").unlink()
-        (self.prefix / "lib/systemd/system/swapz-primary-runtime-health.service").unlink()
-        binary_manifest = source / ".swapz-binaries.sha256"
-        binary_manifest.write_text("".join(
-            line for line in binary_manifest.read_text().splitlines(keepends=True)
-            if "swapz-primary-runtime-health" not in line))
+        self.remove_from_installed_package(
+            self.prefix / "sbin/swapz-primary-runtime-health",
+            self.prefix / "lib/systemd/system/swapz-primary-runtime-health.service",
+            *self.kernel_support_paths())
         source_manifest = source / ".swapz-sources.sha256"
         source_manifest.write_text("".join(
             line for line in source_manifest.read_text().splitlines(keepends=True)
@@ -2954,6 +2980,54 @@ exec "{flock_binary}" "$@"
              "swapz-primary-runtime-health.service").exists())
         self.assertFalse(transaction.exists())
         self.assertEqual(self.invoke("recover").returncode, 0)
+
+    def test_package_from_before_kernel_support_upgrades_and_uninstalls(self):
+        for action in ("upgrade", "failed upgrade", "interrupted upgrade", "uninstall"):
+            with self.subTest(action=action):
+                self.module.write_bytes(b"first-qualified-module\n")
+                self.write_report()
+                self.assertEqual(self.invoke("install").returncode, 0)
+                self.remove_from_installed_package(*self.kernel_support_paths())
+                before = self.installed_package_state()
+                self.module.write_bytes(b"replacement-qualified-module\n")
+                self.write_report()
+                if action == "upgrade":
+                    result = self.invoke("install")
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assert_installed_exact()
+                elif action == "failed upgrade":
+                    result = self.invoke("install", {"SWAPZ_FAKE_FAIL_AT": "build"})
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("previous installation verified", result.stderr)
+                    self.assertEqual(self.installed_package_state().keys(), before.keys())
+                elif action == "interrupted upgrade":
+                    self.kill_at_durable_phase("install", "package-files-published")
+                    recovered = self.invoke("recover")
+                    self.assertEqual(recovered.returncode, 0, recovered.stderr)
+                    self.assertEqual(self.installed_package_state().keys(), before.keys())
+                removed = self.invoke("uninstall")
+                self.assertEqual(removed.returncode, 0, removed.stderr)
+                self.assert_absent()
+
+    def test_partial_or_altered_kernel_support_is_not_an_old_package(self):
+        self.assertEqual(self.invoke("install").returncode, 0)
+        for path in self.kernel_support_paths():
+            content, mode = path.read_bytes(), path.stat().st_mode & 0o777
+            for change in ("removed", "altered", "writable"):
+                with self.subTest(path=path.name, change=change):
+                    if change == "removed":
+                        path.unlink()
+                    elif change == "altered":
+                        path.write_bytes(content + b"# changed\n")
+                    else:
+                        path.chmod(0o666)
+                    for action in ("install", "uninstall"):
+                        refused = self.invoke(action)
+                        self.assertNotEqual(refused.returncode, 0)
+                        self.assertIn("modified", refused.stderr)
+                    path.write_bytes(content)
+                    path.chmod(mode)
+        self.assertEqual(self.invoke("uninstall").returncode, 0)
 
     def test_uninstall_failed_reverification_revokes_activation(self):
         self.assertEqual(self.invoke("install").returncode, 0)
@@ -3022,6 +3096,8 @@ exec "{flock_binary}" "$@"
         for overrides, expected in (
             ({"SWAPZ_FAKE_ACTIVE_SYSTEMD_UNIT":
               "swapz-primary-runtime-health.service"}, "is active"),
+            ({"SWAPZ_FAKE_ACTIVE_SYSTEMD_UNIT":
+              "swapz-primary-kernel.service"}, "is active"),
             ({"SWAPZ_FAKE_ENABLED_SYSTEMD_UNIT":
               "swapz-primary-runtime-health.service"}, "is enabled"),
             ({"SWAPZ_FAKE_SYSTEMCTL_QUERY_FAILURE": "1"}, "cannot verify"),

@@ -134,9 +134,9 @@ PHYSICAL_QUALIFICATION_TARGET_IDENTITY_KEYS = {
 }
 COLD_BOOT_REPORT_KEYS = {
     "schema", "status", "cold_boot_observed", "boot_id", "armed_boot_id",
-    "kernel_release", "selected_partuuid", "selected_target_major_minor",
-    "selected_target_size_bytes", "selected_target_parent",
-    "selected_target_model", "selected_target_serial", "selected_target_wwn",
+    "kernel_release", "kernel_adopted", "selected_partuuid",
+    "selected_target_major_minor", "selected_target_size_bytes",
+    "selected_target_parent", "selected_target_model", "selected_target_serial", "selected_target_wwn",
     "selected_target_transport", "selected_target_removable",
     "module_artifact", "module_artifact_sha256", "module_build_source_sha",
     "module_build_source_clean", "loaded_module_build_source_sha",
@@ -2589,6 +2589,8 @@ def validate_cold_boot_evidence(
         reject("persistent cold-boot report schema is invalid")
     if cold_boot["status"] != "PASS" or cold_boot["cold_boot_observed"] != "yes":
         reject("persistent cold-boot report is not an observed PASS")
+    if cold_boot["kernel_adopted"] != "0":
+        reject("persistent cold-boot report used a kernel with only the RAM self-test")
     if (
             not BOOT_ID_RE.fullmatch(cold_boot["boot_id"]) or
             not BOOT_ID_RE.fullmatch(cold_boot["armed_boot_id"]) or

@@ -42,7 +42,9 @@ jobs:
             packaging/sign-module.sh \
             packaging/swapz-primary-generator \
             packaging/swapz-primary-runtime-health \
-            packaging/swapz-primary-boot-verify
+            packaging/swapz-primary-boot-verify \
+            packaging/swapz-primary-kernel \
+            packaging/swapz-kernel-hook
       - name: Validate exact-run workflow contract
         run: python3 -B tests/runtime/native/systemd/systemd-package-workflow-contract-test.py -v
       - name: Hermetic package transaction readiness

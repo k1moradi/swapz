@@ -7,7 +7,10 @@ Requires=-.mount
 # Legacy-named persistent path: source-bound qualification evidence only.
 # Lifecycle ownership stays under /run/swapz; mapping/extent/CRC/GC authority stays in RAM.
 RequiresMountsFor=/var/lib/swapz/physical-recovery
-After=-.mount systemd-modules-load.service dev-mapper-swapz\x2dprimary.swap
+# On a kernel that is new to swapz, this tests the rebuilt module first. A failed
+# test needs no dependency here: the preflight then finds no admission record.
+Wants=swapz-primary-kernel.service
+After=-.mount systemd-modules-load.service dev-mapper-swapz\x2dprimary.swap swapz-primary-kernel.service
 Before=swap.target shutdown.target
 Conflicts=shutdown.target
 # swapzctl primary start performs swapon; primary stop performs swapoff.

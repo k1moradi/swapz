@@ -1,0 +1,29 @@
+[Unit]
+Description=Admit swapz for a kernel it was not qualified on
+# Runs before swap exists. It exits at once on the packaged kernel and on every
+# kernel that it already admitted.
+DefaultDependencies=no
+Requires=-.mount
+RequiresMountsFor=/var/lib/swapz
+Wants=sys-kernel-config.mount
+# It writes its records, so the root file system must be writable by then.
+After=-.mount systemd-remount-fs.service systemd-modules-load.service systemd-udevd.service sys-kernel-config.mount
+Before=swapz-primary-mapper.service shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=@SWAPZ_SBINDIR@/swapz-primary-kernel check
+# Below the mapper's 300-second job limit. The first boot into a new kernel only
+# tests; it builds here when the kernel install hook could not.
+TimeoutStartSec=240s
+TimeoutStopSec=20s
+UMask=0077
+CapabilityBoundingSet=~CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_SYS_BOOT CAP_SYS_TIME CAP_SYS_PTRACE CAP_BPF CAP_PERFMON CAP_CHECKPOINT_RESTORE
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+# It may load modules and create a RAM disk, but never change swap.
+SystemCallFilter=~@swap
+SystemCallErrorNumber=EPERM

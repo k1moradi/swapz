@@ -126,6 +126,7 @@ if [[ -n "$test_root" ]]; then
   package_lock="$sandbox/package.lock"
   transaction_parent="$sandbox/transactions"
   diagnostics_dir="$sandbox/package-diagnostics"
+  kernel_hook_root="$sandbox/etc/kernel"
   dkms_build_log="${SWAPZ_TEST_DKMS_BUILD_LOG:-$sandbox/dkms-build/make.log}"
   dkms_build_log="$(realpath -m -- "$dkms_build_log")"
   case "$dkms_build_log" in "$sandbox"/*) ;; *)
@@ -147,6 +148,7 @@ else
   # Every entry below transaction_parent means "unfinished install" to the
   # primary coordinator and preflights, so retained logs live elsewhere.
   diagnostics_dir="/var/lib/swapz-package-diagnostics"
+  kernel_hook_root="/etc/kernel"
   dkms_build_log="/var/lib/dkms/swapz/$version/build/make.log"
   dkms_bin="$(command -v dkms 2>/dev/null || true)"
   depmod_bin="$(command -v depmod 2>/dev/null || true)"
@@ -255,6 +257,17 @@ swap_unit_name="$(systemd-escape --path --suffix=swap /dev/mapper/swapz-primary)
 [[ "$swap_unit_name" == 'dev-mapper-swapz\x2dprimary.swap' ]] ||
   blocked "unexpected systemd-escaped primary swap unit name"
 primary_swap="$unit_dir/$swap_unit_name"
+kernel_admission="$cli_dir/swapz-primary-kernel"
+kernel_service="$unit_dir/swapz-primary-kernel.service"
+kernel_hook="$kernel_hook_root/postinst.d/zz-swapz"
+kernel_header_hook="$kernel_hook_root/header_postinst.d/zz-swapz"
+# Every installed file outside the source and module directories, with its mode.
+# The recovery check below relies on this order: append, never insert.
+kernel_support_files=("$kernel_admission" "$kernel_service" "$kernel_hook" "$kernel_header_hook")
+package_files=("$cli" "$boot_verifier" "$runtime_health" "$helper" "$module_snapshot"
+  "$primary_generator" "$mapper_service" "$boot_verifier_service"
+  "$runtime_health_service" "$primary_swap" "${kernel_support_files[@]}")
+package_file_modes=(755 755 755 755 644 755 644 644 644 644 755 644 755 755)
 qualification_marker=".swapz-qualification"
 
 # After a kernel upgrade the installed package still belongs to the kernel it
@@ -454,7 +467,8 @@ reject_symlinked_destination() {
 
 for destination in "$srcbase" "$modules_root" "$modules_root/$kernel_release" "$prefix" \
     "$prefix/sbin" "$prefix/lib" "$prefix/libexec" "$prefix/lib/systemd" \
-    "$unit_dir" "$generator_dir" "$installed_module_dir"; do
+    "$unit_dir" "$generator_dir" "$installed_module_dir" \
+    "$kernel_hook_root" "$kernel_hook_root/postinst.d" "$kernel_hook_root/header_postinst.d"; do
   if [[ -e "$destination" || -L "$destination" ]]; then
     reject_symlinked_destination "$destination"
     [[ -d "$destination" ]] || blocked "non-directory package destination"
@@ -581,8 +595,23 @@ verify_owned_legacy() {
     installed_file_metadata "$runtime_health" 755 || return 1
     installed_file_metadata "$runtime_health_service" 644 || return 1
   fi
+  verify_kernel_support_files || return 1
   grep -Fxq "swapz:$version" "$src/$marker" || return 1
   verify_source_manifest && verify_binary_manifest
+}
+
+# Packages from before automatic kernel support have none of these files. A
+# partial set is damage, not an old package.
+verify_kernel_support_files() {
+  local path present=0
+  for path in "${kernel_support_files[@]}"; do
+    [[ ! -e "$path" && ! -L "$path" ]] || present=1
+  done
+  (( present == 1 )) || return 0
+  installed_file_metadata "$kernel_admission" 755 &&
+    installed_file_metadata "$kernel_service" 644 &&
+    installed_file_metadata "$kernel_hook" 755 &&
+    installed_file_metadata "$kernel_header_hook" 755
 }
 
 qualification_identity_digest_failure=0
@@ -766,7 +795,7 @@ temporary_activation_paths_absent() {
 activation_entry_points_absent() {
   local activation_path
   temporary_activation_paths_absent || return 1
-  for activation_path in "$cli" "$boot_verifier" "$runtime_health" "$helper"       "$module_snapshot" "$primary_generator" "$mapper_service"       "$boot_verifier_service" "$runtime_health_service" "$primary_swap"; do
+  for activation_path in "${package_files[@]}"; do
     [[ ! -e "$activation_path" && ! -L "$activation_path" ]] || return 1
   done
 }
@@ -787,18 +816,7 @@ cleanup_temporary_activation_files() {
 package_paths_present() {
   temporary_activation_paths_absent || return 0
   local candidate
-  if [[ -e "$src" || -L "$src" || -e "$cli" || -L "$cli" ||
-        -e "$boot_verifier" || -L "$boot_verifier" ||
-        -e "$runtime_health" || -L "$runtime_health" ||
-        -e "$helper_dir" || -L "$helper_dir" ||
-        -e "$primary_generator" || -L "$primary_generator" ||
-        -e "$mapper_service" || -L "$mapper_service" ||
-        -e "$boot_verifier_service" || -L "$boot_verifier_service" ||
-        -e "$runtime_health_service" || -L "$runtime_health_service" ||
-        -e "$primary_swap" || -L "$primary_swap" ]]; then
-    return 0
-  fi
-  for candidate in "${module_candidate_paths[@]}"; do
+  for candidate in "$src" "$helper_dir" "${package_files[@]}" "${module_candidate_paths[@]}"; do
     [[ -e "$candidate" || -L "$candidate" ]] && return 0
   done
   return 1
@@ -810,9 +828,7 @@ package_paths_present() {
 cleanup_activation_files() {
   # Package paths can include a private test root. Keep command diagnostics
   # private while preserving the exact status for the phase-aware caller.
-  rm -f -- "$cli" "$boot_verifier" "$runtime_health" "$helper" "$module_snapshot" \
-    "$primary_generator" "$mapper_service" "$boot_verifier_service" \
-    "$runtime_health_service" "$primary_swap" 2>/dev/null || return $?
+  rm -f -- "${package_files[@]}" 2>/dev/null || return $?
   rmdir -- "$helper_dir" 2>/dev/null || true
 }
 
@@ -1445,9 +1461,7 @@ PY
 # a *complete original package*, not an arbitrary set of hash-consistent files.
 verify_recovery_backup() {
   python3 - "$backup_dir" "$version" "$kernel_release" "$installed_module" \
-      "$cli" "$boot_verifier" "$runtime_health" "$helper" "$module_snapshot" \
-      "$primary_generator" "$mapper_service" "$boot_verifier_service" \
-      "$runtime_health_service" "$primary_swap" <<'PY'
+      "${package_files[@]}" <<'PY'
 import hashlib
 import os
 import re
@@ -1521,9 +1535,11 @@ for relative, expected_hash in source_manifest.items():
 check_file(file_list, 0o644)
 check_file(image, 0o644)
 paths = file_list.read_text().splitlines()
-legacy_files = [path for index, path in enumerate(package_files)
-                if index not in (2, 8)]
-if paths not in (package_files, legacy_files):
+# Older packages lack kernel support (10-13), and before that health monitoring.
+without_kernel_support = package_files[:10]
+without_monitoring = [path for index, path in enumerate(without_kernel_support)
+                      if index not in (2, 8)]
+if paths not in (package_files, without_kernel_support, without_monitoring):
     raise SystemExit("noncanonical recovery destination map")
 for path in paths:
     if not path.startswith("/") or ".." in Path(path).parts:
@@ -1566,9 +1582,8 @@ if set(binary_manifest) != set(paths) | {installed_module}:
     raise SystemExit("recovery binary manifest destination mismatch")
 for path in paths:
     saved_file = backup / "files" / hashlib.sha256(path.encode()).hexdigest()
-    check_file(saved_file, 0o755 if path in (
-        package_files[0], package_files[1], package_files[2],
-        package_files[3], package_files[5]) else 0o644)
+    check_file(saved_file, 0o755 if package_files.index(path) in (
+        0, 1, 2, 3, 5, 10, 12, 13) else 0o644)
     if digest(saved_file) != binary_manifest[path]:
         raise SystemExit("recovery binary provenance digest differs")
 if digest(image) != binary_manifest[installed_module]:
@@ -1609,16 +1624,14 @@ backup_verified_package_for_uninstall() {
     "$src/$source_manifest" "$src/$binary_manifest" "$backup_dir/source/"
   cp -a -- "$src/src/kernel/VERSION" "$src/src/kernel/Makefile" \
     "$src"/src/kernel/*.c "$src"/src/kernel/*.h "$backup_dir/source/src/kernel/"
-  for file in "$cli" "$boot_verifier" "$runtime_health" "$helper" "$module_snapshot" \
-      "$primary_generator" "$mapper_service" "$boot_verifier_service" \
-      "$runtime_health_service" "$primary_swap"; do
+  : > "$backup_dir/file-paths"
+  for file in "${package_files[@]}"; do
+    # verify_owned admitted this package, so only an old one lacks these files.
+    [[ -e "$file" || " ${kernel_support_files[*]} " != *" $file "* ]] || continue
     backup_key="$(hash_path_key "$file")" || return $?
     cp -a -- "$file" "$backup_dir/files/$backup_key" || return $?
+    printf '%s\n' "$file" >> "$backup_dir/file-paths"
   done
-  printf '%s\n' \
-    "$cli" "$boot_verifier" "$runtime_health" "$helper" "$module_snapshot" \
-    "$primary_generator" "$mapper_service" "$boot_verifier_service" \
-    "$runtime_health_service" "$primary_swap" > "$backup_dir/file-paths"
   cp -a -- "$installed_module" "$backup_dir/installed-module"
 }
 
@@ -1903,10 +1916,7 @@ PY
   recovery_quarantine_on_error=1
   if [[ "$recovery_phase" != committed || "$recovery_replay_previous" == 1 ]]; then
     # Do not normalize substituted live destinations during rollback.
-    for recovery_path in "$src" "$cli" "$boot_verifier" "$runtime_health" \
-        "$helper" "$module_snapshot" "$primary_generator" "$mapper_service" \
-        "$boot_verifier_service" "$runtime_health_service" "$primary_swap" \
-        "$installed_module" "${module_candidate_paths[@]}"; do
+    for recovery_path in "$src" "${package_files[@]}" "${module_candidate_paths[@]}"; do
       [[ ! -L "$recovery_path" ]] ||
         blocked "recovery found symlinked installed package destination"
     done
@@ -1931,10 +1941,7 @@ PY
         blocked "recovery could not remove partial module image"
       module_candidates_absent && other_kernel_module_candidates_absent ||
         blocked "recovery left compressed or other-kernel module variants"
-      durable_package_paths "$src" "$cli" "$boot_verifier" "$runtime_health" \
-          "$helper" "$module_snapshot" "$primary_generator" "$mapper_service" \
-          "$boot_verifier_service" "$runtime_health_service" "$primary_swap" \
-          "$installed_module_dir" ||
+      durable_package_paths "$src" "${package_files[@]}" "$installed_module_dir" ||
         blocked "recovery clean rollback filesystem sync failed"
       "$depmod_bin" "$kernel_release" ||
         blocked "recovery clean rollback depmod failed"
@@ -1975,9 +1982,7 @@ PY
   fi
   other_kernel_module_candidates_absent ||
     blocked "recovery final other-kernel module image detected"
-  durable_package_paths "$src" "$cli" "$boot_verifier" "$runtime_health" \
-      "$helper" "$module_snapshot" "$primary_generator" "$mapper_service" \
-      "$boot_verifier_service" "$runtime_health_service" "$primary_swap" \
+  durable_package_paths "$src" "${package_files[@]}" \
       "$installed_module" "$installed_module_dir" ||
     blocked "recovery final installed filesystem sync failed"
   verify_transaction_snapshot && verify_recovery_backup >/dev/null ||
@@ -2028,8 +2033,11 @@ if [[ "$action" == uninstall ]]; then
   # A passive .swap unit without [Install] is "static": systemctl reports
   # is-enabled exit 0 for it, although it has no enabled activation link.
   # Inspect both the state and the return code, and fail closed on errors.
-  for unit in swapz-primary-boot-verify.service swapz-primary-mapper.service \
-      swapz-primary-runtime-health.service "$swap_unit_name"; do
+  package_units=(swapz-primary-boot-verify.service swapz-primary-mapper.service
+    swapz-primary-runtime-health.service "$swap_unit_name")
+  # systemd reports "not-found" for the unit that an older package never had.
+  [[ ! -e "$kernel_service" ]] || package_units+=(swapz-primary-kernel.service)
+  for unit in "${package_units[@]}"; do
     unit_active_rc=0
     unit_active_state="$("$systemctl_bin" is-active "$unit" 2>/dev/null)" || unit_active_rc=$?
     case "$unit_active_state" in
@@ -2083,7 +2091,8 @@ if [[ "$action" == uninstall ]]; then
   # and its independently verifiable hash manifest are durable.
   persist_transaction_state removing-activation-files
   cleanup_activation_files
-  durable_package_paths "$cli_dir" "$prefix/libexec" "$unit_dir" "$generator_dir"
+  durable_package_paths "$cli_dir" "$prefix/libexec" "$unit_dir" "$generator_dir" \
+    "$kernel_hook" "$kernel_header_hook"
   persist_transaction_state activation-files-removed
   uninstall_test_checkpoint activation-files-removed
 
@@ -2126,7 +2135,8 @@ if [[ "$action" == uninstall ]]; then
   [[ -z "$removed_dkms_status" ]] && ! package_paths_present &&
     other_kernel_module_candidates_absent ||
     blocked "uninstall left DKMS registrations or package files"
-  durable_package_paths "$srcbase" "$installed_module_dir" "$cli_dir" "$unit_dir" "$generator_dir"
+  durable_package_paths "$srcbase" "$installed_module_dir" "$cli_dir" "$unit_dir" "$generator_dir" \
+    "$kernel_hook" "$kernel_header_hook"
   persist_transaction_state committed
 
   transaction_active=0
@@ -2155,6 +2165,8 @@ for payload in dkms.conf src/kernel/VERSION \
     packaging/swapz-primary-mapper.service \
     packaging/swapz-primary-boot-verify.service \
     packaging/swapz-primary-runtime-health.service \
+    packaging/swapz-primary-kernel packaging/swapz-primary-kernel.service \
+    packaging/swapz-kernel-hook \
     packaging/swapz-primary-generator packaging/swapz-primary.swap; do
   safe_input_file "$payload" || blocked "unsafe package payload"
 done
@@ -2470,12 +2482,10 @@ if [[ -n "$existing_kind" ]]; then
   if [[ -f "$src/$qualification_marker" && ! -L "$src/$qualification_marker" ]]; then
     cp -a -- "$src/$qualification_marker" "$backup_dir/source/"
   fi
-  # Older installed packages predate monitoring; snapshot only files verified
-  # to exist, and recover exactly that previous installed set.
+  # Older installed packages predate monitoring or kernel support; snapshot only
+  # files verified to exist, and recover exactly that previous installed set.
   : > "$backup_dir/file-paths"
-  for file in "$cli" "$boot_verifier" "$runtime_health" "$helper" "$module_snapshot" \
-      "$primary_generator" "$mapper_service" "$boot_verifier_service" \
-      "$runtime_health_service" "$primary_swap"; do
+  for file in "${package_files[@]}"; do
     [[ -f "$file" && ! -L "$file" ]] || continue
     backup_key="$(hash_path_key "$file")" ||
       blocked "cannot derive verified package backup path key"
@@ -2496,9 +2506,12 @@ sed "s|@SWAPZ_SBINDIR@|$cli_dir|g" packaging/swapz-primary-mapper.service > "$st
 sed "s|@SWAPZ_SBINDIR@|$cli_dir|g" packaging/swapz-primary-boot-verify.service > "$stage_dir/swapz-primary-boot-verify.service"
 sed "s|@SWAPZ_SBINDIR@|$cli_dir|g" packaging/swapz-primary-runtime-health.service > "$stage_dir/swapz-primary-runtime-health.service"
 sed "s|@SWAPZ_SBINDIR@|$cli_dir|g" packaging/swapz-primary-generator > "$stage_dir/swapz-primary-generator"
+install -m0755 packaging/swapz-primary-kernel "$stage_dir/swapz-primary-kernel"
+sed "s|@SWAPZ_SBINDIR@|$cli_dir|g" packaging/swapz-primary-kernel.service > "$stage_dir/swapz-primary-kernel.service"
+sed "s|@SWAPZ_SBINDIR@|$cli_dir|g" packaging/swapz-kernel-hook > "$stage_dir/swapz-kernel-hook"
 chmod 0644 "$stage_dir/swapz-primary-mapper.service" "$stage_dir/swapz-primary-boot-verify.service" \
-  "$stage_dir/swapz-primary-runtime-health.service"
-chmod 0755 "$stage_dir/swapz-primary-generator"
+  "$stage_dir/swapz-primary-runtime-health.service" "$stage_dir/swapz-primary-kernel.service"
+chmod 0755 "$stage_dir/swapz-primary-generator" "$stage_dir/swapz-kernel-hook"
 install -m0644 packaging/swapz-primary.swap "$stage_dir/$swap_unit_name"
 
 report_qualified_digest staged_swapzctl "$qualified_cli_sha256" \
@@ -2693,7 +2706,8 @@ rollback() {
   # For an initial install there is no previous package to republish.
   # Therefore every removed source/userspace/module directory entry must be
   # durable before a rolled-back journal may cease to be recovery authority.
-  durable_package_paths "$srcbase" "$installed_module_dir" "$cli_dir"     "$prefix/libexec" "$unit_dir" "$generator_dir" || {
+  durable_package_paths "$srcbase" "$installed_module_dir" "$cli_dir" \
+      "$prefix/libexec" "$unit_dir" "$generator_dir" "$kernel_hook" "$kernel_header_hook" || {
     quarantine_activation || true
     record_incomplete_rollback || true
     echo "BLOCKED: install rollback filesystem durability failed; rollback incomplete; recovery-required journal retained" >&2
@@ -2750,7 +2764,8 @@ if (( had_existing == 1 )); then
   # Revoke activation-capable entry points before replacing the backend.
   persist_transaction_state removing-activation-files
   cleanup_activation_files
-  durable_package_paths "$cli_dir" "$prefix/libexec" "$unit_dir" "$generator_dir"
+  durable_package_paths "$cli_dir" "$prefix/libexec" "$unit_dir" "$generator_dir" \
+    "$kernel_hook" "$kernel_header_hook"
   persist_transaction_state activation-files-removed
   install_test_checkpoint activation-files-removed
 
@@ -2879,23 +2894,28 @@ install_test_checkpoint depmod-complete
 
 persist_transaction_state publishing-package-files
 install -d -m0755 "$cli_dir" "$helper_dir" "$unit_dir" "$generator_dir"
-install -m0755 "$stage_dir/swapz-primary-boot-verify" "$boot_verifier"
-install -m0755 "$stage_dir/swapz-primary-runtime-health" "$runtime_health"
-install -m0755 "$stage_dir/device-roundtrip" "$helper"
-install -m0644 "$stage_dir/dm-swapz.ko" "$module_snapshot"
-install -m0755 "$stage_dir/swapz-primary-generator" "$primary_generator"
-install -m0644 "$stage_dir/swapz-primary-mapper.service" "$mapper_service"
-install -m0644 "$stage_dir/swapz-primary-boot-verify.service" "$boot_verifier_service"
-install -m0644 "$stage_dir/swapz-primary-runtime-health.service" "$runtime_health_service"
-install -m0644 "$stage_dir/$swap_unit_name" "$primary_swap"
+for hook_directory in "$(dirname "$kernel_hook")" "$(dirname "$kernel_header_hook")"; do
+  [[ -d "$hook_directory" ]] || install -d -m0755 "$hook_directory"
+done
+# The staged copy of each entry of package_files, in the same order. The CLI
+# (entry 0) is published last, by its own atomic step below.
+staged_files=("$stage_dir/swapzctl" "$stage_dir/swapz-primary-boot-verify"
+  "$stage_dir/swapz-primary-runtime-health" "$stage_dir/device-roundtrip"
+  "$stage_dir/dm-swapz.ko" "$stage_dir/swapz-primary-generator"
+  "$stage_dir/swapz-primary-mapper.service" "$stage_dir/swapz-primary-boot-verify.service"
+  "$stage_dir/swapz-primary-runtime-health.service" "$stage_dir/$swap_unit_name"
+  "$stage_dir/swapz-primary-kernel" "$stage_dir/swapz-primary-kernel.service"
+  "$stage_dir/swapz-kernel-hook" "$stage_dir/swapz-kernel-hook")
+for ((file_index=1; file_index<${#package_files[@]}; ++file_index)); do
+  install -m"0${package_file_modes[file_index]}" "${staged_files[file_index]}" \
+    "${package_files[file_index]}"
+done
 new_files_committed=1
 
 # The activation-capable CLI is intentionally absent until the exact module,
 # non-CLI helpers, unit files and systemd's cached unit view are all ready.
 {
-  sha256sum "$boot_verifier" "$runtime_health" "$helper" "$module_snapshot" \
-    "$primary_generator" "$mapper_service" "$boot_verifier_service" \
-    "$runtime_health_service" "$primary_swap" "$installed_module"
+  sha256sum "${package_files[@]:1}" "$installed_module"
   printf '%s  %s\n' "$qualified_cli_sha256" "$cli"
 } > "$src/$binary_manifest"
 report_qualified_digest installed_roundtrip_oracle "$qualified_oracle_sha256" \
@@ -2907,10 +2927,7 @@ report_qualified_digest installed_module_snapshot "$qualified_module_sha256" \
 report_qualified_digest installed_dm-swapz.ko "$qualified_module_sha256" \
     "$installed_module" qualified_report ||
   blocked "installed module digest verification failed"
-durable_package_paths "$boot_verifier" "$runtime_health" "$helper" \
-  "$module_snapshot" "$primary_generator" "$mapper_service" \
-  "$boot_verifier_service" "$runtime_health_service" "$primary_swap" \
-  "$src/$binary_manifest"
+durable_package_paths "${package_files[@]:1}" "$src/$binary_manifest"
 persist_transaction_state package-files-published
 install_test_checkpoint package-files-published
 
@@ -2929,24 +2946,10 @@ dkms_status_exact_installed "$pre_activation_status" ||
 verify_installed_module_set && verify_module_resolution &&
   verify_source_metadata && verify_source_manifest ||
   blocked "installed module or source provenance changed before CLI publication"
-pre_activation_files=(
-  "$boot_verifier" "$runtime_health" "$helper" "$module_snapshot"
-  "$primary_generator" "$mapper_service" "$boot_verifier_service"
-  "$runtime_health_service" "$primary_swap"
-)
-pre_activation_staged=(
-  "$stage_dir/swapz-primary-boot-verify" "$stage_dir/swapz-primary-runtime-health"
-  "$stage_dir/device-roundtrip" "$stage_dir/dm-swapz.ko"
-  "$stage_dir/swapz-primary-generator" "$stage_dir/swapz-primary-mapper.service"
-  "$stage_dir/swapz-primary-boot-verify.service"
-  "$stage_dir/swapz-primary-runtime-health.service" "$stage_dir/$swap_unit_name"
-)
-pre_activation_modes=(755 755 755 644 755 644 644 644 644)
-for ((file_index=0; file_index<${#pre_activation_files[@]}; ++file_index)); do
-  installed_file_metadata "${pre_activation_files[file_index]}" \
-    "${pre_activation_modes[file_index]}" &&
-    cmp -s "${pre_activation_staged[file_index]}" \
-      "${pre_activation_files[file_index]}" ||
+for ((file_index=1; file_index<${#package_files[@]}; ++file_index)); do
+  installed_file_metadata "${package_files[file_index]}" \
+    "${package_file_modes[file_index]}" &&
+    cmp -s "${staged_files[file_index]}" "${package_files[file_index]}" ||
     blocked "installed userspace or unit bytes changed before CLI publication"
 done
 report_qualified_digest installed_dm-swapz.ko "$qualified_module_sha256" "$installed_module" qualified_report ||

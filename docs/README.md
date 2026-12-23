@@ -86,6 +86,7 @@ Start with the earliest failure; later errors are usually consequences.
 | `BLOCKED` | A prerequisite is missing: privilege, signing key, clean source, or an already loaded `dm_swapz` |
 | `INCOMPLETE` from `make test` | Expected. Physical admission is not part of it |
 | Install refuses | Compare the report's commit, kernel and hashes with the build. Never rebuild after the test |
+| Kernel update | Nothing. If it warns about swapz, or the new kernel has no swap, see [Kernel updates](compile.md#kernel-updates) |
 | `make install` after a kernel update | Run `make uninstall` first, then test again |
 | No swap after boot | See [If swapz does not start](compile.md#if-swapz-does-not-start) |
 | `PRIMARY_*=FAILED phase=… errno=…` | Inspect `/proc/swaps`, the mapper and `/run/swapz` read-only. Never force-remove |
