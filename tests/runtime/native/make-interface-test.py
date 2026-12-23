@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from unittest import mock
 
@@ -436,6 +437,24 @@ class PublicMakeContract(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertNotEqual(mutant, MAKE)
                 self.assertIsNotNone(public_make_recipe_error(mutant))
+
+    def test_policy_scripts_embedded_in_ci_pass_here_too(self):
+        """A stale literal in the workflow must fail before a push, not after."""
+        workflow = (ROOT / ".github/workflows/project-goals.yml").read_text()
+        scripts = re.findall(
+            r"cat > build/(ci-[a-z-]+)\.sh <<'SWAPZ_CI_SCRIPT'\n(.*?)\n +SWAPZ_CI_SCRIPT\n",
+            workflow, re.S)
+        self.assertEqual([name for name, _ in scripts], [
+            "ci-build-policy", "ci-make-policy", "ci-layout-policy",
+            "ci-documentation-policy", "ci-standards-policy"])
+        # The last one audits the pushed history and needs that job's checkout;
+        # repository-policy-test.py --enforce is its local counterpart.
+        for name, script in scripts[:-1]:
+            with self.subTest(script=name):
+                result = subprocess.run(
+                    ["bash", "-c", textwrap.dedent(script)], cwd=ROOT,
+                    capture_output=True, text=True, timeout=120, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr[-2000:])
 
     def test_scope_selects_only_the_two_official_ranges(self):
         # A "+" recipe runs even under make -n, so substitute a fake python3.
