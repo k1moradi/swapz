@@ -140,6 +140,226 @@ def status_format_sequence(source: str = "") -> str:
     return "".join(emitted)
 
 
+READAHEAD_HARNESS_HEAD = r"""
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "codec.h"
+#include "readahead-policy.h"
+#define SWAPZ_SECTORS 8U
+#define SWAPZ_SEGMENT_BLOCKS 256U
+#define SWAPZ_MAX_BLOCKS 4U
+#define BLOCKS 2048U
+#define REQ_OP_READ 0
+#define REQ_SWAP 0
+#define REQ_SYNC 0
+#define DM_IO_VMA 1
+#define min(a, b) ((a) < (b) ? (a) : (b))
+typedef uint8_t u8;
+typedef uint64_t u64;
+typedef uint64_t sector_t;
+struct dm_io_region { void *bdev; sector_t sector, count; };
+struct dm_io_request {
+	int bi_opf;
+	struct { int type; unsigned offset; struct { void *vma; } ptr; } mem;
+	struct { void *fn, *context; } notify;
+	void *client;
+};
+struct swapz_io_run { swapz_u32 start_block; swapz_u16 blocks; };
+struct swapz_authority { swapz_u32 open_segment, next_block; };
+struct backing { void *bdev; };
+@STRUCT@
+struct swapz_dm {
+	struct swapz_authority authority;
+	struct { struct swapz_io_run run; } inflight_write;
+	struct { int verify_after_write; } engine;
+	struct backing *backing;
+	void *io_client;
+	bool inflight;
+	struct swapz_readahead readahead;
+	u64 lower_read_submitted_bytes, lower_read_submitted_reqs, lower_read_wall_ns;
+	u64 physical_read_bytes, physical_read_reqs;
+};
+static struct swapz_dm ctx;
+/* Every block holds one word that names its content, or junk during a write. */
+static u64 device[BLOCKS], now, command_ns = 1000, block_ns;
+static unsigned commands, chunk_commands, fail_next;
+static u8 store[SWAPZ_READAHEAD_RAM_BYTES];
+static bool swapz_has_inflight(const struct swapz_dm *c) { return c->inflight; }
+static bool swapz_backing_range_valid(const struct swapz_dm *c, swapz_u32 block, swapz_u16 blocks)
+{
+	return blocks && block < BLOCKS && blocks <= BLOCKS - block &&
+	       block / SWAPZ_SEGMENT_BLOCKS == (block + blocks - 1U) / SWAPZ_SEGMENT_BLOCKS;
+}
+static sector_t swapz_backing_data_sector(const struct swapz_dm *c, swapz_u32 block)
+{
+	return ((sector_t)block + 1U) * SWAPZ_SECTORS; /* after the swap header */
+}
+static u64 ktime_get_ns(void) { return now; }
+static u64 swapz_elapsed_ns(u64 a, u64 b) { return b - a; }
+static int swapz_dm_io(struct dm_io_request *req, struct dm_io_region *region, unsigned long *bitmap)
+{
+	swapz_u32 block = (swapz_u32)(region->sector / SWAPZ_SECTORS) - 1U;
+	swapz_u32 count = (swapz_u32)(region->count / SWAPZ_SECTORS);
+
+	assert(region->sector >= SWAPZ_SECTORS && swapz_backing_range_valid(&ctx, block, count));
+	commands++;
+	chunk_commands += count == SWAPZ_READAHEAD_BLOCKS;
+	now += command_ns + block_ns * count;
+	if (fail_next) { fail_next--; memset(req->mem.ptr.vma, 0xee, count * 4096UL); *bitmap = fail_next & 1U; return *bitmap ? 0 : -EIO; }
+	for (swapz_u32 i = 0; i < count; ++i) {
+		memset((u8 *)req->mem.ptr.vma + i * 4096UL, 0, 4096);
+		memcpy((u8 *)req->mem.ptr.vma + i * 4096UL, &device[block + i], 8);
+	}
+	return 0;
+}
+static int swapz_lower(struct swapz_dm *c, int op, swapz_u32 block, swapz_u8 blocks, u8 *bytes)
+{
+	struct dm_io_region region = { NULL, swapz_backing_data_sector(c, block), blocks * SWAPZ_SECTORS };
+	struct dm_io_request req = { .mem.ptr.vma = bytes };
+	unsigned long bitmap = 0;
+	u64 start = now;
+	int error = swapz_dm_io(&req, &region, &bitmap);
+
+	c->lower_read_wall_ns += now - start;
+	return error ? error : bitmap ? -EIO : 0;
+}
+"""
+
+READAHEAD_HARNESS_TESTS = r"""
+static u64 content = 1;
+static void setup(void)
+{
+	static struct backing backing;
+
+	memset(&ctx, 0, sizeof(ctx));
+	ctx.authority.open_segment = ~0U; ctx.backing = &backing;
+	ctx.readahead.bytes = store;
+	swapz_readahead_init(&ctx.readahead.policy);
+	for (unsigned i = 0; i < BLOCKS; ++i) device[i] = content++;
+	now = 1; commands = chunk_commands = fail_next = 0; command_ns = 1000000; block_ns = 5000;
+}
+/* Read like the engine and compare with what the device holds now. */
+static void check_read(swapz_u32 block, swapz_u8 blocks)
+{
+	static u8 bytes[8 * 4096];
+
+	memset(bytes, 0xaa, sizeof(bytes));
+	assert(!swapz_lower_read(&ctx, block, blocks, bytes));
+	for (unsigned i = 0; i < blocks; ++i)
+		assert(!memcmp(bytes + i * 4096UL, &device[block + i], 8));
+	for (unsigned i = blocks * 4096U; i < sizeof(bytes); i += 512)
+		assert(bytes[i] == 0xaa);
+}
+/* The device changes between submission and completion of an async WRITE. */
+static void begin_write(swapz_u32 block, swapz_u16 blocks)
+{
+	swapz_readahead_drop_range(&ctx, block, blocks);
+	ctx.inflight_write.run = (struct swapz_io_run){ block, blocks };
+	ctx.inflight = true;
+	for (unsigned i = 0; i < blocks; ++i) device[block + i] = content++;
+}
+static void end_write(void)
+{
+	for (unsigned i = 0; i < ctx.inflight_write.run.blocks; ++i)
+		device[ctx.inflight_write.run.start_block + i] = content++;
+	ctx.inflight = false;
+}
+static bool write_covers(swapz_u32 block, swapz_u8 blocks)
+{
+	const struct swapz_io_run *run = &ctx.inflight_write.run;
+	return ctx.inflight && block < run->start_block + run->blocks && block + blocks > run->start_block;
+}
+int main(void)
+{
+	/* Random mix: reads, sync and async writes, failures, a moving open segment. */
+	srand(7); setup();
+	for (unsigned step = 0; step < 400000; ++step) {
+		static swapz_u32 stream;
+		swapz_u8 blocks = 1 + rand() % 8;
+		swapz_u32 block = rand() % 4 ? stream : (swapz_u32)rand() % BLOCKS;
+
+		if (block / 256U != (block + blocks - 1U) / 256U || block + blocks > BLOCKS)
+			block = block / 256U * 256U;
+		stream = (block + blocks) % (BLOCKS - 8U);
+		switch (rand() % 16) {
+		case 0: if (!ctx.inflight) begin_write(rand() % 8 * 256U + rand() % 192U, 1 + rand() % 64); break;
+		case 1: if (ctx.inflight) end_write(); break;
+		case 2: /* a synchronous WRITE, or a retired segment that TRIM may clear */
+			if (!ctx.inflight) {
+				swapz_u16 n = rand() % 8 ? 1 + rand() % 4 : 256;
+				swapz_u32 at = n == 256 ? rand() % 8 * 256U : rand() % 8 * 256U + rand() % 252U;
+				swapz_readahead_drop_range(&ctx, at, n);
+				for (unsigned i = 0; i < n; ++i) device[at + i] = content++;
+			}
+			break;
+		case 3: ctx.authority.open_segment = rand() % 9;
+			ctx.authority.next_block = ctx.authority.open_segment * 256U + rand() % 257; break;
+		default: /* published records never lie in a run that is being written */
+			if (!write_covers(block, blocks)) check_read(block, blocks);
+		}
+	}
+	assert(ctx.readahead.chunks > 1000 && ctx.readahead.hits > 10000);
+
+	/* A failed chunk costs a chance, never the request. */
+	setup(); check_read(0, 1); fail_next = 1; check_read(2, 1);
+	assert(ctx.readahead.failed == 1 && !ctx.readahead.chunks && commands == 3);
+	setup(); check_read(0, 1); fail_next = 2; /* transfer error without an errno */
+	{ static u8 bytes[4096]; assert(swapz_lower_read(&ctx, 2, 1, bytes) == -EIO); }
+	check_read(2, 1);
+
+	/* Ordered reading on a slow device: one command per 128 KiB, both ways. */
+	setup(); for (swapz_u32 b = 0; b + 4 <= 1024; b += 4) check_read(b, 4);
+	assert(commands <= 1024 / 32 + 2);
+	setup(); for (swapz_u32 b = 1024; b >= 4; b -= 4) check_read(b - 4, 4);
+	assert(commands <= 1024 / 32 + 2);
+	/* A joined READ proves locality alone: no exact read comes first. */
+	setup(); check_read(64, 8); assert(commands == 1 && chunk_commands == 1);
+
+	/* Far jumps never read ahead. */
+	setup(); for (unsigned i = 0; i < 400; ++i) check_read(i * 23U % 64U * 32U, 1);
+	assert(commands == 400 && !chunk_commands);
+
+	/* Not next to the write cursor: the following WRITE would drop the chunk. */
+	setup(); ctx.authority.open_segment = 0; ctx.authority.next_block = 40;
+	for (swapz_u32 b = 33; b < 39; ++b) check_read(b, 1);
+	assert(commands == 6 && !chunk_commands);
+	ctx.authority.next_block = 64; check_read(39, 1); assert(chunk_commands == 1);
+
+	/* A fast device: neighbouring reads that never reuse a chunk are given up,
+	 * except for a probe now and then. */
+	setup(); command_ns = 10000; block_ns = 1500;
+	for (unsigned i = 0; i < 4000; ++i) {
+		check_read(i % 64U * 32U + i % 31U, 1);
+		for (unsigned n = 0; n < SWAPZ_READAHEAD_ENTRIES; ++n) swapz_readahead_drop(&ctx.readahead, n);
+	}
+	assert(chunk_commands >= 4000 / SWAPZ_READAHEAD_PROBE && chunk_commands < 4000 / 40);
+	/* The probes find out when it starts to pay again. */
+	chunk_commands = 0;
+	for (swapz_u32 b = 0; b < 2048; ++b) check_read(b, 1);
+	assert(chunk_commands >= 2048 / 32 - 4);
+	/* The same device with real savings keeps using them. */
+	setup(); command_ns = 10000; block_ns = 1500;
+	for (swapz_u32 b = 0; b < 2048; ++b) check_read(b, 1);
+	assert(chunk_commands >= 2048 / 32 - 2);
+
+	/* Verification after a WRITE always asks the device; without memory too. */
+	setup(); ctx.engine.verify_after_write = 1;
+	for (swapz_u32 b = 0; b < 64; ++b) check_read(b, 1);
+	assert(commands == 64 && !ctx.readahead.chunks);
+	setup(); ctx.readahead.bytes = NULL;
+	for (swapz_u32 b = 0; b < 64; ++b) check_read(b, 1);
+	assert(commands == 64);
+	puts("PASS: read-ahead model");
+	return 0;
+}
+"""
+
 TRIM_HARNESS_HEAD = r"""
 #include <assert.h>
 #include <errno.h>
@@ -3487,6 +3707,39 @@ int main(void) {
                                  timeout=120)
             self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
             self.assertIn("PASS: TRIM", ran.stdout)
+
+    def test_read_ahead_never_returns_stale_blocks(self):
+        """Run the real cache against a device whose content keeps changing."""
+        start = DM.index("struct swapz_readahead {")
+        structure = DM[start:DM.index("};", DM.index("u64 failed;", start)) + 3]
+        drop = DM[DM.index("static void swapz_readahead_drop("):
+                  DM.index("static void swapz_invalidate_read_caches(struct")]
+        serve = DM[DM.index("static int swapz_readahead_find("):
+                   DM.index("static int swapz_lower_read(")]
+        source = (READAHEAD_HARNESS_HEAD.replace("@STRUCT@", structure) + drop + serve +
+                  "static int swapz_lower_read(void *opaque, swapz_u32 block, "
+                  "swapz_u8 blocks, swapz_u8 *destination)\n{" +
+                  body("swapz_lower_read") + "}\n" + READAHEAD_HARNESS_TESTS)
+        with tempfile.TemporaryDirectory(prefix="swapz-readahead-") as temp:
+            probe = Path(temp) / "probe"
+            probe.with_suffix(".c").write_text(source)
+            built = subprocess.run(
+                ["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror",
+                 "-Wno-unused-parameter", "-Wno-unused-function",
+                 "-fsanitize=address,undefined",
+                 "-I", str(ROOT / "src/kernel"), str(probe) + ".c", "-o", str(probe)],
+                capture_output=True, text=True, timeout=120)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            ran = subprocess.run([str(probe)], capture_output=True, text=True,
+                                 timeout=300)
+            self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
+            self.assertIn("PASS: read-ahead model", ran.stdout)
+        # Every change of lower blocks goes through the one invalidation.
+        self.assertIn("swapz_readahead_drop_range(ctx, block, blocks)",
+                      body("swapz_invalidate_read_caches_range"))
+        for writer in ("swapz_lower", "swapz_submit_inflight_write",
+                       "swapz_retire_dead_segment"):
+            self.assertIn("swapz_invalidate_read_caches_range(", body(writer))
 
     def test_fua_acknowledged_only_after_flush(self):
         flush = body("swapz_flush_window")
@@ -10045,6 +10298,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         ("ctx->read_slots", "kvcalloc"),
         ("ctx->read_pages_store", "vzalloc"),
         ("ctx->read_coalesce_scratch", "vzalloc"),
+        ("ctx->readahead.bytes", "vzalloc"),
         ("ctx->engine.bulk_scratch", "vzalloc"),
         ("ctx->engine.bulk_txs", "kvcalloc"),
         ("ctx->lz4_workmem", "kvmalloc"),
@@ -10078,7 +10332,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         ("ctx->extent_sequence_delta", "kvfree"),
         ("ctx->segment_sequence_base", "kvfree"),
         # Sparse Linux swap layout is allocated by the header validator,
-        # outside the 48 directly inventoried constructor allocations.
+        # outside the 49 directly inventoried constructor allocations.
         ("ctx->segment_backing_pages", "kvfree"),
         ("ctx->batch_bytes", "vfree"),
         ("ctx->gc_bytes_store", "vfree"),
@@ -10106,6 +10360,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         ("ctx->engine.read_extent_cache", "vfree"),
         ("ctx->read_pages_store", "vfree"),
         ("ctx->read_coalesce_scratch", "vfree"),
+        ("ctx->readahead.bytes", "vfree"),
         ("ctx->read_slots[slot].engine.read_scratch", "vfree"),
         ("ctx->read_slots[slot].read_compressed", "vfree"),
         ("ctx->read_slots[slot].predictor_page", "kvfree"),
@@ -10209,13 +10464,13 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
             observed_allocations, expected_allocations,
             "constructor direct allocation inventory changed; update the "
             "capacity/RAM accounting before accepting the change")
-        self.assertEqual(sum(observed_allocations.values()), 48)
+        self.assertEqual(sum(observed_allocations.values()), 49)
         direct_allocator_calls = re.findall(
             r"\b(?:kzalloc|kcalloc|kmalloc|kmalloc_array|kvmalloc|"
             r"kvmalloc_array|kvcalloc|kvzalloc|vmalloc|vzalloc)\s*\(",
             constructor)
         self.assertEqual(
-            len(direct_allocator_calls), 48,
+            len(direct_allocator_calls), 49,
             "constructor contains an unaccounted direct allocator call")
 
         # Sparse backing translation is allocated by the header-layout
@@ -10236,7 +10491,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         self.assertEqual(sum(observed_frees.values()),
                          sum(observed_allocations.values()) +
                          sum(helper_allocations.values()))
-        self.assertEqual(sum(observed_frees.values()), 49)
+        self.assertEqual(sum(observed_frees.values()), 50)
 
         # Allocation families outside the inventoried direct heap/vmalloc set
         # must not appear silently; each would need explicit accounting first.
@@ -10341,7 +10596,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
     def audit_partial_constructor_ownership(self, constructor, destruction):
         """Bounded source fault-site audit, not a loaded kernel allocation test.
 
-        Each of the 48 direct allocation attempts must have an -ENOMEM path;
+        Each of the 49 direct allocation attempts must have an -ENOMEM path;
         partially built slots and worker lanes must remain zero-initialized
         until their buffers exist. Only the final admitted constructor may
         enable BIO acceptance. Loaded null_blk injection remains mandatory.
@@ -10783,7 +11038,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
 
         # The optional sparse map is allocated outside the main constructor
         # block. Keep it separately inventoried rather than deleting its free
-        # or weakening the exact 48-site constructor allocation audit.
+        # or weakening the exact 49-site constructor allocation audit.
         self.assertEqual(sparse_layout.count(
             "ctx->segment_backing_pages = kvcalloc("), 1)
         self.assertEqual(sparse_layout.count("bitmap_zalloc("), 1)

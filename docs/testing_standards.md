@@ -217,6 +217,9 @@ before and after.
   DISCARD empties, and never more TRIMs than segment openings. The policy itself runs
   natively against a device model with several unit sizes, offsets and bad-page gaps,
   which checks that every command covers only dead data and only whole units.
+- **Read-ahead:** reading 4096 pages back in order needs at most one device command per 16
+  pages. Natively, the real cache runs against a device whose content keeps changing, with
+  WRITEs in flight, failures and a moving write cursor, and must never return an old block.
 - **Map scans:** at the 16 GiB geometry each scan must serve at least eight opened
   segments.
 - Counters are read only when the target is idle. The sampler requires the complete

@@ -49,7 +49,10 @@ bandwidth, not a real drive.
   labelled as a wave test.
 - Both arms use the native C replay engine.
 - Callback wall time includes sleep and preemption. It is not CPU time.
-- The reported RAM read tests are not cold swap-in.
+- The reported RAM read tests are not cold swap-in. They read at random, so they hid that
+  ordered swap-in on a one-command-at-a-time device was twice as slow as ordinary swap.
+  Judge swap-in with real swap: fill a small cgroup, then read back forward, backward, in
+  groups and at random.
 
 ## Host noise
 

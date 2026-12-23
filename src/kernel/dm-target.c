@@ -48,6 +48,7 @@
 #include "window-policy.h"
 #include "lane-gap.h"
 #include "trim-policy.h"
+#include "readahead-policy.h"
 #include "preparation-slots.h"
 #include "predictor.h"
 #include "predictor-route.h"
@@ -233,6 +234,11 @@ module_param_named(read_coalesce, swapz_read_coalesce, bool, 0444);
 MODULE_PARM_DESC(read_coalesce,
 		 "Enable zero-extra adjacent distinct-extent READ coalescing");
 
+static bool swapz_read_ahead = true;
+module_param_named(read_ahead, swapz_read_ahead, bool, 0444);
+MODULE_PARM_DESC(read_ahead,
+		 "Read whole 128 KiB neighbourhoods while measurements show a gain");
+
 static bool swapz_invalidate_cache_on_write_admit;
 module_param_named(invalidate_cache_on_write_admit,
 		   swapz_invalidate_cache_on_write_admit, bool, 0444);
@@ -280,6 +286,27 @@ struct swapz_prepared_page {
 } __aligned(64);
 
 struct swapz_dm;
+
+/*
+ * Copies of immutable lower blocks, owned by the ordered worker. They are no
+ * authority: every record taken from them passes the same CRC check as one from
+ * the device. A lower WRITE or a retired segment drops the chunks it touches.
+ */
+struct swapz_readahead {
+	struct swapz_readahead_policy policy;
+	struct {
+		swapz_u32 chunk;
+		swapz_u32 used;		/* logical time of the last use */
+		swapz_u32 saved;	/* exact reads served after the first */
+		bool valid;
+	} entries[SWAPZ_READAHEAD_ENTRIES];
+	u8 *bytes;
+	swapz_u32 clock;
+	swapz_u8 newest;
+	u64 chunks;
+	u64 hits;
+	u64 failed;
+};
 
 struct swapz_inflight_write {
 	struct swapz_dm *ctx;
@@ -493,6 +520,7 @@ struct swapz_dm {
 	/* All active ID63 slots share one 64-page decode-output pool. */
 	u8 *read_pages_store;
 	u8 *read_coalesce_scratch; /* 2 * SWAPZ_MAX_EXTENT_BYTES */
+	struct swapz_readahead readahead;
 	bool read_grouping_enabled;
 	bool read_coalescing_enabled;
 	/* Bounded independent lower-READ fan-out uses private slot scratch. */
@@ -2097,6 +2125,34 @@ static int swapz_validate_linux_swap_header(struct swapz_dm *ctx,
 	return error;
 }
 
+static void swapz_readahead_drop(struct swapz_readahead *readahead,
+				 swapz_u8 index)
+{
+	if (!readahead->entries[index].valid)
+		return;
+	readahead->entries[index].valid = false;
+	swapz_readahead_note_saved(&readahead->policy,
+				   readahead->entries[index].saved);
+}
+
+/* The lower blocks are about to change, or their content is dead. */
+static void swapz_readahead_drop_range(struct swapz_dm *ctx, swapz_u32 block,
+				       swapz_u16 blocks)
+{
+	struct swapz_readahead *readahead = &ctx->readahead;
+	swapz_u32 first, last;
+	swapz_u8 index;
+
+	if (!readahead->bytes || !blocks)
+		return;
+	first = block / SWAPZ_READAHEAD_BLOCKS;
+	last = (block + blocks - 1U) / SWAPZ_READAHEAD_BLOCKS;
+	for (index = 0; index < SWAPZ_READAHEAD_ENTRIES; ++index)
+		if (readahead->entries[index].chunk >= first &&
+		    readahead->entries[index].chunk <= last)
+			swapz_readahead_drop(readahead, index);
+}
+
 static void swapz_invalidate_read_caches(struct swapz_dm *ctx)
 {
 	swapz_u8 slot;
@@ -2114,6 +2170,7 @@ static void swapz_invalidate_read_caches_range(struct swapz_dm *ctx,
 {
 	swapz_u8 slot;
 
+	swapz_readahead_drop_range(ctx, block, blocks);
 	if (ctx->invalidate_cache_on_write_admit ||
 	    ctx->engine.verify_after_write) {
 		swapz_invalidate_read_caches(ctx);
@@ -2937,10 +2994,184 @@ static int swapz_lower_write_run(void *opaque, swapz_u32 block,
 	return error;
 }
 
+static int swapz_readahead_find(const struct swapz_readahead *readahead,
+				swapz_u32 chunk)
+{
+	swapz_u8 index;
+
+	for (index = 0; index < SWAPZ_READAHEAD_ENTRIES; ++index)
+		if (readahead->entries[index].valid &&
+		    readahead->entries[index].chunk == chunk)
+			return index;
+	return -1;
+}
+
+/* Blocks that a WRITE is changing, or that the next one will change, would be
+ * stale before they are used. */
+static bool swapz_readahead_settled(const struct swapz_dm *ctx, swapz_u32 chunk)
+{
+	const struct swapz_io_run *run = &ctx->inflight_write.run;
+	const struct swapz_authority *a = &ctx->authority;
+	const swapz_u32 start = chunk * SWAPZ_READAHEAD_BLOCKS;
+	const swapz_u32 end = start + SWAPZ_READAHEAD_BLOCKS;
+
+	if (swapz_has_inflight(ctx) && run->start_block < end &&
+	    run->start_block + run->blocks > start)
+		return false;
+	return start / SWAPZ_SEGMENT_BLOCKS != a->open_segment ||
+	       end <= a->next_block;
+}
+
+/* A failed chunk is only a missed chance: the caller reads what it needs. */
+static int swapz_readahead_fill(struct swapz_dm *ctx, swapz_u32 chunk)
+{
+	struct swapz_readahead *readahead = &ctx->readahead;
+	struct dm_io_region region;
+	struct dm_io_request req = {
+		.bi_opf = REQ_OP_READ | REQ_SWAP | REQ_SYNC,
+		.mem = {
+			.type = DM_IO_VMA,
+			.offset = 0,
+			.ptr.vma = NULL,
+		},
+		.notify = { .fn = NULL, .context = NULL },
+		.client = ctx->io_client,
+	};
+	unsigned long bitmap = 0;
+	u64 start_ns, elapsed_ns;
+	swapz_u8 index, victim = 0;
+	int error;
+
+	if (!swapz_backing_range_valid(ctx, chunk * SWAPZ_READAHEAD_BLOCKS,
+				       SWAPZ_READAHEAD_BLOCKS))
+		return -1;
+	for (index = 0; index < SWAPZ_READAHEAD_ENTRIES; ++index) {
+		if (!readahead->entries[index].valid) {
+			victim = index;
+			break;
+		}
+		if (readahead->clock - readahead->entries[index].used >
+		    readahead->clock - readahead->entries[victim].used)
+			victim = index;
+	}
+	swapz_readahead_drop(readahead, victim);
+	req.mem.ptr.vma = readahead->bytes + (size_t)victim *
+			  SWAPZ_READAHEAD_BLOCKS * SWAPZ_BLOCK_BYTES;
+	region.bdev = ctx->backing->bdev;
+	region.sector = swapz_backing_data_sector(
+		ctx, chunk * SWAPZ_READAHEAD_BLOCKS);
+	region.count = SWAPZ_READAHEAD_BLOCKS * SWAPZ_SECTORS;
+	ctx->lower_read_submitted_bytes +=
+		SWAPZ_READAHEAD_BLOCKS * SWAPZ_BLOCK_BYTES;
+	ctx->lower_read_submitted_reqs++;
+	start_ns = ktime_get_ns();
+	error = swapz_dm_io(&req, &region, &bitmap);
+	elapsed_ns = swapz_elapsed_ns(start_ns, ktime_get_ns());
+	ctx->lower_read_wall_ns += elapsed_ns;
+	if (error || bitmap) {
+		readahead->failed++;
+		return -1;
+	}
+	ctx->physical_read_bytes += SWAPZ_READAHEAD_BLOCKS * SWAPZ_BLOCK_BYTES;
+	ctx->physical_read_reqs++;
+	swapz_readahead_note_chunk(&readahead->policy, elapsed_ns);
+	readahead->chunks++;
+	readahead->entries[victim].chunk = chunk;
+	readahead->entries[victim].used = ++readahead->clock;
+	readahead->entries[victim].saved = 0;
+	readahead->entries[victim].valid = true;
+	readahead->newest = victim;
+	return victim;
+}
+
+static void swapz_readahead_note(struct swapz_dm *ctx, swapz_u32 block)
+{
+	swapz_u32 chunk = block / SWAPZ_READAHEAD_BLOCKS;
+
+	if (ctx->readahead.bytes &&
+	    swapz_readahead_find(&ctx->readahead, chunk) < 0)
+		swapz_readahead_note_miss(&ctx->readahead.policy, chunk);
+}
+
+/*
+ * Serve one exact lower READ from a chunk, reading that chunk first if it is
+ * likely to pay off. Record the miss with swapz_readahead_note() before, for a
+ * batch all of them. False means: read exactly these blocks from the device.
+ */
+static bool swapz_readahead_serve(struct swapz_dm *ctx, swapz_u32 block,
+				  swapz_u8 blocks, u8 *destination)
+{
+	struct swapz_readahead *readahead = &ctx->readahead;
+	swapz_u32 last;
+	bool filled = false;
+
+	if (!readahead->bytes || !blocks)
+		return false;
+	last = block + blocks - 1U;
+	while (block <= last) {
+		swapz_u32 chunk = block / SWAPZ_READAHEAD_BLOCKS;
+		swapz_u32 offset = block % SWAPZ_READAHEAD_BLOCKS;
+		swapz_u32 count = min(SWAPZ_READAHEAD_BLOCKS - offset,
+				      last - block + 1U);
+		int index = swapz_readahead_find(readahead, chunk);
+
+		if (index < 0) {
+			if (!swapz_readahead_settled(ctx, chunk) ||
+			    !swapz_readahead_is_local(&readahead->policy,
+						      chunk) ||
+			    !swapz_readahead_pays(
+				    &readahead->policy,
+				    readahead->entries[readahead->newest].saved))
+				return false;
+			index = swapz_readahead_fill(ctx, chunk);
+			if (index < 0)
+				return false;
+			filled = true;
+		} else if (!filled) {
+			readahead->entries[index].saved++;
+		}
+		readahead->entries[index].used = ++readahead->clock;
+		memcpy(destination,
+		       readahead->bytes +
+			       ((size_t)index * SWAPZ_READAHEAD_BLOCKS + offset) *
+				       SWAPZ_BLOCK_BYTES,
+		       (size_t)count * SWAPZ_BLOCK_BYTES);
+		destination += (size_t)count * SWAPZ_BLOCK_BYTES;
+		block += count;
+	}
+	if (!filled)
+		readahead->hits++;
+	return true;
+}
+
+/* An exact READ that already joined several extents proves locality itself. */
+static bool swapz_readahead_serve_one(struct swapz_dm *ctx, swapz_u32 block,
+				      swapz_u8 blocks, u8 *destination)
+{
+	swapz_readahead_note(ctx, block);
+	if (blocks > SWAPZ_MAX_BLOCKS)
+		swapz_readahead_note(ctx, block + blocks - 1U);
+	return swapz_readahead_serve(ctx, block, blocks, destination);
+}
+
 static int swapz_lower_read(void *opaque, swapz_u32 block, swapz_u8 blocks,
 			  swapz_u8 *destination)
 {
-	return swapz_lower(opaque, REQ_OP_READ, block, blocks, destination);
+	struct swapz_dm *ctx = opaque;
+	u64 before_ns;
+	int error;
+
+	/* Verification after a WRITE must see the device, not a copy. */
+	if (!ctx->engine.verify_after_write &&
+	    swapz_readahead_serve_one(ctx, block, blocks, destination))
+		return 0;
+	before_ns = ctx->lower_read_wall_ns;
+	error = swapz_lower(ctx, REQ_OP_READ, block, blocks, destination);
+	if (!error)
+		swapz_readahead_note_exact(&ctx->readahead.policy,
+					   ctx->lower_read_wall_ns - before_ns,
+					   1U);
+	return error;
 }
 
 /*
@@ -3199,6 +3430,9 @@ static int swapz_parallel_lower_read(void *opaque, swapz_u32 block,
 
 	if (!swapz_backing_range_valid(ctx, block, blocks))
 		return -ERANGE;
+	if (!ctx->engine.verify_after_write &&
+	    swapz_readahead_serve_one(ctx, block, blocks, destination))
+		return 0;
 	region.bdev = ctx->backing->bdev;
 	region.sector = swapz_backing_data_sector(ctx, block);
 	region.count = (sector_t)blocks * SWAPZ_SECTORS;
@@ -3215,6 +3449,7 @@ static int swapz_parallel_lower_read(void *opaque, swapz_u32 block,
 		return error ? error : -EIO;
 	slot->physical_read_bytes += (u64)blocks * SWAPZ_BLOCK_BYTES;
 	slot->physical_read_reqs++;
+	swapz_readahead_note_exact(&ctx->readahead.policy, elapsed_ns, 1U);
 	return 0;
 }
 
@@ -7134,7 +7369,8 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 	unsigned int missing_slots = 0;
 	unsigned int slot_index, index, completed = 0;
 	bool retained_bypass, any_same_extent = false;
-	u64 read_start_ns, read_end_ns;
+	unsigned int exact_count = 0;
+	u64 read_start_ns, read_end_ns, exact_start_ns;
 	int batch_error = 0;
 
 	/*
@@ -7263,19 +7499,51 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 	retained_bypass = ctx->batch_count && ctx->retain_ms;
 	read_start_ns = ktime_get_ns();
 
+	/*
+	 * Requests that arrive together and miss close together are the best
+	 * evidence of locality. Record all of them before deciding, then take
+	 * out the ranges that a chunk can serve.
+	 */
+	for (slot_index = 0; slot_index < slot_count; ++slot_index)
+		if (blocks[slot_index])
+			swapz_readahead_note(ctx, starts[slot_index] +
+						  first[slot_index]);
+	for (slot_index = 0; slot_index < slot_count && !batch_error &&
+	     !ctx->engine.verify_after_write; ++slot_index) {
+		struct swapz_read_slot *slot = &ctx->read_slots[slot_index];
+
+		if (!blocks[slot_index] ||
+		    !swapz_readahead_serve(ctx, starts[slot_index] +
+						first[slot_index],
+					   blocks[slot_index],
+					   slot->engine.read_scratch +
+						   (size_t)first[slot_index] *
+							   SWAPZ_BLOCK_BYTES))
+			continue;
+		if (!slot->raw)
+			batch_error = swapz_engine_seed_read_range(
+				&slot->engine, starts[slot_index],
+				extents[slot_index], first[slot_index],
+				blocks[slot_index]);
+		blocks[slot_index] = 0;
+	}
+	exact_start_ns = ktime_get_ns();
+
 	/* Submit every independent missing range before joining any slot. */
 	for (slot_index = 0; slot_index < slot_count; ++slot_index) {
 		int error;
 
-		if (!blocks[slot_index])
+		if (!blocks[slot_index] || batch_error)
 			continue;
 		error = swapz_submit_read_slot_range(
 			&ctx->read_slots[slot_index], first[slot_index],
 			blocks[slot_index]);
 		if (error && !batch_error)
 			batch_error = error;
-		else if (!error)
+		else if (!error) {
 			ctx->parallel_read_async_slots++;
+			exact_count++;
+		}
 	}
 	for (slot_index = 0; slot_index < slot_count; ++slot_index) {
 		struct swapz_read_slot *slot = &ctx->read_slots[slot_index];
@@ -7287,8 +7555,13 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 		if (error && !batch_error)
 			batch_error = error;
 	}
-	if (!batch_error)
+	if (!batch_error) {
+		swapz_readahead_note_exact(
+			&ctx->readahead.policy,
+			swapz_elapsed_ns(exact_start_ns, ktime_get_ns()),
+			exact_count);
 		ctx->parallel_read_async_batches++;
+	}
 
 	if (!batch_error)
 		for (slot_index = 0; slot_index < slot_count; ++slot_index) {
@@ -9181,6 +9454,7 @@ static void swapz_free(struct swapz_dm *ctx)
 	vfree(ctx->engine.read_extent_cache);
 	vfree(ctx->read_pages_store);
 	vfree(ctx->read_coalesce_scratch);
+	vfree(ctx->readahead.bytes);
 	if (ctx->read_slots) {
 		for (slot = 0; slot < SWAPZ_PARALLEL_READ_SLOTS; ++slot) {
 			vfree(ctx->read_slots[slot].engine.read_scratch);
@@ -9233,7 +9507,8 @@ static u64 swapz_read_payload_cache_ram_bytes(void)
 {
 	/* Lower payload residency only; no swapz authority is reconstructed here. */
 	return (u64)SWAPZ_READ_METADATA_CACHE_ENTRIES * SWAPZ_BLOCK_BYTES +
-	       (u64)SWAPZ_READ_EXTENT_CACHE_ENTRIES * SWAPZ_MAX_EXTENT_BYTES;
+	       (u64)SWAPZ_READ_EXTENT_CACHE_ENTRIES * SWAPZ_MAX_EXTENT_BYTES +
+	       (swapz_read_ahead ? SWAPZ_READAHEAD_RAM_BYTES : 0U);
 }
 
 static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
@@ -9781,6 +10056,14 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		vzalloc(SWAPZ_READ_METADATA_CACHE_ENTRIES * SWAPZ_BLOCK_BYTES);
 	ctx->engine.read_extent_cache =
 		vzalloc(SWAPZ_READ_EXTENT_CACHE_ENTRIES * SWAPZ_MAX_EXTENT_BYTES);
+	swapz_readahead_init(&ctx->readahead.policy);
+	if (swapz_read_ahead) {
+		ctx->readahead.bytes = vzalloc(SWAPZ_READAHEAD_RAM_BYTES);
+		if (!ctx->readahead.bytes) {
+			error = -ENOMEM;
+			goto fail;
+		}
+	}
 	if (ctx->read_grouping_enabled) {
 		ctx->read_slots = kvcalloc(SWAPZ_PARALLEL_READ_SLOTS,
 					   sizeof(*ctx->read_slots), GFP_KERNEL);
@@ -10115,7 +10398,9 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 			   "lz4_size_257_1024=%llu lz4_size_1025_2048=%llu lz4_size_2049_3072=%llu "
 			   "lz4_size_3073_3568=%llu lz4_raw_fallback=%llu windows=%llu "
 			   "reordered=%llu cursor=%u authority_metadata_ram=%llu "
-			   "read_payload_cache_ram=%llu",
+			   "read_payload_cache_ram=%llu readahead_chunks=%llu "
+			   "readahead_hits=%llu readahead_failed=%llu "
+			   "readahead_command_ns=%llu readahead_chunk_ns=%llu",
 		       SWAPZ_ALPHA_VERSION,
 		       ctx->logical_write_bytes,
 		       ctx->logical_read_bytes,
@@ -10141,7 +10426,10 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->reordered_records,
 		       ctx->authority.next_block,
 		       ctx->authority_metadata_ram_bytes,
-		       ctx->read_payload_cache_ram_bytes);
+		       ctx->read_payload_cache_ram_bytes,
+		       ctx->readahead.chunks, ctx->readahead.hits,
+		       ctx->readahead.failed, ctx->readahead.policy.command_ns,
+		       ctx->readahead.policy.chunk_ns);
 		/*
 		 * Bounded, advisory liveness snapshot for a physical PSI refusal.
 		 * No ordered_owner acquisition, no I/O, and no failure/timeout policy

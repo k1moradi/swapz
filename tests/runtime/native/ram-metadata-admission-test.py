@@ -248,7 +248,7 @@ def main() -> None:
             "3U * sizeof(swapz_u8));" in target,
             "Production must expose the exact geometry-scaled RAM authority footprint")
     require("authority_metadata_ram=%llu" in target and
-            "read_payload_cache_ram=%llu" in target,
+            "read_payload_cache_ram=%llu " in target,
             "Runtime status must expose cached authority and payload-cache RAM bytes")
     require(
         "swapz_linux_swap_header_parse(block, device_bytes, &layout)" in target and

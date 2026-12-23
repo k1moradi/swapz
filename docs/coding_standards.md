@@ -235,6 +235,19 @@ a source of recovered metadata.
 - RAW pages bypass the compressed caches and coalescing, and verify their CRC in
   authority.
 
+- Read-ahead (`readahead-policy.h`) keeps 16 copies of 128 KiB of lower blocks. A USB
+  stick needs the same time for 4 KiB and 128 KiB, and pages that left together usually
+  return together.
+  - Decide from measurements, never from the device type: read a whole chunk only when
+    recent misses were close, and only while the commands that chunks saved cost more time
+    than the chunks.
+  - The copies are no authority. Each record taken from one passes its CRC check. Drop
+    them in `swapz_invalidate_read_caches_range()`, before every lower WRITE and when a
+    segment is retired.
+  - Never fill a chunk that overlaps a WRITE in flight or the write cursor.
+  - A failed chunk is a missed chance. The exact READ decides about the request.
+  - Verification after a WRITE bypasses the copies.
+
 ## Kernel: mapping authority, GC and DISCARD
 
 - One serialized authority owns allocation, mapping, generations and publication.

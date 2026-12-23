@@ -1195,6 +1195,42 @@ note "PASS_LOADED_GC_PRESSURE=rounds:$gc_round_count write_wall_ns:$gc_write_wal
 timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fail "cannot remove live-GC qualification mapping"
 OWN_DM=0
 
+# Swap-in often reads pages back in the order in which they left. A device that
+# executes one command at a time needs whole neighbourhoods per command then;
+# one small command per page or two made swap-in slower than ordinary swap.
+note "START_LOADED_READ_AHEAD"
+UUID="SWAPZ-TEST-$TOKEN-readahead"
+dmsetup create "$DMNAME" --uuid "$UUID" \
+    --table "0 32768 swapz $LOWER 0 64 0 2 0 1 0 2" ||
+    fail "cannot create read-ahead mapping"
+OWN_DM=1
+[[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" | tr -d '[:space:]')" == "$UUID" ]] ||
+    fail "read-ahead DM UUID mismatch"
+swapz_verify_owned_dm_node
+timeout --signal=TERM --kill-after=5s 30s "$ORACLE" \
+    "/dev/mapper/$DMNAME" --write-series 4096 5 ||
+    fail "read-ahead setup write failed"
+ahead_before="$(dmsetup status "$DMNAME")"
+timeout --signal=TERM --kill-after=5s 30s "$ORACLE" \
+    "/dev/mapper/$DMNAME" --verify-series 4096 5 ||
+    fail "read-ahead ordered readback failed"
+ahead_after="$(dmsetup status "$DMNAME")"
+ahead_reads=$(( $(status_u64 "$ahead_after" physical_read_reqs) -
+                $(status_u64 "$ahead_before" physical_read_reqs) ))
+ahead_chunks="$(status_u64 "$ahead_after" readahead_chunks)" ||
+    fail "read-ahead status lacks chunk count"
+ahead_hits="$(status_u64 "$ahead_after" readahead_hits)" ||
+    fail "read-ahead status lacks hit count"
+(( ahead_chunks > 0 && ahead_hits > 0 && ahead_reads > 0 &&
+   ahead_reads * 16 <= 4096 &&
+   $(status_u64 "$ahead_after" readahead_failed) == 0 &&
+   $(status_u64 "$ahead_after" failed) == 0 )) ||
+    fail "ordered readback needs too many device commands: pages:4096 commands:$ahead_reads chunks:$ahead_chunks hits:$ahead_hits"
+note "LOADED_READ_AHEAD=pages:4096 commands:$ahead_reads chunks:$ahead_chunks hits:$ahead_hits command_ns:$(status_u64 "$ahead_after" readahead_command_ns) chunk_ns:$(status_u64 "$ahead_after" readahead_chunk_ns)"
+timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" ||
+    fail "cannot remove read-ahead mapping"
+OWN_DM=0
+
 # TRIM is sent in quiet moments only: first for everything that the device still
 # holds from before this mapping, then once for a segment that upper DISCARD
 # empties, and never in front of an overwrite.

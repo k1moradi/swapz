@@ -59,6 +59,7 @@ The full rows, numbers and evidence are in `docs/ROADMAP.md` at commit `3c176525
 | 50 | A sampled single tail waits for the ordinary deadline |
 | 61 | Per-segment page lists for GC relocation |
 | 63, 75 | Coalesce 2 to 8 exactly adjacent missing READ ranges |
+| none | Read-ahead of 128 KiB chunks while measurements show a gain: ordered swap-in with USB-stick timing 18.8 s to 1.7 s (ordinary swap 9.3 s), six programs 20 s to 3.2 s (11 s) |
 | 66 | Multi-page DISCARD validation without allocation |
 | 67, 115, 117 | delta64, `DELTA64_SHUF8` byte shuffle and LZ4 rescue, on by default |
 | 69, 73 | Extents of 1, 2 and 4 blocks, packed back to back |
