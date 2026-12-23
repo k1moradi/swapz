@@ -249,46 +249,46 @@
 "gc_scan_scale": {
 "rows": [
 {
-"incremental_select_ns": 1218,
-"legacy_dead_probe_ns": 128299,
-"legacy_score_scan_ns": 1147109,
+"incremental_select_ns": 1276,
+"legacy_dead_probe_ns": 151415,
+"legacy_score_scan_ns": 1458200,
 "logical_pages": 262144,
-"mapped_dead_probe_ns": 567,
-"relocation_list_ns": 557,
-"relocation_scan_ns": 230729,
+"mapped_dead_probe_ns": 686,
+"relocation_list_ns": 648,
+"relocation_scan_ns": 429054,
 "segments": 1024,
 "victim_records": 256
 },
 {
-"incremental_select_ns": 3463,
-"legacy_dead_probe_ns": 503363,
-"legacy_score_scan_ns": 4698666,
+"incremental_select_ns": 4364,
+"legacy_dead_probe_ns": 855839,
+"legacy_score_scan_ns": 6320085,
 "logical_pages": 1048576,
-"mapped_dead_probe_ns": 2285,
-"relocation_list_ns": 906,
-"relocation_scan_ns": 1687966,
+"mapped_dead_probe_ns": 3337,
+"relocation_list_ns": 982,
+"relocation_scan_ns": 1837806,
 "segments": 4096,
 "victim_records": 256
 },
 {
-"incremental_select_ns": 13747,
-"legacy_dead_probe_ns": 2095975,
-"legacy_score_scan_ns": 19116764,
+"incremental_select_ns": 16924,
+"legacy_dead_probe_ns": 3342504,
+"legacy_score_scan_ns": 30117241,
 "logical_pages": 4194304,
-"mapped_dead_probe_ns": 7770,
-"relocation_list_ns": 842,
-"relocation_scan_ns": 6856018,
+"mapped_dead_probe_ns": 9142,
+"relocation_list_ns": 1232,
+"relocation_scan_ns": 8562672,
 "segments": 16384,
 "victim_records": 256
 },
 {
-"incremental_select_ns": 95284,
-"legacy_dead_probe_ns": 13216005,
-"legacy_score_scan_ns": 130093575,
+"incremental_select_ns": 103910,
+"legacy_dead_probe_ns": 16899964,
+"legacy_score_scan_ns": 153608815,
 "logical_pages": 27080192,
-"mapped_dead_probe_ns": 51667,
-"relocation_list_ns": 883,
-"relocation_scan_ns": 43103890,
+"mapped_dead_probe_ns": 57672,
+"relocation_list_ns": 977,
+"relocation_scan_ns": 44724939,
 "segments": 105782,
 "victim_records": 256
 }
@@ -298,24 +298,24 @@
 "predictor": {
 "backend_benchmarks": [
 {
-"inverse_ns_per_page": 187,
+"inverse_ns_per_page": 293,
 "name": "scalar",
-"transform_ns_per_page": 248
+"transform_ns_per_page": 412
 },
 {
-"inverse_ns_per_page": 278,
+"inverse_ns_per_page": 362,
 "name": "sse2",
-"transform_ns_per_page": 177
+"transform_ns_per_page": 239
 },
 {
-"inverse_ns_per_page": 130,
+"inverse_ns_per_page": 239,
 "name": "avx2",
-"transform_ns_per_page": 83
+"transform_ns_per_page": 148
 },
 {
-"inverse_ns_per_page": 107,
+"inverse_ns_per_page": 152,
 "name": "avx512",
-"transform_ns_per_page": 73
+"transform_ns_per_page": 109
 }
 ],
 "classifier": {
@@ -325,9 +325,9 @@
 "candidate": "delta64",
 "early_abort_pages": 223,
 "eligible_pages": 512,
-"ns_per_page": 80,
+"ns_per_page": 131,
 "sample_pairs": 32,
-"scalar_ns_per_page": 80,
+"scalar_ns_per_page": 131,
 "stage1_min_score": 2,
 "stage1_pairs": 8
 },
@@ -342,7 +342,7 @@
 "planner_blocks": 383,
 "planner_extents": 267,
 "raw_pages": 192,
-"wall_ns_per_page": 2429
+"wall_ns_per_page": 3892
 },
 {
 "acceleration": 2,
@@ -350,7 +350,7 @@
 "planner_blocks": 383,
 "planner_extents": 267,
 "raw_pages": 192,
-"wall_ns_per_page": 2311
+"wall_ns_per_page": 3564
 },
 {
 "acceleration": 3,
@@ -358,7 +358,7 @@
 "planner_blocks": 383,
 "planner_extents": 266,
 "raw_pages": 192,
-"wall_ns_per_page": 2187
+"wall_ns_per_page": 3398
 },
 {
 "acceleration": 4,
@@ -366,7 +366,7 @@
 "planner_blocks": 384,
 "planner_extents": 273,
 "raw_pages": 192,
-"wall_ns_per_page": 2230
+"wall_ns_per_page": 3391
 }
 ],
 "negative_pages": 256,
@@ -383,9 +383,9 @@
 "extents_saved": 38,
 "general_threshold": 24,
 "lz4_rescues": 192,
-"modeled_wall_ns_per_page": 1682,
-"modeled_wall_ns_total": 968960,
-"ns_per_saved_block": 17617,
+"modeled_wall_ns_per_page": 2477,
+"modeled_wall_ns_total": 1427200,
+"ns_per_saved_block": 25949,
 "packing_adoptions": 0,
 "packing_eligible_pages": 51,
 "packing_threshold": 16,
@@ -410,29 +410,29 @@
 "pages": 576,
 "pairs": [
 {
-"baseline_ns_per_page": 196,
+"baseline_ns_per_page": 262,
 "order": "baseline_first",
-"unrolled_ns_per_page": 199
+"unrolled_ns_per_page": 247
 },
 {
-"baseline_ns_per_page": 207,
+"baseline_ns_per_page": 275,
 "order": "unrolled_first",
-"unrolled_ns_per_page": 204
+"unrolled_ns_per_page": 239
 },
 {
-"baseline_ns_per_page": 224,
+"baseline_ns_per_page": 273,
 "order": "baseline_first",
-"unrolled_ns_per_page": 190
+"unrolled_ns_per_page": 251
 },
 {
-"baseline_ns_per_page": 209,
+"baseline_ns_per_page": 285,
 "order": "unrolled_first",
-"unrolled_ns_per_page": 204
+"unrolled_ns_per_page": 245
 },
 {
-"baseline_ns_per_page": 210,
+"baseline_ns_per_page": 275,
 "order": "baseline_first",
-"unrolled_ns_per_page": 205
+"unrolled_ns_per_page": 248
 }
 ],
 "repeats_per_arm": 64,
@@ -481,14 +481,14 @@
 }
 ],
 "negative_useful": 0,
-"ns_per_saved_block": 18143,
+"ns_per_saved_block": 26708,
 "routed_baseline_blocks": 257,
 "routed_baseline_extents": 182,
 "routed_blocks_saved": 60,
 "routed_candidate_blocks": 197,
 "routed_candidate_extents": 124,
-"routed_cpu_ns_per_page": 1889,
-"routed_cpu_ns_total": 1088585,
+"routed_cpu_ns_per_page": 2782,
+"routed_cpu_ns_total": 1602529,
 "routed_extents_saved": 58,
 "structured_calls": 279,
 "structured_eligible": 320,
@@ -536,14 +536,14 @@
 }
 ],
 "negative_useful": 0,
-"ns_per_saved_block": 18206,
+"ns_per_saved_block": 26805,
 "routed_baseline_blocks": 257,
 "routed_baseline_extents": 182,
 "routed_blocks_saved": 58,
 "routed_candidate_blocks": 199,
 "routed_candidate_extents": 132,
-"routed_cpu_ns_per_page": 1833,
-"routed_cpu_ns_total": 1055960,
+"routed_cpu_ns_per_page": 2699,
+"routed_cpu_ns_total": 1554712,
 "routed_extents_saved": 50,
 "structured_calls": 272,
 "structured_eligible": 320,
@@ -591,14 +591,14 @@
 }
 ],
 "negative_useful": 0,
-"ns_per_saved_block": 17617,
+"ns_per_saved_block": 25949,
 "routed_baseline_blocks": 257,
 "routed_baseline_extents": 182,
 "routed_blocks_saved": 55,
 "routed_candidate_blocks": 202,
 "routed_candidate_extents": 144,
-"routed_cpu_ns_per_page": 1682,
-"routed_cpu_ns_total": 968960,
+"routed_cpu_ns_per_page": 2477,
+"routed_cpu_ns_total": 1427200,
 "routed_extents_saved": 38,
 "structured_calls": 256,
 "structured_eligible": 320,
@@ -646,14 +646,14 @@
 }
 ],
 "negative_useful": 0,
-"ns_per_saved_block": 17617,
+"ns_per_saved_block": 25949,
 "routed_baseline_blocks": 257,
 "routed_baseline_extents": 182,
 "routed_blocks_saved": 55,
 "routed_candidate_blocks": 202,
 "routed_candidate_extents": 144,
-"routed_cpu_ns_per_page": 1682,
-"routed_cpu_ns_total": 968960,
+"routed_cpu_ns_per_page": 2477,
+"routed_cpu_ns_total": 1427200,
 "routed_extents_saved": 38,
 "structured_calls": 256,
 "structured_eligible": 320,
@@ -701,14 +701,14 @@
 }
 ],
 "negative_useful": 0,
-"ns_per_saved_block": 17617,
+"ns_per_saved_block": 25949,
 "routed_baseline_blocks": 257,
 "routed_baseline_extents": 182,
 "routed_blocks_saved": 55,
 "routed_candidate_blocks": 202,
 "routed_candidate_extents": 144,
-"routed_cpu_ns_per_page": 1682,
-"routed_cpu_ns_total": 968960,
+"routed_cpu_ns_per_page": 2477,
+"routed_cpu_ns_total": 1427200,
 "routed_extents_saved": 38,
 "structured_calls": 256,
 "structured_eligible": 320,
@@ -725,17 +725,17 @@
 "candidate_extents": 93,
 "cliff_2024": 160,
 "inverse_backend": "avx512",
-"inverse_ns_per_page": 107,
+"inverse_ns_per_page": 152,
 "name": "delta64",
 "planner_blocks_saved": 68,
 "planner_extents_saved": 89,
 "raw_rescued": 128,
 "saved_payload_bytes": 284772,
-"scalar_inverse_ns_per_page": 187,
-"scalar_transform_ns_per_page": 248,
-"second_lz4_ns_per_page": 3552,
+"scalar_inverse_ns_per_page": 293,
+"scalar_transform_ns_per_page": 412,
+"second_lz4_ns_per_page": 5204,
 "transform_backend": "avx512",
-"transform_ns_per_page": 73
+"transform_ns_per_page": 109
 }
 ]
 }
@@ -750,292 +750,34 @@
 "qualification": "RAM_BACKED_NULL_BLK_ONLY",
 "qualification_tier": "FULL_INTEGRATION_RAM_ONLY",
 "qualified_artifacts": {
-"formatter_sha256": "7cade04d89f957e05f318eebc8f92fdb4f4ae7322c322f589c13e6712998d387",
-"module_sha256": "a8e578d4f96b1e0fe86d5f15b0048eef19c9ebbb432790a7aef9750db18d87cc",
+"formatter_sha256": "4e8ad381fd93b54b838ba4fbfb3bd2e4a0359c04a68bd860713ad7fd18ae240f",
+"module_sha256": "65a7bb8973cb68c87ad9bd1d96790b73e31f2da2f2709a32b976505e7e880ee0",
 "oracle_sha256": "94ecfb7a26c47d251deb883927538f23bf0ccef8e33a46f98c09bc201734cf15",
 "status": "AVAILABLE"
 },
 "schema": "swapz-test-results-v1",
-"source_sha": "c63ce160a3038af990fca427610e37a8a434a578",
+"source_sha": "0f2e3a26a111a48a8e96c40ba0074ae7f783b14d",
 "source_sync": {
-"head_sha": "c63ce160a3038af990fca427610e37a8a434a578",
+"head_sha": "0f2e3a26a111a48a8e96c40ba0074ae7f783b14d",
 "reason": "already_current",
-"remote_sha": "c63ce160a3038af990fca427610e37a8a434a578",
+"remote_sha": "0f2e3a26a111a48a8e96c40ba0074ae7f783b14d",
 "source_changed": false,
-"source_sha": "c63ce160a3038af990fca427610e37a8a434a578",
+"source_sha": "0f2e3a26a111a48a8e96c40ba0074ae7f783b14d",
 "status": "PASS"
 },
 "stages": [
 {
-"elapsed_s": 1.075,
+"elapsed_s": 7.412,
 "exit_code": 0,
 "name": "Build module and helpers",
 "status": "PASS"
 },
 {
-"diagnostic": "Unit test failed: test_interrupted_upgrade_rollback_retains_verifiable_state; child_exit=1 reason=unittest_assertion subtest=unavailable test=test_interrupted_upgrade_rollback_retains_verifiable_state log=build/tests/rootless-failure.i4mZChen/diagnostic.log",
-"elapsed_s": 1038.496,
-"exit_code": 1,
-"failed_phase": "package-dkms-test.py",
+"diagnostic": "Rootless child failed; child_exit=125 reason=parallel_worker_cleanup subtest=unavailable test=unavailable log=build/tests/rootless-failure.EnOPpwYq/diagnostic.log",
+"elapsed_s": 87.533,
+"exit_code": 125,
+"failed_phase": "resource-admission-test.py",
 "name": "Native and rootless contracts",
-"primary_lifecycle_case_elapsed_ms": [
-{
-"class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 170,
-"method": "test_all_refusing_coordinator_fake_cannot_satisfy_contract"
-},
-{
-"class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 11611,
-"method": "test_blocked_start_reports_explicit_package_recovery_phase"
-},
-{
-"class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 29,
-"method": "test_clean_and_empty_directory_admit_and_cleanup"
-},
-{
-"class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 15588,
-"method": "test_committed_journal_then_verified_package_recovery_allows_reentry"
-},
-{
-"class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 26,
-"method": "test_crash_checkpoint_timeout_override_is_finite"
-},
-{
-"class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 53,
-"method": "test_directory_substitution_during_named_recheck_fails_closed"
-},
-{
-"class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 2159,
-"method": "test_malformed_and_substituted_package_journals_fail_closed"
-},
-{
-"class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 68398,
-"method": "test_real_sigkill_phases_block_both_commands_not_cleanup"
-},
-{
-"class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 102,
-"method": "test_sanitized_fixture_covers_clean_blocked_and_cleanup_paths"
-},
-{
-"class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 2275,
-"method": "test_unsafe_coordinator_bypass_mutant_is_observably_rejected"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_active_requires_exact_kernel_inventory_proof"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_ambiguous_swapoff_with_active_inventory_preserves_mapper"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_ambiguous_swapoff_with_exact_inactive_proof_can_finish"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_ambiguous_swapon_can_be_reconciled_only_by_exact_active_state"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_ambiguous_swapon_without_kernel_effect_remains_recoverable"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_definite_swapoff_failure_preserves_mapper"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_duplicate_start_is_rejected"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_durable_interruption_snapshots_recover_exact_owned_state"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_interruption_recovery_never_touches_wrong_mapper"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_inventory_cannot_fabricate_inactive_swap_state"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_inventory_failure_after_swapoff_blocks_mapper_removal"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_preexisting_exact_active_mapper_requires_recovery"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_raw_backing_swap_refuses_activation_before_swapon"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_recovery_accepts_proven_inactive_already_absent_mapper"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_recovery_reconciles_exact_active_mapper_without_reissuing_swapon"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_recovery_refuses_active_mapper_with_unexpected_identity"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_recovery_repeats_after_swapoff_before_mapper_removal"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_recovery_skips_swapoff_when_exact_mapper_is_already_inactive"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_repeated_recovery_after_complete_is_rejected"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_stale_old_run_cannot_activate_new_transaction"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_stale_old_run_cannot_deactivate_new_transaction"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_successful_swapoff_without_kernel_effect_cannot_remove_mapper"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_successful_swapon_without_kernel_effect_cannot_claim_active"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_swapoff_success_and_inactive_proof_precede_removal"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_swapon_success_without_inventory_proof_requires_recovery"
-},
-{
-"class": "PrimaryLifecycleBehaviorTest",
-"elapsed_ms": 0,
-"method": "test_wrong_active_device_never_satisfies_activation"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 2333,
-"method": "test_cross_namespace_mount_scan_revalidates_before_first_mutation"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 139,
-"method": "test_durable_package_transactions_gate_prepare_and_start"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 0,
-"method": "test_execution_gate_cannot_enable_without_native_swap_operations"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 264,
-"method": "test_execution_gate_is_boot_scoped_pending_live_lifecycle_evidence"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 36,
-"method": "test_native_swap_operations_are_transaction_ordered"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 62,
-"method": "test_owned_nullblk_btrfs_root_matches_recovery_across_dev_numbers"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 73,
-"method": "test_package_and_primary_share_global_mutation_lock_identity"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 7,
-"method": "test_public_swapzctl_primary_dispatch_reaches_admission_interface"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 58,
-"method": "test_qualification_import_serializes_before_partition_state"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 1028,
-"method": "test_recovery_persists_fail_closed_interruption_order"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 0,
-"method": "test_rootless_runner_registers_lifecycle_audit"
-},
-{
-"class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 8,
-"method": "test_source_guard_ignores_comments_and_string_literals"
-},
-{
-"class": "PrimaryOwnerReleaseDurabilityTest",
-"elapsed_ms": 2,
-"method": "test_failed_owner_release_fsync_stays_blocked_across_fresh_recovery"
-},
-{
-"class": "PrimaryOwnerReleaseDurabilityTest",
-"elapsed_ms": 0,
-"method": "test_stop_and_recover_propagate_owner_release_failure"
-}
-],
-"primary_lifecycle_case_timing_coverage": {
-"accepted_cases": 50,
-"expected_cases": 50,
-"observed_records": 50,
-"status": "COMPLETE"
-},
 "signals": [
 "PASS",
 "BLOCKED",
@@ -1044,5 +786,5 @@
 "status": "FAIL"
 }
 ],
-"tested_commit_sha": "c63ce160a3038af990fca427610e37a8a434a578"
+"tested_commit_sha": "0f2e3a26a111a48a8e96c40ba0074ae7f783b14d"
 }
