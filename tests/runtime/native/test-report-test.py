@@ -1046,6 +1046,17 @@ class NativeTimingContract(unittest.TestCase):
             runner.official_pass_binding_refusal(
                 {**new_report, "overall": "PASS"}, source),
             "physical_admission_not_qualified")
+        # The install scope ranks between both, in each direction.
+        install = {**full, "qualification_tier": "INSTALL_SAFETY_RAM_ONLY"}
+        for existing, new, kept in (
+                (full, install, True), (install, new_report, True),
+                (install, full, False), (new_report, install, False),
+                (install, install, False),
+                (install, {**install, "qualification_tier": "UNKNOWN"}, False)):
+            with self.subTest(existing=existing["qualification_tier"],
+                              new=new["qualification_tier"]):
+                self.assertEqual(
+                    runner.stronger_published_qualification_scope(existing, new), kept)
 
     def test_tracked_source_preflight_blocks_uncommitted_tests(self):
         """The generated report can change; source edits must block early."""
@@ -1126,6 +1137,7 @@ class NativeTimingContract(unittest.TestCase):
         source_sha = "a" * 40
         for tier, expected_overall, expected_exit in (
                 ("algorithm", "INCOMPLETE", 2),
+                ("install", "PASS", 0),
                 ("full", "PASS", 0)):
             with self.subTest(tier=tier):
                 observed_commands = []
@@ -1192,8 +1204,15 @@ class NativeTimingContract(unittest.TestCase):
 
                 self.assertEqual(len(observed_commands), 5)
                 rootless_command = observed_commands[1][1]
-                self.assertEqual(rootless_command[-1:] == ("--algorithm",),
-                                 tier == "algorithm")
+                scope = {"algorithm": ("--algorithm",), "install": ("--install",),
+                         "full": ()}[tier]
+                self.assertEqual(rootless_command[2:], scope)
+                self.assertEqual(observed_commands[4][1][2:],
+                                 ("--install",) if tier == "install" else ())
+                self.assertEqual(observed_commands[4][2]["speed_comparisons"],
+                                 tier != "install")
+                self.assertEqual(report_snapshots[0]["qualification_tier"],
+                                 runner.QUALIFICATION_TIERS[tier])
                 self.assertEqual(report_snapshots[0]["overall"],
                                  expected_overall)
                 if tier == "algorithm":
@@ -3980,6 +3999,125 @@ def synthetic_log():
         out.append(f"PASS_WRITE_PIPELINE_DEPTH={depth}")
     out.append("PASS_LOADED_TEST_EXECUTION: synthetic full gate completed")
     return "\n".join(out) + "\n"
+
+
+def install_scope_log():
+    """The same safety evidence without any speed comparison."""
+    lines = synthetic_log().splitlines()
+    first = next(index for index, line in enumerate(lines)
+                 if line.startswith("START_OWNED_RAM_REGIME="))
+    return "\n".join(lines[:first] + [
+        "START_LOADED_RESOURCE_PRESSURE",
+        "PASS_LOADED_TEST_EXECUTION: install scope: synthetic gate completed"]) + "\n"
+
+
+class InstallScopeContract(unittest.TestCase):
+    def run_loaded(self, transcript, **options):
+        class FakeChild:
+            def __init__(self, *_args, **_kwargs):
+                self.stdout = io.StringIO(transcript)
+
+            @staticmethod
+            def wait():
+                return 0
+
+        report = {"tested_commit_sha": "a" * 40, "stages": [],
+                  "benchmarks": {}}
+        with mock.patch.object(runner.subprocess, "Popen", FakeChild), \
+                contextlib.redirect_stdout(io.StringIO()) as console:
+            code = runner.run_stage("Owned RAM smoke + mixed/QD pilot",
+                                    ["fixture"], report, parse_bench=True, **options)
+        return code, report, console.getvalue()
+
+    def test_missing_speed_results_pass_only_in_the_install_scope(self):
+        code, report, _ = self.run_loaded(install_scope_log(), speed_comparisons=False)
+        self.assertEqual(code, 0, report["stages"])
+        benchmarks = report["benchmarks"]
+        self.assertEqual(benchmarks["loaded_correctness"]["overall"], "PASS")
+        self.assertTrue(runner.required_benchmark_gates_pass(benchmarks, "install"))
+        self.assertFalse(runner.required_benchmark_gates_pass(benchmarks, "full"))
+        self.assertFalse(runner.required_benchmark_gates_pass(benchmarks))
+        for name in ("verdicts", "write_saturation", "storage_envelopes",
+                     "read_coalesce_ab", "sd_read_coalesce_ab"):
+            self.assertEqual(benchmarks[name], {
+                "overall": "NOT_RUN", "reason": runner.INSTALL_SCOPE_REASON})
+        code, _, _ = self.run_loaded(install_scope_log())
+        self.assertNotEqual(code, 0)
+
+    def test_every_safety_marker_stays_required_in_the_install_scope(self):
+        lines = install_scope_log().splitlines()
+        safety = [
+            "PASS_LOADED_CONSTRUCTOR_FAILURE_CLEANUP", "PASS_LOADED_MAXIMUM_CAPACITY",
+            "PASS_LOADED_GC_ROLL_FORWARD_RECOVERY", "PASS_LOADED_RAW_READ_FANOUT",
+            "PASS_LOADED_ORACLE_PROFILE", "PASS_LOADED_DELTA64_POSITIVE",
+            "PASS_LOADED_LIVE_GC", "PASS_LOADED_GC_PRESSURE", "PASS_LOADED_DISCARD_TRIM",
+            "PASS_LOADED_SUSPEND_DRAIN", "PASS_LOADED_COMPLETION_HANDOFF",
+            "PASS_RETAINED_SYNTHETIC_WRITE_FAULT", "PASS_LOADED_SYNTHETIC_READ_FAULT",
+            "PASS_RETAINED_SYNTHETIC_FLUSH_FAULT", "PASS_LOADED_CODEC_ERROR_PATHS",
+            "PASS_ID36_RESOURCE_PRESSURE", "PASS_LOADED_PRIMARY_NULLBLK_LIFECYCLE",
+            "PASS_LOADED_PRIMARY_NULLBLK_INTERRUPTION_RECOVERY",
+            "PASS_LOADED_PRIMARY_NULLBLK_NEGATIVE_RECOVERY"]
+        for marker in safety:
+            with self.subTest(marker=marker):
+                kept = [line for line in lines if not line.startswith(marker + "=")]
+                self.assertEqual(len(kept), len(lines) - 1)
+                code, report, _ = self.run_loaded(
+                    "\n".join(kept) + "\n", speed_comparisons=False)
+                self.assertNotEqual(code, 0)
+                self.assertFalse(runner.required_benchmark_gates_pass(
+                    report["benchmarks"], "install"))
+
+    def test_scripts_drop_only_the_named_suites_and_comparisons(self):
+        loaded = (ROOT / "tests/tools/test-loaded.sh").read_text()
+        begin = loaded.index("if (( speed_comparisons )); then\n")
+        end = loaded.index("else\n    printf '%s\\n' 'START_LOADED_RESOURCE_PRESSURE'")
+        comparisons = loaded[begin:end]
+        kept = loaded[:begin] + loaded[end:]
+        self.assertNotIn("benchmark-owned-pair.sh", kept.split(
+            "START_LOADED_RAW_READ_FANOUT", 1)[0])
+        self.assertEqual(comparisons.count("run_privileged_bounded"),
+                         comparisons.count("tests/tools/benchmark-owned-pair.sh"))
+        for required in ("loaded-preflight.sh", "--max-boundary-probe",
+                         "--gc-recovery-fault-probe", "qualify-owned-ram-recovery.sh",
+                         "qualify-primary-lifecycle-nullblk.sh",
+                         "PASS_LOADED_RAW_READ_FANOUT", "qualify-resource-pressure.sh",
+                         "KERNEL_DEBUG_OBSERVATION="):
+            self.assertIn(required, kept)
+            self.assertNotIn(required, comparisons)
+
+        rootless = (ROOT / "tests/tools/test-rootless.sh").read_text()
+        block = rootless.split("if (( rootless_tool_suites )); then\n", 1)[1]
+        block = block.split("\nfi\nif (( rootless_full_integration )); then\n", 1)[0]
+        self.assertEqual(re.findall(r"(?m)^rootless_phase='([^']+)'$", block), [
+            "tests/runtime/benchmark/io-replay-test.py",
+            "tests/runtime/native/make-interface-test.py",
+            "tests/runtime/native/test-report-test.py",
+            "tests/runtime/native/production-readiness-test.py",
+            "tests/runtime/native/rootless-direct-evidence-test.py",
+            "tests/runtime/native/rootless-attribution-test.py",
+            "tests/runtime/native/ci-failure-diagnostics-test.py"])
+        # CI is what allows the install scope to leave them out.
+        workflow = (ROOT / ".github/workflows/project-goals.yml").read_text()
+        self.assertRegex(workflow, r"(?m)-- bash tests/tools/test-rootless\.sh$")
+        for script in ("test-loaded.sh", "test-rootless.sh"):
+            refused = subprocess.run(
+                ["bash", str(ROOT / "tests/tools" / script), "--unknown"],
+                capture_output=True, text=True, timeout=30, check=False)
+            self.assertEqual(refused.returncode, 2)
+            self.assertIn("BLOCKED: unsupported", refused.stderr)
+
+    def test_console_names_what_was_left_out(self):
+        result = {"overall": "PASS", "benchmarks": {},
+                  "qualification_tier": runner.QUALIFICATION_TIERS["install"]}
+        with contextlib.redirect_stdout(io.StringIO()) as console:
+            runner.print_bench(result)
+        self.assertIn("speed was not measured", console.getvalue())
+        self.assertIn("CI runs those suites for every push",
+                      " ".join(console.getvalue().split()))
+        self.assertNotIn("NOT QUALIFIED", console.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()) as console:
+            runner.print_bench({**result, "overall": "FAIL"})
+        self.assertIn("NOT QUALIFIED", console.getvalue())
 
 
 class ReportContract(unittest.TestCase):
@@ -12988,7 +13126,7 @@ class AlgorithmLocalOnlyQualificationContract(unittest.TestCase):
                 ("git_result", lambda args: subprocess.CompletedProcess(
                     args, 0, stdout=(source + "\n").encode())),
                 ("owner_qualification_artifacts_available", lambda value: True),
-                ("required_benchmark_gates_pass", lambda value: True),
+                ("required_benchmark_gates_pass", lambda value, tier: True),
                 ("lane_gap_attribution_rows", lambda value: []),
                 ("goal_scorecard",
                  lambda value: {"overall": "UNAVAILABLE"}),

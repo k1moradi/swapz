@@ -3044,6 +3044,9 @@ def evaluate_release(
             "verdict=BLOCKED reason=wrong_source_identity")
     if test_results.get("qualification") != "RAM_BACKED_NULL_BLK_ONLY":
         block_code("owner qualification scope is unexpected")
+    if test_results.get("qualification_tier", "FULL_INTEGRATION_RAM_ONLY") != (
+            "FULL_INTEGRATION_RAM_ONLY"):
+        block_code("owner qualification ran a reduced scope; run make test_full")
     stages = test_results.get("stages")
     if not isinstance(stages, list):
         block_code("owner qualification stages are missing")

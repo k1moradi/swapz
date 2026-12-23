@@ -11,6 +11,12 @@ ifneq ($(words $(MAKECMDGOALS)),1)
 $(error Specify exactly one supported Make command)
 endif
 endif
+ifneq ($(filter test_full,$(MAKECMDGOALS)),)
+# An unknown word, or more than one.
+ifneq ($(filter-out full install,$(SCOPE))$(word 2,$(SCOPE)),)
+$(error SCOPE accepts only full or install)
+endif
+endif
 
 KDIR ?= /lib/modules/$(shell uname -r)/build
 PREFIX ?= /usr/local
@@ -91,8 +97,12 @@ test:
 
 # Existing five-stage RAM plus all rootless package/DKMS/systemd integration.
 # Its PASS is not physical-media or cold-boot acceptance.
+# SCOPE=install runs only what must pass on this computer before an install, in
+# about five minutes: every native, warning and loaded safety check. It leaves
+# out speed comparisons and the installer, systemd and test-tool suites, which
+# CI runs for every push.
 test_full:
-	@+python3 -B tests/tools/run-tests.py --kdir "$(KDIR)" --tier full
+	@+python3 -B tests/tools/run-tests.py --kdir "$(KDIR)" --tier "$(or $(SCOPE),full)"
 
 # Development-only K=1 profiling loop: build, native/replay checks and three
 # paired owned-null_blk repeats for sata-mixed, nvme4-mixed, nvme5-mixed,

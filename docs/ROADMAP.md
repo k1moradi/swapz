@@ -16,7 +16,7 @@ What to do next, and what has already been decided. Rules for the code are in
 5. **Performance**, only after the above: SATA and NVMe mixed loads and fast QD4 still
    trail raw.
 
-Each new swapz commit needs a full test, install and arming; see
+Each new swapz version needs `make test_full SCOPE=install`, install and arming; see
 [Make swapz the primary swap](compile.md#make-swapz-the-primary-swap). Kernel updates do
 not; see [Kernel updates](compile.md#kernel-updates).
 

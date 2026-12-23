@@ -54,6 +54,21 @@ Options:
 
 `make test RESUME=1` is also development-only and always ends INCOMPLETE.
 
+`make test_full SCOPE=install` is the test before an install. It publishes a PASS that
+`make install` accepts, and its report says `INSTALL_SAFETY_RAM_ONLY`.
+
+| Range | `SCOPE=install` | Default |
+| --- | --- | --- |
+| Build, native production-C tests, W=1, W=2 | yes | yes |
+| Loaded correctness, recovery, primary lifecycle, READ fan-out, pressure (ID36) | yes | yes |
+| Speed comparisons | no | yes |
+| Installer and systemd suites, suites that test only the test tools | CI | yes |
+
+- Use the default when speed-related code changed, and for a release.
+- A missing safety marker fails both. Speed that was not measured is `NOT_RUN`, never a win.
+- A narrower run never replaces the report of a wider one for the same commit.
+- A suite may leave the install scope only while CI runs it for every push.
+
 ## Evidence levels
 
 Each level proves only itself.
@@ -75,8 +90,9 @@ INCOMPLETE means evidence is missing. FAIL means something was wrong.
 ## What a full run contains
 
 `make test_full` has five stages, in order: build, native and rootless contracts,
-W=1, W=2, and loaded RAM qualification. It takes 35 to 40 minutes on the Lubuntu
-host. It needs clean `main` equal to `origin/main`, passwordless `sudo`, no loaded
+W=1, W=2, and loaded RAM qualification. It takes about 31 minutes on the Lubuntu
+host: 14 for speed comparisons, 12 for installer, systemd and test-tool suites, and 5 for
+everything else. It needs clean `main` equal to `origin/main`, passwordless `sudo`, no loaded
 `dm_swapz` module and a quiet host.
 
 - Loaded and performance stages are strictly sequential. Compilation and a reviewed

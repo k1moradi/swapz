@@ -25,7 +25,8 @@ release number.
 | `make fast_test` | Development checks and quick benchmarks |
 | `make test` | Source, native, warning and RAM tests |
 | `make test_full` | The above plus package and systemd integration |
-| `make install` | Install the exact artifacts that passed `make test_full` |
+| `make test_full SCOPE=install` | Only the safety checks, about five minutes. Enough for `make install` |
+| `make install` | Install the exact artifacts that passed `make test_full`, in either scope |
 | `make uninstall` | Remove the installed package |
 
 Installing does not activate swap. To use swapz as the default swap, or to go back,

@@ -92,6 +92,8 @@ there.
   swap automatically (2026-12-23).
 - swapz must install itself on a new kernel. If it does not, debug it until it does
   (2026-12-23).
+- The test before an install takes about five minutes: `make test_full SCOPE=install`
+  (2026-12-23). Run the default scope for speed-related changes and releases.
 - After a successful trial, ask the owner whether to keep swapz or return to ordinary
   swap.
 - Agents never reboot, crash or panic a computer. The owner reboots.
@@ -105,7 +107,7 @@ there.
 - Never inject dangerous faults while other programs' pages are on the mapper. Use
   production-C tests or owned RAM devices.
 - Find the cause of a failure before repeating it.
-- `make test_full` cannot run while swapz is the active swap.
+- `make test_full` cannot run while swapz is the active swap, in either scope.
 
 ## Readiness criteria
 

@@ -1097,6 +1097,19 @@ class ProductionReadinessEvaluatorTest(unittest.TestCase):
             "evidence digest mismatch" in blocker
             for blocker in mismatched["cold_boot_blockers"]))
 
+    def test_reduced_test_scope_cannot_sign_off_the_code(self):
+        policy = acceptance_policy()
+        for tier, verdict in ((None, "PASS"), ("FULL_INTEGRATION_RAM_ONLY", "PASS"),
+                              ("INSTALL_SAFETY_RAM_ONLY", "BLOCKED"),
+                              ("ALGORITHM_PHYSICAL_PENDING", "BLOCKED")):
+            with self.subTest(tier=tier):
+                report = owner_report()
+                if tier is not None:
+                    report["qualification_tier"] = tier
+                evidence = current_evidence(encoded(report), encoded(policy))
+                result = evaluate(report, evidence, policy)
+                self.assertEqual(result["CODE_PRODUCTION_READY"], verdict)
+
     def test_cold_boot_evidence_is_fail_closed_on_identity_and_errors(self):
         report = owner_report()
         policy = acceptance_policy()

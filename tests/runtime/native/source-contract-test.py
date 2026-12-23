@@ -7719,7 +7719,7 @@ int main(void)
 
     def test_retired_lz4_ab_is_not_an_overall_gate(self):
         runner = (ROOT / "tests/tools/run-tests.py").read_text()
-        self.assertIn("def required_benchmark_gates_pass(benchmarks):", runner)
+        self.assertIn('def required_benchmark_gates_pass(benchmarks, tier="full"):', runner)
         self.assertIn('"PASS_BOUNDED_RAM_MATRIX"', runner)
         self.assertIn('"PASS_WRITE_SATURATION_EVIDENCE"', runner)
         self.assertNotIn(

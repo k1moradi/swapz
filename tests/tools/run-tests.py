@@ -5211,6 +5211,7 @@ LOADED_TIMING_BOUNDARIES = (
     ("START_WRITE_SATURATION_REGIME=sd_emulated", "write-saturation-sd"),
     ("START_WRITE_SATURATION_REGIME=ssd_emulated", "write-saturation-ssd"),
     ("PASS_WRITE_SATURATION_REGIME=ssd_emulated", "id36-pressure"),
+    ("START_LOADED_RESOURCE_PRESSURE", "id36-pressure"),
     ("KERNEL_DEBUG_OBSERVATION=", "kernel-debug-final"),
     ("PASS_LOADED_TEST_EXECUTION:", "final-cleanup"),
 )
@@ -5292,6 +5293,7 @@ def loaded_timing_phase(line):
 
 
 def run_stage(title, command, result, *, parse_bench=False,
+              speed_comparisons=True,
               stream_rootless_progress=False, progress_table=None,
               retain_private_failure_output=False,
               rootless_resume_suites=(), rootless_suite_completed=None,
@@ -5661,12 +5663,13 @@ def run_stage(title, command, result, *, parse_bench=False,
                       (loaded_correctness.get("overall") != "PASS" or
                        negative_refusal_auth_failure or
                        kernel_debug_failure or
-                       read_coalesce_diagnostic.get("overall") !=
-                       "PASS_READ_COALESCE_AB_CONFIRMATION" or
-                       sd_coalesce_diagnostic.get("overall") !=
-                       "PASS_SD_READ_COALESCE_AB_CONFIRMATION" or
-                       storage_envelope_diagnostic.get("overall") !=
-                       "PASS_DIRECTIONAL_STORAGE_ENVELOPES"))
+                       (speed_comparisons and (
+                           read_coalesce_diagnostic.get("overall") !=
+                           "PASS_READ_COALESCE_AB_CONFIRMATION" or
+                           sd_coalesce_diagnostic.get("overall") !=
+                           "PASS_SD_READ_COALESCE_AB_CONFIRMATION" or
+                           storage_envelope_diagnostic.get("overall") !=
+                           "PASS_DIRECTIONAL_STORAGE_ENVELOPES"))))
     if marker_failure:
         rc = 1
     if rootless_unexpected_reuse and rc == 0:
@@ -5885,6 +5888,12 @@ def run_stage(title, command, result, *, parse_bench=False,
         result["benchmarks"]["storage_envelope_sessions"] = (
             storage_envelope_sessions)
         result["benchmarks"]["storage_envelopes"] = storage_envelope_diagnostic
+        if not speed_comparisons:
+            # Not measured is neither a win nor an inconclusive comparison.
+            for name in ("verdicts", "read_coalesce_ab", "sd_read_coalesce_ab",
+                         "write_saturation", "storage_envelopes"):
+                result["benchmarks"][name] = {
+                    "overall": "NOT_RUN", "reason": INSTALL_SCOPE_REASON}
     # Observational rootless timing is printed after the complete progress
     # table, not between the last rootless and first loaded result rows.
     if rc and "diagnostic" in record:
@@ -9934,8 +9943,16 @@ def print_bench(result, *, detailed=False):
     """Show the decision first; retain detailed rendering for rootless contract fixtures."""
     benchmarks = result.get("benchmarks", {})
     verdict = benchmarks.get("verdicts", {})
-    print("\n  Product decision snapshot — synthetic owned-RAM evidence only")
     owner_overall = result.get("overall")
+    if (result.get("qualification_tier") == QUALIFICATION_TIERS["install"] and
+            owner_overall == "PASS"):
+        print("\n  Install scope: all safety checks passed; speed was not measured.")
+        _print_table_note(
+            "Not run here",
+            "speed comparisons, and the installer, systemd and test-tool suites. "
+            "CI runs those suites for every push; make test_full runs everything.")
+        return
+    print("\n  Product decision snapshot — synthetic owned-RAM evidence only")
     artifacts = result.get("qualified_artifacts")
     artifact_identity_valid = owner_qualification_artifacts_available(artifacts)
     if (owner_overall != "PASS" or not artifact_identity_valid or
@@ -11349,11 +11366,21 @@ def git_result(command, *, data=None, timeout=15, env=None):
                     pass
 
 
+# Reported scope of each tier, from the weakest to the strongest.
+QUALIFICATION_TIERS = {
+    "algorithm": "ALGORITHM_PHYSICAL_PENDING",
+    "install": "INSTALL_SAFETY_RAM_ONLY",
+    "full": "FULL_INTEGRATION_RAM_ONLY",
+}
+INSTALL_SCOPE_REASON = "install scope measures no speed; run make test_full"
+
+
 def stronger_published_qualification_scope(existing_report, new_report):
-    """An algorithm-only run cannot displace same-source full-suite evidence."""
+    """A narrower run cannot displace same-source evidence of a wider one."""
+    order = list(QUALIFICATION_TIERS.values())
     if (not isinstance(existing_report, dict) or
             not isinstance(new_report, dict) or
-            new_report.get("qualification_tier") != "ALGORITHM_PHYSICAL_PENDING" or
+            new_report.get("qualification_tier") not in order[:-1] or
             existing_report.get("schema") != "swapz-test-results-v1" or
             existing_report.get("qualification") != "RAM_BACKED_NULL_BLK_ONLY" or
             existing_report.get("overall") not in (
@@ -11365,8 +11392,9 @@ def stronger_published_qualification_scope(existing_report, new_report):
             existing_report.get("source_sha") != tested_source):
         return False
     # Missing tier means the legacy complete five-stage qualification.
-    return existing_report.get("qualification_tier", "FULL_INTEGRATION_RAM_ONLY") == (
-        "FULL_INTEGRATION_RAM_ONLY")
+    existing_tier = existing_report.get("qualification_tier", order[-1])
+    return existing_tier in order and (
+        order.index(existing_tier) > order.index(new_report["qualification_tier"]))
 
 
 def _publication_retry_sleep(seconds):
@@ -11915,6 +11943,8 @@ def reexecute_make_after_source_sync(args, lock_fd, source_sha):
     target = "test" if args.tier == "algorithm" else "test_full"
     argv = [make_program, "--no-print-directory", target,
             f"KDIR={args.kdir}"]
+    if args.tier == "install":
+        argv.append("SCOPE=install")
     try:
         os.set_inheritable(lock_fd, True)
         os.execvpe(make_program, argv, env)
@@ -12850,8 +12880,11 @@ def qualification_overall(exit_code, stages):
     return "PASS"
 
 
-def required_benchmark_gates_pass(benchmarks):
+def required_benchmark_gates_pass(benchmarks, tier="full"):
     """Only current, non-retired loaded evidence may gate qualification."""
+    if tier == "install":
+        # Speed was not measured. The safety evidence alone must be complete.
+        return benchmarks["loaded_correctness"].get("overall") == "PASS"
     return (
         benchmarks["verdicts"].get("overall") == "PASS_BOUNDED_RAM_MATRIX" and
         benchmarks["write_saturation"].get("overall") ==
@@ -13184,7 +13217,8 @@ def display_development_resume_rootless(stage, progress_table):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--kdir", required=True)
-    parser.add_argument("--tier", choices=("algorithm", "full"), default="full")
+    parser.add_argument("--tier", choices=("algorithm", "install", "full"),
+                        default="full")
     args = parser.parse_args()
     resume_value = os.environ.get("RESUME", "")
     if resume_value not in ("", "0", "1"):
@@ -13248,9 +13282,7 @@ def _run_qualification(args, sync_result):
         "tested_commit_sha": git_sha(),
         "kernel_release": os.uname().release,
         "qualification": "RAM_BACKED_NULL_BLK_ONLY",
-        "qualification_tier": (
-            "ALGORITHM_PHYSICAL_PENDING" if tier == "algorithm"
-            else "FULL_INTEGRATION_RAM_ONLY"),
+        "qualification_tier": QUALIFICATION_TIERS[tier],
         "source_sync": public_main_sync_record(sync_result),
         "stages": [],
         "benchmarks": {"sessions": [], "verdicts": {"overall": "NOT_RUN"},
@@ -13270,9 +13302,10 @@ def _run_qualification(args, sync_result):
     sync_source = sync_result.get("source_sha")
     if not isinstance(sync_source, str):
         sync_source = "unavailable"
-    print("swapz: full test and benchmark qualification"
-          if tier == "full" else
-          "swapz: algorithm RAM qualification; physical admission pending")
+    print({"full": "swapz: full test and benchmark qualification",
+           "install": "swapz: safety checks before an install; no speed comparison",
+           "algorithm": "swapz: algorithm RAM qualification; physical admission "
+                        "pending"}[tier])
     if resume_requested:
         result["development_resume"] = {
             "status": "DEVELOPMENT_ONLY", "reused_stages": [],
@@ -13305,12 +13338,14 @@ def _run_qualification(args, sync_result):
         ("Build module and helpers", [*make_cmd, f"KDIR={args.kdir}"]),
         ("Native and rootless contracts",
          ["bash", "tests/tools/test-rootless.sh"] +
-         (["--algorithm"] if tier == "algorithm" else [])),
+         {"algorithm": ["--algorithm"], "install": ["--install"]}.get(tier, [])),
         ("Kernel warnings W=1", [*make_cmd, "-C", "src/kernel",
                                  f"KDIR={args.kdir}", "W=1", "all"]),
         ("Kernel warnings W=2", [*make_cmd, "-C", "src/kernel",
                                  f"KDIR={args.kdir}", "W=2", "all"]),
-        ("Owned RAM smoke + mixed/QD pilot", ["bash", "tests/tools/test-loaded.sh"])
+        ("Owned RAM smoke + mixed/QD pilot",
+         ["bash", "tests/tools/test-loaded.sh"] +
+         (["--install"] if tier == "install" else []))
     ]
     checkout_preflight = (
         None if sync_result.get("status") == "PASS" else
@@ -13455,6 +13490,7 @@ def _run_qualification(args, sync_result):
                     offer_retained_physical_trial_reconciliation()
                 code = run_stage(
                     title, command, result, parse_bench=(i == 4),
+                    speed_comparisons=(tier != "install"),
                     stream_rootless_progress=(i == 1),
                     progress_table=progress_table,
                     retain_private_failure_output=(i == 4), **rootless_options)
@@ -13562,7 +13598,7 @@ def _run_qualification(args, sync_result):
                 delta64_ab["overall"] = "INCONCLUSIVE"
                 delta64_ab["reason"] = (
                     "Delta64 K=1/K=2 diagnostic source Git ID mismatched tested checkout")
-        if not required_benchmark_gates_pass(result["benchmarks"]):
+        if not required_benchmark_gates_pass(result["benchmarks"], tier):
             result["overall"] = "FAIL"
             exit_code = 1
     if not exit_code and not owner_qualification_artifacts_available(

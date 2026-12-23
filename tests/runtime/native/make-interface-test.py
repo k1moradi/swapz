@@ -105,7 +105,8 @@ def public_make_recipe_error(makefile):
         return "missing, duplicate or unexpected public goal"
     recipes = {
         "test": '@+python3 -B tests/tools/run-tests.py --kdir "$(KDIR)" --tier algorithm',
-        "test_full": '@+python3 -B tests/tools/run-tests.py --kdir "$(KDIR)" --tier full',
+        "test_full": ('@+python3 -B tests/tools/run-tests.py --kdir "$(KDIR)" '
+                      '--tier "$(or $(SCOPE),full)"'),
         "fast_test": "@+python3 -B tests/tools/fast-test.py",
         "install": '@sudo bash packaging/package-dkms.sh install "$(PREFIX)"',
         "uninstall": '@sudo bash packaging/package-dkms.sh uninstall "$(PREFIX)"',
@@ -350,7 +351,7 @@ class PublicMakeContract(unittest.TestCase):
                       "build/tests/device-roundtrip build/userspace/swapzctl", MAKE)
         self.assertIn("@+python3 -B tests/tools/run-tests.py --kdir", MAKE)
         self.assertIn("--tier algorithm", MAKE)
-        self.assertIn("--tier full", MAKE)
+        self.assertIn('--tier "$(or $(SCOPE),full)"', MAKE)
         reporter = (ROOT / "tests/tools/run-tests.py").read_text()
         self.assertIn('"ALGORITHM_PHYSICAL_PENDING"', reporter)
         self.assertIn('"FULL_INTEGRATION_RAM_ONLY"', reporter)
@@ -420,9 +421,11 @@ class PublicMakeContract(unittest.TestCase):
             "missing-goal": MAKE.replace("\ntest_full:\n", "\n", 1),
             "duplicate-goal": MAKE + "\ntest:\n\t@true\n",
             "wrong-test-tier": MAKE.replace(
-                "--tier algorithm", "--tier full", 1),
+                "--tier algorithm", '--tier "$(or $(SCOPE),full)"', 1),
             "wrong-full-tier": MAKE.replace(
-                "--tier full", "--tier algorithm", 1),
+                '--tier "$(or $(SCOPE),full)"', "--tier algorithm", 1),
+            "install-scope-by-default": MAKE.replace(
+                '"$(or $(SCOPE),full)"', '"$(or $(SCOPE),install)"', 1),
             "wrong-fast-test": MAKE.replace(
                 "@+python3 -B tests/tools/fast-test.py", "@true", 1),
             "unsafe-install": MAKE.replace(
@@ -433,6 +436,40 @@ class PublicMakeContract(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertNotEqual(mutant, MAKE)
                 self.assertIsNotNone(public_make_recipe_error(mutant))
+
+    def test_scope_selects_only_the_two_official_ranges(self):
+        # A "+" recipe runs even under make -n, so substitute a fake python3.
+        with tempfile.TemporaryDirectory(prefix="make-scope-") as directory:
+            fake = pathlib.Path(directory) / "python3"
+            fake.write_text('#!/bin/sh\nprintf "%s\\n" "$*"\n')
+            fake.chmod(0o755)
+            environment = {key: value for key, value in os.environ.items()
+                           if key not in ("SCOPE", "MAKEFLAGS", "MFLAGS", "MAKELEVEL")}
+            environment["PATH"] = directory + ":" + environment["PATH"]
+
+            def run(*arguments, **extra):
+                return subprocess.run(
+                    ["make", "--no-print-directory", *arguments], cwd=ROOT,
+                    env=environment | extra, capture_output=True, text=True,
+                    timeout=30, check=False)
+
+            for arguments, extra, tier in (
+                    (("test_full",), {}, "full"),
+                    (("test_full", "SCOPE="), {}, "full"),
+                    (("test_full", "SCOPE=full"), {}, "full"),
+                    (("test_full", "SCOPE=install"), {}, "install"),
+                    (("test_full",), {"SCOPE": "install"}, "install"),
+                    (("test", "SCOPE=install"), {}, "algorithm")):
+                with self.subTest(arguments=arguments, extra=extra):
+                    result = run(*arguments, **extra)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertTrue(result.stdout.rstrip().endswith("--tier " + tier),
+                                    result.stdout)
+            for scope in ("algorithm", "none", "install full"):
+                with self.subTest(scope=scope):
+                    result = run("test_full", "SCOPE=" + scope)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertNotIn("run-tests.py", result.stdout)
 
     def test_nested_make_and_compiler_failure_remain_nonzero(self):
         # These synthetic recipes never invoke a real install, privileged

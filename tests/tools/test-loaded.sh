@@ -9,6 +9,16 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 cd "$ROOT"
 
+# The install scope keeps every correctness, recovery and pressure check and
+# leaves out the paired speed comparisons.
+speed_comparisons=1
+if (( $# == 1 )) && [[ $1 == --install ]]; then
+    speed_comparisons=0
+elif (( $# )); then
+    printf '%s\n' 'BLOCKED: unsupported loaded qualification scope' >&2
+    exit 2
+fi
+
 if (( EUID == 0 )); then
     privileged=(bash)
 elif command -v sudo >/dev/null 2>&1 && sudo -n true >/dev/null 2>&1; then
@@ -437,6 +447,7 @@ then
     exit 1
 fi
 
+if (( speed_comparisons )); then
 # Two representative delay-modeled RAM-backed environments provide paired
 # write/read evidence. Slow remains a bounded directional control. Fast runs
 # five adjacent counterbalanced sync/async rounds so the report can compute a
@@ -588,6 +599,9 @@ for regime in sd_emulated ssd_emulated; do
     done
     printf 'PASS_WRITE_SATURATION_REGIME=%s\n' "$regime"
 done
+else
+    printf '%s\n' 'START_LOADED_RESOURCE_PRESSURE'
+fi
 
 # ID36 release gate: constrain one production async pair to a cgroup-v2
 # memory.high/memory.max domain while oversubscribing CPU. The helper itself
@@ -637,6 +651,10 @@ fi
 # five-pair cycles found no useful-throughput or latency benefit. Production
 # remains depth=1 and routine qualification no longer spends ten sessions here.
 
+if (( ! speed_comparisons )); then
+    printf '%s\n' 'PASS_LOADED_TEST_EXECUTION: install scope: smoke, capacity, recovery, lifecycle, READ fan-out and the ID36 resource-pressure gate completed; no speed comparison.'
+    exit 0
+fi
 printf '%s\n' \
     'PASS_LOADED_TEST_EXECUTION: smoke, 14 mixed sessions, 4 directional modern-storage envelope sessions, 20 ID63 toggle sessions, 48 sustained write-only sessions, and the ID36 resource-pressure gate completed.' \
     'PERFORMANCE_WIN=EVIDENCE_ONLY: all emulated devices use production delta64+DELTA64_SHUF8+LZ4; fast mixed, ID63, promoted independent READ fan-out, and fast QD4/QD8/QD32 carry bounded matched evidence; delta64 off/on, ordinary LZ4 acceleration, coalescing-cap selection, lower-WRITE depth 1/2, K1 read-bypass and delta64 preparation-width A/Bs are retired from routine qualification.'

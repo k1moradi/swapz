@@ -8,10 +8,16 @@ cd "$ROOT"
 # for each passing test. The official reporter still captures unmodified test
 # stdout/stderr; only a failed command creates a local private diagnostic.
 # Only rootless integration suites may be omitted from the algorithm tier.
+# The install scope also omits the suites that test only the test tools. CI runs
+# this script without arguments, so every push still executes all of them.
+rootless_tool_suites=1
 if (( $# == 0 )); then
   rootless_full_integration=1
 elif (( $# == 1 )) && [[ $1 == --algorithm ]]; then
   rootless_full_integration=0
+elif (( $# == 1 )) && [[ $1 == --install ]]; then
+  rootless_full_integration=0
+  rootless_tool_suites=0
 else
   printf '%s\n' 'BLOCKED: unsupported rootless tier' >&2
   exit 2
@@ -1089,6 +1095,7 @@ fi
 rootless_phase='tests/runtime/benchmark/metadata-ram-evidence-test.py'
 rootless_begin_phase
 python3 -B tests/runtime/benchmark/metadata-ram-evidence-test.py -v
+if (( rootless_tool_suites )); then
 rootless_phase='tests/runtime/benchmark/io-replay-test.py'
 rootless_begin_phase
 python3 -B tests/runtime/benchmark/io-replay-test.py -v
@@ -1121,6 +1128,7 @@ python3 -B tests/runtime/native/rootless-attribution-test.py -v
 rootless_phase='tests/runtime/native/ci-failure-diagnostics-test.py'
 rootless_begin_phase
 python3 -B tests/runtime/native/ci-failure-diagnostics-test.py
+fi
 if (( rootless_full_integration )); then
 rootless_phase='tests/runtime/native/package-dkms-test.py'
 rootless_begin_phase

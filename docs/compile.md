@@ -24,11 +24,11 @@ These six goals are the only public ones:
 | Goal | What it does |
 | --- | --- |
 | `make` | Builds the module and userspace. Loads nothing |
-| `make install` | Installs the exact artifacts of a five-stage `make test_full` PASS. Never rebuilds, signs, loads or activates |
+| `make install` | Installs the exact artifacts of a `make test_full` PASS, in either scope. Never rebuilds, signs, loads or activates |
 | `make uninstall` | Removes the installed package, also after a kernel upgrade |
 | `make fast_test` | Development checks and quick paired benchmarks |
 | `make test` | Source, native, W=1, W=2 and loaded RAM tests. Ends INCOMPLETE |
-| `make test_full` | The above plus rootless package and systemd integration |
+| `make test_full` | The above plus rootless package and systemd integration. `SCOPE=install` runs only the safety checks that an install needs, in about five minutes |
 
 Options are in [testing_standards.md](testing_standards.md#commands).
 
@@ -75,8 +75,8 @@ owner key in `/var/lib/shim-signed/mok/` (`MOK.priv`, `MOK.der`). Set
 DKMS runs with `AUTOINSTALL="no"`: a new kernel never gets an untested module. The
 [kernel hooks](#kernel-updates) build and test one instead.
 
-**Install** requires a PASS report from `make test_full` for the running kernel and
-matching hashes for the module, `swapzctl` and the oracle. DKMS builds once for
+**Install** requires a PASS report from `make test_full`, in either scope, for the running
+kernel and matching hashes for the module, `swapzctl` and the oracle. DKMS builds once for
 compatibility; the installer then replaces its result with the tested module and
 checks that `modinfo -n dm_swapz` finds it.
 
@@ -106,7 +106,8 @@ update [does not need it](#kernel-updates). Replace `/dev/sdXN` with the partiti
 
 1. If swapz is active, [stop it in this boot](#stop-swapz-in-this-boot).
 2. If an older package is installed, run `make uninstall`.
-3. Run `make test_full` on clean, published `main` and require PASS.
+3. Run `make test_full SCOPE=install` on clean, published `main` and require PASS. CI must be
+   green for the same commit, because it runs the installer and systemd suites.
 4. Run `chmod g-w dkms.conf packaging/* src/kernel/*`, then `make install`. Do not build
    or commit in between.
 5. `sudo swapzctl primary qualification-import "$PWD/test_results.json"`
