@@ -108,7 +108,7 @@ MAX_UINT64 = (1 << 64) - 1
 CAPACITY_INDEX_ELEMENT_BYTES = {
     "logical_pages": (MAP_RECORD_BYTES, 4, 4),
     "physical_blocks": (PHYSICAL_LIVENESS_RECORD_BYTES, 1, 1),
-    "segments": (4, 4, 2, 4, 4, 4, 4, 4, 4, 1, 1),
+    "segments": (4, 4, 2, 4, 4, 4, 4, 4, 4, 1, 1, 1),
 }
 
 

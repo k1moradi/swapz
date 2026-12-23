@@ -746,6 +746,8 @@ struct swapz_dm {
 	swapz_u32 *page_prev_in_segment;
 	swapz_u32 *page_next_in_segment;
 	swapz_u8 *segment_trimmed; /* successful whole-segment DISCARD since write */
+	swapz_u8 *segment_proven_dead; /* no mapping, by a full map scan */
+	swapz_u32 segment_trims_pending; /* emptied since the last batched TRIM */
 	swapz_u8 *segment_roles; /* 1=foreground, 0=free GC reserve */
 	swapz_u32 segment_count;
 	/* Cached constructor-time byte counts. These are payload capacities of
@@ -3015,6 +3017,44 @@ static int swapz_discard_dead_segment(void *opaque, swapz_u32 segment)
 	ctx->segment_discard_sectors += sectors;
 	if (ctx->segment_trimmed)
 		WRITE_ONCE(ctx->segment_trimmed[segment], 1);
+	return 0;
+}
+
+/*
+ * A release removed the last mapping of a closed segment. TRIM is advisory but
+ * irreversible, so it needs a proof from the whole map. Collect emptied
+ * segments until one scan is worth about 0.3 ms for each of them, then prove
+ * and TRIM them together. Small maps trim at once. Segments that never reach a
+ * batch are still trimmed by the recycle hook right before their reuse.
+ */
+#define SWAPZ_TRIM_PROOF_PAGES_PER_SEGMENT 131072U
+
+static int swapz_segment_emptied(struct swapz_dm *ctx, swapz_u32 segment)
+{
+	struct swapz_authority *a = &ctx->authority;
+	swapz_u32 index;
+	int error;
+
+	/* Without device support there is nothing to prove or to send. */
+	if (!bdev_max_discard_sectors(ctx->backing->bdev))
+		return swapz_discard_dead_segment(ctx, segment);
+	if (++ctx->segment_trims_pending <
+	    max(1U, ctx->logical_pages / SWAPZ_TRIM_PROOF_PAGES_PER_SEGMENT))
+		return 0;
+	ctx->segment_trims_pending = 0;
+	error = swapz_refresh_dead_proofs(a);
+	if (error)
+		return error;
+	for (index = 0; index < ctx->segment_count; ++index) {
+		if (!a->segment_proven_dead[index] ||
+		    !ctx->segment_program_counts[index] ||
+		    READ_ONCE(ctx->segment_trimmed[index]))
+			continue;
+		error = swapz_discard_dead_segment(ctx, index);
+		if (error)
+			return error;
+		cond_resched();
+	}
 	return 0;
 }
 
@@ -6342,7 +6382,7 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 		}
 		if (!error && became_dead &&
 		    old_segment != ctx->authority.open_segment)
-			error = swapz_discard_dead_segment(ctx, old_segment);
+			error = swapz_segment_emptied(ctx, old_segment);
 		if (error) {
 			if (!swapz_gc_recovery_retryable_propagated_write_error(
 				    ctx->gc_recovery.active,
@@ -6747,13 +6787,13 @@ static int swapz_discard(struct swapz_dm *ctx, struct bio *bio)
 			return error;
 		/*
 		 * Upper DISCARD already owns the ordered worker and has removed the
-		 * final authoritative mapping. Reclaim a newly-dead CLOSED segment
-		 * now; ID70a makes a later allocator recycle a zero-I/O duplicate
-		 * skip. Device DISCARD failures remain advisory in the helper.
+		 * final authoritative mapping of a CLOSED segment. A later allocator
+		 * recycle skips a segment that was already trimmed here. Device
+		 * DISCARD failures remain advisory in the helper.
 		 */
 		if (became_dead &&
 		    old_segment != ctx->authority.open_segment) {
-			error = swapz_discard_dead_segment(ctx, old_segment);
+			error = swapz_segment_emptied(ctx, old_segment);
 			if (error)
 				return error;
 		}
@@ -9011,6 +9051,7 @@ static void swapz_free(struct swapz_dm *ctx)
 	kvfree(ctx->page_prev_in_segment);
 	kvfree(ctx->page_next_in_segment);
 	kvfree(ctx->segment_trimmed);
+	kvfree(ctx->segment_proven_dead);
 	kvfree(ctx->segment_roles);
 	vfree(ctx->input_page);
 	kvfree(ctx->predictor_page);
@@ -9068,7 +9109,7 @@ static u64 swapz_authority_metadata_ram_bytes(
 			(sizeof(swapz_u16) + 2U * sizeof(swapz_u8)) +
 	       (u64)segment_count *
 			(8U * sizeof(swapz_u32) + sizeof(swapz_u16) +
-			 2U * sizeof(swapz_u8));
+			 3U * sizeof(swapz_u8));
 }
 
 static u64 swapz_read_payload_cache_ram_bytes(void)
@@ -9506,6 +9547,8 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 					sizeof(*ctx->segment_trimmed), GFP_KERNEL);
 	ctx->segment_roles = kvmalloc_array(ctx->segment_count,
 				     sizeof(*ctx->segment_roles), GFP_KERNEL);
+	ctx->segment_proven_dead = kvmalloc_array(
+		ctx->segment_count, sizeof(*ctx->segment_proven_dead), GFP_KERNEL);
 	ctx->maps = kvmalloc_array(logical, sizeof(*ctx->maps), GFP_KERNEL);
 	ctx->live_records = kvmalloc_array(physical, sizeof(*ctx->live_records), GFP_KERNEL);
 	ctx->extent_classes = kvmalloc_array(physical, sizeof(*ctx->extent_classes), GFP_KERNEL);
@@ -9522,7 +9565,7 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	    !ctx->segment_program_counts || !ctx->segment_first_page ||
 	    !ctx->segment_last_page || !ctx->page_prev_in_segment ||
 	    !ctx->page_next_in_segment || !ctx->segment_trimmed ||
-	    !ctx->segment_roles) {
+	    !ctx->segment_roles || !ctx->segment_proven_dead) {
 		error = -ENOMEM;
 		goto fail;
 	}
@@ -9577,6 +9620,13 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 					      ctx->logical_pages);
 	if (error) {
 		ti->error = "Cannot initialize exact segment page lists";
+		goto fail;
+	}
+	error = swapz_enable_segment_dead_proofs(&ctx->authority,
+					       ctx->segment_proven_dead,
+					       ctx->segment_count);
+	if (error) {
+		ti->error = "Cannot initialize segment deadness proofs";
 		goto fail;
 	}
 	error = swapz_enable_segment_gc_accounting(&ctx->authority,
@@ -10061,7 +10111,8 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 			   "segment_tail_waste_blocks_foreground=%llu "
 			   "segment_tail_waste_blocks_gc=%llu run_splits_by_hole=%u "
 			   "alloc_probe_segments=%llu alloc_probe_full_scans=%llu "
-			   "alloc_probe_wall_ns=%llu segment_program_min=%u "
+			   "alloc_probe_wall_ns=%llu full_map_proofs=%llu "
+			   "segment_program_min=%u "
 			   "segment_program_sum=%llu segment_program_max=%u "
 			   "segment_program_segments=%u write_verify_blocks=%u verify=%u "
 			   "write_submitted=%llu write_submitted_reqs=%llu",
@@ -10081,6 +10132,7 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->authority.alloc_probe_segments,
 		       ctx->authority.alloc_probe_full_scans,
 		       ctx->authority.alloc_probe_wall_ns,
+		       ctx->authority.full_map_proofs,
 		       segment_program_min,
 		       segment_program_sum,
 		       segment_program_max,

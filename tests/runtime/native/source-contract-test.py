@@ -1437,7 +1437,15 @@ static swapz_u16 swapz_probe_set(
         self.assertIn("WRITE_ONCE(ctx->segment_trimmed[segment], 0)", dirty)
         upper_discard = body("swapz_discard")
         self.assertIn("became_dead", upper_discard)
-        self.assertIn("swapz_discard_dead_segment(ctx, old_segment)", upper_discard)
+        self.assertIn("swapz_segment_emptied(ctx, old_segment)", upper_discard)
+        # TRIM erases bytes, so it follows a proof from the whole map. A device
+        # without DISCARD support needs neither.
+        emptied = body("swapz_segment_emptied")
+        self.assertLess(emptied.index("!bdev_max_discard_sectors("),
+                        emptied.index("swapz_refresh_dead_proofs(a)"))
+        self.assertLess(emptied.index("swapz_refresh_dead_proofs(a)"),
+                        emptied.index("swapz_discard_dead_segment(ctx, index)"))
+        self.assertIn("!a->segment_proven_dead[index]", emptied)
         self.assertNotIn("swapz_packed_placement", DM)
         self.assertNotIn("module_param_named(packed_placement", DM)
         self.assertIn("packed_placement=%u", status)
@@ -1930,7 +1938,7 @@ dmsetup() {
         self.assertIn("became_dead", accept)
         self.assertIn("ctx->segment_mapped_pages[old_segment] == 1U", accept)
         self.assertLess(accept.index("swapz_discard_page(&ctx->authority, logical)"),
-                        accept.index("swapz_discard_dead_segment(ctx, old_segment)"))
+                        accept.index("swapz_segment_emptied(ctx, old_segment)"))
 
     def test_zero_elision_bounds_checks_old_map_before_segment_probe(self):
         accept = body("swapz_accept_write")
@@ -3085,7 +3093,7 @@ static int swapz_discard_page(struct swapz_authority *authority, swapz_u32 logic
     ++discarded;
     return 0;
 }
-static int swapz_discard_dead_segment(struct swapz_dm *ctx, swapz_u32 segment) {
+static int swapz_segment_emptied(struct swapz_dm *ctx, swapz_u32 segment) {
     (void)ctx; (void)segment;
     assert(!"unexpected dead-segment TRIM");
     return 0;
@@ -5099,10 +5107,28 @@ int main(void)
         self.assertNotIn("logical < a->logical_pages", listed)
         self.assertIn("logical < a->logical_pages", unlisted)
         for owner in ("swapz_prove_dead_segment",
-                      "swapz_verify_recovery_victim_dead_for_transition",
-                      "swapz_discard_page", "swapz_finish_single"):
-            self.assertIn("swapz_verify_segment_authoritative_maps(",
+                      "swapz_verify_recovery_victim_dead_for_transition"):
+            self.assertIn("swapz_require_dead_proof(",
                           source_body(owner, authority))
+        # Removing mappings erases nothing. It checks the segment's own list and
+        # leaves the full-map proof to reuse, role exchange and TRIM.
+        for owner in ("swapz_discard_page", "swapz_finish_single",
+                      "swapz_finish"):
+            owner_body = source_body(owner, authority)
+            self.assertIn("swapz_verify_final_segment_maps(", owner_body)
+            self.assertNotIn("swapz_verify_segment_authoritative_maps(",
+                             owner_body)
+        # Without shared proofs, both helpers keep the scan for one segment.
+        for helper in ("swapz_require_dead_proof",
+                       "swapz_verify_final_segment_maps"):
+            helper_body = source_body(helper, authority)
+            self.assertLess(
+                helper_body.index("if (!a->segment_proven_dead)"),
+                helper_body.index("swapz_verify_segment_authoritative_maps("))
+        # Opening a segment withdraws its proof before anything is staged.
+        claim = source_body("swapz_claim_dead_segment", authority)
+        self.assertLess(claim.index("a->segment_proven_dead[segment] = 0"),
+                        claim.index("a->open_segment = segment"))
 
     def test_raw_crc_protection_and_gc_relocation(self):
         auth = (ROOT / "src/kernel/authority.c").read_text()
@@ -6486,7 +6512,7 @@ int main(void)
         discard = body("swapz_discard_dead_segment")
         status = body("swapz_status")
         self.assertIn("a->dead_segment_recycle", authority)
-        map_validation = proof.index("swapz_verify_segment_authoritative_maps(")
+        map_validation = proof.index("swapz_require_dead_proof(")
         self.assertLess(map_validation, proof.index("if (proof_error)"))
         self.assertIn("if (proof_error)\n\t\t\treturn -EUCLEAN;", proof)
         self.assertNotIn("a->dead_segment_recycle", proof)
@@ -9669,6 +9695,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         "segment_sequence_base": ("ctx->segment_count", "swapz_u32", 4),
         "segment_trimmed": ("ctx->segment_count", "swapz_u8", 1),
         "segment_roles": ("ctx->segment_count", "swapz_u8", 1),
+        "segment_proven_dead": ("ctx->segment_count", "swapz_u8", 1),
     }
 
     INDEX_ORDER = (
@@ -9676,7 +9703,8 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         "gc_segment_evictions", "segment_mapped_pages",
         "segment_program_counts", "segment_first_page", "segment_last_page",
         "page_prev_in_segment", "page_next_in_segment", "segment_trimmed",
-        "segment_roles", "maps", "live_records", "extent_classes",
+        "segment_roles", "segment_proven_dead", "maps", "live_records",
+        "extent_classes",
         "extent_sequence_delta", "segment_sequence_base",
     )
 
@@ -9729,7 +9757,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         ("ctx->extent_sequence_delta", "kvfree"),
         ("ctx->segment_sequence_base", "kvfree"),
         # Sparse Linux swap layout is allocated by the header validator,
-        # outside the 47 directly inventoried constructor allocations.
+        # outside the 48 directly inventoried constructor allocations.
         ("ctx->segment_backing_pages", "kvfree"),
         ("ctx->batch_bytes", "vfree"),
         ("ctx->gc_bytes_store", "vfree"),
@@ -9745,6 +9773,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         ("ctx->page_next_in_segment", "kvfree"),
         ("ctx->segment_trimmed", "kvfree"),
         ("ctx->segment_roles", "kvfree"),
+        ("ctx->segment_proven_dead", "kvfree"),
         ("ctx->input_page", "vfree"),
         ("ctx->predictor_page", "kvfree"),
         ("ctx->delta64_candidate_page", "kvfree"),
@@ -9849,7 +9878,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         observed_allocations = Counter(
             allocation_pattern.findall(constructor))
         expected_allocations = Counter(self.FIXED_ALLOCATIONS)
-        # Authority-owned initializers cover these 15 unzeroed arrays.
+        # Authority-owned initializers cover these 16 unzeroed arrays.
         # The two remaining sidecars still require allocator zeroing.
         expected_allocations.update(
             (f"ctx->{name}",
@@ -9859,13 +9888,13 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
             observed_allocations, expected_allocations,
             "constructor direct allocation inventory changed; update the "
             "capacity/RAM accounting before accepting the change")
-        self.assertEqual(sum(observed_allocations.values()), 47)
+        self.assertEqual(sum(observed_allocations.values()), 48)
         direct_allocator_calls = re.findall(
             r"\b(?:kzalloc|kcalloc|kmalloc|kmalloc_array|kvmalloc|"
             r"kvmalloc_array|kvcalloc|kvzalloc|vmalloc|vzalloc)\s*\(",
             constructor)
         self.assertEqual(
-            len(direct_allocator_calls), 47,
+            len(direct_allocator_calls), 48,
             "constructor contains an unaccounted direct allocator call")
 
         # Sparse backing translation is allocated by the header-layout
@@ -9886,7 +9915,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         self.assertEqual(sum(observed_frees.values()),
                          sum(observed_allocations.values()) +
                          sum(helper_allocations.values()))
-        self.assertEqual(sum(observed_frees.values()), 48)
+        self.assertEqual(sum(observed_frees.values()), 49)
 
         # Allocation families outside the inventoried direct heap/vmalloc set
         # must not appear silently; each would need explicit accounting first.
@@ -9991,7 +10020,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
     def audit_partial_constructor_ownership(self, constructor, destruction):
         """Bounded source fault-site audit, not a loaded kernel allocation test.
 
-        Each of the 47 direct allocation attempts must have an -ENOMEM path;
+        Each of the 48 direct allocation attempts must have an -ENOMEM path;
         partially built slots and worker lanes must remain zero-initialized
         until their buffers exist. Only the final admitted constructor may
         enable BIO acceptance. Loaded null_blk injection remains mandatory.
@@ -10025,7 +10054,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         preparation = constructor[preparation_start:preparation_end]
 
         # Audit all fixed heap sites, including the optional delta64 scratch
-        # and the per-slot/per-lane partial failures, not just the 17 indexes.
+        # and the per-slot/per-lane partial failures, not just the 18 indexes.
         for expression, _ in self.FIXED_ALLOCATIONS:
             if expression == "ctx":
                 self.assertRegex(
@@ -10233,7 +10262,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
                 destruction)
 
     def test_capacity_index_fault_fixture_matches_constructor_order(self):
-        """Pin the executable 17-site ENOMEM model and reverse-order unwind."""
+        """Pin the executable 18-site ENOMEM model and reverse-order unwind."""
         fixture = (
             ROOT / "tests/runtime/native/mapping/authority.c").read_text()
         function = source_body(
@@ -10247,7 +10276,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         expected_types = [
             self.INDEXES[name][1] for name in self.INDEX_ORDER]
         self.assertEqual(observed_types, expected_types)
-        self.assertIn("CHECK(allocation_count == 17U);", function)
+        self.assertIn("CHECK(allocation_count == 18U);", function)
         self.assertIn(
             "8U * (allocation_count + 1U)", function,
             "fixture must inject every index site plus successful attach "
@@ -10369,7 +10398,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
                 (1 << 64) - 1))
             for name, (scale, element_type, _) in self.INDEXES.items()
         ]
-        self.assertEqual(len(lengths), 17)
+        self.assertEqual(len(lengths), 18)
         payload_bytes = 0
         rounded_index_bytes = 0
         leaf_pte_pages = 0
@@ -10394,15 +10423,15 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
                 leaf_pte_pages, leaf_round_input // 512,
                 model["MAX_UINT64"])
             self.assertIsNotNone(leaf_pte_pages)
-        self.assertEqual(payload_bytes, 884391736)
-        self.assertEqual(rounded_index_bytes, 884436992)
+        self.assertEqual(payload_bytes, 884510742)
+        self.assertEqual(rounded_index_bytes, 884559872)
         # Predicted index bytes are source accounting only. Do not compare
         # them with the measured-host peak-RAM acceptance ceiling.
         self.assertEqual(dict(lengths)["maps"], 541603840)
         leaf_pte_bytes = model["_checked_product"](
             leaf_pte_pages, page_bytes, model["MAX_UINT64"])
-        self.assertEqual(leaf_pte_pages, 434)
-        self.assertEqual(leaf_pte_bytes, 1777664)
+        self.assertEqual(leaf_pte_pages, 435)
+        self.assertEqual(leaf_pte_bytes, 1781760)
         # A trailing partial page changes device identity, not usable segments.
         self.assertEqual(maximum(partition_bytes + 1), logical)
         self.assertEqual(maximum(partition_bytes + page_bytes - 1), logical)
@@ -10433,7 +10462,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
 
         # The optional sparse map is allocated outside the main constructor
         # block. Keep it separately inventoried rather than deleting its free
-        # or weakening the exact 47-site constructor allocation audit.
+        # or weakening the exact 48-site constructor allocation audit.
         self.assertEqual(sparse_layout.count(
             "ctx->segment_backing_pages = kvcalloc("), 1)
         self.assertEqual(sparse_layout.count("bitmap_zalloc("), 1)
@@ -10617,19 +10646,19 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
             (dimensions[scale] * width, name)
             for name, (scale, _, width) in self.INDEXES.items()
         ]
-        self.assertEqual(sum(length for length, _ in allocations), 884391736)
+        self.assertEqual(sum(length for length, _ in allocations), 884510742)
         allocation_pages = [
             (length + page - 1) // page for length, _ in allocations]
-        self.assertEqual(sum(allocation_pages) * page, 884436992)
+        self.assertEqual(sum(allocation_pages) * page, 884559872)
         # Conservative leaf-PTE scale if every current capacity index is
         # vmalloc-backed and independently mapped. Upper-level vmalloc tables,
         # allocator metadata and any kmalloc/slab rounding remain host-measured.
         leaf_pte_pages = sum(
             (pages + 511) // 512 for pages in allocation_pages)
-        self.assertEqual(leaf_pte_pages, 434)
-        self.assertEqual(leaf_pte_pages * page, 1777664)
+        self.assertEqual(leaf_pte_pages, 435)
+        self.assertEqual(leaf_pte_pages * page, 1781760)
         self.assertEqual(max(allocations), (541603840, "maps"))
-        self.assertEqual(len(allocations), 17)
+        self.assertEqual(len(allocations), 18)
         self.assertLess(logical * 20, (1 << 32))
         self.assertLess(physical * 2, (1 << 32))
         # At the top segment-aligned physical u32 geometry, 32-bit

@@ -58,6 +58,13 @@ static struct memory_disk disk;
 static swapz_u8 mixed_roles[MIXED_SEGMENTS];
 static swapz_u32 mixed_segment_maps[MIXED_SEGMENTS];
 static swapz_u32 mixed_program_counts[MIXED_SEGMENTS];
+/* Every seed runs without and with production's lists and shared proofs. */
+static int mixed_with_proofs;
+static swapz_u8 mixed_proven_dead[MIXED_SEGMENTS];
+static swapz_u32 mixed_first_page[MIXED_SEGMENTS];
+static swapz_u32 mixed_last_page[MIXED_SEGMENTS];
+static swapz_u32 mixed_previous_page[LOGICAL_PAGES];
+static swapz_u32 mixed_next_page[LOGICAL_PAGES];
 static swapz_u8 mixed_quarantine[MIXED_PHYSICAL_BLOCKS];
 static swapz_u8 mixed_payloads[MIXED_BATCH_LIMIT][SWAPZ_BLOCK_BYTES];
 /* GC must not alias pending foreground retry inputs. */
@@ -326,8 +333,9 @@ static int mixed_write_run(void *opaque, swapz_u32 start, swapz_u16 blocks,
 	return written == blocks ? 0 : -EIO;
 }
 
-static int mixed_setup(uint32_t seed)
+static int mixed_setup(uint32_t seed, int with_proofs)
 {
+	mixed_with_proofs = with_proofs;
 	mixed_seed = seed;
 	random_state = seed;
 	mixed_step_number = 0;
@@ -366,6 +374,16 @@ static int mixed_setup(uint32_t seed)
 	MIXED_REQUIRE(swapz_enable_segment_program_counts(
 			   &authority, mixed_program_counts, MIXED_SEGMENTS) == 0,
 		      "PROGRAM_COUNTS");
+	if (with_proofs) {
+		MIXED_REQUIRE(swapz_enable_segment_page_lists(
+				   &authority, mixed_first_page, mixed_last_page,
+				   mixed_previous_page, mixed_next_page,
+				   MIXED_SEGMENTS, LOGICAL_PAGES) == 0,
+			      "PAGE_LISTS");
+		MIXED_REQUIRE(swapz_enable_segment_dead_proofs(
+				   &authority, mixed_proven_dead,
+				   MIXED_SEGMENTS) == 0, "DEAD_PROOFS");
+	}
 	authority.dead_segment_recycle = mixed_recycle;
 	authority.dead_segment_recycle_opaque = mixed_quarantine;
 	memset(&engine, 0, sizeof(engine));
@@ -410,9 +428,17 @@ static int mixed_verify_full_map(void)
 	swapz_engine_invalidate_read_cache(&engine);
 	MIXED_REQUIRE(!authority.in_flight && !authority.batch_pending &&
 		      !authority.batch_replaying, "UNACKNOWLEDGED_INFLIGHT");
+	MIXED_REQUIRE(!mixed_with_proofs ||
+		      authority.open_segment >= MIXED_SEGMENTS ||
+		      !mixed_proven_dead[authority.open_segment],
+		      "OPEN_SEGMENT_PROVEN_DEAD");
 	for (swapz_u32 logical = 0; logical < LOGICAL_PAGES; ++logical) {
 		const struct swapz_map *map = &maps[logical];
 
+		MIXED_REQUIRE(!mixed_with_proofs || !map->valid ||
+			      !mixed_proven_dead[map->start_block /
+						 SWAPZ_SEGMENT_BLOCKS],
+			      "LIVE_SEGMENT_PROVEN_DEAD");
 		MIXED_REQUIRE(map->generation == reference_generation[logical],
 			      "STALE_GENERATION");
 		MIXED_REQUIRE(!!map->valid == !!reference_valid[logical],
@@ -710,11 +736,11 @@ static int mixed_write_batch(void)
 	return 0;
 }
 
-static int run_mixed_seed(uint32_t seed)
+static int run_mixed_seed_mode(uint32_t seed, int with_proofs)
 {
 	unsigned int rotation_count = 0;
 
-	MIXED_REQUIRE(mixed_setup(seed) == 0, "MIXED_SETUP");
+	MIXED_REQUIRE(mixed_setup(seed, with_proofs) == 0, "MIXED_SETUP");
 	for (unsigned int step = 0; step < MIXED_STEPS; ++step) {
 		swapz_u32 operation = next_random() % 100U;
 		swapz_u32 logical = next_random() % LOGICAL_PAGES;
@@ -776,6 +802,11 @@ static int run_mixed_seed(uint32_t seed)
 	       rotation_count);
 	mixed_active = 0;
 	return 0;
+}
+
+static int run_mixed_seed(uint32_t seed)
+{
+	return run_mixed_seed_mode(seed, 0) || run_mixed_seed_mode(seed, 1);
 }
 
 int main(void)

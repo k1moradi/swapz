@@ -201,6 +201,16 @@ struct swapz_authority {
 	 * the authoritative full logical-map scan before segment reuse.
 	 */
 	swapz_u32 *segment_program_counts;
+	/*
+	 * Optional deadness proofs, one byte per segment. Nonzero means that a
+	 * complete scan of maps[] found no mapping into the segment and that the
+	 * segment has not been opened since. Mappings are only ever published into
+	 * an opened segment, so the proof holds until the claim that clears it.
+	 * One scan proves every dead segment; without this array each claim and
+	 * each final release repeats the scan for a single segment.
+	 */
+	swapz_u8 *segment_proven_dead;
+	unsigned long long full_map_proofs;
 	/* Optional exact logical-page membership lists per physical segment. */
 	swapz_u32 *segment_first_page;
 	swapz_u32 *segment_last_page;
@@ -310,6 +320,15 @@ int swapz_enable_segment_mapping_counts(struct swapz_authority *authority,
 int swapz_enable_segment_program_counts(struct swapz_authority *authority,
 				      swapz_u32 *segment_program_counts,
 				      swapz_u32 segment_count);
+/* Attach the deadness-proof array to a fresh authority that already has exact
+ * mapping counts and page lists. No segment starts out proven. */
+int swapz_enable_segment_dead_proofs(struct swapz_authority *authority,
+				     swapz_u8 *segment_proven_dead,
+				     swapz_u32 segment_count);
+/* Prove every dead segment with one scan of maps[]. Ordered owner only. A
+ * mapping into a segment whose cached count is zero is corruption: nothing is
+ * proven and -EUCLEAN is returned. */
+int swapz_refresh_dead_proofs(struct swapz_authority *authority);
 int swapz_enable_segment_page_lists(struct swapz_authority *authority,
 				  swapz_u32 *segment_first_page,
 				  swapz_u32 *segment_last_page,

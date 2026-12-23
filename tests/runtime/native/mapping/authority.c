@@ -152,8 +152,8 @@ static int test_selected_card_geometry_and_memory_scaling(void)
 	const swapz_u32 expected_segments = 119006U;
 	const swapz_u64 expected_mapper_bytes = 110920466432ULL;
 	const swapz_u64 expected_linux_swap_bytes = 110920462336ULL;
-	const swapz_u64 expected_index_bytes = 884391736ULL;
-	const swapz_u64 expected_page_rounded_bytes = 884436992ULL;
+	const swapz_u64 expected_index_bytes = 884510742ULL;
+	const swapz_u64 expected_page_rounded_bytes = 884559872ULL;
 	const swapz_u64 expected_largest_allocation = 541603840ULL;
 	const swapz_u32 near_u32_physical = 0xffffff00U;
 	const swapz_u32 near_u32_logical = 3817748224U;
@@ -203,7 +203,7 @@ static int test_selected_card_geometry_and_memory_scaling(void)
 		(sizeof(swapz_u16) + 2U * sizeof(swapz_u8)) +
 		(swapz_u64)segment_count *
 		(8U * sizeof(swapz_u32) + sizeof(swapz_u16) +
-		 2U * sizeof(swapz_u8));
+		 3U * sizeof(swapz_u8));
 	CHECK(index_bytes == expected_index_bytes);
 	CHECK((swapz_u64)expected_logical_pages * sizeof(struct swapz_map) ==
 	      expected_largest_allocation);
@@ -221,12 +221,12 @@ static int test_selected_card_geometry_and_memory_scaling(void)
 		8U * round_up_4k((swapz_u64)segment_count *
 				 sizeof(swapz_u32)) +
 		round_up_4k((swapz_u64)segment_count * sizeof(swapz_u16)) +
-		2U * round_up_4k((swapz_u64)segment_count *
+		3U * round_up_4k((swapz_u64)segment_count *
 				 sizeof(swapz_u8));
 	CHECK(rounded_bytes == expected_page_rounded_bytes);
-	CHECK(rounded_bytes - index_bytes == 45256ULL);
+	CHECK(rounded_bytes - index_bytes == 49130ULL);
 
-	/* Count leaf PTE pages if all 17 current indexes are independently
+	/* Count leaf PTE pages if all 18 current indexes are independently
 	 * vmalloc-backed. Actual vmalloc/slab metadata and shared upper page-table
 	 * levels remain loaded-host measurements. */
 	leaf_pte_pages =
@@ -242,10 +242,10 @@ static int test_selected_card_geometry_and_memory_scaling(void)
 					 sizeof(swapz_u32)) +
 		leaf_pte_pages_4k((swapz_u64)segment_count *
 				   sizeof(swapz_u16)) +
-		2U * leaf_pte_pages_4k((swapz_u64)segment_count *
+		3U * leaf_pte_pages_4k((swapz_u64)segment_count *
 					 sizeof(swapz_u8));
-	CHECK(leaf_pte_pages == 434ULL);
-	CHECK(leaf_pte_pages * SWAPZ_BLOCK_BYTES == 1777664ULL);
+	CHECK(leaf_pte_pages == 435ULL);
+	CHECK(leaf_pte_pages * SWAPZ_BLOCK_BYTES == 1781760ULL);
 
 	/* Exercise the top aligned u32 geometry without allocating it.
 	 * On 32-bit systems its physical liveness index is unaddressable even
@@ -292,7 +292,7 @@ static int test_16gib_fixture_maximum_capacity(void)
 	const swapz_u32 expected_segments = 16383U;
 	const swapz_u64 expected_mapper_bytes = 15268315136ULL;
 	const swapz_u64 expected_linux_swap_bytes = 15268311040ULL;
-	const swapz_u64 expected_index_bytes = 121739228ULL;
+	const swapz_u64 expected_index_bytes = 121755611ULL;
 	const swapz_u32 total_blocks =
 		(swapz_u32)(partition_bytes / SWAPZ_BLOCK_BYTES);
 	const swapz_u32 physical_blocks =
@@ -305,7 +305,7 @@ static int test_16gib_fixture_maximum_capacity(void)
 	struct swapz_map *large_maps;
 	swapz_u16 *live_records;
 	swapz_u8 *extent_classes, *extent_sequence_delta;
-	swapz_u8 *segment_roles, *segment_trimmed;
+	swapz_u8 *segment_roles, *segment_trimmed, *segment_proven_dead;
 	swapz_u32 *segment_sequence_base;
 	swapz_u32 *gc_scores, *gc_io_scores, *gc_segment_evictions;
 	swapz_u32 *segment_mapped_pages, *segment_program_counts;
@@ -334,7 +334,7 @@ static int test_16gib_fixture_maximum_capacity(void)
 	      (sizeof(swapz_u16) + 2U * sizeof(swapz_u8)) +
 	      (swapz_u64)segment_count *
 	      (7U * sizeof(swapz_u32) + sizeof(swapz_u16) +
-	       2U * sizeof(swapz_u8) + sizeof(swapz_u32)) ==
+	       3U * sizeof(swapz_u8) + sizeof(swapz_u32)) ==
 	      expected_index_bytes);
 
 	/* Allocate every capacity-dependent authority/index array used by ctr. */
@@ -362,12 +362,15 @@ static int test_16gib_fixture_maximum_capacity(void)
 				      sizeof(*page_next_in_segment));
 	segment_trimmed = calloc(segment_count, sizeof(*segment_trimmed));
 	segment_roles = calloc(segment_count, sizeof(*segment_roles));
+	segment_proven_dead = calloc(segment_count,
+				     sizeof(*segment_proven_dead));
 	CHECK(large_maps && live_records && extent_classes &&
 	      extent_sequence_delta && segment_sequence_base && gc_scores &&
 	      gc_io_scores && gc_min_live_blocks && gc_segment_evictions &&
 	      segment_mapped_pages && segment_program_counts &&
 	      segment_first_page && segment_last_page && page_prev_in_segment &&
-	      page_next_in_segment && segment_trimmed && segment_roles);
+	      page_next_in_segment && segment_trimmed && segment_roles &&
+	      segment_proven_dead);
 
 	/* The one-past maximum was rejected above before these large arrays. */
 	CHECK(swapz_authority_init(&a, large_maps, live_records, extent_classes,
@@ -390,6 +393,11 @@ static int test_16gib_fixture_maximum_capacity(void)
 						page_next_in_segment,
 						segment_count,
 						expected_logical_pages) == 0);
+	CHECK(swapz_enable_segment_dead_proofs(&a, segment_proven_dead,
+					       segment_count) == 0);
+	/* One scan proves all 119006 segments of the largest geometry. */
+	CHECK(swapz_refresh_dead_proofs(&a) == 0);
+	CHECK(segment_proven_dead[0] && segment_proven_dead[segment_count - 1U]);
 	CHECK(swapz_enable_segment_gc_accounting(&a, gc_scores, gc_io_scores,
 						 gc_min_live_blocks,
 						 segment_count) == 0);
@@ -402,9 +410,10 @@ static int test_16gib_fixture_maximum_capacity(void)
 		 sizeof(*extent_sequence_delta)) +
 		(swapz_u64)segment_count *
 		(7U * sizeof(swapz_u32) + sizeof(swapz_u16) +
-		 2U * sizeof(swapz_u8) + sizeof(*segment_sequence_base));
+		 3U * sizeof(swapz_u8) + sizeof(*segment_sequence_base));
 	CHECK(index_bytes == expected_index_bytes);
 
+	free(segment_proven_dead);
 	free(segment_roles);
 	free(segment_sequence_base);
 	free(segment_trimmed);
@@ -1492,8 +1501,8 @@ static int test_maximum_capacity_raw_cow_and_gc_progress(void)
 
 
 /*
- * Model the exact 17 constructor capacity-index sites with tiny geometry.
- * The real constructor attempts all 17 allocations before testing the combined
+ * Model the exact 18 constructor capacity-index sites with tiny geometry.
+ * The real constructor attempts all 18 allocations before testing the combined
  * null predicate, so injection skips exactly one calloc but still allocates
  * every later site before reverse-order cleanup. Success attaches the real
  * production authority. This never allocates max-capacity memory or claims to
@@ -1512,16 +1521,16 @@ static int test_small_index_failure_and_repeated_lifecycle(void)
 		sizeof(swapz_u32), sizeof(swapz_u32), sizeof(swapz_u32),
 		sizeof(swapz_u32), sizeof(swapz_u32),
 		sizeof(swapz_u32), sizeof(swapz_u32),
-		sizeof(swapz_u8), sizeof(swapz_u8),
+		sizeof(swapz_u8), sizeof(swapz_u8), sizeof(swapz_u8),
 		sizeof(struct swapz_map), sizeof(swapz_u16),
 		sizeof(swapz_u8), sizeof(swapz_u8), sizeof(swapz_u32),
 	};
 	const size_t allocation_count = sizeof(allocation_sizes) /
 					sizeof(allocation_sizes[0]);
-	size_t allocation_lengths[17];
+	size_t allocation_lengths[18];
 	size_t iteration;
 
-	CHECK(allocation_count == 17U);
+	CHECK(allocation_count == 18U);
 	CHECK(swapz_authority_capacity(physical_blocks, &geometry) == 0);
 	CHECK(geometry.maximum_logical_pages == SWAPZ_SEGMENT_BLOCKS);
 	for (iteration = 0U; iteration < 8U; ++iteration)
@@ -1530,16 +1539,17 @@ static int test_small_index_failure_and_repeated_lifecycle(void)
 	allocation_lengths[9] = geometry.maximum_logical_pages;
 	allocation_lengths[10] = segment_count;
 	allocation_lengths[11] = segment_count;
-	allocation_lengths[12] = geometry.maximum_logical_pages;
-	allocation_lengths[13] = physical_blocks;
+	allocation_lengths[12] = segment_count;
+	allocation_lengths[13] = geometry.maximum_logical_pages;
 	allocation_lengths[14] = physical_blocks;
 	allocation_lengths[15] = physical_blocks;
-	allocation_lengths[16] = segment_count;
+	allocation_lengths[16] = physical_blocks;
+	allocation_lengths[17] = segment_count;
 
-	/* 17 injected site failures plus success, repeated 8 times each. */
+	/* 18 injected site failures plus success, repeated 8 times each. */
 	for (iteration = 0; iteration < 8U * (allocation_count + 1U);
 	     ++iteration) {
-		void *allocated_indexes[17] = {0};
+		void *allocated_indexes[18] = {0};
 		size_t site, failure_site = iteration % (allocation_count + 1U);
 		int error = 0;
 		bool allocated_all = false;
@@ -1559,15 +1569,15 @@ static int test_small_index_failure_and_repeated_lifecycle(void)
 			allocated_all = true;
 			error = swapz_authority_init(
 				&temporary_authority,
-				(struct swapz_map *)allocated_indexes[12],
-				(swapz_u16 *)allocated_indexes[13],
-				(swapz_u8 *)allocated_indexes[14],
+				(struct swapz_map *)allocated_indexes[13],
+				(swapz_u16 *)allocated_indexes[14],
+				(swapz_u8 *)allocated_indexes[15],
 				geometry.maximum_logical_pages, physical_blocks);
 			if (!error)
 				error = swapz_enable_extent_sequence_index(
 					&temporary_authority,
-					(swapz_u8 *)allocated_indexes[15],
-					(swapz_u32 *)allocated_indexes[16],
+					(swapz_u8 *)allocated_indexes[16],
+					(swapz_u32 *)allocated_indexes[17],
 					segment_count);
 			if (!error)
 				error = swapz_enable_segment_rotation(
@@ -1593,6 +1603,11 @@ static int test_small_index_failure_and_repeated_lifecycle(void)
 					(swapz_u32 *)allocated_indexes[9],
 					segment_count,
 					geometry.maximum_logical_pages);
+			if (!error)
+				error = swapz_enable_segment_dead_proofs(
+					&temporary_authority,
+					(swapz_u8 *)allocated_indexes[12],
+					segment_count);
 			if (!error)
 				error = swapz_enable_segment_gc_accounting(
 					&temporary_authority,

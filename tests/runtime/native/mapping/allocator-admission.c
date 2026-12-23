@@ -67,7 +67,9 @@ static int quote_rotation(const struct swapz_authority *a, swapz_u32 open,
 
 		if ((prefix && segment == open) || !swapz_dead_segment_eligible(a, segment))
 			continue;
-		error = swapz_prove_dead_segment(a, segment, &proof);
+		/* This fixture has no shared proofs, so nothing is written. */
+		error = swapz_prove_dead_segment((struct swapz_authority *)a,
+						 segment, &proof);
 		if (error) return error;
 		if (proof.reclaim_required && a->dead_segment_recycle) return -EAGAIN;
 		*destination = segment;

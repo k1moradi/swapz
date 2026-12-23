@@ -250,6 +250,13 @@ a source of recovered metadata.
   against the logical map that nothing refers to the segment before reusing it,
   exchanging GC roles or trimming it.
 - Releasing a shared extent must be bounded by the segment, never by
+- One scan of the map proves every dead segment at once and records it in
+  `segment_proven_dead`. A claimed segment loses its proof, so a proof covers one
+  reuse. Open segments and GC destinations never hold one, and publication into a
+  proven segment is `-EUCLEAN`. Never derive a proof from the counters it checks.
+- Freeing or overwriting pages must not scan the map. Check the touched segments
+  through their page lists. Without device DISCARD support do no TRIM work at all;
+  with it, batch emptied segments so that one scan serves many.
   `logical_pages`.
 - GC selects victims by scanning segments and relocates through the per-segment
   page list. It moves only live records, keeps payload and encoding, and never

@@ -962,6 +962,159 @@ static int swapz_verify_segment_authoritative_maps(
 	return 0;
 }
 
+static void swapz_withdraw_dead_proof(struct swapz_authority *a,
+				      swapz_u32 segment)
+{
+	if (segment < a->segment_count)
+		a->segment_proven_dead[segment] = 0;
+}
+
+/*
+ * Scan maps[] once and record which segments no mapping refers to. The scan
+ * stays independent of every cached count: it only compares them afterwards.
+ * A segment that is referenced although its count says zero is corruption. A
+ * positive count without a reference merely keeps that segment out of reuse.
+ *
+ * *target_dead reports the scan's own answer for one segment. The lasting
+ * proofs leave out every opened segment: it can hold staged extents that no
+ * mapping refers to yet, and its next publication would contradict the proof.
+ */
+static int swapz_scan_dead_proofs(struct swapz_authority *a,
+				  int verify_physical_metadata,
+				  const char *transition, swapz_u32 target,
+				  int *target_dead)
+{
+	const char *category = "extent_geometry";
+	swapz_u32 logical, segment;
+
+	memset(a->segment_proven_dead, 1,
+	       (size_t)a->segment_count * sizeof(*a->segment_proven_dead));
+	a->full_map_proofs++;
+	for (logical = 0; logical < a->logical_pages; ++logical) {
+		const struct swapz_map *map = &a->maps[logical];
+
+		swapz_map_proof_resched(logical);
+		if (!map->valid)
+			continue;
+		if (map->start_block >= a->physical_blocks ||
+		    !swapz_legal_class(map->extent_blocks) ||
+		    (map->raw &&
+		     (map->extent_blocks != 1U || map->shared_extent)) ||
+		    (!map->raw && swapz_map_record_index(map) &&
+		     !map->shared_extent) ||
+		    map->extent_blocks > a->physical_blocks - map->start_block ||
+		    map->start_block % SWAPZ_SEGMENT_BLOCKS +
+			    map->extent_blocks > SWAPZ_SEGMENT_BLOCKS)
+			goto corrupt;
+		if (verify_physical_metadata) {
+			swapz_u8 block_offset;
+
+			category = "physical_start";
+			if (a->extent_classes[map->start_block] !=
+				    map->extent_blocks ||
+			    !a->live_records[map->start_block])
+				goto corrupt;
+			category = "physical_interior";
+			for (block_offset = 1U;
+			     block_offset < map->extent_blocks;
+			     ++block_offset)
+				if (a->extent_classes[map->start_block +
+						     block_offset] ||
+				    a->live_records[map->start_block +
+						    block_offset])
+					goto corrupt;
+			category = "extent_geometry";
+		}
+		a->segment_proven_dead[map->start_block /
+				       SWAPZ_SEGMENT_BLOCKS] = 0;
+	}
+	category = "unexpected_reference";
+	for (segment = 0; segment < a->segment_count; ++segment) {
+		if (a->segment_mapped_pages[segment])
+			a->segment_proven_dead[segment] = 0;
+		else if (!a->segment_proven_dead[segment])
+			goto corrupt;
+	}
+	if (target_dead)
+		*target_dead = a->segment_proven_dead[target];
+	swapz_withdraw_dead_proof(a, a->open_segment);
+	swapz_withdraw_dead_proof(a, a->gc_forbidden_open);
+	swapz_withdraw_dead_proof(a, a->gc_destination);
+	if (a->batch_pending)
+		swapz_withdraw_dead_proof(a, a->batch_segment);
+	return 0;
+corrupt:
+	memset(a->segment_proven_dead, 0,
+	       (size_t)a->segment_count * sizeof(*a->segment_proven_dead));
+	return swapz_map_proof_refuse(transition, category, -EUCLEAN);
+}
+
+int swapz_refresh_dead_proofs(struct swapz_authority *a)
+{
+	if (!a || !a->maps || !a->segment_proven_dead)
+		return -EINVAL;
+	if (a->in_flight || a->batch_replaying)
+		return -EBUSY;
+	return swapz_scan_dead_proofs(a, 0, "dead_proof_refresh", 0U, NULL);
+}
+
+/*
+ * Require proof that no mapping refers to this segment. A caller that is about
+ * to exchange GC roles also authenticates the physical metadata of every map,
+ * which always takes a fresh scan.
+ */
+static int swapz_require_dead_proof(struct swapz_authority *a,
+				    swapz_u32 segment,
+				    int verify_physical_metadata,
+				    const char *transition)
+{
+	int error, dead = 0;
+
+	if (!a->segment_proven_dead)
+		return swapz_verify_segment_authoritative_maps(
+			a, segment, ~(swapz_u32)0, 0U,
+			verify_physical_metadata, transition);
+	if (segment >= a->segment_count)
+		return swapz_map_proof_refuse(
+			transition, "invalid_request", -EINVAL);
+	if (!verify_physical_metadata && a->segment_proven_dead[segment])
+		return 0;
+	error = swapz_scan_dead_proofs(a, verify_physical_metadata, transition,
+				       segment, &dead);
+	if (error)
+		return error;
+	if (!dead)
+		return swapz_map_proof_refuse(
+			transition, "unexpected_reference", -EUCLEAN);
+	return 0;
+}
+
+/*
+ * A publication or discard is about to remove the last expected_count mappings
+ * of a closed segment. That alone reuses and erases nothing: every reuse, GC
+ * role exchange and TRIM still needs swapz_require_dead_proof(). So with proofs
+ * enabled the segment's own page list is enough here, and it bounds the work by
+ * the pages being removed. Without proofs, keep the scan of the whole map.
+ */
+static int swapz_verify_final_segment_maps(struct swapz_authority *a,
+					   swapz_u32 segment,
+					   swapz_u32 expected_logical,
+					   swapz_u32 expected_count,
+					   const char *transition)
+{
+	if (!a->segment_proven_dead)
+		return swapz_verify_segment_authoritative_maps(
+			a, segment, expected_logical, expected_count, 0,
+			transition);
+	if (swapz_page_list_validate_segment_complete(a, segment) ||
+	    a->segment_mapped_pages[segment] != expected_count ||
+	    (expected_logical != ~(swapz_u32)0 &&
+	     a->segment_first_page[segment] != expected_logical))
+		return swapz_map_proof_refuse(
+			transition, "final_map_page_list", -EUCLEAN);
+	return 0;
+}
+
 struct swapz_dead_segment_proof {
 	int scanned;
 	int used;
@@ -971,12 +1124,13 @@ struct swapz_dead_segment_proof {
 /*
  * Shared deadness proof for the ordered allocator owner. Eligibility/role
  * checks remain with the caller (GC role exchange has different eligibility).
- * This check never changes authority, counters, descriptors or invokes the
- * recycle hook; a successful proof is not a reservation or a hook result.
+ * This check never changes authority, descriptors or allocator counters and
+ * never invokes the recycle hook; it may only refresh the deadness proofs. A
+ * successful proof is not a reservation or a hook result.
  * Corruption retains the existing fail-only diagnostics and reschedule points.
  * The owner must serialize validation through claim; the result is not a lease.
  */
-static int swapz_prove_dead_segment(const struct swapz_authority *a,
+static int swapz_prove_dead_segment(struct swapz_authority *a,
 				    swapz_u32 segment,
 				    struct swapz_dead_segment_proof *proof)
 {
@@ -1010,8 +1164,7 @@ static int swapz_prove_dead_segment(const struct swapz_authority *a,
 		 * authority. Even a seemingly virgin segment needs the primary-map
 		 * proof: both cached witnesses may be falsely zero after corruption.
 		 */
-		proof_error = swapz_verify_segment_authoritative_maps(
-			a, segment, ~(swapz_u32)0, 0U, 0, transition);
+		proof_error = swapz_require_dead_proof(a, segment, 0, transition);
 		if (proof_error)
 			return -EUCLEAN;
 	} else {
@@ -1099,6 +1252,9 @@ static int swapz_claim_dead_segment(struct swapz_authority *a,
 	if (a->segment_program_counts &&
 	    a->segment_program_counts[segment] != ~(swapz_u32)0)
 		a->segment_program_counts[segment]++;
+	/* Mappings may be published into the segment from here on. */
+	if (a->segment_proven_dead)
+		a->segment_proven_dead[segment] = 0;
 	a->next_block = start;
 	a->open_segment = segment;
 	a->next_segment_probe = (segment + 1U) %
@@ -1247,6 +1403,20 @@ int swapz_enable_segment_page_lists(struct swapz_authority *a,
 	return 0;
 }
 
+int swapz_enable_segment_dead_proofs(struct swapz_authority *a,
+				     swapz_u8 *proven, swapz_u32 count)
+{
+	if (!a || !proven || a->segment_proven_dead ||
+	    !a->segment_mapped_pages || !swapz_segment_page_lists_enabled(a) ||
+	    a->in_flight || a->batch_pending || a->gc_allocation ||
+	    a->next_block || a->open_segment != ~(swapz_u32)0 ||
+	    count != a->segment_count)
+		return -EINVAL;
+	memset(proven, 0, (size_t)count * sizeof(*proven));
+	a->segment_proven_dead = proven;
+	return 0;
+}
+
 int swapz_enable_segment_gc_accounting(struct swapz_authority *a,
 				       swapz_u32 *live_bytes,
 				       swapz_u32 *io_cost,
@@ -1319,7 +1489,7 @@ int swapz_gc_begin_rotation(struct swapz_authority *a, swapz_u32 victim)
  * No mapping, generation or live refcount changes here.
  */
 static int swapz_verify_recovery_victim_dead_for_transition(
-	const struct swapz_authority *a, swapz_u32 segment,
+	struct swapz_authority *a, swapz_u32 segment,
 	int verify_global_map_physical_metadata, const char *transition)
 {
 	swapz_u32 start_block, block;
@@ -1328,9 +1498,8 @@ static int swapz_verify_recovery_victim_dead_for_transition(
 	if (!a || !a->live_records || segment >= a->segment_count)
 		return swapz_map_proof_refuse(
 			transition, "invalid_request", -EINVAL);
-	error = swapz_verify_segment_authoritative_maps(
-		a, segment, ~(swapz_u32)0, 0U,
-		verify_global_map_physical_metadata, transition);
+	error = swapz_require_dead_proof(
+		a, segment, verify_global_map_physical_metadata, transition);
 	if (error)
 		return error;
 	if (a->segment_mapped_pages && a->segment_mapped_pages[segment])
@@ -1351,7 +1520,7 @@ static int swapz_verify_recovery_victim_dead_for_transition(
  * full-map verifier for category-specific refusal diagnostics.
  */
 static int swapz_verify_recovery_victim_dead(
-	const struct swapz_authority *a, swapz_u32 segment,
+	struct swapz_authority *a, swapz_u32 segment,
 	int verify_global_map_physical_metadata)
 {
 	return swapz_verify_recovery_victim_dead_for_transition(
@@ -2243,6 +2412,12 @@ static int swapz_finish_single(struct swapz_authority *a, const struct swapz_tx 
 			error = -EOVERFLOW;
 			goto fail;
 		}
+		/* A proven-dead segment was never opened for this write. */
+		if (a->segment_proven_dead &&
+		    a->segment_proven_dead[new_segment]) {
+			error = -EUCLEAN;
+			goto fail;
+		}
 	}
 	if (swapz_page_list_validate_entry(a, page)) {
 		error = -EUCLEAN;
@@ -2275,8 +2450,8 @@ static int swapz_finish_single(struct swapz_authority *a, const struct swapz_tx 
 	if (a->segment_mapped_pages && old->valid &&
 	    old_segment != new_segment &&
 	    a->segment_mapped_pages[old_segment] == 1U &&
-	    swapz_verify_segment_authoritative_maps(
-		    a, old_segment, page, 1U, 0,
+	    swapz_verify_final_segment_maps(
+		    a, old_segment, page, 1U,
 		    a->gc_allocation ? "gc_raw_final_map" : "raw_final_map")) {
 		error = -EUCLEAN;
 		goto fail;
@@ -2486,7 +2661,12 @@ int swapz_prevalidate_discard_range(struct swapz_authority *a,
 		}
 	}
 
-	if (!error && needs_full_map_proof) {
+	/*
+	 * A discard only removes mappings. With deadness proofs enabled, any later
+	 * reuse or TRIM of a segment it empties needs its own full-map proof, so a
+	 * mapping hidden from the counts is refused there, before bytes are lost.
+	 */
+	if (!error && needs_full_map_proof && !a->segment_proven_dead) {
 		swapz_u32 logical;
 
 		for (logical = 0; logical < a->logical_pages; ++logical) {
@@ -2596,15 +2776,28 @@ int swapz_prevalidate_discard_range(struct swapz_authority *a,
 	 */
 	if (!error && needs_shared_extent_page_list_proof &&
 	    swapz_segment_page_lists_enabled(a)) {
-		swapz_u32 segment;
+		swapz_u32 checked = ~(swapz_u32)0;
+		swapz_u32 index;
 
-		for (segment = 0; segment < a->segment_count; ++segment)
+		/* Only the segments this range touches can lose an extent. */
+		for (index = 0; index < page_count; ++index) {
+			const struct swapz_map *map =
+				&a->maps[first_logical + index];
+			swapz_u32 segment;
+
+			if (!map->valid)
+				continue;
+			segment = map->start_block / SWAPZ_SEGMENT_BLOCKS;
+			if (segment == checked)
+				continue;
+			checked = segment;
 			if (swapz_page_list_validate_segment_complete(a, segment)) {
 				error = swapz_map_proof_refuse(
 					"discard_range",
 					"extent_release_page_list", -EUCLEAN);
 				break;
 			}
+		}
 	}
 
 	return error;
@@ -2642,15 +2835,13 @@ int swapz_discard_page(struct swapz_authority *a, swapz_u32 logical_page)
 		    !a->segment_mapped_pages[old_segment])
 			return -EUCLEAN;
 		/*
-		 * The DM worker may issue immediate whole-segment DISCARD when this
-		 * appears to be the last mapping in a CLOSED segment. Prove from the
-		 * primary map that this logical page really is the sole reference
-		 * before mutating the sidecars that make that reclaim admissible.
+		 * This appears to be the last mapping in a CLOSED segment. Check
+		 * that before the sidecars that make its reclaim admissible change.
 		 */
 		if (old_segment != a->open_segment &&
 		    a->segment_mapped_pages[old_segment] == 1U &&
-		    swapz_verify_segment_authoritative_maps(
-			    a, old_segment, logical_page, 1U, 0,
+		    swapz_verify_final_segment_maps(
+			    a, old_segment, logical_page, 1U,
 			    a->gc_allocation ? "gc_discard_final_map" :
 			    "discard_final_map"))
 			return -EUCLEAN;
@@ -2790,6 +2981,11 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 	page_lists_enabled = swapz_segment_page_lists_enabled(a);
 	if ((a->segment_mapped_pages || gc_enabled || page_lists_enabled) &&
 	    new_segment >= a->segment_count) {
+		error = -EUCLEAN;
+		goto fail;
+	}
+	/* A proven-dead segment was never opened for this write. */
+	if (a->segment_proven_dead && a->segment_proven_dead[new_segment]) {
 		error = -EUCLEAN;
 		goto fail;
 	}
@@ -3137,9 +3333,9 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 			if (delta->segment != new_segment &&
 			    a->segment_mapped_pages[delta->segment] ==
 				    delta->mapped_pages &&
-			    swapz_verify_segment_authoritative_maps(
+			    swapz_verify_final_segment_maps(
 				    a, delta->segment, ~(swapz_u32)0,
-				    delta->mapped_pages, 0,
+				    delta->mapped_pages,
 				    a->gc_allocation ? "gc_batch_final_map" :
 				    "batch_final_map")) {
 				error = -EUCLEAN;

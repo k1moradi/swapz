@@ -20,7 +20,7 @@ SUITES = {
     "mapping": (
         "zero-write-elision", "mapping-authority", "authority-throughput",
         "transaction-publication", "write-verification",
-        "dead-segment-reclamation", "raw-discard", "online-packing",
+        "dead-segment-reclamation", "dead-proofs", "raw-discard", "online-packing",
         "randomized-authority"),
     "lower-io": (
         "flush-ordering", "lower-write-aggregation", "window-policy",

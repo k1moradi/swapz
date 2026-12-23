@@ -159,7 +159,8 @@ These run in the native target (`tests/suites/Makefile`).
 - **RAM extents and reads:** malformed geometry returns `-ESTALE` without lower I/O;
   a wrong CRC returns `-EBADMSG`; the caller's buffer never changes on failure.
 - **Mapping:** randomized authority against a model; transaction publication;
-  allocator admission; dead segments; zero and RAW writes; multi-page DISCARD that
+  allocator admission; dead segments, with and without shared proofs in every random
+  sequence; zero and RAW writes; multi-page DISCARD that
   is all or nothing, including pages that cross a segment or exceed capacity.
 - **GC:** cost accounting, rotation, high occupancy, forbidden victims, recovery
   policy, and scan scaling up to 27,080,192 logical pages. Failed and short

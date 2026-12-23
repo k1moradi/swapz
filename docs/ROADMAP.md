@@ -26,7 +26,6 @@ Each kernel update or new swapz commit needs a new full test, install and arming
 | Install that survives kernel updates | Owner decision: today a new kernel boots without swap until swapz is qualified for it |
 | Fall back to ordinary swap when swapz cannot start | Owner decision; the current rule is no swap |
 | Asynchronous segment DISCARD | Measured stalls. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
-| Cheaper proof that a freed segment is dead | Each 1 MiB segment freed scans the whole 74 MB map, about 10 ms of CPU, and the kernel logs `swapz_worker hogged CPU`. The proof must stay independent of the counters it checks |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
 | Exact-content deduplication (59) | Measured overlap in real content. Needs full byte comparison, reference counts and copy-on-write |
@@ -49,7 +48,7 @@ The full rows, numbers and evidence are in `docs/ROADMAP.md` at commit `3c176525
 | 3, 25, 37 | One authority; prepare around it; one detached immutable lower WRITE (K=1) |
 | 4, 7, 104 | Unbound preparation queue; CPU-bound ordered queue |
 | 9, 10 | Payload CRC during preparation; immutable metadata validated once |
-| 28, 44, 71 | Exact mapped-page count per segment; O(1) dead-segment rejection |
+| 28, 44, 71 | Exact mapped-page count per segment; O(1) dead-segment rejection; one map scan proves all dead segments |
 | 29, 70 | Whole-segment DISCARD with duplicate suppression |
 | 33 | The kernel's CRC32C |
 | 36, 93 | ID36 pressure gate with a preallocated native replay |

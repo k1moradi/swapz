@@ -86,7 +86,7 @@ pool, the immutable run being written, and payload caches. `read_metadata_cache`
 historical name: it caches payload blocks. None of it can be rebuilt from the partition,
 so a reboot or hibernation loses the swap contents.
 
-**RAM cost:** 28 bytes per logical page, 4 bytes per physical block and 36 bytes per
+**RAM cost:** 28 bytes per logical page, 4 bytes per physical block and 37 bytes per
 1 MiB segment, plus fixed buffers. That is about 120 MiB for the 16 GiB partition on the
 Lubuntu host.
 

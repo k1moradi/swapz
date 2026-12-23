@@ -20,7 +20,7 @@ endif
 CPPFLAGS += -I$(KERNEL)
 
 .PHONY: test-all test-codec test-mapping test-gc test-lower-io test-concurrency test-predictor test-anon-page-analyzer test-userspace test-replay-helper clean
-PROGRAMS := io-replay-native codec-roundtrip ram-extent extent-geometry anon-page-analyzer zero-write-elision mapping-authority authority-throughput transaction-publication write-verification dead-segment-reclamation raw-discard online-packing randomized-authority allocator-admission gc-forbidden-victim gc-cost-accounting gc-recovery-policy gc-scan-scaling gc-rotation gc-engine-rotation gc-high-occupancy flush-ordering lower-write-aggregation window-policy preparation-slots preparation-codec-result preparation-publication-lifetime lane-gap superblock swapzctl-status swapz-primary-policy swapz-primary-mount-namespace
+PROGRAMS := io-replay-native codec-roundtrip ram-extent extent-geometry anon-page-analyzer zero-write-elision mapping-authority authority-throughput transaction-publication write-verification dead-segment-reclamation dead-proofs raw-discard online-packing randomized-authority allocator-admission gc-forbidden-victim gc-cost-accounting gc-recovery-policy gc-scan-scaling gc-rotation gc-engine-rotation gc-high-occupancy flush-ordering lower-write-aggregation window-policy preparation-slots preparation-codec-result preparation-publication-lifetime lane-gap superblock swapzctl-status swapz-primary-policy swapz-primary-mount-namespace
 
 io-replay-native_SRC := $(BENCHMARK)/io-replay-native.c
 io-replay-native_LDLIBS := -pthread
@@ -46,6 +46,7 @@ authority-throughput_SRC := $(NATIVE)/mapping/authority-throughput.c $(AUTH) $(C
 transaction-publication_SRC := $(NATIVE)/mapping/transaction-publication.c $(AUTH) $(CODEC)
 write-verification_SRC := $(NATIVE)/mapping/write-verification.c $(ENGINE) $(AUTH) $(CODEC)
 dead-segment-reclamation_SRC := $(NATIVE)/mapping/dead-segment.c $(AUTH) $(CODEC)
+dead-proofs_SRC := $(NATIVE)/mapping/dead-proofs.c $(AUTH) $(CODEC)
 raw-discard_SRC := $(NATIVE)/mapping/raw-discard.c $(AUTH) $(CODEC)
 online-packing_SRC := $(NATIVE)/mapping/online-packing.c $(ENGINE) $(AUTH) $(CODEC)
 randomized-authority_SRC := $(NATIVE)/mapping/randomized-authority.c $(ENGINE) $(AUTH) $(CODEC)
@@ -182,11 +183,11 @@ test-predictor: $(OUT)/predictor-qualification test-anon-page-analyzer
 
 # All shared native objects and target binaries remain explicit Make
 # prerequisites. Only output-independent native execution may resume after byte-exact checks.
-test-mapping: $(OUT)/zero-write-elision $(OUT)/mapping-authority $(OUT)/authority-throughput $(OUT)/transaction-publication $(OUT)/write-verification $(OUT)/dead-segment-reclamation $(OUT)/raw-discard $(OUT)/online-packing $(OUT)/randomized-authority $(OUT)/allocator-admission
+test-mapping: $(OUT)/zero-write-elision $(OUT)/mapping-authority $(OUT)/authority-throughput $(OUT)/transaction-publication $(OUT)/write-verification $(OUT)/dead-segment-reclamation $(OUT)/dead-proofs $(OUT)/raw-discard $(OUT)/online-packing $(OUT)/randomized-authority $(OUT)/allocator-admission
 	@python3 -B "$(ROOT)/tests/tools/native-resume.py" mapping \
 	  $(OUT)/zero-write-elision $(OUT)/mapping-authority $(OUT)/authority-throughput \
 	  $(OUT)/transaction-publication $(OUT)/write-verification \
-	  $(OUT)/dead-segment-reclamation $(OUT)/raw-discard \
+	  $(OUT)/dead-segment-reclamation $(OUT)/dead-proofs $(OUT)/raw-discard \
 	  $(OUT)/online-packing $(OUT)/randomized-authority
 	@"$(OUT)/allocator-admission"
 

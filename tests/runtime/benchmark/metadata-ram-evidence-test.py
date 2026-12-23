@@ -100,14 +100,14 @@ class SyntheticRamEvidenceTest(unittest.TestCase):
                     ram.maximum_logical_pages_for_partition(invalid_bytes))
         self.assertEqual(
             ram.capacity_index_estimate(27_080_192, 30_465_536),
-            {"array_count": 17, "payload_bytes": 884_391_736,
-             "page_rounded_bytes": 884_436_992})
+            {"array_count": 18, "payload_bytes": 884_510_742,
+             "page_rounded_bytes": 884_559_872})
         self.assertEqual(
             ram.capacity_index_estimate(
                 27_080_192, 30_465_536,
                 sparse_segment_translation=True),
-            {"array_count": 18, "payload_bytes": 884_867_760,
-             "page_rounded_bytes": 884_916_224})
+            {"array_count": 19, "payload_bytes": 884_986_766,
+             "page_rounded_bytes": 885_039_104})
         policy_path = Path(__file__).resolve().parents[3] / (
             "docs/production-acceptance.json")
         policy = json.loads(policy_path.read_text(encoding="utf-8"))

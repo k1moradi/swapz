@@ -244,7 +244,8 @@ def main() -> None:
     require("static u64 swapz_authority_metadata_ram_bytes(" in target and
             "sizeof(struct swapz_map) + 2U * sizeof(swapz_u32)" in target and
             "sizeof(swapz_u16) + 2U * sizeof(swapz_u8)" in target and
-            "8U * sizeof(swapz_u32) + sizeof(swapz_u16) +" in target,
+            "8U * sizeof(swapz_u32) + sizeof(swapz_u16) +" in target and
+            "3U * sizeof(swapz_u8));" in target,
             "Production must expose the exact geometry-scaled RAM authority footprint")
     require("authority_metadata_ram=%llu" in target and
             "read_payload_cache_ram=%llu" in target,
