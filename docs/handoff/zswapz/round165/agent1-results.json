@@ -3,22 +3,17 @@
   "agent": 1,
   "kind": "stock-kernel-zswap-cooperation-and-first-install",
   "date": "2026-12-22",
-  "kernel_release": "7.0.0-48-generic",
+  "kernel_release": "7.0.0-56-generic",
   "qualified_source": {
-    "commit": "e3b749a661976e0f492fe8fe21365cc2992f116a",
+    "commit": "0429dda0ae9d7b55b981be99ac041e5dd7e67af9",
+    "kernel_release": "7.0.0-56-generic",
     "make_test_full": "PASS",
     "stages_passed": 5,
     "stages_total": 5,
-    "report_commit": "442206c54def8d9649e1d2af2747781dfcf82069",
+    "report_commit": "a88b8ccd4daf162f6dba05703a5ddc2b5a48ba12",
     "make_install": "PASS",
-    "qualification_import": "PASS"
-  },
-  "current_source": {
-    "commit": "98d780cc80f96e13e61e736da27dba758c8cad2a",
-    "make_test_full": "NOT_CLAIMED",
-    "focused_suites": "PASS",
-    "loaded_lifecycle_null_blk_in_service_sandbox": "PASS at 9786ef23",
-    "observer_rehearsal_live_mapper": "PASS except rehearsal-specific reasons"
+    "qualification_import": "PASS",
+    "ci": "PASS"
   },
   "zswap_cooperation_dev_sda4": {
     "commit": "c63ce160",
@@ -48,11 +43,12 @@
     "pairs": 1,
     "claim": "directional only"
   },
-  "armed": false,
+  "armed": true,
   "cold_boot_observed": "NO",
   "production_qualified": false,
-  "blocked_on": "owner reboot into the upgraded kernel, then qualification and arming there",
+  "blocked_on": "owner reboot",
   "phase_a": "BLOCKED",
   "phase_b_direct_compressed_handoff": "OFF",
-  "issue_comment": "BLOCKED: invalid GitHub API token on host"
+  "issue_comment": "BLOCKED: invalid GitHub API token on host",
+  "trial_kernel_release": "7.0.0-48-generic"
 }

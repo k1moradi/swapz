@@ -1,6 +1,7 @@
 # Round165 Agent1 evidence — stock-kernel zswap cooperation
 
-Date: 2026-12-22. Host: Lubuntu, x86_64, kernel 7.0.0-48-generic, Secure Boot on.
+Date: 2026-12-22 and 2026-12-23. Host: Lubuntu, x86_64, Secure Boot on. Kernel
+7.0.0-48-generic for the trials, 7.0.0-56-generic for the installed package.
 Target: `/dev/sda4` only (existing SWAPSPACE2 partition on a removable USB stick
 that also holds the root filesystem).
 
@@ -16,19 +17,28 @@ compressed handoff is involved. AUTH=0 for those paths is unchanged.
 |---|---|
 | `e3b749a6` | `make test_full` PASS, five of five stages, report commit `442206c5`; CI green; first real `make install` succeeded |
 | `9786ef23` | Adds the boot-graph and kernel-upgrade fixes (packaging, unit, tests, docs). Focused suites and the loaded lifecycle pass |
-| `98d780cc` | Adds the boot-observer and health-monitor fixes. Focused suites and a live observer rehearsal pass. **No `make test_full` result is claimed here for this source** |
+| `98d780cc` | Adds the boot-observer and health-monitor fixes. Focused suites and a live observer rehearsal pass |
+| `0429dda0` | Test-fixture fixes only on top of that. **Qualified, installed and armed on 7.0.0-56:** `make test_full` PASS, five of five stages, report commit `a88b8ccd`; CI green |
 
-`e3b749a6` was qualified and installed for kernel 7.0.0-48. The owner started a
-system upgrade to 7.0.0-56 the same evening, so swapz was not armed: the next
-boot would have refused the old module and, with the ordinary swap entry
-disabled, had no swap. The installed package is inert. All units are disabled,
-no arm record exists, and `/etc/fstab` still activates ordinary swap.
+The owner upgraded to kernel 7.0.0-56 and rebooted. The 7.0.0-48 package was
+then removed on the new kernel, the first real use of that path, and `0429dda0`
+was qualified, installed and imported there. The boot harness is armed, the
+mapper, boot verifier and health monitor are enabled, and the ordinary swap line
+in `/etc/fstab` is commented out (original kept as `/etc/fstab.before-swapz`).
+The whole boot graph has no ordering cycle and the partition header is
+unchanged. Ordinary swap stays active until the owner reboots.
+
+Two earlier qualification attempts on 7.0.0-56 failed in test fixtures, not in
+the product: a mock resolved `rm` through the caller's `PATH` and looped
+(`2110f6b5`), and a 30-second hang guard expired while another build stalled the
+shared USB stick (`4ff7c414`).
 
 ## Zswap cooperation on `/dev/sda4`
 
 Source `c63ce160`, `algorithm-physical.py --zswap-cooperation`: PASS. The kernel
 module sources are identical in `c63ce160`, `e3b749a6` and `98d780cc`; the
-coordinator, packaging and tests changed.
+coordinator, packaging and tests changed. They are also identical in
+`0429dda0`.
 
 - 192 MiB workload, 64 MiB resident limit, 16 MiB zswap limit, two workers.
 - 98,304 pages verified, 0 mismatched bytes, no OOM event, no decompression failure.
@@ -98,13 +108,10 @@ buffer wrapped, so only its phase times are usable.
 
 ## Not verified
 
-- A production start at boot. It needs `make test_full`, install and arming on
-  the running kernel, then an owner reboot.
+- A production start at boot. Everything is armed; it needs the owner's reboot.
 - The shutdown path. systemd may run its own `swapoff` for the alias units while
   the manager stops. Swap contents are volatile and the raw header is never
   written, so the expected cost is a failed unit, but this was not observed.
-- Removing a package owned by an older kernel with real DKMS; only the hermetic
-  tests cover it.
 - Sustained GC at high occupancy on real hardware, and endurance.
 - The frozen production acceptance policy, which is unchanged and not met.
 - Behaviour after a kernel upgrade or on another computer: the design then leaves
