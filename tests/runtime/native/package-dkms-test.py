@@ -3029,6 +3029,27 @@ exec "{flock_binary}" "$@"
                     path.chmod(mode)
         self.assertEqual(self.invoke("uninstall").returncode, 0)
 
+    def test_refusal_names_the_file_with_a_second_hard_link(self):
+        # A profiler's build-ID cache links installed files. No digest changes.
+        self.assertEqual(self.invoke("install").returncode, 0)
+        for path in (self.prefix / "sbin/swapzctl", self.installed_module):
+            extra = self.home / "second-link"
+            os.link(path, extra)
+            for action in ("install", "uninstall"):
+                with self.subTest(path=path.name, action=action):
+                    self.module.write_bytes(self.module.read_bytes() + b"x")
+                    self.write_report()
+                    refused = self.invoke(action)
+                    self.assertNotEqual(refused.returncode, 0)
+                    named = [line for line in refused.stderr.splitlines()
+                             if "check=file_metadata" in line]
+                    self.assertEqual(len(named), 1, refused.stderr)
+                    self.assertIn(f"artifact={path.name} ", named[0])
+                    self.assertIn("_links_2 ", named[0])
+                    self.assertNotIn(str(self.home), refused.stderr)
+            extra.unlink()
+        self.assertEqual(self.invoke("uninstall").returncode, 0)
+
     def test_uninstall_failed_reverification_revokes_activation(self):
         self.assertEqual(self.invoke("install").returncode, 0)
         failed = self.invoke("uninstall", {

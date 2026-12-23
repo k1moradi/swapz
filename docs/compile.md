@@ -92,7 +92,8 @@ before that old kernel is purged. Swap itself does not need the old kernel.
 
 Both operations are journaled in `/var/lib/swapz-package-transactions` and roll back on
 failure. If a journal remains, later operations stop until it is recovered; never
-delete it to get past the refusal. The log of a failed DKMS build is
+delete it to get past the refusal. A refused package is named file by file: a second hard
+link is enough. `perf record` run as root makes such links in `/root/.debug`; use `-B`. The log of a failed DKMS build is
 `/var/lib/swapz-package-diagnostics/dkms-build.latest.log`.
 
 Packaging never loads or unloads a module, removes a mapper or changes swap.

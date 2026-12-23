@@ -4018,10 +4018,12 @@ class KernelAdmissionTests(unittest.TestCase):
 
     def test_packaged_kernel_needs_nothing(self) -> None:
         self.write_package(SOURCE_SHA, NEW_KERNEL)
-        for arguments in (("check",), ("build", NEW_KERNEL), ("hook", NEW_KERNEL)):
+        for arguments in (("check",), ("build", NEW_KERNEL)):
             result = self.run_helper(*arguments)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("NOT_NEEDED", result.stdout)
+        hooked = self.run_helper("hook", NEW_KERNEL)
+        self.assertEqual((hooked.returncode, hooked.stdout, hooked.stderr), (0, "", ""))
         self.assertEqual(list(self.store.iterdir()), [])
         self.assertEqual(self.calls(), [])
         self.assertIn("state=qualified", self.run_helper("status").stdout)
@@ -4170,6 +4172,10 @@ class KernelAdmissionTests(unittest.TestCase):
         self.assertIn("step=preconditions", result.stderr)
         (self.package / ".swapz-qualification").chmod(0o666)
         self.assert_refused(self.run_helper("check"), "package record is not trusted")
+        hooked = self.run_helper("hook", NEW_KERNEL)
+        self.assertEqual(hooked.returncode, 0)
+        self.assertIn("package record is not trusted", hooked.stderr)
+        self.assertIn("WARNING: no module", hooked.stderr)
 
     def test_secure_boot_needs_a_signature(self) -> None:
         (self.root / "sys/firmware/efi").mkdir(parents=True)

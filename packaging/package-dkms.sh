@@ -759,7 +759,17 @@ verify_owned() {
 # Called only on a definitively rejected existing install. Recorded digests
 # help explain the rejection but cannot make an unverified marker authoritative.
 report_existing_package_drift() {
-  local stored_module_sha stored_cli_sha
+  local stored_module_sha stored_cli_sha file_index path mode observed
+  # Name each unsafe file: a second hard link, for example, changes no digest.
+  for ((file_index=0; file_index<=${#package_files[@]}; ++file_index)); do
+    path="${package_files[file_index]:-$installed_module}"
+    mode="${package_file_modes[file_index]:-644}"
+    [[ -e "$path" || -L "$path" ]] || continue
+    installed_file_metadata "$path" "$mode" && continue
+    observed="$(stat -c 'type_%F_mode_%a_links_%h' -- "$path" 2>/dev/null || echo unavailable)"
+    printf 'SWAPZ_PACKAGE_DIAGNOSTIC artifact=%s check=file_metadata expected=type_regular_file_mode_%s_links_1_owned_by_installer observed=%s next=inspect_owner_mode_and_hard_links_read_only retained_state=unchanged\n' \
+      "${path##*/}" "$mode" "${observed// /_}" >&2
+  done
   installed_directory_metadata "$src" 755 || return 0
   installed_file_metadata "$src/$qualification_marker" 644 || return 0
   stored_module_sha="$(sed -n 's/^module_sha256=\([0-9a-f]\{64\}\)$/\1/p' "$src/$qualification_marker" 2>/dev/null || true)"

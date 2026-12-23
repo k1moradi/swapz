@@ -6,8 +6,8 @@ What to do next, and what has already been decided. Rules for the code are in
 
 ## Next work
 
-1. **Observe a shutdown with swapz active** on the Lubuntu host. Boot is proven since
-   2026-12-23.
+1. **Observe a boot into another kernel and a shutdown with swapz active** on the Lubuntu
+   host. Ordinary boots are proven since 2026-12-23.
 2. **Run sustained load** on the real partition: high occupancy with incompressible
    pages, GC and overwrites, with byte-exact checks and bounded memory.
 3. **Endurance:** days of normal use with the health monitor's evidence.

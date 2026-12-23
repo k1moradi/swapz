@@ -403,6 +403,9 @@ hook)
 	# arrive after the kernel; their own hook then runs this again.
 	[[ -f $modules_root/$release/build/Makefile ]] || exit 0
 	compgen -G "$sources/swapz-*/.swapz-qualification" >/dev/null || exit 0
+	# Say nothing about the packaged kernel. Without a readable record, go on:
+	# the build below then reports what is wrong.
+	[[ $(read_package 2>/dev/null; echo "$package_kernel") != "$release" ]] || exit 0
 	echo "swapz: building the swap module for kernel $release"
 	# A separate process, so that errexit stays in force inside it.
 	if "$BASH" -- "$0" build "$release"; then
