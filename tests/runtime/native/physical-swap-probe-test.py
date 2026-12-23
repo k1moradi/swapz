@@ -1027,6 +1027,119 @@ class PhysicalSwapProbeTests(unittest.TestCase):
             workload._run_workload.call_args.kwargs["development_progress_aware_psi"],
             True)
 
+    @staticmethod
+    def cooperation_module():
+        path = Path(probe.__file__).with_name("zswap-cooperation.py")
+        specification = importlib.util.spec_from_file_location(
+            "zswap_cooperation_under_trial", path)
+        module = importlib.util.module_from_spec(specification)
+        specification.loader.exec_module(module)
+        return module
+
+    @staticmethod
+    def cooperation_evidence():
+        return {
+            "schema": "swapz-zswap-cooperation-v1", "backing": "swapz",
+            "verdict": "PASS", "problems": [],
+            "total": {
+                "zswap": {"zswpin": 5, "zswpout": 30000, "zswpwb": 20000},
+                "lower": {"read_requests": 1, "read_bytes": 4096,
+                          "write_requests": 1, "write_bytes": 60 << 20},
+                "swapz": {"logical_write": 20000 * 4096, "logical_read": 4096,
+                          "physical_write": 50 << 20, "physical_read": 4096,
+                          "failed": 0, "error": 0}},
+            "final_failed": 0, "final_error": 0,
+            "expected_verified_pages": 8, "verified_pages": 8,
+            "mismatched_pages": 0, "mismatched_bytes": 0, "oom_events": 0,
+            "decompress_failures": 0, "released": True,
+            "kernel_errors": False}
+
+    def run_cooperation(self, evidence, *, active="swapz-demo-physical-1"):
+        mapper = "/dev/mapper/swapz-demo-physical-1"
+        workload, policy, _result = self.algorithm_workload_fixture()
+        cooperation = self.cooperation_module()
+        with ExitStack() as stack:
+            for name, value in (
+                    ("_verify_owned_mapper", mapper),
+                    ("block_identity", (253, 12)),
+                    ("_algorithm_real_swap_workload", (workload, policy)),
+                    ("_zswap_cooperation_module", cooperation),
+                    ("_git_result", subprocess.CompletedProcess(
+                        [], 0, stdout="oracle"))):
+                stack.enter_context(mock.patch.object(
+                    probe, name, return_value=value))
+            commands = stack.enter_context(mock.patch.object(probe, "_run"))
+            stack.enter_context(mock.patch.object(
+                probe, "_active_swap_for",
+                side_effect=[None, {"used_kib": 0}]))
+            stack.enter_context(mock.patch.object(
+                cooperation, "discover_backing",
+                return_value={"mapper": active}))
+            qualify = stack.enter_context(mock.patch.object(
+                cooperation, "qualify", return_value=evidence))
+            stack.enter_context(mock.patch("sys.stdout", io.StringIO()))
+            try:
+                record = probe._run_algorithm_live_swap_oracle(
+                    mapper, {"source_sha": "a" * 40, "run_id": "1" * 32,
+                             "dm_name": "owned"},
+                    {"major": 8, "minor": 4}, Path("/private"),
+                    zswap_cooperation=True)
+            finally:
+                # The exact-attribution workload must never run as well.
+                workload._run_workload.assert_not_called()
+                self.assertEqual(
+                    [call.args[0][0] for call in commands.call_args_list],
+                    ["mkswap", "swapon"])
+                self.qualify_calls = qualify.call_count
+        return record
+
+    def test_cooperation_trial_retains_reevaluated_evidence(self):
+        record = self.run_cooperation(self.cooperation_evidence())
+        self.assertEqual((record["status"], self.qualify_calls), ("PASS", 1))
+        with mock.patch.object(probe, "_zswap_cooperation_module",
+                               return_value=self.cooperation_module()):
+            check = lambda value: probe._zswap_cooperation_record_error(
+                value, "a" * 40)
+            self.assertIsNone(check(json.loads(json.dumps(record))))
+            # A stored PASS never outranks the counters beside it.
+            forged = json.loads(json.dumps(record))
+            forged["evidence"]["mismatched_bytes"] = 1
+            self.assertEqual(
+                check(forged), "zswap_cooperation_evidence_contradicts_verdict")
+            for damage in (lambda r: r.pop("evidence"),
+                           lambda r: r.update(status="FAIL"),
+                           lambda r: r["evidence"].update(backing="raw"),
+                           lambda r: r["evidence"].update(schema="other"),
+                           lambda r: r["evidence"].update(problems=["x"]),
+                           lambda r: r["evidence"].pop("total")):
+                broken = json.loads(json.dumps(record))
+                damage(broken)
+                self.assertIsNotNone(check(broken))
+            self.assertIsNotNone(check(None))
+
+    def test_cooperation_trial_refuses_failure_and_foreign_swap(self):
+        failed = self.cooperation_evidence()
+        failed.update(verdict="FAIL", problems=["swapped-in bytes differ"])
+        with self.assertRaisesRegex(probe.ProbeError, "bytes differ"):
+            self.run_cooperation(failed)
+        with self.assertRaisesRegex(probe.ProbeError, "not the owned mapper"):
+            self.run_cooperation(self.cooperation_evidence(), active="foreign")
+        self.assertEqual(self.qualify_calls, 0)
+
+    def test_cooperation_mode_requires_the_owned_development_route(self):
+        base = ["run", "--device", "/dev/x", "--confirm-device", "/dev/x",
+                "--zswap-cooperation"]
+        for extra in ([], ["--development-only"],
+                      ["--development-only", "--algorithm-real-swap",
+                       "--compare-raw"]):
+            with self.subTest(extra=extra), \
+                    mock.patch("sys.stderr", io.StringIO()), \
+                    self.assertRaises(SystemExit):
+                probe.main(base + extra)
+        with self.assertRaisesRegex(probe.ProbeError, "zswap cooperation"):
+            probe.run_probe("/dev/x", "/dev/x", None, None,
+                            zswap_cooperation=True)
+
     def test_algorithm_terminal_first_cause_is_finite_and_fail_closed(self):
         """Source-owned terminal envelopes never export raw oracle stderr."""
         blocked_summary = (

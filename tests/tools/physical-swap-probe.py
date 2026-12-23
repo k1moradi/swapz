@@ -3860,9 +3860,8 @@ def _require_algorithm_pageout_backing(mapper_used_kib, lower_write_bytes):
             f"observed_mapper_used_kib={mapper_used_kib}")
 
 
-def _algorithm_real_swap_workload(source_sha):
-    """Reuse the exact committed primary workload, never a second reclaim model."""
-    relative = "tests/tools/qualify-primary-real-swap.py"
+def _load_committed_tool(source_sha, relative, module_name):
+    """Execute the exact committed bytes of a private workload helper."""
     path = ROOT / relative
     try:
         payload = path.read_bytes()
@@ -3871,8 +3870,7 @@ def _algorithm_real_swap_workload(source_sha):
         raise ProbeError("bounded real-swap workload source is unreadable") from exc
     if not payload or payload != committed or len(payload) > 512 * 1024:
         raise ProbeError("bounded real-swap workload differs from admitted source")
-    specification = importlib.util.spec_from_file_location(
-        "swapz_algorithm_primary_workload", path)
+    specification = importlib.util.spec_from_file_location(module_name, path)
     workload = importlib.util.module_from_spec(specification)
     # Dataclass initialization resolves its module through sys.modules. Execute
     # the bytes just compared, rather than reopening a mutable source pathname.
@@ -3885,6 +3883,14 @@ def _algorithm_real_swap_workload(source_sha):
             del sys.modules[specification.name]
         else:
             sys.modules[specification.name] = previous
+    return workload
+
+
+def _algorithm_real_swap_workload(source_sha):
+    """Reuse the exact committed primary workload, never a second reclaim model."""
+    workload = _load_committed_tool(
+        source_sha, "tests/tools/qualify-primary-real-swap.py",
+        "swapz_algorithm_primary_workload")
     policy_relative = "docs/production-acceptance.json"
     policy_bytes = _git_result(
         "show", f"{source_sha}:{policy_relative}").stdout.encode("utf-8")
@@ -4751,8 +4757,61 @@ def _run_algorithm_raw_swap_comparison(state, target, state_dir, monitor):
         "priority": raw_row.priority,
     }
 
+def _zswap_cooperation_module(source_sha):
+    return _load_committed_tool(
+        source_sha, "tests/tools/zswap-cooperation.py",
+        "swapz_algorithm_zswap_cooperation")
+
+
+def _zswap_cooperation_record_error(record, source_sha):
+    """Re-evaluate retained cooperation evidence instead of its own verdict."""
+    evidence = record.get("evidence") if isinstance(record, dict) else None
+    if (not isinstance(evidence, dict) or record.get("status") != "PASS" or
+            evidence.get("schema") != "swapz-zswap-cooperation-v1" or
+            evidence.get("backing") != "swapz" or
+            evidence.get("problems") != [] or
+            evidence.get("verdict") != "PASS"):
+        return "zswap_cooperation_evidence_missing_or_failed"
+    try:
+        if _zswap_cooperation_module(source_sha).evaluate(evidence):
+            return "zswap_cooperation_evidence_contradicts_verdict"
+    except (KeyError, TypeError, AttributeError):
+        return "zswap_cooperation_evidence_malformed"
+    return None
+
+
+def _run_zswap_cooperation(workload, mapper, state, guard_mapper):
+    """Prove zswap eviction into the owned, already active swapz mapper.
+
+    The exact-attribution oracle needs a host that swaps nothing else. This
+    workload is judged by its own cgroup's zswap counters and its own bytes,
+    so unrelated swap traffic can only add to the mapper counters.
+    """
+    cooperation = _zswap_cooperation_module(state["source_sha"])
+    guard_mapper()
+    try:
+        backing = cooperation.discover_backing(workload, "swapz")
+        if backing["mapper"] != Path(mapper).name:
+            raise ProbeError("active swap area is not the owned mapper")
+        evidence = cooperation.qualify(
+            workload, cooperation.build_parser().parse_args([]))
+    except (workload.Blocked, workload.QualificationFailure) as exc:
+        raise ProbeError("zswap cooperation workload refused: " +
+                         _bounded_text(exc)) from exc
+    guard_mapper()
+    print(cooperation.RESULT_PREFIX + json.dumps(
+        evidence, sort_keys=True, separators=(",", ":")), flush=True)
+    record = {"status": evidence.get("verdict"), "evidence": evidence}
+    error = _zswap_cooperation_record_error(record, state["source_sha"])
+    if error is not None:
+        raise ProbeError(f"{error}: " + _bounded_text(
+            "; ".join(evidence.get("problems") or ["unclassified"])))
+    return record
+
+
 def _run_algorithm_live_swap_oracle(mapper, state, target, state_dir,
-                                    comparison_monitor=None):
+                                    comparison_monitor=None, *,
+                                    zswap_cooperation=False):
     """Prove Linux anonymous pageout/pagein through the exact owned mapper.
 
     The worker's READY event alone is not evidence. Require positive exact
@@ -4804,6 +4863,8 @@ def _run_algorithm_live_swap_oracle(mapper, state, target, state_dir,
         return workload.parse_status(_run([
             "dmsetup", "status", state["dm_name"]], timeout=10).stdout)
 
+    if zswap_cooperation:
+        return _run_zswap_cooperation(workload, mapper, state, guard_mapper)
     try:
         # Reuse the frozen 384/128/384 MiB cgroup workload, its scoped zswap
         # refusal, independent counters, byte oracle and normal child cleanup.
@@ -4962,7 +5023,12 @@ def _final_physical_oracle_evidence_error(results, state, target,
     for field, expected in bindings.items():
         if results.get(field) != expected:
             return f"{field}_mismatch"
-    if algorithm_real_swap:
+    if algorithm_real_swap and results.get("zswap_cooperation") is True:
+        cooperation_error = _zswap_cooperation_record_error(
+            results.get("algorithm_live_swap"), evidence["source_sha"])
+        if cooperation_error is not None:
+            return cooperation_error
+    elif algorithm_real_swap:
         record = results.get("algorithm_live_swap")
         required = ("verified_pages", "verified_bytes",
                     "mapper_used_kib_after_pageout", "lower_write_bytes",
@@ -5120,7 +5186,11 @@ def _final_physical_oracle_evidence_error(results, state, target,
 def run_probe(device_arg, confirm_arg, state_dir_arg, review_path,
               development_only=False, algorithm_real_swap=False,
               algorithm_ram_evidence=None, algorithm_ram_nonce=None,
-              virtual_device_only=False, compare_raw=False):
+              virtual_device_only=False, compare_raw=False,
+              zswap_cooperation=False):
+    if zswap_cooperation and (not algorithm_real_swap or compare_raw):
+        raise ProbeError(
+            "zswap cooperation requires an unpaired development real-swap run")
     if algorithm_real_swap and not development_only:
         raise ProbeError("real-swap algorithm mode requires development-only admission")
     if compare_raw and not (development_only and algorithm_real_swap):
@@ -5239,6 +5309,7 @@ def run_probe(device_arg, confirm_arg, state_dir_arg, review_path,
             "scope": (DEVELOPMENT_SCOPE if development_only else EXPECTED_SCOPE),
             "linux_swap_activation_tested": False if development_only else None,
             **({"algorithm_real_swap": True} if algorithm_real_swap else {}),
+            **({"zswap_cooperation": True} if zswap_cooperation else {}),
             "physical_media_acceptance": False if development_only else None,
             "production_qualification": False if development_only else None,
             "start_timestamp": start_timestamp,
@@ -5489,7 +5560,8 @@ def run_probe(device_arg, confirm_arg, state_dir_arg, review_path,
                 try:
                     if swapz_monitor is None:
                         results["algorithm_live_swap"] = _run_algorithm_live_swap_oracle(
-                            mapper, state, target, state_dir)
+                            mapper, state, target, state_dir,
+                            zswap_cooperation=zswap_cooperation)
                     else:
                         with swapz_monitor:
                             results["algorithm_live_swap"] = (
@@ -6303,6 +6375,9 @@ def main(argv=None):
         help="bounded real anonymous Linux swap round-trip; development-only")
     parser.add_argument("--compare-raw", action="store_true",
                         help="opt-in paired raw Linux swap baseline before swapz")
+    parser.add_argument("--zswap-cooperation", action="store_true",
+                        help="run the zswap eviction workload instead of the "
+                             "exact-attribution anonymous oracle")
     parser.add_argument("--virtual-device-only", action="store_true",
                         help="development-only USB device in an authenticated VM")
     parser.add_argument("--algorithm-ram-evidence")
@@ -6328,6 +6403,10 @@ def main(argv=None):
     if args.compare_raw and not (args.action == "run" and
                                  args.development_only and args.algorithm_real_swap):
         parser.error("--compare-raw requires run --development-only --algorithm-real-swap")
+    if args.zswap_cooperation and (not args.algorithm_real_swap or
+                                   args.compare_raw):
+        parser.error("--zswap-cooperation requires run --development-only "
+                     "--algorithm-real-swap without --compare-raw")
     if args.virtual_device_only and not (
             args.action == "run" and args.development_only and
             args.algorithm_real_swap):
@@ -6398,7 +6477,8 @@ def main(argv=None):
               algorithm_ram_evidence=args.algorithm_ram_evidence,
               algorithm_ram_nonce=args.algorithm_ram_nonce,
               virtual_device_only=args.virtual_device_only,
-              compare_raw=args.compare_raw)
+              compare_raw=args.compare_raw,
+              zswap_cooperation=args.zswap_cooperation)
     return 0
 
 

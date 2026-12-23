@@ -783,8 +783,14 @@ class AlgorithmPhysicalTest(unittest.TestCase):
                 subject.subprocess, "run",
                 return_value=SimpleNamespace(returncode=2)))
             self.assertEqual(subject.main(compare_raw=True), 2)
-        self.assertEqual(privileged.call_count, 1)
-        self.assertIn("--compare-raw", privileged.call_args.args[0])
+            paired = privileged.call_args.args[0]
+            self.assertEqual(subject.main(zswap_cooperation=True), 2)
+            cooperative = privileged.call_args.args[0]
+        self.assertEqual(privileged.call_count, 2)
+        self.assertIn("--compare-raw", paired)
+        self.assertNotIn("--zswap-cooperation", paired)
+        self.assertIn("--zswap-cooperation", cooperative)
+        self.assertNotIn("--compare-raw", cooperative)
 
     def test_shared_parent_reaches_only_privileged_fail_closed_gate(self):
         candidate = {

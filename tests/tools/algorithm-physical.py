@@ -399,7 +399,8 @@ def _canonical_source_preflight(algorithm_ram_evidence: list[str]) -> str | None
     return None
 
 
-def main(*, compare_raw: bool = False) -> int:
+def main(*, compare_raw: bool = False,
+         zswap_cooperation: bool = False) -> int:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         print("PHYSICAL_ALGORITHM_REAL_SWAP=NOT_RUN reason=noninteractive")
         return 2
@@ -491,7 +492,9 @@ def main(*, compare_raw: bool = False) -> int:
     # Publish the exact Yes/No question before waiting for operator input.
     # A single flushed, default-No question is the complete development
     # trial authorization; no separate verbal or chat approval is required.
-    trial_label = "paired raw/swapz Linux swap" if compare_raw else "swapz Linux swap"
+    trial_label = ("paired raw/swapz Linux swap" if compare_raw else
+                   "zswap-to-swapz Linux swap" if zswap_cooperation else
+                   "swapz Linux swap")
     print(f"  Run bounded {trial_label} trial on {selected['path']} "
           f"(PARTUUID {selected['partuuid']})? [y/N]", flush=True)
     try:
@@ -514,6 +517,7 @@ def main(*, compare_raw: bool = False) -> int:
         "--confirm-device", selected["selector"],
         "--development-only", "--algorithm-real-swap",
         *(["--compare-raw"] if compare_raw else []),
+        *(["--zswap-cooperation"] if zswap_cooperation else []),
         *(["--virtual-device-only"] if selected.get("virtual_device_only") else []),
         *algorithm_ram_evidence,
     ]
@@ -528,7 +532,10 @@ def main(*, compare_raw: bool = False) -> int:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["--compare-raw"]):
-        print("usage: algorithm-physical.py [--compare-raw]", file=sys.stderr)
+    if sys.argv[1:] not in ([], ["--compare-raw"], ["--zswap-cooperation"]):
+        print("usage: algorithm-physical.py [--compare-raw | "
+              "--zswap-cooperation]", file=sys.stderr)
         raise SystemExit(2)
-    raise SystemExit(main(compare_raw=sys.argv[1:] == ["--compare-raw"]))
+    raise SystemExit(main(
+        compare_raw=sys.argv[1:] == ["--compare-raw"],
+        zswap_cooperation=sys.argv[1:] == ["--zswap-cooperation"]))

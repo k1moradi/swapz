@@ -22329,3 +22329,23 @@ repeat the search for each changed file's previous blob across `tests/` and
 unchanged. On 2026-12-22 commit `4d158326` updated the direct `authority.c`
 pins only; the two jobs that pin `round092-shared-storage-value-verify.py`
 failed on that stale helper hash, not on product behavior.
+
+## Owned physical trial of zswap eviction
+
+`python3 -B tests/tools/algorithm-physical.py --zswap-cooperation` runs the
+stock-kernel cooperation workload inside the existing development trial. Source
+admission, consent, swapoff, mapping, ownership records, header preservation,
+recovery and the keep-active question are the same code as the default trial;
+only the workload differs. It is development evidence, not production
+qualification, and it cannot be combined with `--compare-raw`.
+
+The default oracle requires every mapper page to belong to its own cgroup. A
+host that is swapping for other processes must fail it, as one run did on
+2026-12-22 when 25 MB of foreign pages reached the mapper. The cooperation
+workload needs no quiet host: it is judged by its own cgroup's zswap counters
+and its own bytes, and foreign traffic can only add to mapper counters. That
+difference is not permission to relax the default oracle's attribution.
+
+The helper must execute the committed qualifier, confirm that the only active
+swap area is its own mapper, and re-evaluate the retained counters before it
+accepts a stored PASS, both when recording and in the final evidence check.
