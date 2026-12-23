@@ -11,7 +11,7 @@ if [[ $# -ge 3 && $1 == --validated-source &&
 fi
 if [[ $# == 1 && $1 == --help ]]; then
     echo 'INTERNAL HELPER ONLY: the only official test/benchmark command is make test.'
-    echo 'Internal flags: --run-owned-ram-pair --profile medium --retain-ms 2 --unpaced [exact make-test storage envelope] [--async-prepare] [--submitter-prepare 0|1] [--hand-records 8|16|64] [--read-coalesce 0|1] [--invalidate-cache-on-write-admit 0|1] [--resource-pressure-short] (private Make orchestration; production delta64+DELTA64_SHUF8+LZ4 is fixed on)'
+    echo 'Internal flags: --run-owned-ram-pair --profile medium --retain-ms 2 --unpaced [exact make-test storage envelope] [--async-prepare] [--submitter-prepare 0|1] [--hand-records 8|16|64] [--read-coalesce 0|1] [--read-ahead 0|1] [--invalidate-cache-on-write-admit 0|1] [--resource-pressure-short] (private Make orchestration; production delta64+DELTA64_SHUF8+LZ4 is fixed on)'
     exit 0
 fi
 PROFILE=default
@@ -31,6 +31,7 @@ HAND_RECORDS_EXPLICIT=0
 DELTA64_RESCUE=1
 DELTA64_LZ4_ACCELERATION=4
 READ_COALESCE=1
+READ_AHEAD=1
 INVALIDATE_CACHE_ON_WRITE_ADMIT=0
 WRITE_ONLY_QD=0
 MIXED_LANES=""
@@ -94,6 +95,13 @@ fi
 if [[ $# -ge 3 && ${@: -2:1} == --invalidate-cache-on-write-admit &&
       ( ${!#} == 0 || ${!#} == 1 ) ]]; then
     INVALIDATE_CACHE_ON_WRITE_ADMIT="${!#}"
+    set -- "${@:1:$(( $# - 2 ))}"
+fi
+# Tests of one lower-READ mechanism need reads that reach the device. The small
+# benchmark volume fits into the read-ahead copies, so they turn it off.
+if [[ $# -ge 3 && ${@: -2:1} == --read-ahead &&
+      ( ${!#} == 0 || ${!#} == 1 ) ]]; then
+    READ_AHEAD="${!#}"
     set -- "${@:1:$(( $# - 2 ))}"
 fi
 # Isolated ID63 A/B control. Kread may remain enabled while only the
@@ -750,9 +758,12 @@ insmod "$MODULE" "async_prepare=$ASYNC_PREPARE" \
     "submitter_prepare=$SUBMITTER_PREPARE" \
     "work_conserving_hand_records=$HAND_RECORDS" \
     "read_coalesce=$READ_COALESCE" \
+    "read_ahead=$READ_AHEAD" \
     "invalidate_cache_on_write_admit=$INVALIDATE_CACHE_ON_WRITE_ADMIT" ||
     fail 'swapz module insertion rejected'
 OWN_MODULE=1
+[[ $(< /sys/module/dm_swapz/parameters/read_ahead) == "$( (( READ_AHEAD )) && echo Y || echo N)" ]] ||
+    fail 'loaded swapz read-ahead policy does not match selected benchmark arm'
 dmsetup targets | grep -Eq '^swapz[[:space:]]' ||
     fail 'swapz target registration missing'
 fi

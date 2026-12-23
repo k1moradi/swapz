@@ -345,7 +345,7 @@ for content in entropy balanced; do
         --validated-source "$tested_source" --run-owned-ram-pair \
         --profile medium --retain-ms 2 --unpaced --lower-mbps 80 \
         --hw-queue-depth 64 --completion-nsec 150000 --async-prepare \
-        --shared-plan "$raw_plan" >"$raw_plan/run.log" 2>&1; then
+        --read-ahead 0 --shared-plan "$raw_plan" >"$raw_plan/run.log" 2>&1; then
         if ! wait_for_owned_pair_capture "$raw_plan/run.log"; then
             printf 'FAIL: raw-read fanout profile=%s gate=output_capture reason=incomplete_terminal_transcript\n' \
                 "$content" >&2
@@ -525,7 +525,7 @@ index=0
 for read_coalesce in "${confirmation_modes[@]}"; do
     arguments=(--run-owned-ram-pair --profile medium --retain-ms 2 --unpaced
                --lower-mbps 80 --hw-queue-depth 64 --completion-nsec 150000
-               --read-coalesce "$read_coalesce"
+               --read-coalesce "$read_coalesce" --read-ahead 0
                --invalidate-cache-on-write-admit 1
                --shared-plan "$shared_plan")
     if (( index % 2 )); then
@@ -543,7 +543,7 @@ index=0
 for read_coalesce in "${confirmation_modes[@]}"; do
     arguments=(--run-owned-ram-pair --profile medium --retain-ms 2 --unpaced
                --lower-mbps 10 --hw-queue-depth 1 --completion-nsec 1000000
-               --read-coalesce "$read_coalesce"
+               --read-coalesce "$read_coalesce" --read-ahead 0
                --shared-plan "$shared_plan")
     if (( index % 2 )); then
         arguments+=(--swapz-first)
