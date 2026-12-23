@@ -249,46 +249,46 @@
 "gc_scan_scale": {
 "rows": [
 {
-"incremental_select_ns": 1206,
-"legacy_dead_probe_ns": 161385,
-"legacy_score_scan_ns": 1608167,
+"incremental_select_ns": 1743,
+"legacy_dead_probe_ns": 179311,
+"legacy_score_scan_ns": 1991148,
 "logical_pages": 262144,
-"mapped_dead_probe_ns": 687,
-"relocation_list_ns": 728,
-"relocation_scan_ns": 389911,
+"mapped_dead_probe_ns": 907,
+"relocation_list_ns": 829,
+"relocation_scan_ns": 659058,
 "segments": 1024,
 "victim_records": 256
 },
 {
-"incremental_select_ns": 3271,
-"legacy_dead_probe_ns": 560797,
-"legacy_score_scan_ns": 5013561,
+"incremental_select_ns": 5168,
+"legacy_dead_probe_ns": 553050,
+"legacy_score_scan_ns": 7644440,
 "logical_pages": 1048576,
-"mapped_dead_probe_ns": 2189,
-"relocation_list_ns": 876,
-"relocation_scan_ns": 1764750,
+"mapped_dead_probe_ns": 2779,
+"relocation_list_ns": 824,
+"relocation_scan_ns": 1803617,
 "segments": 4096,
 "victim_records": 256
 },
 {
-"incremental_select_ns": 13316,
-"legacy_dead_probe_ns": 2028021,
-"legacy_score_scan_ns": 18686506,
+"incremental_select_ns": 13526,
+"legacy_dead_probe_ns": 2040695,
+"legacy_score_scan_ns": 21890765,
 "logical_pages": 4194304,
-"mapped_dead_probe_ns": 7353,
-"relocation_list_ns": 906,
-"relocation_scan_ns": 6405056,
+"mapped_dead_probe_ns": 7594,
+"relocation_list_ns": 754,
+"relocation_scan_ns": 6792919,
 "segments": 16384,
 "victim_records": 256
 },
 {
-"incremental_select_ns": 90051,
-"legacy_dead_probe_ns": 12318070,
-"legacy_score_scan_ns": 117601888,
+"incremental_select_ns": 96260,
+"legacy_dead_probe_ns": 13208763,
+"legacy_score_scan_ns": 125425470,
 "logical_pages": 27080192,
-"mapped_dead_probe_ns": 45843,
-"relocation_list_ns": 953,
-"relocation_scan_ns": 41289503,
+"mapped_dead_probe_ns": 48194,
+"relocation_list_ns": 1185,
+"relocation_scan_ns": 41841523,
 "segments": 105782,
 "victim_records": 256
 }
@@ -298,24 +298,24 @@
 "predictor": {
 "backend_benchmarks": [
 {
-"inverse_ns_per_page": 187,
+"inverse_ns_per_page": 188,
 "name": "scalar",
 "transform_ns_per_page": 250
 },
 {
-"inverse_ns_per_page": 277,
+"inverse_ns_per_page": 279,
 "name": "sse2",
 "transform_ns_per_page": 177
 },
 {
-"inverse_ns_per_page": 127,
+"inverse_ns_per_page": 130,
 "name": "avx2",
 "transform_ns_per_page": 86
 },
 {
-"inverse_ns_per_page": 90,
+"inverse_ns_per_page": 91,
 "name": "avx512",
-"transform_ns_per_page": 71
+"transform_ns_per_page": 74
 }
 ],
 "classifier": {
@@ -325,9 +325,9 @@
 "candidate": "delta64",
 "early_abort_pages": 223,
 "eligible_pages": 512,
-"ns_per_page": 75,
+"ns_per_page": 78,
 "sample_pairs": 32,
-"scalar_ns_per_page": 75,
+"scalar_ns_per_page": 78,
 "stage1_min_score": 2,
 "stage1_pairs": 8
 },
@@ -342,7 +342,7 @@
 "planner_blocks": 383,
 "planner_extents": 267,
 "raw_pages": 192,
-"wall_ns_per_page": 2399
+"wall_ns_per_page": 2469
 },
 {
 "acceleration": 2,
@@ -350,7 +350,7 @@
 "planner_blocks": 383,
 "planner_extents": 267,
 "raw_pages": 192,
-"wall_ns_per_page": 2228
+"wall_ns_per_page": 2295
 },
 {
 "acceleration": 3,
@@ -358,7 +358,7 @@
 "planner_blocks": 383,
 "planner_extents": 266,
 "raw_pages": 192,
-"wall_ns_per_page": 2128
+"wall_ns_per_page": 2175
 },
 {
 "acceleration": 4,
@@ -366,7 +366,7 @@
 "planner_blocks": 384,
 "planner_extents": 273,
 "raw_pages": 192,
-"wall_ns_per_page": 2099
+"wall_ns_per_page": 2206
 }
 ],
 "negative_pages": 256,
@@ -383,9 +383,9 @@
 "extents_saved": 38,
 "general_threshold": 24,
 "lz4_rescues": 192,
-"modeled_wall_ns_per_page": 1648,
-"modeled_wall_ns_total": 949504,
-"ns_per_saved_block": 17263,
+"modeled_wall_ns_per_page": 1699,
+"modeled_wall_ns_total": 978944,
+"ns_per_saved_block": 17798,
 "packing_adoptions": 0,
 "packing_eligible_pages": 51,
 "packing_threshold": 16,
@@ -410,29 +410,29 @@
 "pages": 576,
 "pairs": [
 {
-"baseline_ns_per_page": 182,
+"baseline_ns_per_page": 194,
 "order": "baseline_first",
-"unrolled_ns_per_page": 175
+"unrolled_ns_per_page": 193
 },
 {
-"baseline_ns_per_page": 182,
+"baseline_ns_per_page": 199,
 "order": "unrolled_first",
-"unrolled_ns_per_page": 175
+"unrolled_ns_per_page": 192
 },
 {
-"baseline_ns_per_page": 181,
+"baseline_ns_per_page": 200,
 "order": "baseline_first",
-"unrolled_ns_per_page": 179
+"unrolled_ns_per_page": 192
 },
 {
-"baseline_ns_per_page": 182,
+"baseline_ns_per_page": 199,
 "order": "unrolled_first",
-"unrolled_ns_per_page": 174
+"unrolled_ns_per_page": 193
 },
 {
-"baseline_ns_per_page": 181,
+"baseline_ns_per_page": 198,
 "order": "baseline_first",
-"unrolled_ns_per_page": 174
+"unrolled_ns_per_page": 191
 }
 ],
 "repeats_per_arm": 64,
@@ -481,14 +481,14 @@
 }
 ],
 "negative_useful": 0,
-"ns_per_saved_block": 17782,
+"ns_per_saved_block": 18333,
 "routed_baseline_blocks": 257,
 "routed_baseline_extents": 182,
 "routed_blocks_saved": 60,
 "routed_candidate_blocks": 197,
 "routed_candidate_extents": 124,
-"routed_cpu_ns_per_page": 1852,
-"routed_cpu_ns_total": 1066951,
+"routed_cpu_ns_per_page": 1909,
+"routed_cpu_ns_total": 1099988,
 "routed_extents_saved": 58,
 "structured_calls": 279,
 "structured_eligible": 320,
@@ -536,14 +536,14 @@
 }
 ],
 "negative_useful": 0,
-"ns_per_saved_block": 17843,
+"ns_per_saved_block": 18396,
 "routed_baseline_blocks": 257,
 "routed_baseline_extents": 182,
 "routed_blocks_saved": 58,
 "routed_candidate_blocks": 199,
 "routed_candidate_extents": 132,
-"routed_cpu_ns_per_page": 1796,
-"routed_cpu_ns_total": 1034920,
+"routed_cpu_ns_per_page": 1852,
+"routed_cpu_ns_total": 1066976,
 "routed_extents_saved": 50,
 "structured_calls": 272,
 "structured_eligible": 320,
@@ -591,14 +591,14 @@
 }
 ],
 "negative_useful": 0,
-"ns_per_saved_block": 17263,
+"ns_per_saved_block": 17798,
 "routed_baseline_blocks": 257,
 "routed_baseline_extents": 182,
 "routed_blocks_saved": 55,
 "routed_candidate_blocks": 202,
 "routed_candidate_extents": 144,
-"routed_cpu_ns_per_page": 1648,
-"routed_cpu_ns_total": 949504,
+"routed_cpu_ns_per_page": 1699,
+"routed_cpu_ns_total": 978944,
 "routed_extents_saved": 38,
 "structured_calls": 256,
 "structured_eligible": 320,
@@ -646,14 +646,14 @@
 }
 ],
 "negative_useful": 0,
-"ns_per_saved_block": 17263,
+"ns_per_saved_block": 17798,
 "routed_baseline_blocks": 257,
 "routed_baseline_extents": 182,
 "routed_blocks_saved": 55,
 "routed_candidate_blocks": 202,
 "routed_candidate_extents": 144,
-"routed_cpu_ns_per_page": 1648,
-"routed_cpu_ns_total": 949504,
+"routed_cpu_ns_per_page": 1699,
+"routed_cpu_ns_total": 978944,
 "routed_extents_saved": 38,
 "structured_calls": 256,
 "structured_eligible": 320,
@@ -701,14 +701,14 @@
 }
 ],
 "negative_useful": 0,
-"ns_per_saved_block": 17263,
+"ns_per_saved_block": 17798,
 "routed_baseline_blocks": 257,
 "routed_baseline_extents": 182,
 "routed_blocks_saved": 55,
 "routed_candidate_blocks": 202,
 "routed_candidate_extents": 144,
-"routed_cpu_ns_per_page": 1648,
-"routed_cpu_ns_total": 949504,
+"routed_cpu_ns_per_page": 1699,
+"routed_cpu_ns_total": 978944,
 "routed_extents_saved": 38,
 "structured_calls": 256,
 "structured_eligible": 320,
@@ -725,17 +725,17 @@
 "candidate_extents": 93,
 "cliff_2024": 160,
 "inverse_backend": "avx512",
-"inverse_ns_per_page": 90,
+"inverse_ns_per_page": 91,
 "name": "delta64",
 "planner_blocks_saved": 68,
 "planner_extents_saved": 89,
 "raw_rescued": 128,
 "saved_payload_bytes": 284772,
-"scalar_inverse_ns_per_page": 187,
+"scalar_inverse_ns_per_page": 188,
 "scalar_transform_ns_per_page": 250,
-"second_lz4_ns_per_page": 3488,
+"second_lz4_ns_per_page": 3594,
 "transform_backend": "avx512",
-"transform_ns_per_page": 71
+"transform_ns_per_page": 74
 }
 ]
 }
@@ -750,58 +750,58 @@
 "qualification": "RAM_BACKED_NULL_BLK_ONLY",
 "qualification_tier": "FULL_INTEGRATION_RAM_ONLY",
 "qualified_artifacts": {
-"formatter_sha256": "0c1fd47196e5fb42ece8828625bf30152ffeb3288d7af55eb37e2dc56dd8d22b",
-"module_sha256": "dadbad6be562c49559d173819e974911109316a618e5abd8e2c1f9cda15e84b3",
+"formatter_sha256": "f3ff55048b5a77007ec3471275162ed3d6acfdc181422876a40616da4ac97b65",
+"module_sha256": "5e4bf4f95d408495098eeabe6325744d1782c7c3c479329ebb2608c1d62865a7",
 "oracle_sha256": "94ecfb7a26c47d251deb883927538f23bf0ccef8e33a46f98c09bc201734cf15",
 "status": "AVAILABLE"
 },
 "schema": "swapz-test-results-v1",
-"source_sha": "2110f6b52c57b5a0a2637cd4d981062165d9ef41",
+"source_sha": "4ff7c41461aeac1f7599e9f9805ff1639a1c5a8c",
 "source_sync": {
-"head_sha": "2110f6b52c57b5a0a2637cd4d981062165d9ef41",
+"head_sha": "4ff7c41461aeac1f7599e9f9805ff1639a1c5a8c",
 "reason": "already_current",
-"remote_sha": "2110f6b52c57b5a0a2637cd4d981062165d9ef41",
+"remote_sha": "4ff7c41461aeac1f7599e9f9805ff1639a1c5a8c",
 "source_changed": false,
-"source_sha": "2110f6b52c57b5a0a2637cd4d981062165d9ef41",
+"source_sha": "4ff7c41461aeac1f7599e9f9805ff1639a1c5a8c",
 "status": "PASS"
 },
 "stages": [
 {
-"elapsed_s": 6.728,
+"elapsed_s": 4.089,
 "exit_code": 0,
 "name": "Build module and helpers",
 "status": "PASS"
 },
 {
-"diagnostic": "Unit test failed: test_secure_boot_verifies_real_detached_cms_payload; child_exit=1 reason=unittest_assertion subtest=unavailable test=test_secure_boot_verifies_real_detached_cms_payload log=build/tests/rootless-failure.BXmAgFi8/diagnostic.log",
-"elapsed_s": 727.52,
+"diagnostic": "Rootless child failed; child_exit=1 reason=nonzero_exit subtest=unavailable test=unavailable log=build/tests/rootless-failure.NstUARh7/diagnostic.log",
+"elapsed_s": 185.317,
 "exit_code": 1,
-"failed_phase": "package-dkms-test.py",
+"failed_phase": "make-interface-test.py",
 "name": "Native and rootless contracts",
 "primary_lifecycle_case_elapsed_ms": [
 {
 "class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 163,
+"elapsed_ms": 164,
 "method": "test_all_refusing_coordinator_fake_cannot_satisfy_contract"
 },
 {
 "class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 1364,
+"elapsed_ms": 1365,
 "method": "test_blocked_start_reports_explicit_package_recovery_phase"
 },
 {
 "class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 38,
+"elapsed_ms": 36,
 "method": "test_clean_and_empty_directory_admit_and_cleanup"
 },
 {
 "class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 3833,
+"elapsed_ms": 3570,
 "method": "test_committed_journal_then_verified_package_recovery_allows_reentry"
 },
 {
 "class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 29,
+"elapsed_ms": 26,
 "method": "test_crash_checkpoint_timeout_override_is_finite"
 },
 {
@@ -811,22 +811,22 @@
 },
 {
 "class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 1475,
+"elapsed_ms": 1044,
 "method": "test_malformed_and_substituted_package_journals_fail_closed"
 },
 {
 "class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 10703,
+"elapsed_ms": 9075,
 "method": "test_real_sigkill_phases_block_both_commands_not_cleanup"
 },
 {
 "class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 84,
+"elapsed_ms": 64,
 "method": "test_sanitized_fixture_covers_clean_blocked_and_cleanup_paths"
 },
 {
 "class": "PackageCrashToPrimaryAdmissionTest",
-"elapsed_ms": 1521,
+"elapsed_ms": 1064,
 "method": "test_unsafe_coordinator_bypass_mutant_is_observably_rejected"
 },
 {
@@ -961,12 +961,12 @@
 },
 {
 "class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 1686,
+"elapsed_ms": 1863,
 "method": "test_cross_namespace_mount_scan_revalidates_before_first_mutation"
 },
 {
 "class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 58,
+"elapsed_ms": 61,
 "method": "test_durable_package_transactions_gate_prepare_and_start"
 },
 {
@@ -976,37 +976,37 @@
 },
 {
 "class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 215,
+"elapsed_ms": 227,
 "method": "test_execution_gate_is_boot_scoped_pending_live_lifecycle_evidence"
 },
 {
 "class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 20,
+"elapsed_ms": 21,
 "method": "test_native_swap_operations_are_transaction_ordered"
 },
 {
 "class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 46,
+"elapsed_ms": 42,
 "method": "test_owned_nullblk_btrfs_root_matches_recovery_across_dev_numbers"
 },
 {
 "class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 47,
+"elapsed_ms": 44,
 "method": "test_package_and_primary_share_global_mutation_lock_identity"
 },
 {
 "class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 4,
+"elapsed_ms": 9,
 "method": "test_public_swapzctl_primary_dispatch_reaches_admission_interface"
 },
 {
 "class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 35,
+"elapsed_ms": 47,
 "method": "test_qualification_import_serializes_before_partition_state"
 },
 {
 "class": "PrimaryLifecycleSourceGuardTest",
-"elapsed_ms": 682,
+"elapsed_ms": 814,
 "method": "test_recovery_persists_fail_closed_interruption_order"
 },
 {
@@ -1021,7 +1021,7 @@
 },
 {
 "class": "PrimaryOwnerReleaseDurabilityTest",
-"elapsed_ms": 2,
+"elapsed_ms": 3,
 "method": "test_failed_owner_release_fsync_stays_blocked_across_fresh_recovery"
 },
 {
@@ -1044,5 +1044,5 @@
 "status": "FAIL"
 }
 ],
-"tested_commit_sha": "2110f6b52c57b5a0a2637cd4d981062165d9ef41"
+"tested_commit_sha": "4ff7c41461aeac1f7599e9f9805ff1639a1c5a8c"
 }
