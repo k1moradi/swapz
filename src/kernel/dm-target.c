@@ -3001,7 +3001,8 @@ static bool swapz_trim_wanted(struct swapz_dm *ctx)
 	       ktime_get_ns() >= ctx->segment_trim_next_ns;
 }
 
-/* The ordered owner holds no work and no accepted BIO waits for it. */
+/* The ordered owner holds no work and no accepted BIO waits for it. Before the
+ * first WRITE opens a segment, a mapping must not touch the device at all. */
 static bool swapz_trim_quiet(struct swapz_dm *ctx)
 {
 	struct swapz_authority *a = &ctx->authority;
@@ -3012,7 +3013,8 @@ static bool swapz_trim_quiet(struct swapz_dm *ctx)
 	quiet = ctx->accepting && list_empty(&ctx->incoming) &&
 		list_empty(&ctx->preparation_incoming);
 	spin_unlock_irqrestore(&ctx->queue_lock, flags);
-	return quiet && !READ_ONCE(ctx->failed) && !ctx->batch_count &&
+	return quiet && a->open_segment != ~(swapz_u32)0 &&
+	       !READ_ONCE(ctx->failed) && !ctx->batch_count &&
 	       !swapz_has_inflight(ctx) && !ctx->gc_recovery.active &&
 	       !atomic_read(&ctx->lower_write_active) && !a->in_flight &&
 	       !a->batch_pending && !a->batch_replaying && !a->gc_allocation;
@@ -9755,8 +9757,8 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	}
 	ctx->authority.dead_segment_recycle = swapz_retire_dead_segment;
 	ctx->authority.dead_segment_recycle_opaque = ctx;
-	/* Nothing is mapped yet: the first quiet moment tells the device that
-	 * whatever an earlier boot wrote here is garbage. */
+	/* Nothing is mapped yet: the first quiet moment after the first WRITE
+	 * tells the device that whatever an earlier boot left is garbage. */
 	ctx->segment_trims_pending =
 		swapz_trim_batch_segments(ctx->logical_pages);
 	if (swapz_constructor_test_should_fail(

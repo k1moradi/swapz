@@ -275,7 +275,8 @@ static void setup(unsigned unit_sectors, unsigned phase_sectors, bool holes)
 	}
 	for (unsigned u = 0; u < SEGMENTS * SEG; ++u)
 		stale[u] = true; /* an earlier boot wrote everywhere */
-	ctx.authority = (struct swapz_authority){ .open_segment = U32_MAX,
+	dead[0] = false; mapped[0] = 1; live[0] = 1; /* the first WRITE */
+	ctx.authority = (struct swapz_authority){ .open_segment = 0,
 		.segment_mapped_pages = mapped, .segment_proven_dead = proven, .live_records = live };
 	ctx.backing = &device; ctx.segment_count = SEGMENTS; ctx.logical_pages = 4096;
 	ctx.segment_backing_pages = backing; ctx.live_records = live;
@@ -358,8 +359,9 @@ int main(void)
 				if (dead[s]) { write_segment(s); mark_slivers(sliver, s); }
 				else empty_segment(s);
 			}
-			ctx.authority.open_segment = rand() % SEGMENTS;
-			if (dead[ctx.authority.open_segment]) ctx.authority.open_segment = U32_MAX;
+			unsigned open = rand() % SEGMENTS;
+			if (dead[open]) { write_segment(open); mark_slivers(sliver, open); }
+			ctx.authority.open_segment = open;
 			ctx.segment_trims_pending++;
 			settle();
 			check_complete(sliver);
@@ -391,6 +393,9 @@ int main(void)
 	}
 	setup(8, 0, false); ctx.accepting = false; swapz_trim_when_quiet(&ctx); assert(!commands);
 	setup(8, 0, false); ctx.batch_count = 1; swapz_trim_when_quiet(&ctx); assert(!commands);
+	/* Creating or probing a mapping must not touch the device. */
+	setup(8, 0, false); ctx.authority.open_segment = U32_MAX;
+	swapz_trim_when_quiet(&ctx); assert(!commands && ctx.segment_trims_pending);
 
 	/* New work ends a pass after the current command; a later pass finishes. */
 	setup(8, 0, true); busy_after = 2;

@@ -263,8 +263,8 @@ a source of recovered metadata.
     once until the next write;
   - only while no accepted I/O waits, one command of about 64 MiB at a time, and for at
     most 1/20 of the time;
-  - for all proven dead segments; a new mapping starts with one pass over everything that
-    an earlier boot left behind.
+  - for all proven dead segments. After its first WRITE, a new mapping makes one pass over
+    everything that an earlier boot left behind; before that it must not touch the device.
 
   One map scan proves a whole batch. Everything goes through `swapz_trim_when_quiet()`.
 - Releasing a shared extent must be bounded by the segment, never by

@@ -689,8 +689,10 @@ if (( MAX_BOUNDARY_PROBE )); then
 		fail "maximum-capacity overwrite did not exercise compressed extents"
 	# One scan of the whole map proves every free segment. A scan for each
 	# opened segment would cost about 10 ms per MiB written at this geometry.
+	# This disk supports DISCARD, so TRIM passes scan too, once per batch.
 	(( $(status_u64 "$capacity_status" segment_program_sum) >= 8 &&
-	   $(status_u64 "$capacity_status" full_map_proofs) <= 2 )) ||
+	   $(status_u64 "$capacity_status" full_map_proofs) * 8 <=
+	       $(status_u64 "$capacity_status" segment_program_sum) )) ||
 		fail "maximum-capacity overwrite repeated the full-map proof: opened=$(status_u64 "$capacity_status" segment_program_sum) proofs=$(status_u64 "$capacity_status" full_map_proofs)"
 	verify_maximum_capacity_mapping
 	timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" ||

@@ -194,10 +194,12 @@ before and after.
 - **GC:** repeated eviction under pressure with at least two rotations, real lower
   I/O and full verification. Also overwrite and discard shared extents at the real
   16 GiB geometry.
-- **TRIM:** the free segments once, then exactly one command for a segment that upper
+- **TRIM:** nothing before the first WRITE, the free segments once after it, then exactly one command for a segment that upper
   DISCARD empties, and never more TRIMs than segment openings. The policy itself runs
   natively against a device model with several unit sizes, offsets and bad-page gaps,
   which checks that every command covers only dead data and only whole units.
+- **Map scans:** at the 16 GiB geometry each scan must serve at least eight opened
+  segments.
 - Counters are read only when the target is idle. The sampler requires the complete
   INFO schema twice and names the field that shows activity.
 
