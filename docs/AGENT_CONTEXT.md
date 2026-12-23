@@ -9,12 +9,13 @@ Last updated 2026-12-23.
 
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
-- **Installed and armed:** package `bed00fa9` on 7.0.0-56-generic, waiting for the owner's
+- **Installed and armed:** package `b2db08fe` on 7.0.0-56-generic, waiting for the owner's
   restart. It adds the cheap dead-segment proof, [automatic kernel
   support](compile.md#kernel-updates) and TRIM only when it helps the device. Until then the
   machine runs on ordinary swap. The module for the other installed kernel, 7.0.0-48-generic,
   is already built. The USB stick supports no TRIM, so swapz sends none here.
-- **Proven:** `make test_full` for `bed00fa9`. At the 16 GiB geometry on RAM, overwriting
+- **Proven:** the complete `make test_full` for `bed00fa9`, and `SCOPE=install` for `b2db08fe`,
+  whose module source is identical. At the 16 GiB geometry on RAM, overwriting
   1.5 GiB took 57% less kernel CPU with `7c181ce5` than with `51586a78`, and swapz itself about
   7.5 times less. The real build and RAM self-test passed on the running kernel and refused a
   module that returns one wrong bit. The installed `swapzctl` accepts another kernel release
