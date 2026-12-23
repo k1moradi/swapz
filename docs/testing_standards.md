@@ -22457,3 +22457,23 @@ Activating the installed units on a real host exposed two defects:
 Rehearse activation on the real host with the installed package, including
 `systemd-analyze verify default.target`, before asking the owner to reboot, and
 restore `/etc/fstab`, unit enablement and ordinary swap afterwards.
+
+### Boot observer and health monitor against a live mapper (2026-12-22)
+
+Running both observers inside their own service sandboxes, with real systemd and
+a real swapz mapper on owned null_blk, exposed two defects that mocks had hidden.
+Either one would have kept a healthy cold boot from ever being recorded as PASS:
+
+- systemd loads one swap unit for every device name of an active swap area. They
+  have no unit file and activate nothing. The alias check rejected them as a
+  second activation. It now rejects a mapper alias only when a unit file
+  configures it, or when its origin cannot be read. The default `systemctl` mock
+  must list such an alias while the mapper is active.
+- `journalctl` has no `--kernel` option and accepts a boot ID only as
+  `--boot=<32 hex digits>`. The kernel log was therefore never read. Journal
+  mocks must reject what the real tool rejects, and the options used must appear
+  in the installed `journalctl --help`.
+
+A mock that ignores its arguments proves nothing about the command line. Before
+relying on a changed observer at boot, run it once against a live owned mapper
+and explain every reported reason.

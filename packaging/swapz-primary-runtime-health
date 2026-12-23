@@ -694,7 +694,7 @@ kernel_error_snapshot()
 	# Bound journal work and process memory independently of system uptime.
 	# The DM target keeps cumulative failure counters; this is a recent-error
 	# diagnostic window, not a cumulative all-boot error count.
-	if journal=$(run_bounded journalctl --boot=0 --kernel --priority=err..alert --lines=256 --no-pager --output=cat 2>/dev/null); then
+	if journal=$(run_bounded journalctl --boot=0 --dmesg --priority=err..alert --lines=256 --no-pager --output=cat 2>/dev/null); then
 		:
 	else
 		kernel_log_command_status=$?

@@ -885,6 +885,15 @@ raw_swap_alias_guard()
 			return 1
 		fi
 		if [ "$what" = "$mapper_path" ] || { [ -n "$mapper_alias_major_minor" ] && [ "$major_minor" = "$mapper_alias_major_minor" ]; }; then
+			# systemd itself loads one unit per device name of an active swap
+			# area. Those only mirror /proc/swaps: they have no unit file and
+			# activate nothing. A unit file means a second configured owner.
+			if ! fragment=$(systemctl show --property=FragmentPath --value "$unit" 2>/dev/null); then
+				echo "swapz-primary-boot-verify: cannot inspect loaded swap unit: $unit" >&2
+				rm -f -- "$loaded_swaps"
+				return 1
+			fi
+			[ -n "$fragment" ] || continue
 			echo "swapz-primary-boot-verify: loaded swap unit duplicates primary mapper activation: $unit ($what)" >&2
 			rm -f -- "$loaded_swaps"
 			return 1
@@ -1706,9 +1715,11 @@ SWAPS
 		# its deadline. Background the owned supervisor so the shell wait is
 		# interruptible; --foreground keeps the supervisor alive to reap the
 		# direct journal child if kill-after escalation is required.
+		# journalctl takes a boot ID only as an attached value without dashes.
+		journal_boot_id=$(printf '%s' "$boot_id" | tr -d '-')
 		journal_launch_in_progress=1
 		timeout --foreground --signal=TERM --kill-after=1s 5s journalctl \
-			--boot "$boot_id" --kernel --priority=err..alert --lines=256 \
+			--boot="$journal_boot_id" --dmesg --priority=err..alert --lines=256 \
 			--no-pager --output=short-monotonic >"$journal_raw" 2>/dev/null &
 		journal_timeout_pid=$!
 		journal_launch_in_progress=0

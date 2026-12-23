@@ -25,6 +25,20 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[4]
 PRIMARY_MANAGER_SOURCE = REPO_ROOT / "src" / "userspace" / "swapz-primary.c"
 PACKAGING = REPO_ROOT / "packaging"
+# Refuse what real journalctl refuses. A mock that ignored its arguments hid an
+# option that does not exist and a boot ID form that cannot be parsed.
+JOURNALCTL_ARGUMENTS = r"""for argument do
+    case "$argument" in
+    --boot=0|--dmesg|--no-pager|--priority=?*|--lines=?*|--output=?*) ;;
+    --boot=*)
+        boot=${argument#--boot=}
+        case "$boot" in *[!0-9a-f]*) boot= ;; esac
+        [ "${#boot}" -eq 32 ] || { echo "Failed to parse boot descriptor" >&2; exit 1; }
+        ;;
+    *) echo "journalctl: unrecognized option '$argument'" >&2; exit 1 ;;
+    esac
+done
+"""
 GENERATOR = PACKAGING / "swapz-primary-generator"
 MAPPER_SERVICE = PACKAGING / "swapz-primary-mapper.service"
 PRIMARY_SWAP = PACKAGING / "swapz-primary.swap"
@@ -386,6 +400,24 @@ class UnitContractTests(unittest.TestCase):
                 "TMPDIR": "/tmp/swapz-parent",
             },
         )
+
+    def test_journal_options_exist_in_the_installed_journalctl(self) -> None:
+        journalctl = shutil.which("journalctl")
+        if journalctl is None:
+            self.skipTest("journalctl unavailable")
+        help_text = subprocess.run(
+            [journalctl, "--help"], check=True, capture_output=True, text=True,
+            timeout=FIXTURE_SUBPROCESS_TIMEOUT_SECONDS).stdout
+        for script in (BOOT_VERIFY, RUNTIME_HEALTH):
+            command = re.search(
+                r"journalctl \\?\s*(--boot[^>]*)>", read_text(script)) or re.search(
+                r"journalctl (--boot[^>]*) 2>", read_text(script))
+            self.assertIsNotNone(command, script.name)
+            options = re.findall(r"--[a-z-]+", command.group(1))
+            self.assertIn("--dmesg", options)
+            for option in options:
+                with self.subTest(script=script.name, option=option):
+                    self.assertRegex(help_text, rf"(?m)\s{option}\b")
 
     def test_systemd_analyze_accepts_static_units(self) -> None:
         analyzer = shutil.which("systemd-analyze")
@@ -1717,7 +1749,7 @@ class BootVerifierTests(unittest.TestCase):
                 field=$2
                 path=$4
                 case "$path" in
-                */mapper/swapz-primary)
+                */mapper/swapz-primary|*/dm-0)
                     case "$field" in TYPE) echo lvm ;; MAJ:MIN) echo 253:0 ;; SIZE) echo 249000000000 ;; PKNAME) echo ;; *) echo ;; esac
                     ;;
                 */disk/by-partuuid/*|*/disk/by-uuid/target-uuid)
@@ -1797,6 +1829,11 @@ class BootVerifierTests(unittest.TestCase):
                     if [ -n "${MOCK_RAW_UNIT_WHAT:-}" ] || [ "${MOCK_RAW_UNIT_PRESENT:-0}" = 1 ]; then
                         printf 'raw-target.swap loaded inactive dead Raw target\n'
                     fi
+                    # Real systemd loads a unit without a unit file for each
+                    # other name of an active swap device.
+                    if [ "${MOCK_SWAP_ACTIVE:-active}" = active ]; then
+                        printf 'dev-dm\\x2d0.swap loaded active active /dev/dm-0\n'
+                    fi
                     exit 0
                 fi
                 if [ "$1" = show ]; then
@@ -1812,6 +1849,12 @@ class BootVerifierTests(unittest.TestCase):
                     done
                     if [ "$property" = What ]; then
                         [ "$unit" = raw-target.swap ] && printf '%s\n' "$MOCK_RAW_UNIT_WHAT"
+                        [ "$unit" = 'dev-dm\x2d0.swap' ] && printf '%s\n' "$SWAPZ_PRIMARY_TEST_DEV_ROOT/dm-0"
+                        exit 0
+                    fi
+                    if [ "$property" = FragmentPath ]; then
+                        [ "${MOCK_FRAGMENT_STATUS:-0}" = 0 ] || exit "$MOCK_FRAGMENT_STATUS"
+                        [ "$unit" = raw-target.swap ] && printf '/run/systemd/generator/raw-target.swap\n'
                         exit 0
                     fi
                     case "$unit:$property" in
@@ -1858,13 +1901,14 @@ class BootVerifierTests(unittest.TestCase):
             textwrap.dedent(
                 """\
                 #!/bin/sh
+                @ARGUMENTS@
                 if [ "${MOCK_JOURNAL_UNAVAILABLE:-0}" = 1 ]; then exit 1; fi
                 if [ "${MOCK_JOURNAL_ERROR:-0}" = 1 ]; then
                     printf '[1.0] kernel: dm-swapz: I/O error on swapz target\\n'
                 fi
                 exit 0
                 """
-            ),
+            ).replace("@ARGUMENTS@", JOURNALCTL_ARGUMENTS),
         )
 
     def install_observation_timeout(self, test_deadline: str) -> tuple[Path, str]:
@@ -2668,6 +2712,16 @@ class BootVerifierTests(unittest.TestCase):
         report = (self.report / f"report-{BOOT_B}.env").read_text(encoding="utf-8")
         self.assertIn("selected_target_raw_swap_alias_or_inventory_unavailable", report)
         self.assertIn("loaded swap unit duplicates primary mapper activation", observed.stderr)
+
+    def test_mapper_alias_without_provable_origin_is_rejected(self) -> None:
+        self.arm_then_reboot()
+        env = self.env.copy()
+        env["MOCK_FRAGMENT_STATUS"] = "1"
+        observed = self.run_verifier("observe", env=env)
+        self.assertEqual(observed.returncode, 1, observed.stderr)
+        report = (self.report / f"report-{BOOT_B}.env").read_text(encoding="utf-8")
+        self.assertIn("selected_target_raw_swap_alias_or_inventory_unavailable", report)
+        self.assertIn("cannot inspect loaded swap unit", observed.stderr)
 
     def test_uninspectable_loaded_swap_unit_blocks_arm(self) -> None:
         self.write_proc_swaps(active=False)
@@ -3820,7 +3874,8 @@ class RuntimeHealthTests(unittest.TestCase):
         )
         write_executable(
             self.bin / "journalctl",
-            "#!/bin/sh\nprintf '%s' \"${MOCK_JOURNAL:-}\"\n",
+            "#!/bin/sh\n" + JOURNALCTL_ARGUMENTS +
+            "printf '%s' \"${MOCK_JOURNAL:-}\"\n",
         )
         write_executable(
             self.bin / "blkid",
