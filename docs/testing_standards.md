@@ -253,6 +253,8 @@ Method, models and thresholds are in [benchmark.md](benchmark.md). In qualificat
   owned RAM, and explain every reason it reports.
 - The boot verifier can pass only in a later boot than the one that armed it. The
   report is durable before it returns.
+- A probe that can refuse activation needs a test with a slow answer, not only with a
+  missing one.
 - Health states: definite contradictions are FAIL, missing evidence is DEGRADED,
   pressure is WARN. Diagnostics never change the state.
 

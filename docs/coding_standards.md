@@ -393,7 +393,8 @@ UUID is compiled in.
   DEGRADED or INCOMPLETE; a proven contradiction is FAIL; only complete evidence is
   HEALTHY or PASS. A probe that exits nonzero has no usable output.
 - Give every external probe a deadline that a slow boot disk can meet. The boot
-  verifier and the health monitor allow 60 seconds for the kernel journal.
+  verifier and the health monitor allow 60 seconds for the kernel journal, and the
+  activation guard 15 seconds per systemd query. A refusal there costs the boot its swap.
 - Never log raw journal text, device identities or paths. Log state changes, not
   every poll.
 - Hibernation is unsupported because the mapping is lost at power-off. The mapper

@@ -523,9 +523,12 @@ def main():
         OUT = ROOT / "build/history" / profile["id"]
     host_registry = None
     if computer is not None:
+        # The registry only adds owner-confirmed legacy reports. Without it,
+        # the history holds this computer's own reports.
         registry_path = ROOT / "docs/handoff/host-history.json"
         try:
-            host_registry = validate_host_registry(json.loads(registry_path.read_text()))
+            host_registry = validate_host_registry(json.loads(registry_path.read_text())) \
+                if registry_path.exists() else None
         except (OSError, ValueError) as error:
             raise SystemExit(f"Invalid or unavailable host history registry {registry_path}: {error}")
     data = collect(profile, computer, host_registry)

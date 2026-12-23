@@ -3918,7 +3918,9 @@ class RuntimeHealthTests(unittest.TestCase):
                     case "$argument" in --property=*) property=${argument#--property=} ;; esac
                 done
                 case "$property" in
-                LoadState) echo "${MOCK_SYSTEMD_LOAD_STATE:-loaded}" ;;
+                LoadState)
+                    if [ "${MOCK_SYSTEMD_SLEEP:-0}" != 0 ]; then sleep "$MOCK_SYSTEMD_SLEEP"; fi
+                    echo "${MOCK_SYSTEMD_LOAD_STATE:-loaded}" ;;
                 ActiveState) echo "${MOCK_SYSTEMD_ACTIVE_STATE:-active}" ;;
                 SubState)
                     case "$*" in
@@ -4968,6 +4970,25 @@ class RuntimeHealthTests(unittest.TestCase):
         env["MOCK_SYSTEMD_LOAD_STATE"] = "not-found"
         absent_units = self.run_helper("activation-guard", env)
         self.assertEqual(absent_units.returncode, 0, absent_units.stderr)
+
+    def test_activation_guard_tolerates_slow_systemd_within_its_own_bound(self) -> None:
+        # The guard once refused because one query took more than five seconds
+        # on a saturated boot disk. That refusal would cost the boot its swap.
+        env = self.env.copy()
+        env["MOCK_SYSTEMD_ACTIVE_STATE"] = "inactive"
+        env["MOCK_SYSTEMD_SLEEP"] = "2"
+        env["SWAPZ_PRIMARY_TEST_COMMAND_TIMEOUT_SECONDS"] = "1"
+        env["SWAPZ_PRIMARY_TEST_ACTIVATION_TIMEOUT_SECONDS"] = "10"
+        slow = self.run_helper("activation-guard", env, timeout=30)
+        self.assertEqual(slow.returncode, 0, slow.stderr)
+        env["SWAPZ_PRIMARY_TEST_ACTIVATION_TIMEOUT_SECONDS"] = "1"
+        refused = self.run_helper("activation-guard", env, timeout=30)
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("cannot prove systemd-hibernate.service", refused.stderr)
+        script = read_text(RUNTIME_HEALTH)
+        limit = int(re.search(r"^activation_timeout_seconds=([0-9]+)$", script, re.M)[1])
+        start = int(re.search(r"^TimeoutStartSec=([0-9]+)s$", read_text(MAPPER_SERVICE), re.M)[1])
+        self.assertLess(6 * limit, start)
 
     def test_external_status_probe_is_time_bounded(self) -> None:
         env = self.env.copy()

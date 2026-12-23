@@ -12,6 +12,7 @@
 - [Install and uninstall](#install-and-uninstall)
 - [Make swapz the primary swap](#make-swapz-the-primary-swap)
 - [If swapz does not start](#if-swapz-does-not-start)
+- [Stop swapz in this boot](#stop-swapz-in-this-boot)
 - [Return to ordinary swap](#return-to-ordinary-swap)
 - [CI rules](#ci-rules)
 
@@ -103,7 +104,7 @@ changes. Replace `/dev/sdXN` with the partition selected in
 **Finish pending kernel updates and reboot first.** The boot check refuses a kernel
 other than the armed one, and that boot then has no swap.
 
-1. If swapz is active or enabled, [return to ordinary swap](#return-to-ordinary-swap).
+1. If swapz is active, [stop it in this boot](#stop-swapz-in-this-boot).
 2. If an older package is installed, run `make uninstall`.
 3. Run `make test_full` on clean, published `main` and require PASS.
 4. Run `chmod g-w dkms.conf packaging/* src/kernel/*`, then `make install`. Do not build
@@ -145,6 +146,32 @@ sudo swapon /dev/sdXN
 
 Packages built before `85b54616` need the first command. Their enabled mapper unit makes
 systemd turn ordinary swap off again whenever a service starts.
+
+## Stop swapz in this boot
+
+Do this before a full test or an upgrade. It moves the swapped pages back to RAM, so free
+memory first if much is swapped out.
+
+~~~sh
+sudo systemctl stop swapz-primary-runtime-health.service
+sudo swapzctl primary stop
+sudo swapon /dev/sdXN
+~~~
+
+`PRIMARY_STOP=COMPLETE` must appear before you continue. The last line turns ordinary swap
+on, so that a memory shortage does not kill programs during the test. Turn it off again
+before arming.
+
+The installer refuses while the record of the finished run exists in `/run/swapz`. systemd
+removes it when the mapper service stops. That service accepts no direct stop command, so
+stop it through a dependency, and only after `PRIMARY_STOP=COMPLETE`:
+
+~~~sh
+sudo systemd-run --wait --collect -p Conflicts=swapz-primary-mapper.service /bin/true
+sudo systemctl disable swapz-primary-mapper.service swapz-primary-boot-verify.service swapz-primary-runtime-health.service
+~~~
+
+The service then shows as failed, because there is nothing left to stop.
 
 ## Return to ordinary swap
 

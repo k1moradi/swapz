@@ -36,6 +36,10 @@ stall_poll_threshold=5
 command_timeout_seconds=5
 # A slow boot disk can take many seconds to open a cold journal.
 journal_timeout_seconds=60
+# A refused activation guard leaves the machine without swap for that boot, so
+# allow for a systemd that answers slowly while the boot disk is saturated. Six
+# queries at this limit still fit the mapper's 120-second start limit.
+activation_timeout_seconds=15
 
 # Rootless systemd regression fixtures can redirect observation roots and bound
 # monitor execution. Production units never set this marker. Tests must supply
@@ -53,6 +57,7 @@ if [ "${SWAPZ_PRIMARY_SYSTEMD_TESTING:-0}" = 1 ]; then
 	stall_poll_threshold=${SWAPZ_PRIMARY_TEST_STALL_POLLS:-3}
 	command_timeout_seconds=${SWAPZ_PRIMARY_TEST_COMMAND_TIMEOUT_SECONDS:-5}
 	journal_timeout_seconds=$command_timeout_seconds
+	activation_timeout_seconds=${SWAPZ_PRIMARY_TEST_ACTIVATION_TIMEOUT_SECONDS:-$command_timeout_seconds}
 fi
 case "$command_timeout_seconds" in
 [1-9]|[1-9][0-9]*) ;;
@@ -1610,6 +1615,7 @@ monitor_loop()
 
 case "$mode" in
 activation-guard)
+	command_timeout_seconds=$activation_timeout_seconds
 	activation_guard
 	;;
 hibernation-config-check)
