@@ -347,6 +347,12 @@ Kbuild invocation.
 fresh checkout is group-writable; run `chmod g-w dkms.conf packaging/*
 src/kernel/*` once. Git does not track that permission bit.
 
+A failed DKMS build keeps its bounded private log in
+`/var/lib/swapz-package-diagnostics/dkms-build.latest.log`. Earlier packages kept
+it in `/var/lib/swapz-package-transactions/diagnostics`, where the coordinator
+and preflights read it as an unfinished install and refused with `EBUSY`. If that
+old directory exists, move it out of the transaction directory.
+
 Install/upgrade is serialized and transactional. An identical verified install
 is a no-op. A non-identical upgrade refuses a loaded swapz module or existing
 swapz mapper, stages replacement files before mutation and durably journals

@@ -1999,7 +1999,10 @@ exec "{flock_binary}" "$@"
         self.assertNotIn(str(self.home), result.stderr)
         self.assertIn("rollback", result.stderr)
         diagnostic = (
-            self.home / "transactions/diagnostics/dkms-build.latest.log")
+            self.home / "package-diagnostics/dkms-build.latest.log")
+        # The coordinator reads any entry here as an unfinished install, so a
+        # completed rollback must leave nothing behind, retained logs included.
+        self.assertEqual(list((self.home / "transactions").iterdir()), [])
         self.assertEqual(
             stat.S_IMODE(diagnostic.parent.stat().st_mode), 0o700)
         self.assertTrue(diagnostic.is_file())

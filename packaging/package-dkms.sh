@@ -125,7 +125,7 @@ if [[ -n "$test_root" ]]; then
   [[ "$kernel_release" =~ ^[A-Za-z0-9._+-]+$ ]] || blocked "invalid test kernel release"
   package_lock="$sandbox/package.lock"
   transaction_parent="$sandbox/transactions"
-  diagnostics_dir="$transaction_parent/diagnostics"
+  diagnostics_dir="$sandbox/package-diagnostics"
   dkms_build_log="${SWAPZ_TEST_DKMS_BUILD_LOG:-$sandbox/dkms-build/make.log}"
   dkms_build_log="$(realpath -m -- "$dkms_build_log")"
   case "$dkms_build_log" in "$sandbox"/*) ;; *)
@@ -144,7 +144,9 @@ else
   kernel_release="$(uname -r)"
   package_lock="/run/lock/swapz/package.lock"
   transaction_parent="/var/lib/swapz-package-transactions"
-  diagnostics_dir="$transaction_parent/diagnostics"
+  # Every entry below transaction_parent means "unfinished install" to the
+  # primary coordinator and preflights, so retained logs live elsewhere.
+  diagnostics_dir="/var/lib/swapz-package-diagnostics"
   dkms_build_log="/var/lib/dkms/swapz/$version/build/make.log"
   dkms_bin="$(command -v dkms 2>/dev/null || true)"
   depmod_bin="$(command -v depmod 2>/dev/null || true)"

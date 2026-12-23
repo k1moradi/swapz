@@ -22409,3 +22409,13 @@ DKMS does not inject the variable at all. The package test applies DKMS's own
 leading-`make` substitution to the configured command and requires the staged
 module, and neither command may mention `KERNELRELEASE`. Prefer a fix outside
 pinned files over refreshing historical pins.
+
+### Retained logs stay out of the transaction directory (2026-12-22)
+
+After one failed DKMS build, the installer rolled back completely but kept its
+private build log below `/var/lib/swapz-package-transactions`. The coordinator,
+boot verifier and loaded preflight treat every entry there as an unfinished
+install, so `primary prepare` refused with `package-transaction-preflight`
+`EBUSY` until someone moved the log. The log now has its own directory. The
+rollback test must require an empty transaction directory together with the
+retained log.
