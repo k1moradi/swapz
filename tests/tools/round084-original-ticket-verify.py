@@ -13,7 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/kernel/zswap-original-ticket.c"
 FIXTURE = ROOT / "tests/runtime/native/fixtures/round084-original-ticket.c"
-PINNED = {"src/kernel/codec.h":"e89d316b9cf49f82df0b77648c1be1731607987d","src/kernel/codec.c":"d920dcaac6f2b7de1334d4133770bd649719c66d","src/kernel/authority.h":"3bb5bab5a5bdb2aa087f5793fc8b5e90d6636031","src/kernel/dm-target.c":"f1cab252cd990190646c82da81378d1563475826","src/kernel/Makefile":"d7d6cdf5bb00719b7072eef754bd53ffea3f67f2"}
+PINNED = {"src/kernel/codec.h":"e89d316b9cf49f82df0b77648c1be1731607987d","src/kernel/codec.c":"d920dcaac6f2b7de1334d4133770bd649719c66d","src/kernel/authority.h":"3bb5bab5a5bdb2aa087f5793fc8b5e90d6636031","src/kernel/dm-target.c":"f1cab252cd990190646c82da81378d1563475826","src/kernel/Makefile":"ed6e19ae28a84a4a3e92117812adc445d5c2e8e5"}
 ORIGINAL = {"mm/zswap.c":"ae19e301fced7e357a4c7587dfdd6abb890b9163","mm/zsmalloc.c":"7ef80e0da6267661cea4d48a4a615444724782e7","drivers/md/dm.c":"1881d86111fb2e655893ad898cf21b88f0e4e7f3"}
 LINUX = "c339f4010dea8b0d754f84ace70cd1b089878ef8"
 MUTANTS = [

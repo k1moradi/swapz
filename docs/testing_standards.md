@@ -22399,3 +22399,13 @@ changed manager at boot, run its read-only `primary plan` through
 `systemd-run` with the mapper service's own sandbox properties and require the
 same admission facts as outside it. This performs no mutation and is not
 boot acceptance.
+
+### DKMS release variable correction (2026-12-22)
+
+The first correction for the empty `KERNELRELEASE` override changed
+`src/kernel/Makefile`, whose exact bytes many historical verifiers pin. The
+correction now lives in `dkms.conf`: both commands start with `env make`, so
+DKMS does not inject the variable at all. The package test applies DKMS's own
+leading-`make` substitution to the configured command and requires the staged
+module, and neither command may mention `KERNELRELEASE`. Prefer a fix outside
+pinned files over refreshing historical pins.

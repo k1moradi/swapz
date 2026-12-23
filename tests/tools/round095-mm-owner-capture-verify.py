@@ -24,7 +24,7 @@ PINS = {str(PATCH.relative_to(ROOT)): "a93a962717c056aae808e57ab3401644f7897806"
         str(SHIM.relative_to(ROOT)): "bc49e924eeee826496264503d0af1b4f1fb8e611",
         "tests/tools/round094-real-broker-owner-verify.py": "d0207a8bc0021f12c8d11927b4dfbae4444e5c26",
         "tests/tools/round093-external-broker-owner-verify.py": "d26d5b6c645c90742d50b70e4c1e1f04f265053e",
-        "tests/tools/round093-actual-raw-r092-compile-verify.py": "bb27135af984f32cf8669ca20ea00ae35ace5572"}
+        "tests/tools/round093-actual-raw-r092-compile-verify.py": "2aa197fe2d22446f27e6af5777eb3daf5cbed620"}
 PATHS = ("mm/zswap.c", "mm/page_io.c", "include/linux/swapz_mm_carrier.h")
 POST = "12865d0351ef8b149b9f7dc8de5a9d1d8089785e"
 

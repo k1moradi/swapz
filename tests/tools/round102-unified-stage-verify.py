@@ -14,9 +14,9 @@ FREEZE = "d2baba1bda02b78eb7df265d22c5e9dbee09e2b1"
 TARGET = "46c2cb832ff0071a028a27b35f63daa84f29914f"
 LINUX = "c339f4010dea8b0d754f84ace70cd1b089878ef8"
 STAGE_TOOL = "tests/tools/round098-smp-directed-native-compile-verify.py"
-STAGE_PIN = "26f0e3935e3c361325c070ddafd3f5b44fc409dd"
+STAGE_PIN = "96e6750971c182dfe87e6e57eac048c7c3a529b6"
 RETIRE_TOOL = "tests/tools/round101-mm-retirement-verify.py"
-RETIRE_PIN = "9a8a89d06c3f090a37050d5f02d044c770f5a24f"
+RETIRE_PIN = "4ead4211a1c33cb003cc75571c7d1e80d06828b8"
 TAIL = (
     ("round098-original-mm-scope-events.patch", "3832b6aa76b783f3790b869cf40512b114d66cd6",
      {"mm/zswap.c": "128495cf9b35d37b93db1b165dc1562de94b5b89",

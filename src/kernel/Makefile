@@ -28,10 +28,6 @@ CFLAGS_REMOVE_predictor-neon.o += $(CC_FLAGS_NO_FPU)
 endif
 endif
 else
-# DKMS sets KERNELRELEASE and dkms.conf resets it to select this wrapper. Make
-# hands command-line variables to sub-makes, where the empty value would also
-# hide obj-m from Kbuild and build nothing. Keep the reset local.
-MAKEOVERRIDES := $(filter-out KERNELRELEASE=%,$(MAKEOVERRIDES))
 KDIR ?= /lib/modules/$(shell uname -r)/build
 SWAPZ_ROOT := $(abspath $(CURDIR)/../..)
 # Root builds pass a generated header; direct compile-only Kbuild may use unknown/0.

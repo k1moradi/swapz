@@ -26,8 +26,8 @@ INPUTS = {
     "tests/tools/round089-original-mm-carrier.patch": "059d1bf29cf4990e22a2f608d5d552abeec3a8d1",
     "tests/tools/round090-original-mm-lifetime.patch": "337f7ff29e72d955251de0c54a9349f20c2586ec",
     "tests/tools/round091-original-mm-eviction.patch": "94bb74549c54a614406b71f28a9e8e8c22527d6a",
-    "tests/tools/round089-original-mm-carrier-verify.py": "ec224fa5afabb31640b2845a278327edc03d68ab",
-    "tests/tools/round090-original-mm-lifetime-verify.py": "cd14bbecbc651d1021484b695275c040f4550683",
+    "tests/tools/round089-original-mm-carrier-verify.py": "dce6b2417ea33b598eaf00accf7888730b2e4a54",
+    "tests/tools/round090-original-mm-lifetime-verify.py": "f0c32cc54fca7b875f80a2baf2906adaa7f03834",
     "tests/tools/round091-original-mm-eviction-verify.py": "1fea77c85ded3d08806b8626401b777b339c3089",
 }
 FROZEN = {

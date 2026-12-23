@@ -4,6 +4,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import signal
@@ -4248,16 +4249,16 @@ exec "{flock_binary}" "$@"
             f"KDIR={expected_kdir}", f"KDIR={fixture_kdir}")
         clean_command = clean_command.replace(
             f"KDIR={expected_kdir}", f"KDIR={fixture_kdir}")
-        self.assertIn("KERNELRELEASE=", make_command)
-        self.assertIn("KERNELRELEASE=", clean_command)
+        for command in (make_command, clean_command):
+            self.assertNotIn("KERNELRELEASE", command)
         self.assertEqual(module_location, "build/kernel/experimental")
 
-        # DKMS prepends its kernel release assignment to MAKE[0]. Running this
-        # exact command verifies the later blank assignment selects swapz's
-        # staging wrapper and emits the path DKMS is configured to collect.
-        dkms_make_command = make_command.replace(
-            "make ",
-            f"make -j4 KERNELRELEASE={self.kernel_release} ", 1)
+        # DKMS substitutes its release assignment for a *leading* "make" only.
+        # Apply that exact rule, then require the resulting command to select
+        # the staging wrapper and emit the path DKMS is configured to collect.
+        dkms_make_command = re.sub(
+            r"\Amake", f"make -j4 KERNELRELEASE={self.kernel_release}",
+            make_command)
         built = subprocess.run(
             ["bash", "-c", dkms_make_command], cwd=self.repo_root,
             env=self.env, capture_output=True, text=True)

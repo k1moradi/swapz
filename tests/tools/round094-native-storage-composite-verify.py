@@ -12,7 +12,7 @@ import sys
 FREEZE = "efd77858cd20650213559ceb9cb4d0362db32ea5"
 LINUX = "c339f4010dea8b0d754f84ace70cd1b089878ef8"
 STAGER = "tests/tools/round093-actual-raw-r092-compile-verify.py"
-STAGER_PIN = "bb27135af984f32cf8669ca20ea00ae35ace5572"
+STAGER_PIN = "2aa197fe2d22446f27e6af5777eb3daf5cbed620"
 FIXTURE = "tests/runtime/native/fixtures/round094-native-value-decoder-link.c"
 FIXTURE_PIN = "4b861621223356bc9e1a6fa5c96f377771f216f0"
 PRIOR_SOURCE = "9f944f4e83762b846e02aade88d2c36574c8ac13"

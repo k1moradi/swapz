@@ -333,17 +333,15 @@ qualified image, so rollback cannot leave a second module candidate behind.
 The qualified module digest, the retained package copy, and the module selected
 for a later checked load therefore identify the same bytes.
 
-DKMS prepends `KERNELRELEASE=<release>` to its configured `MAKE` and `CLEAN`
-commands. The swapz `src/kernel/Makefile` uses that variable to select between
-its outer staging wrapper and Kbuild declarations, so `dkms.conf` must clear
-the injected assignment after DKMS's prefix. This makes the staging wrapper
-prepare the exact provenance header and module path declared by
-`BUILT_MODULE_LOCATION` before invoking Kbuild. Do not remove the reset or
-replace the staged build path with a direct Kbuild invocation.
-
-The wrapper drops that reset from the variables it hands to Kbuild. Make
-otherwise propagates command-line variables to sub-makes, and an empty
-`KERNELRELEASE` there selects the wrapper branch again and builds no module.
+DKMS rewrites a configured `MAKE` or `CLEAN` command that starts with `make` so
+that it passes `KERNELRELEASE=<release>`. The swapz `src/kernel/Makefile` uses
+that variable to select between its outer staging wrapper and Kbuild
+declarations, so `dkms.conf` starts both commands with `env make`, which DKMS
+leaves alone. The staging wrapper then prepares the exact provenance header and
+module path declared by `BUILT_MODULE_LOCATION` before invoking Kbuild. Do not
+reset the variable to empty instead: make propagates that override to Kbuild,
+which then builds no module. Do not replace the staged build path with a direct
+Kbuild invocation.
 
 `make install` refuses group-writable package inputs. With a `0002` umask a
 fresh checkout is group-writable; run `chmod g-w dkms.conf packaging/*

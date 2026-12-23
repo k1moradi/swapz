@@ -21,7 +21,7 @@ CONTROLLER_PINS = {CONTROLLER + ".c": "daa9bfcb321b2cc378994717a12f87a2c67c9b28"
 FIXTURE = "tests/runtime/native/fixtures/round102-controller-stop.c"
 FIXTURE_PIN = "af049d5dbab32a1a5b62ed4b64e2a77242466445"
 STAGE = "tests/tools/round098-smp-directed-native-compile-verify.py"
-STAGE_PIN = "26f0e3935e3c361325c070ddafd3f5b44fc409dd"
+STAGE_PIN = "96e6750971c182dfe87e6e57eac048c7c3a529b6"
 PATCHES = (
     ("round098-original-mm-scope-events.patch", "3832b6aa76b783f3790b869cf40512b114d66cd6", {
         "mm/zswap.c": "cad0d9ba05cd614b95b335ed0c7d70d9e69d00f0",
