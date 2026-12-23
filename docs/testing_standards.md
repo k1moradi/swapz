@@ -103,7 +103,8 @@ everything else. It needs clean `main` equal to `origin/main`, passwordless `sud
   tests, by deterministic fault injection on an owned RAM-backed `null_blk`, and by
   safely bounded physical-host recovery and swap checks.
 - A background build on the host invalidates timing evidence. Start on a quiet host.
-- Hang limits must allow for slow flash: this host has shown syncs of 27 seconds.
+- Hang limits must allow for slow flash: this host has shown syncs of 27 seconds and file
+  system checkpoints of 37. A 5-second limit on writing a log once failed a passing suite.
   Never raise a limit that measures the product.
 
 ## Source, report and publication rules

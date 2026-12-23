@@ -12432,6 +12432,32 @@ class QualificationReportEvidenceBoundaryTest(unittest.TestCase):
             self.assertIn("first checkpoint", logs[0].read_text())
             self.assertIn("later checkpoint", logs[0].read_text())
 
+    def test_log_relay_waits_for_a_stalled_disk_but_not_forever(self):
+        """The disk of the owner's host once stalled past the old 5 seconds."""
+        source = (ROOT / "tests/tools/test-rootless.sh").read_text()
+        functions = source[source.index("begin_rootless_private_stderr_capture() {"):
+                           source.index("\nclassify_rootless_private_unittest_failure() {")]
+        for limit, stall, expected in (("", "7", "reason="),
+                                       ("rootless_relay_seconds=1\n", "4",
+                                        "reason=stderr_relay_failure")):
+            with self.subTest(stall=stall), tempfile.TemporaryDirectory(
+                    prefix="report-slow-relay-") as name:
+                tee = Path(name) / "bin/tee"
+                tee.parent.mkdir()
+                tee.write_text(f'#!/bin/sh\ncat > "$1"\nsleep {stall}\n')
+                tee.chmod(0o755)
+                process = subprocess.run(
+                    ["bash", "-c", "set -Eeuo pipefail\nROOT=$1\n" + limit + functions + (
+                        "\nbegin_rootless_private_stderr_capture\n"
+                        "printf 'one passing suite\\n' >&\"$rootless_capture_input_fd\"\n"
+                        "finish_rootless_private_stderr_capture 0\n"
+                        'printf "reason=%s\\n" "$rootless_capture_failure_reason"\n'),
+                     "bash", name],
+                    env={**os.environ, "PATH": f"{tee.parent}:{os.environ['PATH']}"},
+                    capture_output=True, text=True, check=False, timeout=30)
+                self.assertEqual(process.returncode, 0, process.stderr)
+                self.assertEqual(process.stdout.strip(), expected)
+
 
 
 class ProductionReadinessEvidenceTest(unittest.TestCase):

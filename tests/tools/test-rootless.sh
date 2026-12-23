@@ -192,10 +192,12 @@ finish_rootless_private_stderr_capture() {
     # Once the tested child exits, a descendant can still hold the input pipe.
     # Probe the relay's unused output pipe, without copying child output or
     # waiting indefinitely for tee. EOF is the only complete-capture proof.
+    # tee writes to the disk, and slow flash can stall for half a minute.
     if ! exec {rootless_capture_input_fd}>&-; then
       rootless_capture_failure_reason=stderr_relay_failure
     fi
-    if IFS= read -r -n 1 -t 5 -u "$rootless_capture_output_fd" \
+    if IFS= read -r -n 1 -t "${rootless_relay_seconds:-90}" \
+        -u "$rootless_capture_output_fd" \
         relay_unexpected_byte 2>/dev/null; then
       relay_read_status=0
     else
