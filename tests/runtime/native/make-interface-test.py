@@ -447,9 +447,9 @@ class PublicMakeContract(unittest.TestCase):
         self.assertEqual([name for name, _ in scripts], [
             "ci-build-policy", "ci-make-policy", "ci-layout-policy",
             "ci-documentation-policy", "ci-standards-policy"])
-        # The last one audits the pushed history and needs that job's checkout;
-        # repository-policy-test.py --enforce is its local counterpart.
-        for name, script in scripts[:-1]:
+        # The first needs native build output and the last the pushed history,
+        # which only their own jobs have. The others read nothing but the tree.
+        for name, script in scripts[1:-1]:
             with self.subTest(script=name):
                 result = subprocess.run(
                     ["bash", "-c", textwrap.dedent(script)], cwd=ROOT,

@@ -154,8 +154,9 @@ next safe step.
 - Read every supported output format of a tool. systemd 255 and 259 report an
   ordering cycle differently.
 - When a shared rule changes, run the whole native target, not one fixture.
-- Checks that live inside a CI workflow also run in a local suite. Otherwise a stale one
-  turns red only after the push.
+- Checks inside a CI workflow that read only the tree also run in a local suite. Otherwise
+  a stale one turns red only after the push. Try a suite that CI runs in a fresh shallow
+  clone first: build output and history that exist here can be missing there.
 - Exercise real capacity. Small fixtures hid a cost proportional to the whole map
   that made a 16 GiB target 100 times slower.
 - Race tests must not add synchronization that hides the race.
