@@ -22419,3 +22419,21 @@ install, so `primary prepare` refused with `package-transaction-preflight`
 `EBUSY` until someone moved the log. The log now has its own directory. The
 rollback test must require an empty transaction directory together with the
 retained log.
+
+### Changed admission rules need every caller's fixture (2026-12-22)
+
+Admitting an empty foreign mount table after a complete direct namespace
+inventory was tested in the mount-namespace fixture only. The separate
+late-race fixture still required a refusal, so the native target failed on the
+next full run. Run the whole native target, not one fixture, before publishing
+a change to a shared admission helper.
+
+The late-race fixture stubs the direct inventory, so it now carries a pair:
+an empty foreign table with a clear namespace is admitted, and an empty foreign
+table whose namespace inventory fails late is refused before module load,
+mapper creation, `mkswap` and `swapon`.
+
+An executed late-race case that fails must be reported by test name and first
+failed case on the console and in CI, using only labels present in the fixture
+source. Previously only its compile failures were recognised and an ordinary
+failure was reported as an unauthenticated identity.

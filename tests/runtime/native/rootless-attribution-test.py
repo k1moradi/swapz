@@ -1314,6 +1314,41 @@ exec "$SWAPZ_REAL_RM" "$@"
         self.assertNotIn("/private/", malformed_diagnostic)
         self.assertNotIn(LATE_RACE_TEST, malformed_diagnostic)
 
+        # An executed case that fails is as well identified as a compile
+        # failure: name the test and the first failed case. A label that is
+        # not in the fixture source stays private.
+        for label, suffix in (
+                ("malformed remote late",
+                 "; first failed case: malformed remote late"),
+                (PRIVATE_SENTINEL, "")):
+            executed_fixture_code = (
+                "import sys\n"
+                "sys.stderr.write("
+                f"'FAIL: {label}: refusal result=0 errno=5 expected=22\\n'"
+                "'FAIL: native test-userspace "
+                "script=swapz-primary-late-race-test.py exit=1\\n'"
+                "'FAIL: rootless phase=Makefile native and metadata "
+                "subtest=test-userspace test=swapz-primary-late-race-test.py "
+                "exit=2 reason=nonzero_exit phase_s=1 stage_s=2 line=441 "
+                "log=build/tests/rootless-failure.ABCD1234/diagnostic.log\\n')\n"
+                "sys.exit(2)\n")
+            executed_report = {"stages": []}
+            with contextlib.redirect_stdout(io.StringIO()):
+                executed_status = reporter.run_stage(
+                    "Native and rootless contracts",
+                    [sys.executable, "-c", executed_fixture_code],
+                    executed_report)
+            self.assertEqual(executed_status, 2)
+            executed_diagnostic = executed_report["stages"][0]["diagnostic"]
+            self.assertEqual(
+                executed_diagnostic,
+                "Native userspace test failed: "
+                "swapz-primary-late-race-test.py" + suffix +
+                "; child_exit=2 reason=nonzero_exit subtest=test-userspace "
+                "test=swapz-primary-late-race-test.py "
+                "log=build/tests/rootless-failure.ABCD1234/diagnostic.log")
+            self.assertNotIn(PRIVATE_SENTINEL, executed_diagnostic)
+
         # Wrong child exits and unsafe pointers must not authenticate a
         # compile identity or copy untrusted text into the public diagnostic.
         for unsafe_fixture_code in (

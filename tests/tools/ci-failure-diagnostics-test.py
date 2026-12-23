@@ -301,6 +301,18 @@ class NativeCiFailureDiagnostics(unittest.TestCase):
         self.assertNotIn("PRIVATE_DECLARATION", json.dumps(failure))
         self.assertNotIn("/private/", json.dumps(failure))
 
+        executed = self.diagnose(
+            "FAIL: PRIVATE_CASE: refusal result=0 errno=5 expected=22\n"
+            "make[2]: *** [Makefile:228: test-userspace] Error 1\n" +
+            marker.replace("subtest=compile", "subtest=test-userspace")
+                  .replace("reason=native_compile", "reason=nonzero_exit"), 2)
+        self.assertEqual(executed["status"], "FAIL")
+        self.assertEqual(executed["category"], "RUNTIME_ASSERTION")
+        self.assertEqual(executed["test"], "swapz-primary-late-race-test.py")
+        self.assertEqual(executed["child_exit_code"], 2)
+        self.assertNotIn("did not authenticate", json.dumps(executed))
+        self.assertNotIn("PRIVATE_CASE", json.dumps(executed))
+
         unauthenticated = self.diagnose(
             marker.replace("subtest=compile", "subtest=unavailable"), 2)
         self.assertEqual(unauthenticated["category"], "UNKNOWN_FAILURE")

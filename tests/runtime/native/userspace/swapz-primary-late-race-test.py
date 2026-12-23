@@ -207,7 +207,8 @@ enum fixture_scenario {
     FIXTURE_DISAPPEARED_PID, FIXTURE_PID_STILL_PRESENT,
     FIXTURE_REMOTE_EACCES, FIXTURE_REMOTE_EIO, FIXTURE_REMOTE_CLOSE_EIO,
     FIXTURE_MALFORMED,
-    FIXTURE_EMPTY, FIXTURE_LOCAL_MALFORMED, FIXTURE_PARENT_SUBSTITUTED,
+    FIXTURE_EMPTY, FIXTURE_EMPTY_WITHOUT_INVENTORY,
+    FIXTURE_LOCAL_MALFORMED, FIXTURE_PARENT_SUBSTITUTED,
     FIXTURE_ROOT_SUBSTITUTED, FIXTURE_ROOT_ON_SELECTED_PARENT,
     FIXTURE_ROOT_SHARED_STABLE, FIXTURE_HOLDER_LATE,
     FIXTURE_SWAP_INVENTORY_MALFORMED, FIXTURE_SWAP_STAT_EACCES,
@@ -241,7 +242,9 @@ static const char *const scenario_names[] = {
     "disappeared PID late", "PID still present late",
     "remote EACCES late", "remote EIO late", "remote close EIO late",
     "malformed remote late",
-    "empty remote late", "malformed self late", "parent substitution late",
+    "empty remote with clear namespace late",
+    "empty remote without namespace inventory late",
+    "malformed self late", "parent substitution late",
     "root parent substitution late", "root on target parent late",
     "root stably shares target parent", "holder appears late",
     "malformed swap inventory late", "swapfile stat EACCES late",
@@ -520,6 +523,12 @@ static void fixture_apply_late_inventory(void)
         fixture_inventory_file("3031/mountinfo", "malformed\n");
         break;
     case FIXTURE_EMPTY:
+    case FIXTURE_EMPTY_WITHOUT_INVENTORY:
+        /*
+         * A task chrooted away from every mount point has an empty table.
+         * Only the direct inventory of its namespace, reached through its
+         * root, may admit it.
+         */
         fixture_inventory_file("3031/mountinfo", "");
         break;
     case FIXTURE_LOCAL_MALFORMED:
@@ -698,6 +707,9 @@ static ssize_t fixture_proc_readlink(const char *path, char *buffer,
     if (strncmp(path, "/proc/", sizeof("/proc/") - 1U) || !basename ||
         strcmp(basename, "/root"))
         return readlink(path, buffer, size);
+    if (late && scenario == FIXTURE_EMPTY_WITHOUT_INVENTORY &&
+        !strcmp(path, "/proc/3031/root"))
+        return fixture_admission_error(EACCES);
     length = sizeof(fixture_self_root) - 1U;
     if (length > size)
         length = size;
@@ -1536,6 +1548,7 @@ static int check_case(enum fixture_scenario candidate)
         candidate == FIXTURE_UNRELATED_SWAPFILE ||
         candidate == FIXTURE_WRONG_MOUNT_DEVICE ||
         candidate == FIXTURE_DISAPPEARED_PID ||
+        candidate == FIXTURE_EMPTY ||
         candidate == FIXTURE_SWAPS_INITIAL;
     switch (candidate) {
     case FIXTURE_SELECTED_MOUNT:
@@ -1559,6 +1572,7 @@ static int check_case(enum fixture_scenario candidate)
     case FIXTURE_SWAP_STAT_EACCES:
     case FIXTURE_PID_INVENTORY_EACCES:
     case FIXTURE_NAMESPACE_STAT_EACCES:
+    case FIXTURE_EMPTY_WITHOUT_INVENTORY:
         expected_error = EACCES;
         break;
     case FIXTURE_REMOTE_EIO:
@@ -1568,7 +1582,6 @@ static int check_case(enum fixture_scenario candidate)
         expected_error = EIO;
         break;
     case FIXTURE_MALFORMED:
-    case FIXTURE_EMPTY:
     case FIXTURE_LOCAL_MALFORMED:
     case FIXTURE_SWAP_INVENTORY_MALFORMED:
     case FIXTURE_TRUNCATED_REMOTE:
@@ -1807,10 +1820,9 @@ static int check_case(enum fixture_scenario candidate)
             memcpy(expected_diagnostic, parse_marker,
                    sizeof(parse_marker) - 1U);
             expected_diagnostic_length = sizeof(parse_marker) - 1U;
-        } else if (candidate == FIXTURE_EMPTY ||
-                   candidate == FIXTURE_TRUNCATED_REMOTE ||
+        } else if (candidate == FIXTURE_TRUNCATED_REMOTE ||
                    candidate == FIXTURE_TRUNCATED_LOCAL) {
-            /* Framing rejects an empty or unterminated table before parse.
+            /* Framing rejects an unterminated table before parse.
              * Authenticate its fixed marker and the unchanged EINVAL refusal
              * without accepting free-form producer diagnostics.
              */

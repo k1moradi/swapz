@@ -696,11 +696,19 @@ def diagnose_ci_failure(lines, exit_code, suite):
         and child_exit_code == 2
         and phase == "Makefile native and metadata"
         and rootless_failure["subtest"] == "compile")
+    # An executed case that fails reaches Make as one fixed envelope. It is as
+    # well authenticated as the compile envelope above.
+    rootless_late_race_failed = (
+        rootless_late_race_identity and rootless_reason == "nonzero_exit"
+        and child_exit_code == 2
+        and phase == "Makefile native and metadata"
+        and rootless_failure["subtest"] == "test-userspace")
     rootless_invalid_late_race_identity = (
-        rootless_late_race_identity and not rootless_native_compile)
+        rootless_late_race_identity and not rootless_native_compile
+        and not rootless_late_race_failed)
     if rootless_invalid_late_race_identity:
-        # The filename is public only as part of the exact authenticated
-        # generated-C compile envelope.
+        # The filename is public only as part of an exact authenticated
+        # generated-C compile or executed-case envelope.
         rootless_test = None
     # The producer runs bash -n for this fixed phase family. A status-two
     # failure identifies that source check, not a test assertion or parser
@@ -752,8 +760,9 @@ def diagnose_ci_failure(lines, exit_code, suite):
                 category = _ci_failure_category(causal_error, contract_suite)
                 if (category is None and
                         rootless_failure["subtest"] == "test-userspace" and
-                        rootless_failure["test"] ==
-                        "swapzctl-trial-ownership-test.py"):
+                        rootless_failure["test"] in (
+                            "swapzctl-trial-ownership-test.py",
+                            "swapz-primary-late-race-test.py")):
                     # The producer authenticated this fixed Python fixture,
                     # and the Make target's actual failing recipe line was
                     # verified. Do not borrow any untrusted child traceback.

@@ -2913,6 +2913,24 @@ def offer_retained_physical_trial_reconciliation():
               "the RAM test.", flush=True)
 
 
+def late_race_failed_case(output, marker):
+    """Name the first failed late-race case, using source-owned labels only."""
+    end = output.rfind(marker)
+    source = (ROOT / "tests/runtime/native/userspace" /
+              "swapz-primary-late-race-test.py")
+    try:
+        labels = source.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    # Bound the window so an earlier suite's expected refusal is never used.
+    for match in re.finditer(
+            r"(?m)^FAIL: ([A-Za-z0-9 /-]{1,96}): (?:refusal|safe) result=",
+            output[max(0, end - 32768):max(0, end)]):
+        if f'"{match.group(1)}"' in labels:
+            return match.group(1)
+    return None
+
+
 def failure_context(output, *, loaded=True, default_phase=None,
                     child_exit_code=None):
     """Return a sanitized failure phase/reason without leaking host details.
@@ -3123,6 +3141,7 @@ def failure_context(output, *, loaded=True, default_phase=None,
 
     unittest_failure = None
     rootless_compile_failure = None
+    rootless_late_race_failure = None
     rootless_invalid_late_race_identity = False
     is_rootless_stage = (
         not loaded and default_phase == OFFICIAL_STAGE_NAMES[1])
@@ -3153,6 +3172,7 @@ def failure_context(output, *, loaded=True, default_phase=None,
             rootless_reported_test = None
             rootless_last_marker = None
             rootless_compile_failure = None
+            rootless_late_race_failure = None
             rootless_invalid_late_race_identity = False
             match = rootless_marker_re.fullmatch(candidate)
             if match and (child_exit_code is None or
@@ -3165,12 +3185,18 @@ def failure_context(output, *, loaded=True, default_phase=None,
                             marker_subtest == "compile" and marker_exit == "2" and
                             marker_reason == "native_compile"):
                         rootless_compile_failure = marker_test
+                    elif (marker_phase == "Makefile native and metadata" and
+                            marker_subtest == "test-userspace" and
+                            marker_exit == "2" and
+                            marker_reason == "nonzero_exit"):
+                        rootless_late_race_failure = marker_test
                     else:
                         rootless_invalid_late_race_identity = True
                 else:
                     rootless_reported_test = marker_test
         if rootless_failure_marker_seen:
             if (rootless_compile_failure is None and
+                    rootless_late_race_failure is None and
                     rootless_reported_test != "unavailable"):
                 unittest_failure = rootless_reported_test
         else:
@@ -3242,6 +3268,12 @@ def failure_context(output, *, loaded=True, default_phase=None,
 
     if rootless_compile_failure is not None:
         reason = "Native fixture compile failed: " + rootless_compile_failure
+    elif rootless_late_race_failure is not None:
+        reason = "Native userspace test failed: " + rootless_late_race_failure
+        failed_case = late_race_failed_case(
+            output, rootless_last_marker.group(0))
+        if failed_case is not None:
+            reason += "; first failed case: " + failed_case
     elif rootless_invalid_late_race_identity:
         reason = "Rootless late-race failure identity was not authenticated"
     elif unittest_failure is not None:
