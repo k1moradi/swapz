@@ -4202,7 +4202,6 @@ ROOTLESS_SUITE_DISPLAY_NAMES = {
     "tests/runtime/native/systemd/swapz-primary-systemd-test.py": "Primary systemd units",
     "tests/runtime/native/systemd/swapz-primary-generator-transaction-test.py": "Systemd generator transactions",
     "tests/runtime/native/physical-swap-probe-test.py": "Physical swap probe",
-    "tests/runtime/native/live-swap-supervisor-test.py": "Live swap supervisor",
     "C syntax: owned nullblk lifecycle seam": "Owned null_blk lifecycle syntax",
     "C syntax: physical lifecycle seam": "Physical lifecycle syntax",
     "C syntax: unqualified physical seam rejection": "Unqualified physical seam rejection",
@@ -12881,7 +12880,6 @@ DEVELOPMENT_RESUME_ROOTLESS_SUITES = (
     "tests/runtime/native/primary-real-swap-oracle-terminal-test.py",
     "tests/runtime/native/test-report-test.py",
     "tests/runtime/native/physical-swap-probe-test.py",
-    "tests/runtime/native/live-swap-supervisor-test.py",
 )
 
 

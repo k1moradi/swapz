@@ -1,6 +1,0 @@
-=== gcc ===
-ROUND148_A3_FIFO_FENCE_HOST_PASS
-gcc exit=0
-=== clang ===
-ROUND148_A3_FIFO_FENCE_HOST_PASS
-clang exit=0

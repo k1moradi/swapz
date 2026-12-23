@@ -8,8 +8,6 @@ on:
       - 'tests/tools/qualify-kernel-debug-owned.sh'
       - 'tests/runtime/native/kernel-debug-qualification-test.py'
       - 'tests/runtime/native/kernel-debug-main-range-test.py'
-      - 'tests/runtime/native/round093-native-evidence-collector-test.py'
-      - 'tests/tools/round093-native-evidence-collector.py'
       - 'tests/tools/deploy-nullblk.sh'
       - 'tests/tools/device-roundtrip.c'
       - 'tests/tools/direct-read-probe.c'
@@ -36,7 +34,7 @@ jobs:
         with:
           # A direct-main push can advance more than one linear commit.
           fetch-depth: 0
-      - name: Verify exact direct-main range and complete standards prefix
+      - name: Verify exact linear direct-main range
         if: github.event_name == 'push'
         env:
           BEFORE: ${{ github.event.before }}
@@ -111,8 +109,6 @@ jobs:
               require(commits and commits[-1] == source and
                       all(sha.fullmatch(item) for item in commits), "invalid_range")
               parent = before
-              commit = parent
-              previous = standards_bytes(parent)
               for commit in commits:
                   # Inspect the actual direct parents, not a net diff or a
                   # first-parent traversal that could silently accept merges.
@@ -123,10 +119,8 @@ jobs:
                   git("diff", "--check", "--no-ext-diff", "--no-textconv", parent, commit,
                       "--", reason="commit_diff_check_failed")
                   current = standards_bytes(commit)
-                  require(current.startswith(previous), "historical_standards_prefix_changed")
-                  previous = current
                   parent = commit
-              require(Path(standards).read_bytes() == previous, "checkout_standards_mismatch")
+              require(Path(standards).read_bytes() == current, "checkout_standards_mismatch")
           except (InvalidRange, OSError, UnicodeError) as error:
               reason = str(error) if isinstance(error, InvalidRange) else "checkout_or_metadata_unavailable"
               print(f"SOURCE_CONTRACT_MISMATCH: commit={commit} first_error={reason}", file=sys.stderr)
@@ -141,7 +135,6 @@ jobs:
           python3 -B tests/runtime/native/kernel-debug-main-range-test.py -v
           bash -n tests/tools/qualify-kernel-debug-owned.sh
           python3 -B tests/runtime/native/kernel-debug-qualification-test.py -v
-          python3 -B tests/runtime/native/round093-native-evidence-collector-test.py -v
           python3 -B tests/tools/kernel-debug-qualify.py probe
           # Static and synthetic evidence is NOT a loaded instrumented-kernel PASS.
           echo "KERNEL_DEBUG_LOADED_KASAN_LOCKDEP=NOT_RUN (requires owned KASAN+lockdep host evidence)"

@@ -8299,7 +8299,7 @@ class PhysicalSwapProbeTests(unittest.TestCase):
 
 
 
-    def test_round021_exact_attribution_probe_first_error_and_strict_numbers(self):
+    def test_exact_attribution_probe_first_error_and_strict_numbers(self):
         first = RuntimeError(
             "exact mapper usage and dedicated-cgroup swap charge differ; "
             "traffic attribution or mapper ownership is ambiguous")
@@ -8350,7 +8350,7 @@ class PhysicalSwapProbeTests(unittest.TestCase):
                 finally:
                     first.attribution_observation = saved
 
-    def test_round021_no_recheck_attribution_is_not_clean_or_release(self):
+    def test_no_recheck_attribution_is_not_clean_or_release(self):
         first = RuntimeError(
             "exact mapper usage and dedicated-cgroup swap charge differ; "
             "traffic attribution or mapper ownership is ambiguous")

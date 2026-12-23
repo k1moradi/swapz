@@ -924,10 +924,6 @@ static int swapz_engine_required_read_range_resident(
 			if (logical >= a->logical_pages)
 				return -ERANGE;
 			map = &a->maps[logical];
-#ifdef SWAPZ_SHARED_ORIGINAL_TEST
-			if (map->state & SWAPZ_MAP_ORIGINAL)
-				return -EOPNOTSUPP;
-#endif
 			if (!map->valid || map->raw ||
 			    map->start_block != start_block ||
 			    map->extent_blocks != extent_blocks ||
@@ -1766,7 +1762,6 @@ int swapz_engine_abort_batched_run_tail(struct swapz_engine *e,
 	return swapz_bulk_abort_tail(e, run, run->extent_count);
 }
 
-
 /* Physical completion credit belongs to the fully authenticated run, not
  * an earlier valid snapshot or a younger still-paused successor. */
 static void swapz_account_authenticated_batched_completion(
@@ -2065,10 +2060,6 @@ int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 	*payload_length = 0;
 	engine->read_validated_payload_crc32c = 0;
 	observed = engine->authority->maps[logical_page];
-#ifdef SWAPZ_SHARED_ORIGINAL_TEST
-	if (observed.state & SWAPZ_MAP_ORIGINAL)
-		return -EOPNOTSUPP;
-#endif
 	if (!observed.valid || observed.raw ||
 	    (observed.extent_blocks != 1U &&
 	     observed.extent_blocks != 2U && observed.extent_blocks != 4U) ||

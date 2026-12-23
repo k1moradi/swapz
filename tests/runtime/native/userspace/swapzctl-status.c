@@ -193,530 +193,10 @@ static void test_ratio_snapshot_equality_covers_all_inputs(void)
 	assert(!ratio_status_equal(&first, &second));
 }
 
-
-/*
- * The seven newer INFO counters are optional for the original read-only
- * display, but all must be independently canonical before watch sampling.
- * These are synthetic strings; they do not confer live-mapper provenance.
- */
-static void build_watch_info_fixture(char *output, size_t capacity,
-				      size_t omitted_field, size_t replaced_field,
-				      const char *replacement_value)
-{
-	static const char *const keys[] = {
-		"logical_read", "physical_read", "physical_read_reqs",
-		"physical_write_reqs", "gc_read", "gc_read_reqs",
-		"gc_write_reqs"
-	};
-	static const char *const values[] = {
-		"4096", "8192", "5", "7", "4096", "2", "0"
-	};
-	static const char *const legacy =
-		"failed=0 error=0 logical_write=8192 physical_write=4096 "
-		"gc_write=0 compressed=2 raw=0 zero_elided=0 "
-		"bulk_mode=1 bulk_padding=0";
-	size_t used_length;
-	size_t index;
-	int rendered;
-
-	assert(output && capacity &&
-	       (omitted_field == SIZE_MAX || omitted_field < 7U) &&
-	       (replaced_field == SIZE_MAX || replaced_field < 7U));
-	rendered = snprintf(output, capacity, "%s", legacy);
-	assert(rendered > 0 && (size_t)rendered < capacity);
-	used_length = (size_t)rendered;
-	for (index = 0; index < sizeof(keys) / sizeof(keys[0]); ++index) {
-		if (index == omitted_field)
-			continue;
-		rendered = snprintf(output + used_length, capacity - used_length,
-				   " %s=%s", keys[index],
-				   index == replaced_field ? replacement_value :
-				   values[index]);
-		assert(rendered > 0 && (size_t)rendered < capacity - used_length);
-		used_length += (size_t)rendered;
-	}
-}
-
-static void test_optional_watch_info_counter_validation(void)
-{
-	static const struct {
-		size_t counter_index;
-		const char *invalid_value;
-		int expected_status;
-		const char *expected_field;
-	} adversarial[] = {
-		{ 0, "01", STATUS_BLOCKED, "logical_read" },
-		{ 1, "-1", STATUS_BLOCKED, "physical_read" },
-		{ 2, "+1", STATUS_BLOCKED, "physical_read_reqs" },
-		{ 3, "18446744073709551616", STATUS_BLOCKED,
-		  "physical_write_reqs" },
-		{ 4, "", STATUS_BLOCKED, "gc_read" },
-		{ 5, "2x", STATUS_BLOCKED, "gc_read_reqs" },
-		{ 6, "01", STATUS_BLOCKED, "gc_write_reqs" },
-		{ 4, "8193", STATUS_RETRY, "GC/lower read and request counters" },
-		{ 5, "6", STATUS_RETRY, "GC/lower read and request counters" },
-		{ 6, "8", STATUS_RETRY, "GC/lower read and request counters" }
-	};
-	struct swapz_ratio_status ratio;
-	struct status_problem problem = { 0 };
-	char status_text[1024];
-	size_t index;
-
-	build_watch_info_fixture(status_text, sizeof(status_text),
-				 SIZE_MAX, SIZE_MAX, NULL);
-	assert(parse_swapz_ratio_status_diagnostic(status_text, &ratio,
-						    &problem) == STATUS_READY);
-	assert(ratio.watch_counters_valid == 1);
-	assert(ratio.logical_read_bytes == 4096ULL);
-	assert(ratio.physical_read_bytes == 8192ULL);
-	assert(ratio.physical_read_requests == 5ULL);
-	assert(ratio.physical_write_requests == 7ULL);
-	assert(ratio.gc_read_bytes == 4096ULL);
-	assert(ratio.gc_read_requests == 2ULL);
-	assert(ratio.gc_write_requests == 0ULL);
-	assert(status_watch_counters_equal(&ratio, &ratio));
-
-	for (index = 0; index < 7U; ++index) {
-		struct swapz_ratio_status incomplete;
-
-		build_watch_info_fixture(status_text, sizeof(status_text),
-					 index, SIZE_MAX, NULL);
-		assert(parse_swapz_ratio_status_diagnostic(status_text, &incomplete,
-							    &problem) == STATUS_READY);
-		assert(!incomplete.watch_counters_valid);
-		assert(!status_watch_counters_equal(&ratio, &incomplete));
-	}
-	for (index = 0; index < sizeof(adversarial) / sizeof(adversarial[0]);
-	     ++index) {
-		build_watch_info_fixture(status_text, sizeof(status_text),
-					 SIZE_MAX, adversarial[index].counter_index,
-					 adversarial[index].invalid_value);
-		assert(parse_swapz_ratio_status_diagnostic(status_text, &ratio,
-							    &problem) ==
-		       adversarial[index].expected_status);
-		assert(problem.field &&
-		       !strcmp(problem.field, adversarial[index].expected_field));
-		assert(!ratio.watch_counters_valid ||
-		       adversarial[index].expected_status == STATUS_RETRY);
-	}
-	build_watch_info_fixture(status_text, sizeof(status_text),
-				 SIZE_MAX, SIZE_MAX, NULL);
-	assert(strlen(status_text) + sizeof(" logical_read=4096") <
-	       sizeof(status_text));
-	strcat(status_text, " logical_read=4096");
-	assert(parse_swapz_ratio_status_diagnostic(status_text, &ratio,
-						    &problem) == STATUS_BLOCKED);
-	assert(problem.field && !strcmp(problem.field, "logical_read"));
-	assert(problem.observed && strstr(problem.observed, "duplicate"));
-}
-
 static const char *const fixture_valid_status =
 	"logical_write=8192 physical_write=4096 gc_write=0 "
 	"compressed=2 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0 "
 	"failed=0 error=0";
-
-/* Synthetic INFO strings exercise the actual compiled production parser. */
-static void test_optional_origin_info_group(void)
-{
-	static const struct {
-		const char *suffix;
-		int expected_state;
-		const char *field;
-	} cases[] = {
-		{ "", STATUS_READY, NULL },
-		{ " verified_zswap_origin_admitted=0 "
-		  "foreground_committed_verified_zswap_writeback=0 "
-		  "origin_carrier_compiled=0", STATUS_READY, NULL },
-		{ " verified_zswap_origin_admitted=0 "
-		  "foreground_committed_verified_zswap_writeback=0 "
-		  "origin_carrier_compiled=1", STATUS_READY, NULL },
-		{ " verified_zswap_origin_admitted=2 "
-		  "foreground_committed_verified_zswap_writeback=1 "
-		  "origin_carrier_compiled=1", STATUS_READY, NULL },
-		{ " verified_zswap_origin_admitted=1", STATUS_BLOCKED,
-		  "origin provenance INFO group" },
-		{ " foreground_committed_verified_zswap_writeback=0 "
-		  "origin_carrier_compiled=1", STATUS_BLOCKED,
-		  "origin provenance INFO group" },
-		{ " verified_zswap_origin_admitted=2 "
-		  "foreground_committed_verified_zswap_writeback=1", STATUS_BLOCKED,
-		  "origin provenance INFO group" },
-		{ " verified_zswap_origin_admitted=1 "
-		  "foreground_committed_verified_zswap_writeback=0 "
-		  "origin_carrier_compiled=1 verified_zswap_origin_admitted=1",
-		  STATUS_BLOCKED, "verified_zswap_origin_admitted" },
-		{ " verified_zswap_origin_admitted=01 "
-		  "foreground_committed_verified_zswap_writeback=0 "
-		  "origin_carrier_compiled=1", STATUS_BLOCKED,
-		  "verified_zswap_origin_admitted" },
-		{ " verified_zswap_origin_admitted=+1 "
-		  "foreground_committed_verified_zswap_writeback=0 "
-		  "origin_carrier_compiled=1", STATUS_BLOCKED,
-		  "verified_zswap_origin_admitted" },
-		{ " verified_zswap_origin_admitted= "
-		  "foreground_committed_verified_zswap_writeback=0 "
-		  "origin_carrier_compiled=1", STATUS_BLOCKED,
-		  "verified_zswap_origin_admitted" },
-		{ " verified_zswap_origin_admitted=18446744073709551616 "
-		  "foreground_committed_verified_zswap_writeback=0 "
-		  "origin_carrier_compiled=1", STATUS_BLOCKED,
-		  "verified_zswap_origin_admitted" },
-		{ " verified_zswap_origin_admitted=2 "
-		  "foreground_committed_verified_zswap_writeback=-1 "
-		  "origin_carrier_compiled=1", STATUS_BLOCKED,
-		  "foreground_committed_verified_zswap_writeback" },
-		{ " verified_zswap_origin_admitted=2 "
-		  "foreground_committed_verified_zswap_writeback=18446744073709551616 "
-		  "origin_carrier_compiled=1", STATUS_BLOCKED,
-		  "foreground_committed_verified_zswap_writeback" },
-		{ " verified_zswap_origin_admitted=2 "
-		  "foreground_committed_verified_zswap_writeback=1 "
-		  "origin_carrier_compiled=2", STATUS_BLOCKED,
-		  "origin_carrier_compiled" },
-		{ " verified_zswap_origin_admitted=2 "
-		  "foreground_committed_verified_zswap_writeback=1 "
-		  "origin_carrier_compiled=01", STATUS_BLOCKED,
-		  "origin_carrier_compiled" },
-		{ " verified_zswap_origin_admitted=1 "
-		  "foreground_committed_verified_zswap_writeback=2 "
-		  "origin_carrier_compiled=1", STATUS_RETRY,
-		  "foreground_committed_verified_zswap_writeback" },
-		{ " verified_zswap_origin_admitted=3 "
-		  "foreground_committed_verified_zswap_writeback=3 "
-		  "origin_carrier_compiled=1", STATUS_RETRY,
-		  "foreground_committed_verified_zswap_writeback" },
-		{ " verified_zswap_origin_admitted=1 "
-		  "foreground_committed_verified_zswap_writeback=1 "
-		  "origin_carrier_compiled=0", STATUS_BLOCKED,
-		  "origin_carrier_compiled" }
-	};
-	struct swapz_ratio_status first = { 0 };
-	struct swapz_ratio_status second = { 0 };
-	struct status_problem problem = { 0 };
-	char text[1024];
-	size_t index;
-
-	for (index = 0; index < sizeof(cases) / sizeof(cases[0]); ++index) {
-		int length = snprintf(text, sizeof(text), "%s%s",
-				      fixture_valid_status, cases[index].suffix);
-		int result;
-
-		assert(length > 0 && (size_t)length < sizeof(text));
-		result = parse_swapz_ratio_status_diagnostic(text, &first, &problem);
-		if (result != cases[index].expected_state ||
-		    (cases[index].field &&
-		     (!problem.field || strcmp(problem.field, cases[index].field)))) {
-			fprintf(stderr, "FAIL: origin INFO case=%zu result=%d expected=%d field=%s\n",
-				index, result, cases[index].expected_state,
-				problem.field ? problem.field : "(none)");
-			abort();
-		}
-		if (result == STATUS_READY) {
-			assert(first.origin_telemetry_valid == (index != 0U));
-			assert(first.foreground_committed_verified_zswap_writeback <=
-			       first.verified_zswap_origin_admitted);
-		}
-	}
-	assert(parse_swapz_ratio_status_diagnostic(
-		fixture_valid_status, &first, &problem) == STATUS_READY);
-	assert(!first.origin_telemetry_valid);
-	assert(parse_swapz_ratio_status_diagnostic(
-		"logical_write=8192 physical_write=4096 gc_write=0 compressed=2 raw=0 "
-		"zero_elided=0 bulk_mode=1 bulk_padding=0 failed=0 error=0 "
-		"verified_zswap_origin_admitted=2 "
-		"foreground_committed_verified_zswap_writeback=1 "
-		"origin_carrier_compiled=1", &first, &problem) == STATUS_READY);
-	second = first;
-	assert(ratio_status_equal(&first, &second));
-	++second.foreground_committed_verified_zswap_writeback;
-	assert(!ratio_status_equal(&first, &second));
-	second = first;
-	second.origin_telemetry_valid = 0;
-	assert(!ratio_status_equal(&first, &second));
-}
-
-
-
-/*
- * Round 004: bounded parser adversaries exercise the included production C,
- * never a stand-in parser. Seed and maximum input length are fixed for CI.
- */
-#define ORIGIN_ADVERSARIAL_SEED 0x5a17c0deU
-#define ORIGIN_ADVERSARIAL_RANDOM_CASES 256U
-#define ORIGIN_ADVERSARIAL_TEXT_CAPACITY 1024U
-
-static const char *const origin_adversarial_keys[] = {
-	"verified_zswap_origin_admitted",
-	"foreground_committed_verified_zswap_writeback",
-	"origin_carrier_compiled"
-};
-
-static uint32_t origin_adversarial_next(uint32_t *state)
-{
-	uint32_t value = *state;
-
-	value ^= value << 13;
-	value ^= value >> 17;
-	value ^= value << 5;
-	*state = value;
-	return value;
-}
-
-static size_t origin_adversarial_append(char *output, size_t capacity,
-					size_t used, const char *key,
-					const char *value)
-{
-	int written;
-
-	assert(used < capacity);
-	written = snprintf(output + used, capacity - used,
-			   " %s=%s", key, value);
-	assert(written > 0 && (size_t)written < capacity - used);
-	return used + (size_t)written;
-}
-
-static void origin_adversarial_build(char *output, size_t capacity,
-				     unsigned int present_mask,
-				     unsigned int starting_key,
-				     const char *const values[3],
-				     const char *extra_token)
-{
-	int written = snprintf(output, capacity, "%s", fixture_valid_status);
-	size_t used;
-	unsigned int index;
-
-	assert(written > 0 && (size_t)written < capacity);
-	used = (size_t)written;
-	for (index = 0; index < 3U; ++index) {
-		unsigned int key_index = (starting_key + index) % 3U;
-
-		if (present_mask & (1U << key_index))
-			used = origin_adversarial_append(output, capacity, used,
-				origin_adversarial_keys[key_index], values[key_index]);
-	}
-	if (extra_token) {
-		written = snprintf(output + used, capacity - used, " %s",
-				   extra_token);
-		assert(written > 0 && (size_t)written < capacity - used);
-	}
-}
-
-static void origin_adversarial_expect(const char *status, int expected_state,
-				      const char *expected_field,
-				      int expected_valid,
-				      size_t case_index)
-{
-	struct swapz_ratio_status ratio;
-	struct status_problem problem = { 0 };
-	int actual = parse_swapz_ratio_status_diagnostic(status, &ratio, &problem);
-
-	if (actual != expected_state ||
-	    (expected_field &&
-	     (!problem.field || strcmp(problem.field, expected_field))) ||
-	    (actual == STATUS_READY &&
-	     ratio.origin_telemetry_valid != expected_valid)) {
-		fprintf(stderr,
-			"FAIL: Round 004 origin parser case=%zu state=%d expected=%d field=%s expected_field=%s\n",
-			case_index, actual, expected_state,
-			problem.field ? problem.field : "(none)",
-			expected_field ? expected_field : "(none)");
-		abort();
-	}
-}
-
-static void test_round004_origin_adversarial_matrix(void)
-{
-	static const char *const invalid_values[] = {
-		"", "00", "01", "+1", "-1", "18446744073709551616",
-		"1suffix", "1,other=0", "1\r", "1\v", "1\f",
-		"1\200", "1\302\240"
-	};
-	static const char *const ignored_tokens[] = {
-		"xverified_zswap_origin_admitted=1",
-		"verified_zswap_origin_admitted_extra=1",
-		"xforeground_committed_verified_zswap_writeback=1",
-		"foreground_committed_verified_zswap_writeback_extra=1",
-		"xorigin_carrier_compiled=1",
-		"origin_carrier_compiled_extra=1",
-		"unrelated=1verified_zswap_origin_admitted=1",
-		"unrelated=0\200verified_zswap_origin_admitted=1"
-	};
-	static const char *const admitted_counts[] = {
-		"0", "1", "2", "3", "18446744073709551615"
-	};
-	static const char *const committed_counts[] = {
-		"0", "1", "2", "3", "4"
-	};
-	const char *values[3] = { "2", "1", "1" };
-	struct swapz_ratio_status original;
-	struct swapz_ratio_status changed;
-	struct status_problem problem = { 0 };
-	char status[ORIGIN_ADVERSARIAL_TEXT_CAPACITY];
-	uint32_t random_state = ORIGIN_ADVERSARIAL_SEED;
-	size_t executed_cases = 0;
-	unsigned int mask, field, variant, start, admitted, committed, carrier;
-
-	/* Every subset: wholly absent legacy is valid but not measured. */
-	for (mask = 0; mask < 8U; ++mask) {
-		origin_adversarial_build(status, sizeof(status), mask,
-					  0U, values, NULL);
-		origin_adversarial_expect(status,
-			mask == 0U || mask == 7U ? STATUS_READY : STATUS_BLOCKED,
-			mask == 0U || mask == 7U ? NULL :
-			"origin provenance INFO group", mask == 7U,
-			executed_cases++);
-	}
-	/* Each canonical field must independently reject noncanonical bytes. */
-	for (field = 0; field < 3U; ++field) {
-		for (variant = 0; variant < sizeof(invalid_values) /
-							 sizeof(invalid_values[0]); ++variant) {
-			values[field] = invalid_values[variant];
-			origin_adversarial_build(status, sizeof(status), 7U,
-						  field, values, NULL);
-			origin_adversarial_expect(status, STATUS_BLOCKED,
-					origin_adversarial_keys[field], -1, executed_cases++);
-		}
-		values[field] = field == 0U ? "2" : "1";
-	}
-	/* Duplicate exact keys fail even when their values are identical. */
-	for (field = 0; field < 3U; ++field) {
-		char duplicate[96];
-		int written = snprintf(duplicate, sizeof(duplicate), "%s=%s",
-			origin_adversarial_keys[field], values[field]);
-
-		assert(written > 0 && (size_t)written < sizeof(duplicate));
-		origin_adversarial_build(status, sizeof(status), 7U,
-					  0U, values, duplicate);
-		origin_adversarial_expect(status, STATUS_BLOCKED,
-			origin_adversarial_keys[field], -1, executed_cases++);
-	}
-	/* Prefix/suffix lookalikes and bytes glued to tokens cannot create a tag. */
-	for (variant = 0; variant < sizeof(ignored_tokens) /
-							 sizeof(ignored_tokens[0]); ++variant) {
-		origin_adversarial_build(status, sizeof(status), 0U,
-					  0U, values, ignored_tokens[variant]);
-		origin_adversarial_expect(status, STATUS_READY, NULL, 0,
-					  executed_cases++);
-	}
-	/* Check semantic bounds independently of any presentation/RAW policy. */
-	for (carrier = 0; carrier < 2U; ++carrier) {
-		for (admitted = 0; admitted < 5U; ++admitted) {
-			for (committed = 0; committed < 5U; ++committed) {
-				int expected;
-				const char *field_name = NULL;
-
-				values[0] = admitted_counts[admitted];
-				values[1] = committed_counts[committed];
-				values[2] = carrier ? "1" : "0";
-				if (!carrier && (admitted || committed)) {
-					expected = STATUS_BLOCKED;
-					field_name = "origin_carrier_compiled";
-				} else if (carrier && (committed > 2U ||
-						     (admitted != 4U && committed > admitted))) {
-					expected = STATUS_RETRY;
-					field_name =
-						"foreground_committed_verified_zswap_writeback";
-				} else {
-					expected = STATUS_READY;
-				}
-				origin_adversarial_build(status, sizeof(status), 7U,
-							  admitted % 3U, values, NULL);
-				origin_adversarial_expect(status, expected, field_name,
-							  1, executed_cases++);
-			}
-		}
-	}
-	/* Whitespace separators and reordered canonical keys are accepted. */
-	origin_adversarial_expect(
-		"failed=0 error=0 logical_write=8192 physical_write=4096 "
-		"gc_write=0 compressed=2 raw=0 zero_elided=0 bulk_mode=1 "
-		"bulk_padding=0\tverified_zswap_origin_admitted=2\n"
-		"origin_carrier_compiled=1\tforeground_committed_verified_zswap_writeback=1",
-		STATUS_READY, NULL, 1, executed_cases++);
-
-	/* Fixed xorshift32 seed, bounded 256 additional order/value adversaries. */
-	values[0] = "2";
-	values[1] = "1";
-	values[2] = "1";
-	for (start = 0; start < ORIGIN_ADVERSARIAL_RANDOM_CASES; ++start) {
-		uint32_t choice = origin_adversarial_next(&random_state);
-		unsigned int selected_field = (choice >> 8) % 3U;
-		unsigned int selected_variant = (choice >> 12) %
-			(unsigned int)(sizeof(invalid_values) / sizeof(invalid_values[0]));
-		unsigned int selected_mask = (choice & 3U) == 0U ? 0U : 7U;
-		int expected = STATUS_READY;
-		const char *field_name = NULL;
-
-		if (selected_mask && (choice & 3U) == 2U) {
-			values[selected_field] = invalid_values[selected_variant];
-			expected = STATUS_BLOCKED;
-			field_name = origin_adversarial_keys[selected_field];
-		}
-		origin_adversarial_build(status, sizeof(status), selected_mask,
-					  (choice >> 20) % 3U, values, NULL);
-		origin_adversarial_expect(status, expected, field_name,
-					  selected_mask == 7U, executed_cases++);
-		values[selected_field] = selected_field == 0U ? "2" : "1";
-	}
-	/* Two INFO samples must agree on all three fields AND group presence. */
-	values[0] = "2";
-	values[1] = "1";
-	values[2] = "1";
-	origin_adversarial_build(status, sizeof(status), 7U, 0U, values, NULL);
-	assert(parse_swapz_ratio_status_diagnostic(status, &original,
-						      &problem) == STATUS_READY);
-	for (field = 0; field < 3U; ++field) {
-		values[field] = field == 0U ? "3" :
-				field == 1U ? "2" : "0";
-		/* A disabled carrier cannot coexist with positive provenance. */
-		if (field == 2U) {
-			values[0] = "0";
-			values[1] = "0";
-		}
-		origin_adversarial_build(status, sizeof(status), 7U,
-						  field, values, NULL);
-		assert(parse_swapz_ratio_status_diagnostic(status, &changed,
-						      &problem) == STATUS_READY);
-		assert(!ratio_status_equal(&original, &changed));
-		values[0] = "2";
-		values[1] = "1";
-		values[2] = "1";
-		++executed_cases;
-	}
-	origin_adversarial_build(status, sizeof(status), 0U, 0U, values, NULL);
-	assert(parse_swapz_ratio_status_diagnostic(status, &changed,
-						      &problem) == STATUS_READY);
-	assert(!changed.origin_telemetry_valid &&
-	       !ratio_status_equal(&original, &changed));
-	++executed_cases;
-	values[0] = "0";
-	values[1] = "0";
-	values[2] = "0";
-	origin_adversarial_build(status, sizeof(status), 7U, 0U, values, NULL);
-	assert(parse_swapz_ratio_status_diagnostic(status, &changed,
-						      &problem) == STATUS_READY);
-	assert(changed.origin_telemetry_valid &&
-	       changed.verified_zswap_origin_admitted == 0ULL &&
-	       changed.foreground_committed_verified_zswap_writeback == 0ULL);
-	assert(!ratio_status_equal(&original, &changed));
-	++executed_cases;
-	/* A measured all-zero group differs from an unmeasured legacy group. */
-	assert(parse_swapz_ratio_status_diagnostic(fixture_valid_status,
-						      &original, &problem) == STATUS_READY);
-	assert(!original.origin_telemetry_valid &&
-	       !ratio_status_equal(&original, &changed));
-	++executed_cases;
-	/* With counters identically zero, carrier identity alone must differ. */
-	values[2] = "1";
-	origin_adversarial_build(status, sizeof(status), 7U, 0U, values, NULL);
-	assert(parse_swapz_ratio_status_diagnostic(status, &original,
-						      &problem) == STATUS_READY);
-	assert(original.origin_carrier_compiled == 1ULL &&
-	       !ratio_status_equal(&original, &changed));
-	++executed_cases;
-	/* One run owns this fixed case count; no unbounded malformed-input loop. */
-	assert(executed_cases == 372U);
-}
 
 static void assert_status_problem(const char *status, int expected_result,
 				  const char *field, const char *condition)
@@ -3284,11 +2764,6 @@ static void test_swapz_human_option_views(void)
 	assert(result == 0 && !diagnostic[0]);
 	assert(strstr(output, "MAPPER  TARGET  DM_DEV  MAPPER_BYTES"));
 
-	/* INFO parsing is independent; manually staged views must stay passive. */
-	targets[0].ratio.origin_telemetry_valid = 1;
-	targets[0].ratio.verified_zswap_origin_admitted = 2ULL;
-	targets[0].ratio.foreground_committed_verified_zswap_writeback = 1ULL;
-	targets[0].ratio.origin_carrier_compiled = 1ULL;
 	/* Exact decimal byte formatting must not round the retained counters. */
 	call.view = SWAPZ_VIEW_INSPECT;
 	call.selected_name = "fixture-one";
@@ -3303,10 +2778,6 @@ static void test_swapz_human_option_views(void)
 	assert(strstr(output, "SWZ extents") && strstr(output, "8192"));
 	assert(strstr(output, "GC lower WRITEs: 4096 bytes"));
 	assert(strstr(output, "Ownership: unverified"));
-	assert(strstr(output, "Verified admissions: 2 pages"));
-	assert(strstr(output, "Verified foreground commits: 1 pages"));
-	assert(strstr(output, "Carrier compiled: yes (header capability only)"));
-	assert(strstr(output, "Runtime BIO ABI and genuine stored-entry eviction: unverified."));
 	assert(!strstr(output, "fixture-two"));
 	call.options.raw_bytes = 0;
 	result = swapz_test_capture_output(swapz_test_invoke_view, &call,
@@ -3320,24 +2791,13 @@ static void test_swapz_human_option_views(void)
 					   output, sizeof(output),
 					   diagnostic, sizeof(diagnostic));
 	assert(result == 0 && !diagnostic[0]);
-	assert(strstr(output, "Verified foreground commits: 1 pages"));
 	call.options.json = 1;
 	result = swapz_test_capture_output(swapz_test_invoke_view, &call,
 					   output, sizeof(output),
 					   diagnostic, sizeof(diagnostic));
 	assert(result == 0 && !diagnostic[0]);
 	assert(strstr(output, "\"schema_version\":1"));
-	assert(!strstr(output, "verified_zswap_origin_admitted"));
-	assert(!strstr(output, "origin_carrier_compiled"));
 	call.options.json = 0;
-	call.view = SWAPZ_VIEW_INSPECT;
-	targets[0].ratio.origin_telemetry_valid = 0;
-	result = swapz_test_capture_output(swapz_test_invoke_view, &call,
-					   output, sizeof(output),
-					   diagnostic, sizeof(diagnostic));
-	assert(result == 0 && !diagnostic[0]);
-	assert(strstr(output, "Origin INFO: unavailable"));
-	targets[0].ratio.origin_telemetry_valid = 1;
 
 	/* Invalid selections must publish neither a list prefix nor counters. */
 	call.view = SWAPZ_VIEW_STATS;
@@ -3656,367 +3116,81 @@ static void test_swapz_mixed_full_table_identity_guards(void)
 }
 
 /*
- * Round 005: real two-INFO origin observations, including multi-target
- * atomicity. All generated DM replies use the existing bounded fake reader.
+ * Two complete INFO reads must agree on every target before anything is
+ * reported. All generated DM replies use the bounded fake reader.
  */
-#define ROUND005_BASE_STATUS \
-	"logical_write=8192 physical_write=4096 gc_write=0 " \
-	"compressed=2 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0 " \
-	"failed=0 error=0"
-#define ROUND005_ORIGIN(admitted, committed, carrier) \
-	ROUND005_BASE_STATUS \
-	" verified_zswap_origin_admitted=" admitted \
-	" foreground_committed_verified_zswap_writeback=" committed \
-	" origin_carrier_compiled=" carrier
-
-struct round005_expected_origin {
-	unsigned int valid;
-	unsigned long long admitted;
-	unsigned long long committed;
-	unsigned long long carrier;
-};
-
-struct round005_origin_reader_call {
-	struct status_reader_fixture *fixture;
-	struct status_ready_report *report;
-};
-
-static int round005_read_origin_pair(void *context)
-{
-	struct round005_origin_reader_call *call = context;
-
-	return report_device_status_with_reader(call->fixture,
-		read_fixture_observation, "fixture", 1, call->report);
-}
-
-static int round005_report_origin(void *context)
-{
-	report_swapz_origin_telemetry(context);
-	return 0;
-}
-
-static void round005_assert_origin(const struct swapz_ratio_status *ratio,
-				   const struct round005_expected_origin *expected)
-{
-	char output[512];
-	char error_output[128];
-
-	assert(ratio->origin_telemetry_valid == (int)expected->valid);
-	assert(ratio->verified_zswap_origin_admitted == expected->admitted);
-	assert(ratio->foreground_committed_verified_zswap_writeback ==
-	       expected->committed);
-	assert(ratio->origin_carrier_compiled == expected->carrier);
-	assert(swapz_test_capture_output(round005_report_origin, (void *)ratio,
-					 output, sizeof(output), error_output,
-					 sizeof(error_output)) == 0);
-	assert(!error_output[0]);
-	if (!expected->valid) {
-		assert(strstr(output, "Origin INFO: unavailable"));
-		assert(!strstr(output, "Verified admissions: 0 pages"));
-	} else {
-		assert(!strstr(output, "Origin INFO: unavailable"));
-		assert(strstr(output, expected->carrier ?
-			      "Carrier compiled: yes" : "Carrier compiled: no"));
-		if (!expected->admitted)
-			assert(strstr(output, "Verified admissions: 0 pages"));
-		if (!expected->committed)
-			assert(strstr(output, "Verified foreground commits: 0 pages"));
-	}
-}
-
-struct round005_origin_case {
-	const char *name;
-	const char *const *first_statuses;
-	size_t first_count;
-	const char *const *second_statuses;
-	size_t second_count;
-	uint64_t second_device;
-	int second_target_status;
-	size_t expected_reads;
-	const char *expected_state;
-	const char *expected_field;
-	const char *expected_target;
-	struct round005_expected_origin first_origin;
-	struct round005_expected_origin second_origin;
-};
-
-static void test_round005_double_info_origin_snapshot_races(void)
-{
-	static const char *const legacy[] = { ROUND005_BASE_STATUS };
-	static const char *const zero_disabled[] = {
-		ROUND005_ORIGIN("0", "0", "0")
-	};
-	static const char *const zero_enabled[] = {
-		ROUND005_ORIGIN("0", "0", "1")
-	};
-	static const char *const one_committed[] = {
-		ROUND005_ORIGIN("2", "1", "1")
-	};
-	static const char *const two_committed[] = {
-		ROUND005_ORIGIN("2", "2", "1")
-	};
-	static const char *const torn_admissions[] = {
-		ROUND005_ORIGIN("1", "2", "1")
-	};
-	static const char *const torn_total_pages[] = {
-		ROUND005_ORIGIN("3", "3", "1")
-	};
-	static const char *const invalid_carrier[] = {
-		ROUND005_ORIGIN("2", "1", "2")
-	};
-	static const char *const partial_group[] = {
-		ROUND005_BASE_STATUS " verified_zswap_origin_admitted=2"
-	};
-	static const char *const unavailable[] = {
-		"status_snapshot_error=-5"
-	};
-	static const char *const changing_admissions[] = {
-		ROUND005_ORIGIN("2", "1", "1"),
-		ROUND005_ORIGIN("3", "1", "1")
-	};
-	static const char *const changing_commits[] = {
-		ROUND005_ORIGIN("2", "1", "1"),
-		ROUND005_ORIGIN("2", "2", "1")
-	};
-	static const char *const changing_carrier[] = {
-		ROUND005_ORIGIN("0", "0", "0"),
-		ROUND005_ORIGIN("0", "0", "1")
-	};
-	static const char *const changing_availability[] = {
-		ROUND005_BASE_STATUS,
-		ROUND005_ORIGIN("0", "0", "0")
-	};
-	static const char *const converging[] = {
-		ROUND005_ORIGIN("2", "1", "1"),
-		ROUND005_ORIGIN("2", "2", "1"),
-		ROUND005_ORIGIN("2", "2", "1"),
-		ROUND005_ORIGIN("2", "2", "1")
-	};
-	static const struct round005_origin_case cases[] = {
-		{ .name = "legacy-both", .first_statuses = legacy,
-		  .first_count = 1, .second_statuses = legacy,
-		  .second_count = 1, .expected_reads = 2 },
-		{ .name = "measured-zero-disabled", .first_statuses = zero_disabled,
-		  .first_count = 1, .second_statuses = zero_disabled,
-		  .second_count = 1, .expected_reads = 2,
-		  .first_origin = { 1, 0, 0, 0 },
-		  .second_origin = { 1, 0, 0, 0 } },
-		{ .name = "measured-zero-enabled", .first_statuses = zero_enabled,
-		  .first_count = 1, .second_statuses = zero_enabled,
-		  .second_count = 1, .expected_reads = 2,
-		  .first_origin = { 1, 0, 0, 1 },
-		  .second_origin = { 1, 0, 0, 1 } },
-		{ .name = "enabled-both", .first_statuses = one_committed,
-		  .first_count = 1, .second_statuses = two_committed,
-		  .second_count = 1, .expected_reads = 2,
-		  .first_origin = { 1, 2, 1, 1 },
-		  .second_origin = { 1, 2, 2, 1 } },
-		{ .name = "torn-admissions-second", .first_statuses = one_committed,
-		  .first_count = 1, .second_statuses = torn_admissions,
-		  .second_count = 1, .expected_reads = 2U * SWAPZ_STATUS_SNAPSHOT_RETRIES,
-		  .expected_state = "UNAVAILABLE",
-		  .expected_field = "foreground_committed_verified_zswap_writeback",
-		  .expected_target = "target 2 snapshot 2" },
-		{ .name = "torn-pages-second", .first_statuses = one_committed,
-		  .first_count = 1, .second_statuses = torn_total_pages,
-		  .second_count = 1, .expected_reads = 2U * SWAPZ_STATUS_SNAPSHOT_RETRIES,
-		  .expected_state = "UNAVAILABLE",
-		  .expected_field = "foreground_committed_verified_zswap_writeback",
-		  .expected_target = "target 2 snapshot 2" },
-		{ .name = "torn-admissions-first", .first_statuses = torn_admissions,
-		  .first_count = 1, .second_statuses = one_committed,
-		  .second_count = 1, .expected_reads = 2U * SWAPZ_STATUS_SNAPSHOT_RETRIES,
-		  .expected_state = "UNAVAILABLE",
-		  .expected_field = "foreground_committed_verified_zswap_writeback",
-		  .expected_target = "target 1 snapshot 2" },
-		{ .name = "changing-admissions-first", .first_statuses = changing_admissions,
-		  .first_count = 2, .second_statuses = one_committed,
-		  .second_count = 1, .expected_reads = 2U * SWAPZ_STATUS_SNAPSHOT_RETRIES,
-		  .expected_state = "UNAVAILABLE",
-		  .expected_field = "dm_target_spec.params",
-		  .expected_target = "target 1 snapshot 2" },
-		{ .name = "changing-commits-second", .first_statuses = one_committed,
-		  .first_count = 1, .second_statuses = changing_commits,
-		  .second_count = 2, .expected_reads = 2U * SWAPZ_STATUS_SNAPSHOT_RETRIES,
-		  .expected_state = "UNAVAILABLE",
-		  .expected_field = "dm_target_spec.params",
-		  .expected_target = "target 2 snapshot 2" },
-		{ .name = "changing-carrier-second", .first_statuses = zero_enabled,
-		  .first_count = 1, .second_statuses = changing_carrier,
-		  .second_count = 2, .expected_reads = 2U * SWAPZ_STATUS_SNAPSHOT_RETRIES,
-		  .expected_state = "UNAVAILABLE",
-		  .expected_field = "dm_target_spec.params",
-		  .expected_target = "target 2 snapshot 2" },
-		{ .name = "changing-presence-second", .first_statuses = legacy,
-		  .first_count = 1, .second_statuses = changing_availability,
-		  .second_count = 2, .expected_reads = 2U * SWAPZ_STATUS_SNAPSHOT_RETRIES,
-		  .expected_state = "UNAVAILABLE",
-		  .expected_field = "dm_target_spec.params",
-		  .expected_target = "target 2 snapshot 2" },
-		{ .name = "converges-on-second-attempt", .first_statuses = one_committed,
-		  .first_count = 1, .second_statuses = converging,
-		  .second_count = 4, .expected_reads = 4,
-		  .first_origin = { 1, 2, 1, 1 },
-		  .second_origin = { 1, 2, 2, 1 } },
-		{ .name = "invalid-carrier-second", .first_statuses = one_committed,
-		  .first_count = 1, .second_statuses = invalid_carrier,
-		  .second_count = 1, .expected_reads = 1,
-		  .expected_state = "BLOCKED", .expected_field = "origin_carrier_compiled",
-		  .expected_target = "target 2 snapshot 1" },
-		{ .name = "partial-group-second", .first_statuses = one_committed,
-		  .first_count = 1, .second_statuses = partial_group,
-		  .second_count = 1, .expected_reads = 1,
-		  .expected_state = "BLOCKED",
-		  .expected_field = "origin provenance INFO group",
-		  .expected_target = "target 2 snapshot 1" },
-		{ .name = "invalid-carrier-first", .first_statuses = invalid_carrier,
-		  .first_count = 1, .second_statuses = one_committed,
-		  .second_count = 1, .expected_reads = 1,
-		  .expected_state = "BLOCKED", .expected_field = "origin_carrier_compiled",
-		  .expected_target = "target 1 snapshot 1" },
-		{ .name = "failed-later-target", .first_statuses = one_committed,
-		  .first_count = 1, .second_statuses = one_committed,
-		  .second_count = 1, .second_target_status = -5,
-		  .expected_reads = 1, .expected_state = "FAILED",
-		  .expected_field = "dm_target_spec.status",
-		  .expected_target = "target 2 snapshot 1" },
-		{ .name = "unavailable-later-target", .first_statuses = one_committed,
-		  .first_count = 1, .second_statuses = unavailable,
-		  .second_count = 1, .expected_reads = 1,
-		  .expected_state = "UNAVAILABLE",
-		  .expected_field = "status_snapshot_error",
-		  .expected_target = "target 2 snapshot 1" },
-		{ .name = "identity-mismatch-second", .first_statuses = one_committed,
-		  .first_count = 1, .second_statuses = one_committed,
-		  .second_count = 1, .second_device = 2,
-		  .expected_reads = 2, .expected_state = "BLOCKED",
-		  .expected_field = "dm_ioctl.dev",
-		  .expected_target = "snapshot 2" }
-	};
-	size_t case_index;
-
-	for (case_index = 0; case_index < sizeof(cases) / sizeof(cases[0]);
-	     ++case_index) {
-		const struct round005_origin_case *scenario = &cases[case_index];
-		struct status_reader_fixture fixture = {
-			.statuses = scenario->second_statuses,
-			.count = scenario->second_count,
-			.first_statuses = scenario->first_statuses,
-			.first_status_count = scenario->first_count,
-			.second_device = scenario->second_device,
-			.second_target_status = scenario->second_target_status
-		};
-		struct status_ready_report report = { 0 };
-		struct round005_origin_reader_call call = {
-			.fixture = &fixture, .report = &report
-		};
-		char output[512];
-		char diagnostic[2048];
-		int result = swapz_test_capture_output(round005_read_origin_pair, &call,
-					output, sizeof(output), diagnostic,
-					sizeof(diagnostic));
-
-		if (fixture.calls != scenario->expected_reads || output[0]) {
-			fprintf(stderr, "FAIL: origin snapshot case=%s reads=%zu expected=%zu partial_output=%u\n",
-				scenario->name, fixture.calls, scenario->expected_reads,
-				(unsigned int)(output[0] != '\0'));
-			abort();
-		}
-		if (scenario->expected_state) {
-			if (result != -2 || report.count || !diagnostic[0] ||
-			    !strstr(diagnostic, scenario->expected_state) ||
-			    !strstr(diagnostic, scenario->expected_field) ||
-			    !strstr(diagnostic, scenario->expected_target) ||
-			    strstr(diagnostic, "logical_write=8192") ||
-			    strstr(diagnostic, "verified_zswap_origin_admitted=")) {
-				fprintf(stderr, "FAIL: origin snapshot case=%s state/result/diagnosis mismatch\n",
-					scenario->name);
-				abort();
-			}
-		} else {
-			if (result || diagnostic[0] || report.count != 2U ||
-			    report.targets[0].target_index != 0U ||
-			    report.targets[1].target_index != 1U) {
-				fprintf(stderr, "FAIL: origin snapshot case=%s success/target count mismatch\n",
-					scenario->name);
-				abort();
-			}
-			round005_assert_origin(&report.targets[0].ratio,
-					      &scenario->first_origin);
-			round005_assert_origin(&report.targets[1].ratio,
-					      &scenario->second_origin);
-		}
-		free(report.targets);
-	}
-	assert(sizeof(cases) / sizeof(cases[0]) == 18U);
-}
+#define STRESS_STATUS(compressed, raw) \
+	"logical_write=8192 physical_write=8192 gc_write=0 " \
+	"compressed=" compressed " raw=" raw " zero_elided=0 " \
+	"bulk_mode=1 bulk_padding=0 failed=0 error=0"
 
 /*
- * Round 008: deterministic stress of the actual two-INFO DM status reader.
+ * Deterministic stress of the actual two-INFO DM status reader.
  * This single-threaded fake owns each malloc'd reply until the production
  * observation collector releases it. No real mapper or device is consulted.
- * Keep these 128 schedules separate from the Round 004/005 parser corpora.
+ * Keep these 128 schedules separate from the parser corpora.
  */
-#define ROUND008_SCHEDULE_SEED UINT32_C(0x8A4F0C21)
-#define ROUND008_VARIANTS_PER_MODE 8U
+#define STRESS_SCHEDULE_SEED UINT32_C(0x8A4F0C21)
+#define STRESS_VARIANTS_PER_MODE 8U
 
-enum round008_schedule_mode {
-	ROUND008_STABLE_TWO_TARGETS,
-	ROUND008_STABLE_LEGACY_SECOND,
-	ROUND008_STABLE_ZERO_COUNTS,
-	ROUND008_LATE_MALFORMED,
-	ROUND008_LATE_KERNEL_FAILURE,
-	ROUND008_LATE_COUNTER_OVERFLOW,
-	ROUND008_LATE_PARTIAL_PROVENANCE,
-	ROUND008_TORN_SECOND_COMMITTED,
-	ROUND008_TORN_SECOND_ADMITTED,
-	ROUND008_TORN_FIRST_COMMITTED,
-	ROUND008_DEVICE_ID_DRIFT,
-	ROUND008_MAPPER_NAME_DRIFT,
-	ROUND008_EVENT_GENERATION_DRIFT,
-	ROUND008_TARGET_COUNT_DRIFT,
-	ROUND008_VALID_REQUEUE_EXHAUSTION,
-	ROUND008_VALID_REQUEUE_CONVERGENCE,
-	ROUND008_MODE_COUNT
+enum stress_schedule_mode {
+	STRESS_STABLE_TWO_TARGETS,
+	STRESS_STABLE_ASYMMETRIC,
+	STRESS_STABLE_ZERO_COUNTS,
+	STRESS_LATE_MALFORMED,
+	STRESS_LATE_KERNEL_FAILURE,
+	STRESS_LATE_COUNTER_OVERFLOW,
+	STRESS_LATE_PARTIAL_COUNTERS,
+	STRESS_TORN_SECOND_RAW,
+	STRESS_TORN_SECOND_COMPRESSED,
+	STRESS_TORN_FIRST_RAW,
+	STRESS_DEVICE_ID_DRIFT,
+	STRESS_MAPPER_NAME_DRIFT,
+	STRESS_EVENT_GENERATION_DRIFT,
+	STRESS_TARGET_COUNT_DRIFT,
+	STRESS_VALID_REQUEUE_EXHAUSTION,
+	STRESS_VALID_REQUEUE_CONVERGENCE,
+	STRESS_MODE_COUNT
 };
 
-struct round008_schedule_fixture {
-	enum round008_schedule_mode mode;
+struct stress_schedule_fixture {
+	enum stress_schedule_mode mode;
 	unsigned int variation;
 	unsigned int reads;
 	unsigned int convergence_attempt;
 };
 
-static const char *const round008_schedule_names[] = {
-	"stable-two-targets", "stable-legacy-second", "stable-zero-counts",
+static const char *const stress_schedule_names[] = {
+	"stable-two-targets", "stable-asymmetric", "stable-zero-counts",
 	"late-malformed", "late-kernel-failure", "late-counter-overflow",
-	"late-partial-provenance", "torn-second-committed",
-	"torn-second-admitted", "torn-first-committed",
+	"late-partial-counters", "torn-second-raw",
+	"torn-second-compressed", "torn-first-raw",
 	"device-id-drift", "mapper-name-drift", "event-generation-drift",
 	"target-count-drift", "valid-requeue-exhaustion",
 	"valid-requeue-convergence"
 };
 
-static int round008_read_observation(
+static int stress_read_observation(
 	void *context, const char *name, uint64_t expected_device,
 	struct dm_status_observation *observation,
 	struct status_problem *problem, unsigned int *problem_target)
 {
-	static const char *const committed_one = ROUND005_ORIGIN("2", "1", "1");
-	static const char *const committed_zero = ROUND005_ORIGIN("2", "0", "1");
-	static const char *const committed_two = ROUND005_ORIGIN("2", "2", "1");
-	static const char *const admitted_one = ROUND005_ORIGIN("1", "1", "1");
-	static const char *const disabled_zero = ROUND005_ORIGIN("0", "0", "0");
-	static const char *const enabled_zero = ROUND005_ORIGIN("0", "0", "1");
-	static const char *const invalid_capability = ROUND005_ORIGIN("2", "1", "2");
-	static const char *const overflowing_commits =
-		ROUND005_ORIGIN("2", "18446744073709551616", "1");
-	static const char *const partial_origin =
-		ROUND005_BASE_STATUS " verified_zswap_origin_admitted=2";
+	static const char *const raw_one = STRESS_STATUS("1", "1");
+	static const char *const raw_zero = STRESS_STATUS("2", "0");
+	static const char *const raw_two = STRESS_STATUS("0", "2");
+	static const char *const empty =
+		"logical_write=0 physical_write=0 gc_write=0 compressed=0 raw=0 "
+		"zero_elided=0 bulk_mode=1 bulk_padding=0 failed=0 error=0";
+	static const char *const malformed = STRESS_STATUS("1", "01");
+	static const char *const overflowing =
+		STRESS_STATUS("1", "18446744073709551616");
+	static const char *const partial =
+		"logical_write=8192 physical_write=8192 gc_write=0 "
+		"compressed=1 raw=1 bulk_mode=1 bulk_padding=0 failed=0 error=0";
 	const char *const types[2] = { "swapz", "swapz" };
-	const char *texts[2] = { committed_one, committed_one };
+	const char *texts[2] = { raw_one, raw_one };
 	int target_statuses[2] = { 0, 0 };
-	struct round008_schedule_fixture *fixture = context;
+	struct stress_schedule_fixture *fixture = context;
 	const unsigned int read_number = fixture->reads++;
 	const int second_read = (read_number & 1U) != 0U;
 	const int late_fault_now = !(fixture->variation & 1U) || second_read;
@@ -4029,58 +3203,58 @@ static int round008_read_observation(
 
 	/* Every case has a committed, valid first target unless explicitly torn. */
 	switch (fixture->mode) {
-	case ROUND008_STABLE_TWO_TARGETS:
-		texts[1] = (fixture->variation & 2U) ? committed_one : committed_zero;
+	case STRESS_STABLE_TWO_TARGETS:
+		texts[1] = (fixture->variation & 2U) ? raw_one : raw_zero;
 		break;
-	case ROUND008_STABLE_LEGACY_SECOND:
-		texts[1] = ROUND005_BASE_STATUS;
+	case STRESS_STABLE_ASYMMETRIC:
+		texts[1] = raw_zero;
 		break;
-	case ROUND008_STABLE_ZERO_COUNTS:
-		texts[0] = (fixture->variation & 2U) ? enabled_zero : disabled_zero;
-		texts[1] = texts[0];
+	case STRESS_STABLE_ZERO_COUNTS:
+		texts[0] = empty;
+		texts[1] = empty;
 		break;
-	case ROUND008_LATE_MALFORMED:
+	case STRESS_LATE_MALFORMED:
 		if (late_fault_now)
-			texts[1] = invalid_capability;
+			texts[1] = malformed;
 		break;
-	case ROUND008_LATE_KERNEL_FAILURE:
+	case STRESS_LATE_KERNEL_FAILURE:
 		if (late_fault_now)
 			target_statuses[1] = -5;
 		break;
-	case ROUND008_LATE_COUNTER_OVERFLOW:
+	case STRESS_LATE_COUNTER_OVERFLOW:
 		if (late_fault_now)
-			texts[1] = overflowing_commits;
+			texts[1] = overflowing;
 		break;
-	case ROUND008_LATE_PARTIAL_PROVENANCE:
+	case STRESS_LATE_PARTIAL_COUNTERS:
 		if (late_fault_now)
-			texts[1] = partial_origin;
+			texts[1] = partial;
 		break;
-	case ROUND008_TORN_SECOND_COMMITTED:
-		texts[1] = second_read ? committed_one : committed_zero;
+	case STRESS_TORN_SECOND_RAW:
+		texts[1] = second_read ? raw_one : raw_zero;
 		break;
-	case ROUND008_TORN_SECOND_ADMITTED:
-		texts[1] = second_read ? committed_one : admitted_one;
+	case STRESS_TORN_SECOND_COMPRESSED:
+		texts[1] = second_read ? raw_one : raw_two;
 		break;
-	case ROUND008_TORN_FIRST_COMMITTED:
-		texts[0] = second_read ? committed_one : committed_zero;
+	case STRESS_TORN_FIRST_RAW:
+		texts[0] = second_read ? raw_one : raw_zero;
 		break;
-	case ROUND008_DEVICE_ID_DRIFT:
-	case ROUND008_MAPPER_NAME_DRIFT:
-	case ROUND008_EVENT_GENERATION_DRIFT:
+	case STRESS_DEVICE_ID_DRIFT:
+	case STRESS_MAPPER_NAME_DRIFT:
+	case STRESS_EVENT_GENERATION_DRIFT:
 		break;
-	case ROUND008_TARGET_COUNT_DRIFT:
+	case STRESS_TARGET_COUNT_DRIFT:
 		if (second_read)
 			target_count = 1U;
 		break;
-	case ROUND008_VALID_REQUEUE_EXHAUSTION:
-		texts[1] = second_read ? committed_two : committed_one;
+	case STRESS_VALID_REQUEUE_EXHAUSTION:
+		texts[1] = second_read ? raw_two : raw_one;
 		break;
-	case ROUND008_VALID_REQUEUE_CONVERGENCE:
+	case STRESS_VALID_REQUEUE_CONVERGENCE:
 		if (attempt < fixture->convergence_attempt && second_read)
-			texts[1] = committed_two;
+			texts[1] = raw_two;
 		break;
-	case ROUND008_MODE_COUNT:
-		assert(0 && "invalid Round 008 mode");
+	case STRESS_MODE_COUNT:
+		assert(0 && "invalid mode");
 		break;
 	}
 	/* The real production observation owns/frees this heap DM reply. */
@@ -4092,13 +3266,13 @@ static int round008_read_observation(
 	memcpy(&header, reply, sizeof(header));
 	header.event_nr = 7U;
 	if (second_read) {
-		if (fixture->mode == ROUND008_DEVICE_ID_DRIFT)
+		if (fixture->mode == STRESS_DEVICE_ID_DRIFT)
 			header.dev = expected_device + 1U;
-		if (fixture->mode == ROUND008_MAPPER_NAME_DRIFT) {
+		if (fixture->mode == STRESS_MAPPER_NAME_DRIFT) {
 			memset(header.name, 0, sizeof(header.name));
 			memcpy(header.name, "replacement", sizeof("replacement"));
 		}
-		if (fixture->mode == ROUND008_EVENT_GENERATION_DRIFT)
+		if (fixture->mode == STRESS_EVENT_GENERATION_DRIFT)
 			++header.event_nr;
 	}
 	memcpy(reply, &header, sizeof(header));
@@ -4112,57 +3286,57 @@ static int round008_read_observation(
 	return result;
 }
 
-struct round008_reader_call {
-	struct round008_schedule_fixture *fixture;
+struct stress_reader_call {
+	struct stress_schedule_fixture *fixture;
 	struct status_ready_report *report;
 };
 
-static int round008_collect_observations(void *context)
+static int stress_collect_observations(void *context)
 {
-	const struct round008_reader_call *call = context;
+	const struct stress_reader_call *call = context;
 
 	return report_device_status_with_reader(call->fixture,
-		round008_read_observation, "fixture", 1U, call->report);
+		stress_read_observation, "fixture", 1U, call->report);
 }
 
-static void test_round008_native_reader_atomicity_stress(void)
+static void test_reader_atomicity_stress(void)
 {
 	/* A coprime step traverses all eight variations for each of 16 modes. */
 	const unsigned int schedule_count =
-		ROUND008_MODE_COUNT * ROUND008_VARIANTS_PER_MODE;
+		STRESS_MODE_COUNT * STRESS_VARIANTS_PER_MODE;
 	unsigned int schedule_index;
 	unsigned int successful = 0U;
 	unsigned int rejected = 0U;
 
 	assert(schedule_count == 128U);
-	assert(sizeof(round008_schedule_names) /
-	       sizeof(round008_schedule_names[0]) == ROUND008_MODE_COUNT);
+	assert(sizeof(stress_schedule_names) /
+	       sizeof(stress_schedule_names[0]) == STRESS_MODE_COUNT);
 	for (schedule_index = 0U; schedule_index < schedule_count;
 	     ++schedule_index) {
-		const enum round008_schedule_mode mode =
-			(enum round008_schedule_mode)(schedule_index % ROUND008_MODE_COUNT);
+		const enum stress_schedule_mode mode =
+			(enum stress_schedule_mode)(schedule_index % STRESS_MODE_COUNT);
 		const unsigned int variation =
-			((schedule_index / ROUND008_MODE_COUNT) * 5U +
-			 (ROUND008_SCHEDULE_SEED & 7U)) & 7U;
-		struct round008_schedule_fixture fixture = {
+			((schedule_index / STRESS_MODE_COUNT) * 5U +
+			 (STRESS_SCHEDULE_SEED & 7U)) & 7U;
+		struct stress_schedule_fixture fixture = {
 			.mode = mode, .variation = variation,
 			.convergence_attempt = variation
 		};
 		struct status_ready_report report = { 0 };
-		struct round008_reader_call call = { &fixture, &report };
-		const int stable = mode <= ROUND008_STABLE_ZERO_COUNTS ||
-			mode == ROUND008_VALID_REQUEUE_CONVERGENCE;
+		struct stress_reader_call call = { &fixture, &report };
+		const int stable = mode <= STRESS_STABLE_ZERO_COUNTS ||
+			mode == STRESS_VALID_REQUEUE_CONVERGENCE;
 		const unsigned int expected_reads =
-			mode == ROUND008_VALID_REQUEUE_CONVERGENCE ?
+			mode == STRESS_VALID_REQUEUE_CONVERGENCE ?
 			2U * (variation + 1U) :
-			mode >= ROUND008_TORN_SECOND_COMMITTED &&
-			mode <= ROUND008_TORN_FIRST_COMMITTED ?
+			mode >= STRESS_TORN_SECOND_RAW &&
+			mode <= STRESS_TORN_FIRST_RAW ?
 			2U * SWAPZ_STATUS_SNAPSHOT_RETRIES :
-			mode >= ROUND008_EVENT_GENERATION_DRIFT &&
-			mode <= ROUND008_VALID_REQUEUE_EXHAUSTION ?
+			mode >= STRESS_EVENT_GENERATION_DRIFT &&
+			mode <= STRESS_VALID_REQUEUE_EXHAUSTION ?
 			2U * SWAPZ_STATUS_SNAPSHOT_RETRIES :
-			mode >= ROUND008_LATE_MALFORMED &&
-			mode <= ROUND008_LATE_PARTIAL_PROVENANCE ?
+			mode >= STRESS_LATE_MALFORMED &&
+			mode <= STRESS_LATE_PARTIAL_COUNTERS ?
 			((variation & 1U) ? 2U : 1U) : 2U;
 		const char *expected_field = NULL;
 		const char *expected_state = "UNAVAILABLE";
@@ -4172,66 +3346,53 @@ static void test_round008_native_reader_atomicity_stress(void)
 		int result;
 
 		assert(snprintf(schedule_name, sizeof(schedule_name), "%s-v%u",
-			round008_schedule_names[mode], variation) > 0);
-		result = swapz_test_capture_output(round008_collect_observations,
+			stress_schedule_names[mode], variation) > 0);
+		result = swapz_test_capture_output(stress_collect_observations,
 			&call, output, sizeof(output), diagnostic,
 			sizeof(diagnostic));
 		if (stable) {
-			const unsigned long long first_committed =
-				mode == ROUND008_STABLE_ZERO_COUNTS ? 0ULL : 1ULL;
-			const unsigned long long second_committed =
-				mode == ROUND008_STABLE_TWO_TARGETS ?
+			const unsigned long long first_raw =
+				mode == STRESS_STABLE_ZERO_COUNTS ? 0ULL : 1ULL;
+			const unsigned long long second_raw =
+				mode == STRESS_STABLE_TWO_TARGETS ?
 				((variation & 2U) ? 1ULL : 0ULL) :
-				mode == ROUND008_VALID_REQUEUE_CONVERGENCE ? 1ULL : 0ULL;
-			const unsigned long long committed_sum = first_committed +
-				second_committed;
+				mode == STRESS_VALID_REQUEUE_CONVERGENCE ? 1ULL : 0ULL;
 
 			if (result || diagnostic[0] || report.count != 2U ||
 			    !report.targets || report.targets[0].target_index != 0U ||
 			    report.targets[1].target_index != 1U ||
 			    report.targets[0].dm_table_target_count != 2U ||
 			    report.targets[1].dm_table_target_count != 2U ||
-			    !report.targets[0].ratio.origin_telemetry_valid ||
-			    (mode == ROUND008_STABLE_LEGACY_SECOND &&
-			     report.targets[1].ratio.origin_telemetry_valid) ||
-			    (mode != ROUND008_STABLE_LEGACY_SECOND &&
-			     !report.targets[1].ratio.origin_telemetry_valid) ||
-			    report.targets[0].ratio.foreground_committed_verified_zswap_writeback !=
-				first_committed ||
-			    report.targets[1].ratio.foreground_committed_verified_zswap_writeback !=
-				second_committed ||
-			    report.targets[0].ratio.foreground_committed_verified_zswap_writeback +
-			    report.targets[1].ratio.foreground_committed_verified_zswap_writeback !=
-				committed_sum) {
+			    report.targets[0].ratio.raw_pages != first_raw ||
+			    report.targets[1].ratio.raw_pages != second_raw) {
 				fprintf(stderr,
-					"FAIL: Round 008 %s coherent inventory/provenance result=%d count=%zu reads=%u\n",
+					"FAIL: %s coherent inventory/provenance result=%d count=%zu reads=%u\n",
 					schedule_name, result, report.count, fixture.reads);
 				abort();
 			}
 			++successful;
 		} else {
-			if (mode == ROUND008_LATE_KERNEL_FAILURE) {
+			if (mode == STRESS_LATE_KERNEL_FAILURE) {
 				expected_field = "dm_target_spec.status";
 				expected_state = "FAILED";
-			} else if (mode == ROUND008_LATE_MALFORMED) {
-				expected_field = "origin_carrier_compiled";
+			} else if (mode == STRESS_LATE_MALFORMED) {
+				expected_field = "raw";
 				expected_state = "BLOCKED";
-			} else if (mode == ROUND008_LATE_COUNTER_OVERFLOW) {
-				expected_field =
-					"foreground_committed_verified_zswap_writeback";
+			} else if (mode == STRESS_LATE_COUNTER_OVERFLOW) {
+				expected_field = "raw";
 				expected_state = "BLOCKED";
-			} else if (mode == ROUND008_LATE_PARTIAL_PROVENANCE) {
-				expected_field = "origin provenance INFO group";
+			} else if (mode == STRESS_LATE_PARTIAL_COUNTERS) {
+				expected_field = "zero_elided";
 				expected_state = "BLOCKED";
-			} else if (mode == ROUND008_DEVICE_ID_DRIFT) {
+			} else if (mode == STRESS_DEVICE_ID_DRIFT) {
 				expected_field = "dm_ioctl.dev";
 				expected_state = "BLOCKED";
-			} else if (mode == ROUND008_MAPPER_NAME_DRIFT) {
+			} else if (mode == STRESS_MAPPER_NAME_DRIFT) {
 				expected_field = "dm_ioctl.name";
 				expected_state = "BLOCKED";
-			} else if (mode == ROUND008_EVENT_GENERATION_DRIFT) {
+			} else if (mode == STRESS_EVENT_GENERATION_DRIFT) {
 				expected_field = "dm_ioctl.event_nr";
-			} else if (mode == ROUND008_TARGET_COUNT_DRIFT) {
+			} else if (mode == STRESS_TARGET_COUNT_DRIFT) {
 				expected_field = "dm_ioctl.target_count";
 			} else {
 				expected_field = "dm_target_spec.params";
@@ -4239,11 +3400,9 @@ static void test_round008_native_reader_atomicity_stress(void)
 			if (result != -2 || report.count || report.targets ||
 			    !strstr(diagnostic, expected_state) ||
 			    !strstr(diagnostic, expected_field) ||
-			    strstr(diagnostic, "logical_write=") ||
-			    strstr(diagnostic, "verified_zswap_origin_admitted=") ||
-			    strstr(diagnostic, "foreground_committed_verified_zswap_writeback=")) {
+			    strstr(diagnostic, "logical_write=")) {
 				fprintf(stderr,
-					"FAIL: Round 008 %s failure atomicity/diagnostic result=%d count=%zu reads=%u\n",
+					"FAIL: %s failure atomicity/diagnostic result=%d count=%zu reads=%u\n",
 					schedule_name, result, report.count, fixture.reads);
 				abort();
 			}
@@ -4251,7 +3410,7 @@ static void test_round008_native_reader_atomicity_stress(void)
 		}
 		if (fixture.reads != expected_reads || output[0]) {
 			fprintf(stderr,
-				"FAIL: Round 008 %s bounded reads/stdout reads=%u expected=%u printed=%u\n",
+				"FAIL: %s bounded reads/stdout reads=%u expected=%u printed=%u\n",
 				schedule_name, fixture.reads, expected_reads,
 				(unsigned int)(output[0] != '\0'));
 			abort();
@@ -4263,11 +3422,10 @@ static void test_round008_native_reader_atomicity_stress(void)
 		report.targets = NULL;
 	}
 	assert(successful == 32U && rejected == 96U);
-	puts("PASS: Round 008 128 deterministic native DM observer schedules");
+	puts("PASS: 128 deterministic native DM observer schedules");
 }
 
-#undef ROUND005_ORIGIN
-#undef ROUND005_BASE_STATUS
+#undef STRESS_STATUS
 
 static void test_status_is_read_only(void)
 {
@@ -4299,9 +3457,6 @@ int main(void)
 	test_missing_or_overflowing_fields_fail();
 	test_failed_target_refuses_ratio();
 	test_ratio_snapshot_equality_covers_all_inputs();
-	test_optional_origin_info_group();
-	test_round004_origin_adversarial_matrix();
-	test_optional_watch_info_counter_validation();
 	test_unsigned_decimal_parser_bounds();
 	test_required_tokens_duplicates_and_canonical_numbers();
 	test_checked_counter_arithmetic();
@@ -4320,8 +3475,7 @@ int main(void)
 	test_saturated_staged_padding_is_unavailable();
 	test_snapshot_retry_exhaustion_and_failures();
 	test_complete_snapshot_before_output();
-	test_round005_double_info_origin_snapshot_races();
-	test_round008_native_reader_atomicity_stress();
+	test_reader_atomicity_stress();
 	test_final_inventory_fake_ioctl_observation_gap();
 	test_bounded_adversarial_dm_status_corpus();
 	test_bounded_adversarial_dm_list_corpus();

@@ -499,7 +499,6 @@ int swapz_seal(struct swapz_builder *builder)
 	return 0;
 }
 
-
 /*
  * Transitional RAM-only descriptor transport for the existing extent codec.
  * This primitive does not enable physical backing: the serialized write,

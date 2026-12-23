@@ -327,8 +327,3 @@ void swapz_unpredict_delta64_shuf8(const swapz_u8 *input, swapz_u8 *scratch,
 	swapz_unpredict_impl(scratch, output);
 }
 #endif
-int swapz_predict_should_try_delta64(const swapz_u8 *input, swapz_u32 threshold)
-{
-	return input && threshold && threshold <= 2U * SWAPZ_PREDICTOR_SAMPLE_PAIRS &&
-	       swapz_predict_delta64_sample_score(input) >= threshold;
-}

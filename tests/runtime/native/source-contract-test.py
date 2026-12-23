@@ -41,7 +41,6 @@ MANDATORY_ROOTLESS_PYTHON_SUITES = (
     "tests/runtime/native/systemd/swapz-primary-systemd-test.py",
     "tests/runtime/native/systemd/swapz-primary-generator-transaction-test.py",
     "tests/runtime/native/physical-swap-probe-test.py",
-    "tests/runtime/native/live-swap-supervisor-test.py",
 )
 
 
@@ -94,18 +93,6 @@ def source_body(symbol: str, source: str) -> str:
         raise AssertionError(f"Missing source symbol {symbol}")
     return _balanced_function_body(
         source, match.end(), "source function: " + symbol)
-
-
-def read_call_position(source: str, independent: bool) -> tuple[int, bool]:
-    """Recognize the historical call or the exact R104 conditional argument."""
-    value = "true" if independent else "false"
-    pattern = (r"(?m)^[ \t]*error = swapz_read\(ctx, bio"
-               r"(\n#if defined\(SWAPZ_ROUND104_INTEGRATION_TEST\)"
-               r"\n[ \t]*, " + value + r"\n#endif\n[ \t]*)?\);$")
-    matches = list(re.finditer(pattern, source))
-    if len(matches) != 1 or len(re.findall(r"\bswapz_read\s*\(", source)) != 1:
-        raise AssertionError("Missing, malformed or duplicate swapz_read call")
-    return matches[0].start(), matches[0].group(1) is not None
 
 
 def status_format_sequence(source: str = "") -> str:
@@ -2843,8 +2830,6 @@ descendant.wait()
                       compact_layout_builder)
         self.assertNotIn("swapz_linux_swap_clean_segment_count(",
                          layout_builder)
-        self.assertNotIn("swapz_linux_swap_segment_has_bad_page(",
-                         layout_builder)
         primary_start = (ROOT / "src/userspace/swapz-primary.c").read_text()
         primary_start_body = primary_start.split(
             "static int swapz_primary_start_prepared(void)", 1)[1].split(
@@ -3830,7 +3815,6 @@ int main(void) {
         finish = source_body("swapz_finish", authority)
         raw = source_body("swapz_finish_raw", authority)
         single = source_body("swapz_finish_single", authority)
-        typed = source_body("swapz_shared_original_finish", authority)
         discard = source_body("swapz_discard_page", authority)
         dead = source_body("swapz_pick_dead_segment", authority)
         eligible = source_body("swapz_dead_segment_eligible", authority)
@@ -3845,11 +3829,9 @@ int main(void) {
         self.assertIn("delta->mapped_pages", finish)
         self.assertIn("a->segment_mapped_pages[new_segment] += tx->count", finish)
         self.assertIn("return swapz_finish_single(a, tx, raw_page, completed_blocks, io_error", raw)
-        self.assertIn("return swapz_finish_single(a, tx, image, completed_blocks, 0, spec, decoder)", typed)
         self.assertIn("segment_mapped_pages[new_segment]++", single)
         self.assertIn("segment_mapped_pages[old_segment]--", single)
         self.assertIn("swapz_gc_account_transition_commit(a, old, &new_map)", single)
-        self.assertIn("a->extent_sequence_delta[tx->start_block] = sequence_delta", single)
         self.assertLess(single.index("swapz_gc_account_transition_commit(a, old, &new_map)"),
                         single.index("segment_mapped_pages[new_segment]++"))
         self.assertLess(single.index("segment_mapped_pages[new_segment]++"),
@@ -6311,7 +6293,7 @@ int main(void)
         self.assertIn("pending, count, 3U, 2U", prior)
         self.assertIn("read_budget, 4U, 2U", pack)
         self.assertIn("read_budget, 6U, 4U", pack)
-        self.assertIn("swapz_window_extent_fits(", policy)
+        self.assertIn("swapz_window_compressed_extent_fits(", policy)
         self.assertIn("!retain_ms || read_budget || !pending", policy)
         self.assertIn("extent_blocks * SWAPZ_BLOCK_BYTES", policy)
         record_geometry = body("swapz_record_pack_geometry")
@@ -6811,24 +6793,6 @@ int main(void)
         self.assertNotIn("window_first_ns", mapping)
         self.assertNotIn("hrtimer_start", mapping)
 
-    def test_read_call_guard_boundaries(self):
-        legacy = "\t\terror = swapz_read(ctx, bio);"
-        guarded = ("\t\terror = swapz_read(ctx, bio\n"
-                   "#if defined(SWAPZ_ROUND104_INTEGRATION_TEST)\n"
-                   "\t\t\t, true\n#endif\n\t\t\t);")
-        self.assertEqual(read_call_position(legacy, True), (0, False))
-        self.assertEqual(read_call_position(guarded, True), (0, True))
-        self.assertEqual(read_call_position(guarded.replace(", true", ", false"),
-                                            False), (0, True))
-        for malformed in (guarded + "\n" + legacy,
-                          guarded.replace("#endif\n", ""),
-                          guarded.replace(", true", ", false"),
-                          guarded.replace("ROUND104", "ROUND103"),
-                          guarded.replace("error =", "other =")):
-            with self.subTest(malformed=malformed):
-                with self.assertRaises(AssertionError):
-                    read_call_position(malformed, True)
-
     def test_retained_reads_require_independence_and_abort_on_failure(self):
         self.assertNotIn("swapz_read_is_independentstatic bool", DM)
         independent = body("swapz_read_is_independent")
@@ -6863,7 +6827,7 @@ int main(void)
                                        independent_read)]
         self.assertIn("swapz_read_is_independent(ctx, bio)", bypass)
         self.assertIn("ctx->retained_wave_read_seen = true", bypass)
-        read_position, guarded_read = read_call_position(bypass, independent=True)
+        read_position = bypass.index("error = swapz_read(ctx, bio);")
         self.assertLess(read_position,
                         bypass.index("ctx->retained_wave_read_seen = true"))
         self.assertLess(read_position,
@@ -6920,8 +6884,7 @@ int main(void)
         self.assertIn("swapz_refresh_accepted_followup(ctx)", process)
         normal_read = process[process.index("case REQ_OP_READ:"):
                               process.index("case REQ_OP_DISCARD:")]
-        _, normal_guarded = read_call_position(normal_read, independent=False)
-        self.assertEqual(guarded_read, normal_guarded)
+        self.assertEqual(normal_read.count("error = swapz_read(ctx, bio);"), 1)
         self.assertIn("swapz_refresh_accepted_followup(ctx)", normal_read)
         self.assertNotIn("ctx->retained_window_read_bypasses++", normal_read)
         self.assertNotIn("swapz_note_single_tail_read_bypass(ctx)", normal_read)
@@ -7295,16 +7258,6 @@ int main(void)
         self.assertEqual(ordered.count("swapz_process(ctx, entry->bio)"), 1)
         self.assertLess(ordered.index("wait_for_completion(&entry->preparation_snapshot_ready)"),
                         ordered.index("swapz_process(ctx, entry->bio)"))
-        # The optional original candidate is resolved in the same process
-        # call after ordinary preparation ownership and canonical dequeue.
-        self.assertNotIn("swapz_round091_process_candidate(", ordered)
-        process = source_body("swapz_process", DM)
-        native_claim = ("swapz_round091_process_candidate(ctx, entry,\n"
-                        "\t\t\t\t\tswapz_round091_ordered_claim_permitted())")
-        self.assertEqual(process.count(native_claim), 1)
-        self.assertIn("swapz_round091_ordered_claim_permitted(void)\n{\n\treturn false;\n}", DM)
-        self.assertLess(process.index(native_claim),
-                        process.index("swapz_accept_write(ctx, bio)"))
         self.assertIn("prepared_async = ctx->async_prepare && !entry->preparation_inline",
                       accept)
         self.assertIn("prepared->bytes", accept)

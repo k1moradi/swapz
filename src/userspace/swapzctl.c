@@ -104,20 +104,6 @@ struct swapz_ratio_status {
 	unsigned long long logical_write_bytes;
 	unsigned long long physical_write_bytes;
 	unsigned long long gc_write_bytes;
-	/* Additional kernel INFO counters for the staged read-only watch path. */
-	unsigned long long logical_read_bytes;
-	unsigned long long physical_read_bytes;
-	unsigned long long physical_read_requests;
-	unsigned long long physical_write_requests;
-	unsigned long long gc_read_bytes;
-	unsigned long long gc_read_requests;
-	unsigned long long gc_write_requests;
-	int watch_counters_valid;
-	/* Optional all-or-none producer provenance INFO group. */
-	unsigned long long verified_zswap_origin_admitted;
-	unsigned long long foreground_committed_verified_zswap_writeback;
-	unsigned long long origin_carrier_compiled;
-	int origin_telemetry_valid;
 	unsigned long long compressed_pages;
 	unsigned long long raw_pages;
 	unsigned long long zero_elided_pages;
@@ -321,33 +307,6 @@ static int parse_status_unsigned(const char *status, const char *key,
 	return 0;
 }
 
-/* Optional legacy status keys are accepted only as bounded canonical integers.
- * A watch consumer must require every field; no missing value becomes zero.
- */
-static int parse_status_unsigned_optional(const char *status, const char *key,
-					unsigned long long *value,
-					struct status_problem *problem)
-{
-	const char *value_start;
-	const char *value_end;
-	const char *parsed_end;
-	const char *expected = "one canonical unsigned 64-bit decimal";
-	unsigned long long parsed_value;
-	int found = status_find_value(status, key, expected, &value_start,
-				      &value_end, problem);
-
-	if (found <= 0)
-		return found;
-	if (parse_unsigned_decimal(value_start, ULLONG_MAX, &parsed_end,
-				   &parsed_value) < 0 || parsed_end != value_end) {
-		status_set_problem(problem, key, expected,
-				   "noncanonical or overflowing INFO counter");
-		return -1;
-	}
-	*value = parsed_value;
-	return 1;
-}
-
 static int parse_status_errno(const char *status, const char *key,
 			      int optional, int *value,
 			      struct status_problem *problem)
@@ -414,7 +373,6 @@ static int parse_swapz_ratio_status_diagnostic(
 	unsigned long long total_pages;
 	unsigned long long page_logical_bytes;
 	unsigned long long raw_physical_bytes;
-	unsigned int watch_counter_count = 0;
 	int snapshot_error = 0;
 	int snapshot_error_present;
 
@@ -484,49 +442,6 @@ static int parse_swapz_ratio_status_diagnostic(
 				  &ratio->bulk_padding_blocks, problem) < 0)
 		return STATUS_BLOCKED;
 
-	/* These seven INFO keys are supplied by current kernels, but older
-	 * test/status fixtures omit them. Only a complete independently parsed
-	 * set can ever be consumed by a future watch mode.
-	 */
-	{
-		struct {
-			const char *key;
-			unsigned long long *value;
-		} optional[] = {
-			{ "logical_read", &ratio->logical_read_bytes },
-			{ "physical_read", &ratio->physical_read_bytes },
-			{ "physical_read_reqs", &ratio->physical_read_requests },
-			{ "physical_write_reqs", &ratio->physical_write_requests },
-			{ "gc_read", &ratio->gc_read_bytes },
-			{ "gc_read_reqs", &ratio->gc_read_requests },
-			{ "gc_write_reqs", &ratio->gc_write_requests }
-		};
-		size_t counter_index;
-
-		for (counter_index = 0;
-		     counter_index < sizeof(optional) / sizeof(optional[0]);
-		     ++counter_index) {
-			int present = parse_status_unsigned_optional(status,
-				optional[counter_index].key,
-				optional[counter_index].value, problem);
-
-			if (present < 0)
-				return STATUS_BLOCKED;
-			watch_counter_count += (unsigned int)present;
-		}
-		if (watch_counter_count == sizeof(optional) / sizeof(optional[0])) {
-			if (ratio->gc_read_bytes > ratio->physical_read_bytes ||
-			    ratio->gc_read_requests > ratio->physical_read_requests ||
-			    ratio->gc_write_requests > ratio->physical_write_requests) {
-				status_set_problem(problem, "GC/lower read and request counters",
-					   "GC totals no larger than total lower I/O",
-					   "GC counters exceed total lower I/O");
-				return STATUS_RETRY;
-			}
-			ratio->watch_counters_valid = 1;
-		}
-	}
-
 	if (ratio->compressed_pages > ULLONG_MAX - ratio->raw_pages ||
 	    ratio->compressed_pages + ratio->raw_pages >
 			ULLONG_MAX - ratio->zero_elided_pages) {
@@ -537,74 +452,6 @@ static int parse_swapz_ratio_status_diagnostic(
 	}
 	total_pages = ratio->compressed_pages + ratio->raw_pages +
 		      ratio->zero_elided_pages;
-	/*
-	 * The provenance INFO fields are a single optional schema group.
-	 * Missing legacy groups are unavailable, not three measured zeros.
-	 * All values are individually parsed as canonical unsigned decimals.
-	 */
-	{
-		struct {
-			const char *key;
-			unsigned long long *value;
-		} origin_fields[] = {
-			{ "verified_zswap_origin_admitted",
-			  &ratio->verified_zswap_origin_admitted },
-			{ "foreground_committed_verified_zswap_writeback",
-			  &ratio->foreground_committed_verified_zswap_writeback },
-			{ "origin_carrier_compiled", &ratio->origin_carrier_compiled }
-		};
-		unsigned int present_fields = 0;
-		size_t field_index;
-
-		for (field_index = 0;
-		     field_index < sizeof(origin_fields) / sizeof(origin_fields[0]);
-		     ++field_index) {
-			int present = parse_status_unsigned_optional(status,
-				origin_fields[field_index].key,
-				origin_fields[field_index].value, problem);
-
-			if (present < 0)
-				return STATUS_BLOCKED;
-			present_fields += (unsigned int)present;
-		}
-		if (present_fields &&
-		    present_fields != sizeof(origin_fields) / sizeof(origin_fields[0])) {
-			status_set_problem(problem, "origin provenance INFO group",
-					   "all three canonical counters or none",
-					   "partial provenance group");
-			return STATUS_BLOCKED;
-		}
-		if (present_fields) {
-			if (ratio->origin_carrier_compiled > 1ULL) {
-				status_set_problem(problem, "origin_carrier_compiled",
-						   "one canonical decimal boolean (0 or 1)",
-						   "invalid compiled capability");
-				return STATUS_BLOCKED;
-			}
-			if (!ratio->origin_carrier_compiled &&
-			    (ratio->verified_zswap_origin_admitted ||
-			     ratio->foreground_committed_verified_zswap_writeback)) {
-				status_set_problem(problem, "origin_carrier_compiled",
-						   "zero admitted and committed when carrier absent",
-						   "positive provenance without compiled carrier");
-				return STATUS_BLOCKED;
-			}
-			/* Independent atomic reads may race a successful commit.
-			 * Existing bounded two-INFO sampling retries this mismatch.
-			 */
-			if (ratio->foreground_committed_verified_zswap_writeback >
-				    ratio->verified_zswap_origin_admitted ||
-			    ratio->foreground_committed_verified_zswap_writeback >
-				    total_pages) {
-				status_set_problem(problem,
-					"foreground_committed_verified_zswap_writeback",
-					"no more than admitted and all committed pages",
-					"racing or inconsistent provenance counters");
-				return STATUS_RETRY;
-			}
-			ratio->origin_telemetry_valid = 1;
-		}
-	}
 	if (pages_to_bytes(total_pages, &page_logical_bytes) < 0) {
 		status_set_problem(problem, "compressed+raw+zero_elided",
 				   "sum of pages <= UINT64_MAX / 4096",
@@ -693,29 +540,7 @@ static int ratio_status_equal(const struct swapz_ratio_status *left,
 	       left->bulk_mode == right->bulk_mode &&
 	       left->bulk_padding_blocks == right->bulk_padding_blocks &&
 	       left->failed == right->failed &&
-	       left->error == right->error &&
-	       left->origin_telemetry_valid == right->origin_telemetry_valid &&
-	       left->verified_zswap_origin_admitted ==
-		       right->verified_zswap_origin_admitted &&
-	       left->foreground_committed_verified_zswap_writeback ==
-		       right->foreground_committed_verified_zswap_writeback &&
-	       left->origin_carrier_compiled == right->origin_carrier_compiled;
-}
-
-/* This stricter equivalence is watch-only. The default status view still
- * compares its historical write-side counters and remains backward compatible.
- */
-static int status_watch_counters_equal(const struct swapz_ratio_status *left,
-				       const struct swapz_ratio_status *right)
-{
-	return left->watch_counters_valid && right->watch_counters_valid &&
-	       left->logical_read_bytes == right->logical_read_bytes &&
-	       left->physical_read_bytes == right->physical_read_bytes &&
-	       left->physical_read_requests == right->physical_read_requests &&
-	       left->physical_write_requests == right->physical_write_requests &&
-	       left->gc_read_bytes == right->gc_read_bytes &&
-	       left->gc_read_requests == right->gc_read_requests &&
-	       left->gc_write_requests == right->gc_write_requests;
+	       left->error == right->error;
 }
 
 static void format_bytes(unsigned long long bytes, char *text, size_t text_size)
@@ -1455,23 +1280,6 @@ static void report_swapz_target_mode(const char *name, unsigned int target_index
 	putchar('\n');
 }
 
-/* INFO is passive mapper reporting, not proof of the running kernel's BIO ABI. */
-static void report_swapz_origin_telemetry(const struct swapz_ratio_status *ratio)
-{
-	puts("  ZSWAP STORED-WRITEBACK ORIGIN (cumulative, passive)");
-	if (!ratio->origin_telemetry_valid) {
-		puts("    Origin INFO: unavailable (legacy target; carrier unknown)");
-		return;
-	}
-	printf("    Verified admissions: %llu pages\n",
-	       ratio->verified_zswap_origin_admitted);
-	printf("    Verified foreground commits: %llu pages\n",
-	       ratio->foreground_committed_verified_zswap_writeback);
-	printf("    Carrier compiled: %s (header capability only)\n",
-	       ratio->origin_carrier_compiled ? "yes" : "no");
-	puts("    Runtime BIO ABI and genuine stored-entry eviction: unverified.");
-}
-
 /* Preserve the original reporter for existing status fixtures. */
 static void report_swapz_target(const char *name, unsigned int target_index,
 				const struct swapz_ratio_status *ratio)
@@ -1796,18 +1604,10 @@ static int report_device_status_with_reader(
 		}
 		for (target = 0; target < first.target_count; ++target) {
 			const struct swapz_target_snapshot *entry = &first.targets[target];
-			struct swapz_target_snapshot stable_entry = *entry;
 
-			/* A read-side count that changes across the two INFO reads may
-			 * still be suitable for cumulative status, but never for watch.
-			 */
-			if (entry->is_swapz &&
-			    !status_watch_counters_equal(&entry->ratio,
-						 &second.targets[target].ratio))
-				stable_entry.ratio.watch_counters_valid = 0;
 			if (entry->is_swapz &&
 			    status_append_ready_target(report, name, target,
-						       first.target_count, &stable_entry,
+						       first.target_count, entry,
 						       mapper_sector_end) < 0) {
 				struct status_problem allocation_problem = {
 					.field = "validated status results",
@@ -2359,8 +2159,6 @@ static int swapz_print_view_with_options(const struct status_ready_report *repor
 			else
 				report_swapz_target(target->name, target->target_index,
 						    &target->ratio);
-			if (view == SWAPZ_VIEW_INSPECT || view == SWAPZ_VIEW_STATS)
-				report_swapz_origin_telemetry(&target->ratio);
 		}
 		if (!options->json && view != SWAPZ_VIEW_DIAGNOSE &&
 		    view != SWAPZ_VIEW_LIST) {

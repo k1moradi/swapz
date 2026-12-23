@@ -36,7 +36,7 @@ IDENTITY = {"boot_sha256": "1" * 64, "kernel_sha256": "2" * 64}
 
 def load_driver():
     spec = importlib.util.spec_from_file_location(
-        "round013_real_make_test_driver", DRIVER)
+        "real_make_test_driver", DRIVER)
     if spec is None or spec.loader is None:
         raise AssertionError("tracked make test driver unavailable")
     module = importlib.util.module_from_spec(spec)

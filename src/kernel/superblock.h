@@ -127,25 +127,6 @@ static inline int swapz_linux_swap_header_parse(
 	return 1;
 }
 
-static inline int swapz_linux_swap_segment_has_bad_page(
-	const unsigned char *block, const struct swapz_linux_swap_layout *layout,
-	unsigned int segment_pages, unsigned int raw_segment)
-{
-	unsigned int index;
-
-	if (!block || !layout || !segment_pages)
-		return 1;
-	for (index = 0; index < layout->bad_pages; ++index) {
-		unsigned int bad_page =
-			swapz_linux_swap_bad_page(block, layout, index);
-
-		if (bad_page &&
-		    (bad_page - 1U) / segment_pages == raw_segment)
-			return 1;
-	}
-	return 0;
-}
-
 static inline unsigned int swapz_linux_swap_clean_segment_count(
 	const unsigned char *block, const struct swapz_linux_swap_layout *layout,
 	unsigned int segment_pages)

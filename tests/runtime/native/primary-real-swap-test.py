@@ -5897,7 +5897,7 @@ class PrimaryRealSwapContracts(unittest.TestCase):
 
 
 
-    def test_round021_exact_attribution_initial_schema_and_success(self):
+    def test_exact_attribution_initial_schema_and_success(self):
         device = (253, 4)
         guard = mock.Mock()
         self.assertEqual(qualify._confirm_exact_swap_attribution(
@@ -5922,7 +5922,7 @@ class PrimaryRealSwapContracts(unittest.TestCase):
                 Path("/synthetic"), device, 0, 0,
                 (1 << 64) // 1024 + 1, 100.0, guard, 1)
 
-    def test_round021_exact_attribution_requires_two_identical_rechecks(self):
+    def test_exact_attribution_requires_two_identical_rechecks(self):
         device, baseline = (253, 4), 12
         clock = [0.0]
         def monotonic():
@@ -5961,7 +5961,7 @@ class PrimaryRealSwapContracts(unittest.TestCase):
             "classification"], "unconfirmed_matching_pair")
         self.assertEqual(failed.exception.attribution_observation["gap_bytes"], 0)
 
-    def test_round021_exact_attribution_gap_classes_and_timeout(self):
+    def test_exact_attribution_gap_classes_and_timeout(self):
         device, baseline = (253, 4), 12
         for label, first_charge, first_used, charge, used, gap in (
                 ("mapper_excess", 4096, 20, 4096, 20, 4096),
@@ -6002,7 +6002,7 @@ class PrimaryRealSwapContracts(unittest.TestCase):
         self.assertEqual(failed.exception.attribution_observation[
             "recheck_samples"], 0)
 
-    def test_round021_exact_attribution_guard_and_counter_errors(self):
+    def test_exact_attribution_guard_and_counter_errors(self):
         device, baseline = (253, 4), 12
         for error in (qualify.Blocked("OOM guard stopped"),
                       qualify.QualificationFailure("PSI guard stopped")):

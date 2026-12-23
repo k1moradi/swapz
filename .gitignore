@@ -6,9 +6,6 @@
 *.symvers
 .*.cmd
 .tmp_versions/
-userspace/swapzctl
-tests/swapz-model-tests
-tests/swapz-model-tests-asan
 
 # The only reusable build-output tree (all native and staged Kbuild artifacts).
 /build/

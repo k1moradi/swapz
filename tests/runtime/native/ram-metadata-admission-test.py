@@ -45,13 +45,7 @@ PAYLOAD_CODEC_API = ("swapz_crc32c_bytes", "swapz_ram_extent_begin",
                      "swapz_ram_extent_begin_unique", "swapz_ram_extent_append",
                      "swapz_ram_extent_append_prehashed", "swapz_ram_extent_seal",
                      "swapz_ram_extent_read")
-PROFILES = (
-    (),
-    ("SWAPZ_ROUND059_AUTHORITY_IMPORT_LIFETIME_TEST",),
-    ("SWAPZ_ROUND066_IMPORT_DISK_TEST", "SWAPZ_ROUND067_IMPORT_DISK_PAYLOAD_TEST",
-     "SWAPZ_ROUND068_IMPORT_LOWER_BIO_TEST"),
-    ("SWAPZ_ROUND066_IMPORT_DISK_TEST", "SWAPZ_SHARED_ORIGINAL_TEST"),
-)
+PROFILES = ((),)
 
 
 def project(source, kernel, guards=()):

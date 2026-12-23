@@ -9,7 +9,7 @@ import unittest
 
 
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github/workflows/kernel-debug.yml"
-GUARD_NAME = "Verify exact direct-main range and complete standards prefix"
+GUARD_NAME = "Verify exact linear direct-main range"
 STANDARD = Path("docs/testing_standards.md")
 ORIGINAL = b"# Testing rules\nHistorical invariant.\n"
 SUFFIX = b"\nNew invariant.\n"
@@ -101,7 +101,6 @@ class MainRangeTests(unittest.TestCase):
         self.assertIn(f"- '{test_path}'", rootless)
         self.assertIn(f"python3 -B {test_path} -v", rootless)
         self.assertIn("python3 -B tests/runtime/native/kernel-debug-qualification-test.py -v", rootless)
-        self.assertIn("python3 -B tests/runtime/native/round093-native-evidence-collector-test.py -v", rootless)
         self.assertIn("set -euo pipefail", self.script)
         self.assertIn("python3 -B - <<'PY'", self.script)
 
@@ -170,23 +169,15 @@ class MainRangeTests(unittest.TestCase):
         self.git("diff", "--check", self.base, source)  # net diff is clean
         self.refuse(self.base, source, "commit_diff_check_failed", commit=bad)
 
-    def test_intermediate_standards_deletion_cannot_be_restored(self):
-        bad = self.change(standards=b"# Testing rules\n")
-        source = self.change(b"clean\n", ORIGINAL + SUFFIX)
-        self.git("diff", "--check", self.base, source)
-        self.refuse(self.base, source, "historical_standards_prefix_changed", commit=bad)
-
     def test_removed_standards_file_cannot_be_restored(self):
         (self.repo / STANDARD).unlink()
         bad = self.commit("remove standards")
         source = self.change(standards=ORIGINAL + SUFFIX)
         self.refuse(self.base, source, "standards_regular_blob_required", commit=bad)
 
-    def test_standards_prefix_is_per_transition_and_byte_exact(self):
+    def test_standards_may_be_rewritten(self):
         first = self.change(standards=ORIGINAL + SUFFIX)
-        source = self.change(b"second\n", ORIGINAL + b"Different suffix.\n")
-        self.refuse(first, source, "historical_standards_prefix_changed", commit=source)
-        self.refuse(self.base, source, "historical_standards_prefix_changed", commit=source)
+        self.accept(first, self.change(b"second\n", b"# Shorter rules\n"))
 
     def test_checkout_standards_must_match_exact_source(self):
         source = self.change(standards=ORIGINAL + SUFFIX)

@@ -106,8 +106,6 @@ SERIAL_PHASES = {
         ("service-fixtures", "Simulated generator concurrency and transaction state"),
     "tests/runtime/native/physical-swap-probe-test.py":
         ("physical-admission-fixtures", "Safety-critical admission simulations remain isolated"),
-    "tests/runtime/native/live-swap-supervisor-test.py":
-        ("process-cleanup", "Supervisor process and signal lifecycle tests"),
     "x86_64 native SIMD disassembly contracts":
         ("native-artifacts", "Writes/removes fixed shared native disassembly paths"),
 }

@@ -1,157 +1,74 @@
-# AGENTS.md — mandatory instructions for Codex and all coding agents
+# AGENTS.md: rules for all coding agents
 
-This file applies to the entire repository and every delegated or parallel
-agent. Read it at task start, after context compaction, and after syncing
-`main`. The user's **main-only / no-PR** decision is mandatory even when a
-tool, agent template, or GitHub interface recommends a pull request.
+This file applies to the whole repository and to every agent, including delegated ones.
+Read it at the start of a task, after context compaction and after syncing `main`. Then
+read [docs/AGENT_CONTEXT.md](docs/AGENT_CONTEXT.md) for the current state and
+[docs/VISION.md](docs/VISION.md) for the goal.
 
-## Non-negotiable Git workflow
+## Git: `main` only
 
-**`main` is the only permitted local and remote development branch.**
+**`main` is the only permitted local and remote development branch.** This holds even
+when a tool, template or GitHub page recommends something else.
 
-- **Never create, publish, switch to, or perform work on another branch.**
-  This includes temporary, feature, experiment, fix, release, backup, CI,
-  `agent-*`, `codex/*`, and automatically generated branches.
-- **Never open, create, submit, update, merge, or use a pull request** for
-  current swapz work, including draft PRs. Do not open PRs just to run CI,
-  request review, resolve conflicts, or publish a small documentation change.
-- Do not create secondary worktrees or repository forks.
-- Do not invoke GitHub `create_branch`, `create_pull_request`,
-  `merge_pull_request`, or PR-update actions; do not run
-  `git switch -c`, `git checkout -b`, `git branch <new-name>`,
-  `git push origin HEAD:<non-main>`, or `gh pr create`.
-- Existing remote branches and historical PRs are **read-only artifacts**,
-  not an exception, assignment, or publication destination. `git fetch`
-  may display them; ignore them and stay on `main`. Do not delete or
-  rewrite them merely to satisfy this policy.
+- Never create, publish, switch to or work on another branch, worktree or fork.
+- Never open, update, merge or use a pull request, not even a draft or one for CI.
+- Existing remote branches and old pull requests are read-only. Do not delete or rewrite
+  them. If you find a new one made against this rule, report its name and commit to the
+  owner.
+- Never force-push, amend or rewrite published history, or overwrite concurrent work.
 
-### Direct-main publication protocol
+To publish:
 
-1. Verify the working branch is `main` and identify all local changes.
-2. Fetch `origin/main` and verify the current canonical remote head.
-3. Fast-forward local `main` before new changes when possible. Preserve
-   ongoing uncommitted/unpublished work without creating another branch.
-4. Make a focused, tested commit on local `main`.
-5. Fetch/recheck the remote head immediately before pushing.
-6. Push a **non-force fast-forward** directly to `origin/main`; use an
-   expected-head check when the remote edit tool supports it.
-7. Verify local `HEAD` and remote `main` match after publication.
+1. Check that you are on `main`, and identify all local changes.
+2. Fetch `origin/main` and fast-forward if possible. Keep uncommitted work safe.
+3. Make a focused, tested commit. It must update the governing document too; see
+   [CI rules](docs/compile.md#ci-rules).
+4. Fetch again, then push a normal fast-forward to `origin/main`.
+5. Check that local `HEAD` and remote `main` match.
 
-If the remote advances, reconcile only **unpublished** local work onto the
-new `main` and rerun affected checks. Never overwrite concurrent work or
-rewrite published history. If direct-main publication is denied or a tool
-only supports branch/PR workflows, **stop publication, preserve the work,
-and report BLOCKED**. Do not silently switch workflows.
+If the remote moved, reconcile only unpublished work and rerun the affected checks. If
+publishing is refused, stop, keep the work and report BLOCKED.
 
-## Mandatory self-diagnosing `make test` workflow
+## Storage and host safety
 
-Every failure that requires the owner to run an additional diagnostic command
-or manually extract a traceback is also a test-harness reporting defect.
-Fix that reporting gap **alongside the original bug**, and add rootless
-regression coverage before calling the issue resolved. The official `make test`
-console must automatically show the source-bound first failure, bounded
-actionable details, and safe next step. Retain richer evidence automatically
-in private mode-0600 files and print their repository-relative paths; do not
-require the owner to discover or extract the data. Never print arbitrary child
-stderr, credentials, absolute host paths, identities or raw device details.
-Preserve fail-closed qualification, first-cause precedence and original exits.
-Block dirty tracked source before expensive qualification, naming only safe
-tracked repository-relative paths; leave all unpublished owner edits untouched.
-See `docs/testing_standards.md` for the detailed reporting contract.
+- Real backing must be an existing, valid SWAPSPACE2 Linux swap partition. Never
+  repartition, run mkswap on, or rewrite its header, UUID or partition table.
+- After a safe `swapoff` and exact, exclusive admission, only the data area after the
+  protected 4096-byte first page may be used. The newly created swapz mapper alone may
+  receive `mkswap`.
+- Use only the partition that [AGENT_CONTEXT](docs/AGENT_CONTEXT.md#authorized-storage)
+  authorizes for that computer. The parent disk and sibling partitions are never
+  authorized. Never touch unrelated storage.
+- Never intentionally reboot, crash or panic a computer. The owner reboots.
+- Switch between ordinary swap and swapz with verified `swapoff` and `swapon`. After a
+  successful trial, ask the owner whether to keep swapz.
+- No VM, fallback swap or recovery device is needed.
+- All swapz metadata stays in bounded, volatile RAM. The partition holds payload and zero
+  padding only. Keep 4/8/16 KiB packing, readback integrity, ordering, concurrency and
+  fail-closed behaviour.
 
-## Mandatory ordinary Linux swap partition design (2026-11-09)
+## Tests and evidence
 
-Real backing must be an existing, valid SWAPSPACE2 Linux swap partition.
-Never repartition, run mkswap on, or rewrite its header, UUID or partition
-table. After a safe swapoff and exact-exclusive admission, only the data
-area after the protected 4096-byte first page may be used. The newly
-created virtual Device Mapper mapper alone may receive mkswap.
-Switch between ordinary swap and swapz with verified swapoff/swapon,
-without reboot. After a successful trial, obtain the owner's choice:
-keep swapz active or return to ordinary Linux swap.
+- `make fast_test`, `make test` and `make test_full` are the only test commands. See
+  [testing_standards.md](docs/testing_standards.md).
+- Every failure must explain itself in the `make test` console. If the owner would have
+  to run another command to find the cause, fix that reporting gap together with the bug
+  and add a rootless regression.
+- Never print child stderr, credentials, absolute host paths, identities or raw device
+  details. Keep them in private mode 0600 files and print their repository-relative
+  paths.
+- Keep the first cause and the original exit code. Never weaken a gate to get a PASS.
+- Dirty tracked source blocks a qualification before its expensive stages. Name the
+  paths and leave the owner's edits alone.
+- Never call a queued, skipped, older or mocked result a PASS. Name the tested commit,
+  what failed first and what was not tested. Commit evidence to the repository; a chat
+  message or local file alone is not delivery.
+- Do not create scheduled jobs to poll CI, and do not rerun an unchanged red or queued
+  workflow. Read the existing run when asked.
 
-All swapz-specific record and extent descriptors, offsets, lengths,
-generations, CRCs, mapping/segment allocation and GC metadata must
-be bounded volatile RAM state. Production compressed extents now contain
-payload bytes and deterministic zero padding only, with authoritative
-descriptors in RAM. Legacy serialized-codec and synthetic SWAPZ001/null_blk
-fixtures are never an accepted physical partition format or metadata source.
-Preserve 4/8/16KiB packing, readback integrity, ordering, concurrency and
-fail-closed semantics. Production acceptance remains blocked until current-
-source loaded, lifecycle and real-device qualification passes.
+## Documentation
 
-Earlier permissions to format/repartition even the dedicated SD card
-are superseded; only post-swapoff swap *data* may be overwritten.
-
-## Project safety and current specification
-
-Read and follow `docs/AGENT_CONTEXT.md`, `docs/VISION.md`, and
-`docs/README.md`; consult relevant sections of coding/testing standards.
-The first host's standing owner authorization remains limited to its
-positively identified dedicated SD card. A separate owner-authorized Lubuntu
-host may select only its independently identified `/dev/sda4` partition after
-the exact root-owned host-scope record and all runtime identity gates described
-in `docs/AGENT_CONTEXT.md` pass. This exception never authorizes the parent
-disk or sibling partitions. No separate recovery device or physical-parent
-separation is required: the backing SWAPSPACE2 header is immutable and
-runtime ownership is same-boot RAM state. A scope record alone does not
-qualify or enable production swap.
-Never mutate unrelated storage or intentionally reboot, crash, or panic the
-host. No VM or fallback swap is required. Keep the documentation working set
-within the project's 64K-token budget.
-
-The current documentation and this file override legacy branching/PR
-examples in historical records. Any agent discovering a new branch or PR
-created against this policy must report its name/URL and commit identity to
-the project manager, without using it as a reason to create another.
-
-## Mandatory GitHub-first, round-scoped engineering evidence (all agents)
-
-For every numbered `zswapz` round, **GitHub is the owner-to-Agent1 reporting
-channel and the repository is the evidence system of record**. This rule
-applies to every agent, even if a chat client offers file downloads.
-
-1. Publish bounded human-readable evidence as
-   `docs/handoff/zswapz/roundNNN/agentN-evidence.md` and machine-readable
-   qualification as `docs/handoff/zswapz/roundNNN/agentN-results.json`
-   on the authorized sole `main` branch. Preserve the source/test commit,
-   parent, pinned inputs, exact compiler/native test statuses, earliest true
-   error, safety gates and original-versus-synthetic limitations. Never call
-   a queued native test PASS or replace failed CI with local results.
-2. After a workflow completes, commit the updated bounded evidence JSON and
-   report in the SAME round folder using a fresh non-force direct-main
-   fast-forward; evidence-only follow-up commits do not qualify failed source
-   commits, must not change implementation/standards, and must not trigger
-   duplicate expensive workflows. Link the tested code SHA distinctly from
-   the later evidence-document SHA. Where logs are large, store a bounded
-   first-error/KTAP/JSON excerpt and link to the exact GitHub Actions job and
-   uploaded private CI artifact; do not commit raw multi-megabyte logs.
-3. POST a `message: REPORT_READY`, `PROGRESS` or `BLOCKED` comment on the
-   official numbered round GitHub issue with clickable commit-pinned GitHub
-   URLs to BOTH the report and JSON, exact CI run and job IDs and first
-   verified failure. Verify that all referenced paths exist remotely first.
-   A chat attachment, local JSON/ZIP, sandbox download, hand-delivered file,
-   or report posted only to the user is **NOT delivery to Agent1**. Never
-   require the owner to upload or forward your evidence to GitHub.
-4. If repository publication is blocked, report the exact GitHub permission
-   or non-force main fast-forward failure to the issue as `BLOCKED`, keep
-   unpublished work safe, and do not claim the evidence was delivered.
-
-Follow `docs/handoff/zswapz/evidence-policy.md` and the exact current round's
-frozen contract. This communication policy never authorizes a branch, PR,
-force push, real-device/privileged operation, or production safety-gate change.
-
-## CI monitoring quota and no redundant automated checks
-
-Do not create a new periodic, hourly, scheduled or conditional automation just
-to poll GitHub Actions after publishing a zswapz round implementation. The
-owner has limited scheduled-task capacity and explicitly authorized pausing
-obsolete polling; the five Round072 CI watches were paused. CI source-run IDs
-and exact immutable tested SHAs must instead be published in the round's
-`agentN-results.json` and GitHub issue. On a later request/agent visit,
-fetch the existing run and publish an evidence-only terminal update on sole
-`main`; never rerun identical red or queued workflows merely to get a new
-status. A monitoring automation requires a new explicit owner request.
-
-This scheduling rule does not replace GitHub-first report delivery and never
-converts pending CI into PASS.
+- State what is true now. Edit or delete outdated text instead of adding dated sections.
+  Git history is the archive.
+- Keep all documents within 64K tokens. The index is
+  [docs/README.md](docs/README.md#documentation).

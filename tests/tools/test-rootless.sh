@@ -70,8 +70,7 @@ rootless_should_run_suite() {
     tests/runtime/native/primary-real-swap-parent-ownership-test.py|\
     tests/runtime/native/primary-real-swap-oracle-terminal-test.py|\
     tests/runtime/native/test-report-test.py|\
-    tests/runtime/native/physical-swap-probe-test.py|\
-    tests/runtime/native/live-swap-supervisor-test.py) ;;
+    tests/runtime/native/physical-swap-probe-test.py) ;;
     *) return 0 ;;
   esac
   [[ $rootless_resume_formatter_sha256 =~ ^[0-9a-f]{64}$ &&
@@ -450,7 +449,7 @@ classify_rootless_private_make_failure() {
             $line =~ ^FAIL:[[:space:]]native[[:space:]]test-mapping[[:space:]]binary=([a-z0-9-]{1,64})[[:space:]]exit=([0-9]{1,3})$ ]]; then
       mapping_native_test=${BASH_REMATCH[1]}
       mapping_runtime_exit=${BASH_REMATCH[2]}
-    elif [[ $line =~ ^FAIL:[[:space:]]native[[:space:]]test-userspace[[:space:]]binary=(swapzctl-status|swapzctl-watch|swapz-primary-policy|swapz-primary-mount-namespace)[[:space:]]exit=([0-9]+)$ ]]; then
+    elif [[ $line =~ ^FAIL:[[:space:]]native[[:space:]]test-userspace[[:space:]]binary=(swapzctl-status|swapz-primary-policy|swapz-primary-mount-namespace)[[:space:]]exit=([0-9]+)$ ]]; then
       userspace_native_test=${BASH_REMATCH[1]}
       userspace_runtime_exit=${BASH_REMATCH[2]}
     elif [[ $line =~ ^FAIL:[[:space:]]native[[:space:]]test-userspace[[:space:]]script=(swapz-primary-late-race-test[.]py|swapzctl-trial-ownership-test[.]py)[[:space:]]exit=([0-9]+)$ ]]; then
@@ -1153,11 +1152,6 @@ rootless_phase='tests/runtime/native/physical-swap-probe-test.py'
 rootless_begin_phase
 if rootless_should_run_suite; then
 python3 -B tests/runtime/native/physical-swap-probe-test.py -v
-fi
-rootless_phase='tests/runtime/native/live-swap-supervisor-test.py'
-rootless_begin_phase
-if rootless_should_run_suite; then
-python3 -B tests/runtime/native/live-swap-supervisor-test.py -v
 fi
 # Compile the noninstalled lifecycle rehearsal branch on every rootless/CI
 # architecture. Private paths are deliberately nonexistent; this is syntax and

@@ -48,7 +48,6 @@ static inline int swapz_flush_accounted(struct swapz_flush_meter *meter,
 	return error;
 }
 
-
 /*
  * The synchronous ordered owner must treat a required FUA flush as part of
  * the lower WRITE result, before swapz_finish()/swapz_finish_raw() can publish.
