@@ -1381,6 +1381,20 @@ class EffectiveUnitContractTests(unittest.TestCase):
         if analyzer is None:
             self.skipTest("INCOMPLETE: systemd-analyze absent; contracts still run")
 
+        def cycle_report(output: str) -> list[str]:
+            # systemd 259 names the whole cycle on one line. systemd 255 names
+            # one unit and lists the others as "Found dependency on" lines.
+            return [line for line in output.splitlines()
+                    if "ordering cycle" in line or "Found dependency on" in line]
+
+        unit = "swapz-primary-runtime-health.service"
+        self.assertEqual(cycle_report(
+            "basic.target: Found ordering cycle on tmp.mount/start\n"
+            f"basic.target: Found dependency on {unit}/start\n"
+            "unrelated.service: Command is not executable\n"), [
+                "basic.target: Found ordering cycle on tmp.mount/start",
+                f"basic.target: Found dependency on {unit}/start"])
+
         def ordering_cycles(health_target: str | None) -> list[str]:
             with tempfile.TemporaryDirectory(prefix="swapz-boot-graph-") as directory:
                 unit_dir = Path(directory)
@@ -1406,13 +1420,11 @@ class EffectiveUnitContractTests(unittest.TestCase):
                     check=False, capture_output=True, text=True, env=env,
                     timeout=FIXTURE_SUBPROCESS_TIMEOUT_SECONDS,
                 )
-                return [line for line in result.stderr.splitlines()
-                        if "ordering cycle" in line]
+                return cycle_report(result.stderr)
 
         # The stock graph must be able to expose the original defect here.
-        self.assertTrue(any(
-            "swapz-primary-runtime-health.service" in line
-            for line in ordering_cycles("swap.target")))
+        reproduced = ordering_cycles("swap.target")
+        self.assertTrue(any(unit in line for line in reproduced), reproduced)
         self.assertEqual(ordering_cycles(None), [])
 
     def test_systemd_analyze_confirms_dependency_reset_is_a_noop(self) -> None:

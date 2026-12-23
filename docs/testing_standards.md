@@ -22477,3 +22477,8 @@ Either one would have kept a healthy cold boot from ever being recorded as PASS:
 A mock that ignores its arguments proves nothing about the command line. Before
 relying on a changed observer at boot, run it once against a live owned mapper
 and explain every reported reason.
+
+systemd reports an ordering cycle differently by version: one line naming every
+unit in 259, but one "Found ordering cycle on" line followed by "Found dependency
+on" lines in 255. A test that looks for a unit in a cycle must read both forms;
+the first version of the boot-graph test passed locally and failed on CI.
