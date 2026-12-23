@@ -6569,7 +6569,11 @@ The helper is owner-run and needs root. It observes the single swap area that
 is already active and must never call `swapon`, `swapoff` or `mkswap`, change a
 mapper or module, write a block device or change a zswap parameter. Two
 workers in one bounded cgroup fill, verify, rewrite one page in three and
-verify again, with structured pages and one full-entropy page in eight.
+verify again, with structured pages and one full-entropy page in eight. The
+default 192 MiB workload is sized for slow flash: ordinary swap on the USB
+target sustained well under 1 MiB/s of random writeback. A termination signal
+must unwind through the same cleanup as a failure, so an interrupted run
+leaves no worker or cgroup behind.
 
 PASS requires all of the following in one run: zswap stores; at least 32 MiB of
 stored-then-evicted writeback (`zswpwb`); pages served again from zswap RAM;

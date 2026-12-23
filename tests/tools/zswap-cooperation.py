@@ -25,6 +25,7 @@ import os
 from pathlib import Path
 import re
 import select
+import signal
 import struct
 import subprocess
 import sys
@@ -42,7 +43,7 @@ ENTROPY_STRIDE = 8
 REWRITE_STRIDE = 3
 MIN_WRITEBACK_MIB = 32
 MIN_AVAILABLE_MIB = 1024
-SETTLE_SECONDS = 60.0
+SETTLE_SECONDS = 30.0
 RESULT_PREFIX = "ZSWAP_COOPERATION_RESULT="
 MEMORY_STAT_KEYS = ("zswpin", "zswpout", "zswpwb")
 HELPER_PATH = Path(__file__).resolve().parent / "qualify-primary-real-swap.py"
@@ -240,7 +241,11 @@ def snapshot(helper, cgroup: Path, backing: dict) -> dict:
 
 
 def settle(helper, cgroup: Path, backing: dict, guard) -> dict:
-    """Wait until writeback that was already submitted reaches the device."""
+    """Let already submitted writeback reach the device before sampling.
+
+    Other processes may keep the partition busy, so a missed quiet period is
+    not a failure: evaluate() still requires the final counters to cover it.
+    """
     deadline = time.monotonic() + SETTLE_SECONDS
     previous = snapshot(helper, cgroup, backing)
     quiet = 0
@@ -254,8 +259,8 @@ def settle(helper, cgroup: Path, backing: dict, guard) -> dict:
         quiet = quiet + 1 if unchanged else 0
         previous = current
         if quiet >= 2:
-            return current
-    raise helper.QualificationFailure("swap writeback did not settle in time")
+            break
+    return previous
 
 
 def difference(after: dict, before: dict) -> dict:
@@ -311,6 +316,22 @@ def evaluate(evidence: dict) -> list[str]:
 
 
 # --------------------------------------------------------------- controller
+
+class Interrupted(RuntimeError):
+    """A termination signal, raised so owned workers and cgroup are removed."""
+
+
+def _interrupt(number, _frame) -> None:
+    # One signal is enough: a second one must not interrupt the cleanup.
+    for handled in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+        signal.signal(handled, signal.SIG_IGN)
+    raise Interrupted(f"signal {number}")
+
+
+def install_interrupt_handlers() -> None:
+    for handled in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+        signal.signal(handled, _interrupt)
+
 
 class Worker:
     def __init__(self, helper, index: int, memory_mib: int, cgroup: Path):
@@ -425,6 +446,9 @@ def qualify(helper, arguments: argparse.Namespace) -> dict:
                 "phase": command,
                 "seconds": max(record["seconds"] for record in records),
                 **difference(current, previous)})
+            print(f"phase={command} seconds={phases[-1]['seconds']} "
+                  f"zswap_written_back={phases[-1]['zswap']['zswpwb']}",
+                  file=sys.stderr, flush=True)
             previous = current
             if command == "verify":
                 verified_pages += sum(record["pages"] for record in records)
@@ -484,9 +508,9 @@ def qualify(helper, arguments: argparse.Namespace) -> dict:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expect", choices=("swapz", "raw"), default="swapz")
-    parser.add_argument("--workload-mib", type=int, default=384)
-    parser.add_argument("--resident-mib", type=int, default=128)
-    parser.add_argument("--zswap-mib", type=int, default=24)
+    parser.add_argument("--workload-mib", type=int, default=192)
+    parser.add_argument("--resident-mib", type=int, default=64)
+    parser.add_argument("--zswap-mib", type=int, default=16)
     parser.add_argument("--timeout", type=int, default=600,
                         help="seconds allowed for each workload phase")
     parser.add_argument("--worker", metavar="SEED", help=argparse.SUPPRESS)
@@ -499,9 +523,9 @@ def main(argv: list[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     if arguments.worker is not None:
         return run_worker(arguments.worker, arguments.worker_mib)
-    if not (256 <= arguments.workload_mib <= 1024 and
+    if not (128 <= arguments.workload_mib <= 1024 and
             arguments.workload_mib % WORKERS == 0 and
-            64 <= arguments.resident_mib <= arguments.workload_mib // 2 and
+            48 <= arguments.resident_mib <= arguments.workload_mib // 2 and
             8 <= arguments.zswap_mib <= arguments.resident_mib // 2 and
             30 <= arguments.timeout <= 1800):
         print("BLOCKED: workload limits are outside the bounded range",
@@ -512,8 +536,13 @@ def main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
         return 2
     helper = load_helper()
+    install_interrupt_handlers()
     try:
         evidence = qualify(helper, arguments)
+    except Interrupted as exc:
+        print(f"ZSWAP_COOPERATION=FAIL reason=interrupted by {exc}",
+              file=sys.stderr)
+        return 1
     except helper.Blocked as exc:
         print(f"ZSWAP_COOPERATION=BLOCKED reason={exc}", file=sys.stderr)
         return 2

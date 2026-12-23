@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -6213,6 +6214,25 @@ class ZswapCooperationContracts(unittest.TestCase):
             (root / "enabled").write_text("Y\n")
             self.assertEqual(
                 cooperation.read_zswap_state(qualify, root)["enabled"], "Y")
+
+    def test_termination_unwinds_through_cleanup_only_once(self):
+        handled = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
+        previous = [signal.getsignal(number) for number in handled]
+        try:
+            cooperation.install_interrupt_handlers()
+            cleaned = False
+            with self.assertRaises(cooperation.Interrupted):
+                try:
+                    os.kill(os.getpid(), signal.SIGTERM)
+                    time.sleep(1)
+                finally:
+                    # A repeated signal must not abandon this block.
+                    os.kill(os.getpid(), signal.SIGTERM)
+                    cleaned = True
+            self.assertTrue(cleaned)
+        finally:
+            for number, handler in zip(handled, previous):
+                signal.signal(number, handler)
 
     def test_helper_never_owns_swap_or_mapper_lifecycle(self):
         source = COOPERATION.read_text(encoding="utf-8")
