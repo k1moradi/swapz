@@ -22271,3 +22271,50 @@ The exact R161 A1 full-index patch contains a whitespace-only context line; tran
 ## R164 independent joined allocator compile-only lane
 
 The new R163 allocator qualification workflow must enforce the repository policy before any source staging, verify actual flex, bison, bc, Clang and liblz4 prerequisites after the hosted dependency step, and restore the immutable R161 original/corrected inputs. The R163 A3 host reproduction must run from a fresh private directory against the pinned archive, both exact helper blobs, verified A6/A7 candidate archives and the pinned reproduction/checksum blobs. Retain the two compiler builds, three exact source traces per compiler, exact range joins, hostile refusals and first failure. Only authority.c and authority.h may be copied into the existing private native target composition, after matching both original Git/SHA256 preimages and the published joined postimage Git blobs. Record the input receipt, exact native compile logs, effective config, object identities and any complete link evidence separately. A failed stage or mismatch blocks compilation; a successful link is PASS_NO_LOAD only. No native runtime, KUnit, LKMM, physical I/O or Phase A/B admission inferred from this lane. R163 sustained-peak NOT_MET remains until matched evidence demonstrates otherwise. Preserve the failed policy run 47510612420; repair with a new applicable source-and-standard co-change, never amend or bypass enforcement.
+
+## Shared-extent release cost and reuse proof at real capacity
+
+Small fixtures hide work proportional to `logical_pages`. Before this change a
+shared compressed extent's final release scanned the whole primary map. At the
+16GiB geometry (3,727,616 pages) on owned RAM-backed null_blk, overwriting
+64 MiB of compressible pages took 26.9 s and 41 s of system CPU, and each freed
+2MiB cluster took 0.7 s to discard. With the segment-bounded release the same
+overwrite takes 0.3 to 0.6 s and a cluster discard about 10 ms. These are
+development measurements on one x86 host, not physical-media evidence.
+
+The mandatory loaded maximum-capacity probe therefore also overwrites 4,096
+compressible pages in three rounds within 10 seconds and verifies the last
+round byte for byte. The former implementation needed about 18 seconds. Do not
+replace this geometry with a smaller one or raise the bound to pass.
+
+Native adversarial coverage must keep both halves of the contract. A sibling
+removed from liveness, mapped counts, page lists and GC scores, but still valid
+in the primary map, may survive the release of its extent. Early TRIM of its
+segment, GC relocation of the last visible survivor, GC role exchange, and
+foreground reuse must each refuse, with its map and blocks unchanged and no
+recycle callback. Removing the full-map proof from segment claim, from role
+exchange, or from the final-map discard must each make that suite fail. A map
+that only a whole-map scan could reject must not affect an unrelated release,
+and must still stop reuse.
+
+The remaining full-map proofs run once per segment claim, final-map transition
+or role exchange, and once per DISCARD request. At 3.7 million pages each costs
+roughly 10 to 20 ms, so the kernel may report that `swapz_worker` hogged a CPU
+for more than 10 ms. That is known bounded work, not a stall. Edit this file
+only by appending; CI requires every commit to preserve the earlier bytes.
+
+## Development oracle time bound on slow media
+
+The development-only physical trial uses its own 1,200-second bound per oracle
+round, for both the swapz arm and the paired ordinary-swap arm. It previously
+borrowed the 240-second bound of the frozen production acceptance policy. That
+policy, its manifest and the official primary real-swap qualification still use
+240 seconds unchanged, so a development PASS never satisfies them. On
+2026-12-22 the trial at `cd01275f` completed one 384 MiB round on the USB
+target and timed out in the second round's readback, with zero mismatches
+reported and complete recovery; ordinary swap on the same stick is slower.
+A longer bound does not excuse a stall: the no-progress window, OOM, memory
+floor, exact attribution, byte oracle and ownership stops are unchanged.
+
+`zswap-cooperation.py` reports the exact `swapz_worker` CPU notice described
+above as a count. Every other swapz, device or kernel error still fails it.

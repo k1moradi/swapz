@@ -21,7 +21,7 @@ REVIEWED = "6b8d7413bc134852ac370fd3eed41e453b9ab8bb"
 ENGINEERING = "11c0f628d7a26c6068182d7c310f9036237bb16c"
 LINUX = "c339f4010dea8b0d754f84ace70cd1b089878ef8"
 KERNEL = {
-    "authority.c": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+    "authority.c": "d9ed13a90d55c742a3d4bfdc76af891be6a5ad4e",
     "authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
     "codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
     "codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",

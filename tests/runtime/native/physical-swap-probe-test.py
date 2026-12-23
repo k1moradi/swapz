@@ -1449,7 +1449,8 @@ class PhysicalSwapProbeTests(unittest.TestCase):
                     self.assertEqual(observed["lower_read_bytes"], result["lower_read_bytes_delta"])
                     self.assertEqual(observed["status"], "PASS")
                 args, options = workload._run_workload.call_args
-                self.assertEqual(args[3:], (384, 128, 384, 240))
+                self.assertEqual(args[3:], (
+                    384, 128, 384, probe.DEVELOPMENT_ORACLE_TIMEOUT_SECONDS))
                 self.assertEqual(args[1], {"mapper_device": (253, 12)})
                 options["telemetry_check"]()
                 self.assertEqual(options["status_reader"](), {"failed": 0, "error": 0})
@@ -8031,6 +8032,13 @@ class PhysicalSwapProbeTests(unittest.TestCase):
         self.assertIn("raw-compare",
                       str(workload.pin_real_swap_oracle.call_args.args[1]))
         commands.assert_not_called()
+        # The development bound never leaks into, or from, the frozen policy.
+        self.assertEqual(workload._run_workload.call_args.args[6],
+                         probe.DEVELOPMENT_ORACLE_TIMEOUT_SECONDS)
+        frozen = json.loads(
+            (Path(__file__).resolve().parents[3] /
+             "docs/production-acceptance.json").read_text())
+        self.assertEqual(frozen["primary_real_swap"]["timeout_seconds"], 240)
 
 
     def test_paired_raw_guard_samples_cheap_identity_without_subprocess_churn(self):

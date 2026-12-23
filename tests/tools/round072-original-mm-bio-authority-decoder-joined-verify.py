@@ -76,7 +76,7 @@ def main() -> None:
             b"\0" + content).hexdigest()
         require(historical_blob == expected, "historical-product-C-blob:" + name)
     # The inherited R069 runner checks the other current authority/codec blobs.
-    pinned = historical_pins | {"authority.c": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c"}
+    pinned = historical_pins | {"authority.c": "d9ed13a90d55c742a3d4bfdc76af891be6a5ad4e"}
     for name, expected in pinned.items():
         content = (actual / name).read_bytes()
         blob = hashlib.sha1(

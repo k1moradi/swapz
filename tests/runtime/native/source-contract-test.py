@@ -5110,6 +5110,17 @@ int main(void)
         self.assertIn("while (current_logical != none)", release)
         self.assertNotIn("swapz_u32 current, last", release)
         self.assertNotIn("while (current != none)", release)
+        # Production release is bounded by its segment; only callers without
+        # page lists reach the full-map scan. Reuse keeps the full proof.
+        listed, unlisted = release.split("return 0;\n\t}\n", 1)
+        self.assertIn("if (found != expected_references)", listed)
+        self.assertNotIn("logical < a->logical_pages", listed)
+        self.assertIn("logical < a->logical_pages", unlisted)
+        for owner in ("swapz_prove_dead_segment",
+                      "swapz_verify_recovery_victim_dead_for_transition",
+                      "swapz_discard_page", "swapz_finish_single"):
+            self.assertIn("swapz_verify_segment_authoritative_maps(",
+                          source_body(owner, authority))
 
     def test_raw_crc_protection_and_gc_relocation(self):
         auth = (ROOT / "src/kernel/authority.c").read_text()
@@ -8143,6 +8154,8 @@ int main(void)
                 'boundary_failed_count="$(status_u64 "$capacity_status_after_io" failed)"',
                 "boundary_failed_count == 0",
                 "dmsetup remove --retry \"$DMNAME\"",
+                '--parallel-write-series 4096 "$round" "$3"',
+                '--verify-series 4096 3 "$MAX_LOGICAL_BYTES"',
                 "PASS_LOADED_MAXIMUM_CAPACITY="):
             self.assertIn(evidence, capacity)
         self.assertNotIn("logical_read; do", capacity)

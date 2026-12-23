@@ -26,7 +26,7 @@ PREVIOUS_REVIEWED_PINS = {
 }
 # Retain the historical reviewed inputs; qualify only the exact current postimages.
 PINS = PREVIOUS_REVIEWED_PINS | {
-    'authority.c': '50c12f856fa4c8f5028d4f0bdd42e804ceaac27c',
+    'authority.c': 'd9ed13a90d55c742a3d4bfdc76af891be6a5ad4e',
     'zswap-original-storage.c': 'e96523cec505a6d6e822e832f2dc5a5cea589c32',
 }
 FLAGS = ['-std=c2x', '-O1', '-g', '-Wall', '-Wextra', '-Werror',

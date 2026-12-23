@@ -6215,6 +6215,17 @@ class ZswapCooperationContracts(unittest.TestCase):
             self.assertEqual(
                 cooperation.read_zswap_state(qualify, root)["enabled"], "Y")
 
+    def test_only_the_exact_worker_cpu_notice_is_excused(self):
+        notice = ("workqueue: swapz_worker [dm_swapz] hogged CPU for >10000us "
+                  "19 times, consider switching to WQ_UNBOUND")
+        others = [notice + " and more", "swapz: target failed",
+                  notice.replace("swapz_worker", "other_worker")]
+        count, unexpected = cooperation.split_kernel_messages(
+            [notice, *others])
+        self.assertEqual((count, unexpected), (1, others))
+        with self.assertRaises(qualify.QualificationFailure):
+            qualify._reject_relevant_kernel_errors(unexpected)
+
     def test_termination_unwinds_through_cleanup_only_once(self):
         handled = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
         previous = [signal.getsignal(number) for number in handled]

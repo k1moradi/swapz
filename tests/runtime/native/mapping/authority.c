@@ -2309,6 +2309,194 @@ static int test_compressed_finish_rejects_corrupt_source_geometry(void)
 	return 0;
 }
 
+enum { HIDDEN_PAGES = 8U, HIDDEN_SEGMENTS = 6U,
+       HIDDEN_BLOCKS = HIDDEN_SEGMENTS * SWAPZ_SEGMENT_BLOCKS };
+
+struct hidden_sibling_fixture {
+	struct swapz_authority a;
+	struct swapz_map maps[HIDDEN_PAGES];
+	struct swapz_map sibling;
+	swapz_u16 live[HIDDEN_BLOCKS];
+	swapz_u8 classes[HIDDEN_BLOCKS];
+	swapz_u8 roles[HIDDEN_SEGMENTS];
+	swapz_u32 mapped[HIDDEN_SEGMENTS];
+	swapz_u32 first[HIDDEN_SEGMENTS], last[HIDDEN_SEGMENTS];
+	swapz_u32 prev[HIDDEN_PAGES], next[HIDDEN_PAGES];
+	swapz_u32 live_bytes[HIDDEN_SEGMENTS], io_cost[HIDDEN_SEGMENTS];
+	swapz_u16 min_blocks[HIDDEN_SEGMENTS];
+	unsigned int recycled_first_segment;
+};
+
+static struct hidden_sibling_fixture hidden;
+
+static int hidden_recycle(void *opaque, swapz_u32 segment)
+{
+	struct hidden_sibling_fixture *fixture = opaque;
+
+	if (!segment)
+		fixture->recycled_first_segment++;
+	return 0;
+}
+
+static int hidden_publish(const swapz_u32 *pages, swapz_u8 count, int raw)
+{
+	struct swapz_tx tx;
+	int error = swapz_stage(&hidden.a, pages, count, raw ? 1U : count, &tx);
+
+	if (error)
+		return error;
+	if (raw) {
+		memset(extent, 0x6d, SWAPZ_BLOCK_BYTES);
+		return swapz_finish_raw(&hidden.a, &tx, extent, 1U, 0);
+	}
+	if (encode(&tx))
+		return -EIO;
+	return swapz_finish(&hidden.a, &tx, extent,
+			    (swapz_u32)count * SWAPZ_BLOCK_BYTES, count, 0);
+}
+
+/*
+ * Segment 0 holds a two-page shared extent (pages 0 and 1) and page 2.
+ * Page 1 is then removed from liveness, mapped counts, page lists and GC
+ * scores exactly as a real release would, while its primary map stays valid:
+ * no sidecar disagrees, and only the primary map knows the sibling exists.
+ */
+static int hidden_sibling_init(int close_segment)
+{
+	const swapz_u32 shared[] = { 0U, 1U }, single = 2U, other = 3U;
+
+	memset(&hidden, 0, sizeof(hidden));
+	CHECK(swapz_authority_init(&hidden.a, hidden.maps, hidden.live,
+				   hidden.classes, HIDDEN_PAGES,
+				   HIDDEN_BLOCKS) == 0);
+	hidden.a.reuse_dead_segments = 1;
+	hidden.a.dead_segment_recycle = hidden_recycle;
+	hidden.a.dead_segment_recycle_opaque = &hidden;
+	CHECK(swapz_enable_segment_rotation(&hidden.a, hidden.roles,
+					    HIDDEN_SEGMENTS) == 0);
+	CHECK(swapz_enable_segment_mapping_counts(&hidden.a, hidden.mapped,
+						   HIDDEN_SEGMENTS) == 0);
+	CHECK(swapz_enable_segment_page_lists(
+		      &hidden.a, hidden.first, hidden.last, hidden.prev,
+		      hidden.next, HIDDEN_SEGMENTS, HIDDEN_PAGES) == 0);
+	CHECK(swapz_enable_segment_gc_accounting(
+		      &hidden.a, hidden.live_bytes, hidden.io_cost,
+		      hidden.min_blocks, HIDDEN_SEGMENTS) == 0);
+	CHECK(hidden_publish(shared, 2U, 0) == 0);
+	CHECK(hidden_publish(&single, 1U, 0) == 0);
+	CHECK(hidden.maps[0].start_block == 0U && hidden.maps[1].shared_extent &&
+	      hidden.maps[2].start_block / SWAPZ_SEGMENT_BLOCKS == 0U);
+	if (close_segment) {
+		hidden.a.next_block = SWAPZ_SEGMENT_BLOCKS;
+		CHECK(hidden_publish(&other, 1U, 0) == 0);
+		CHECK(hidden.a.open_segment != 0U);
+	}
+	hidden.sibling = hidden.maps[1];
+	CHECK(swapz_discard_page(&hidden.a, 1U) == 0);
+	hidden.maps[1] = hidden.sibling;
+	CHECK(hidden.live[0] == 1U && hidden.mapped[0] == 2U);
+	return 0;
+}
+
+static int hidden_sibling_intact(void)
+{
+	return !memcmp(&hidden.maps[1], &hidden.sibling,
+		       sizeof(hidden.sibling)) &&
+	       hidden.classes[0] == hidden.sibling.extent_blocks &&
+	       !hidden.recycled_first_segment;
+}
+
+/*
+ * Releasing the visible sibling is allowed: it neither reuses nor erases the
+ * extent. Every operation that could do so must still refuse on the primary
+ * map alone, leaving the hidden page's map and physical blocks untouched.
+ */
+static int test_hidden_sibling_never_permits_reuse_or_erase(void)
+{
+	const swapz_u32 visible = 0U, survivor = 2U, incoming = 4U;
+	int release;
+
+	for (release = 0; release < 3; ++release) {
+		/* Early TRIM: removing a closed segment's last visible map. */
+		CHECK(hidden_sibling_init(1) == 0);
+		CHECK((release == 0 ? swapz_discard_page(&hidden.a, visible) :
+		       hidden_publish(&visible, 1U, release == 2)) == 0);
+		CHECK(!hidden.live[0] && hidden.mapped[0] == 1U);
+		CHECK(swapz_discard_page(&hidden.a, survivor) == -EUCLEAN);
+		CHECK(hidden_publish(&survivor, 1U, 0) == -EUCLEAN);
+		CHECK(hidden_publish(&survivor, 1U, 1) == -EUCLEAN);
+		CHECK(hidden.maps[survivor].valid && hidden_sibling_intact());
+
+		/* GC: relocate every visible survivor, then exchange roles. */
+		CHECK(hidden_sibling_init(1) == 0);
+		CHECK((release == 0 ? swapz_discard_page(&hidden.a, visible) :
+		       hidden_publish(&visible, 1U, release == 2)) == 0);
+		CHECK(swapz_gc_begin_rotation(&hidden.a, 0U) == 0);
+		CHECK(hidden_publish(&survivor, 1U, 0) == -EUCLEAN);
+		CHECK(hidden.roles[0] == 1U && hidden_sibling_intact());
+
+		/* The exchange proves deadness itself, without that refusal. */
+		CHECK(hidden_sibling_init(0) == 0);
+		CHECK(swapz_discard_page(&hidden.a, visible) == 0);
+		CHECK(swapz_discard_page(&hidden.a, survivor) == 0);
+		hidden.a.next_block = SWAPZ_SEGMENT_BLOCKS;
+		hidden.a.next_segment_probe = 1U;
+		CHECK(hidden_publish(&incoming, 1U, release == 2) == 0);
+		CHECK(hidden.a.open_segment != 0U && !hidden.mapped[0]);
+		CHECK(swapz_gc_begin_rotation(&hidden.a, 0U) == 0);
+		CHECK(hidden_publish(&incoming, 1U, 0) == 0);
+		CHECK(swapz_gc_commit_rotation(&hidden.a, 0U) == -EUCLEAN);
+		CHECK(hidden.roles[0] == 1U && hidden_sibling_intact());
+
+		/* Reuse: the segment looks completely dead to every sidecar. */
+		CHECK(hidden_sibling_init(0) == 0);
+		CHECK(swapz_discard_page(&hidden.a, visible) == 0);
+		CHECK(swapz_discard_page(&hidden.a, survivor) == 0);
+		CHECK(!hidden.live[0] && !hidden.mapped[0]);
+		hidden.a.next_block = SWAPZ_SEGMENT_BLOCKS;
+		hidden.a.next_segment_probe = 0U;
+		hidden.a.open_segment = ~(swapz_u32)0;
+		CHECK(hidden_publish(&incoming, 1U, release == 2) == -EUCLEAN);
+		CHECK(!hidden.maps[incoming].valid && hidden_sibling_intact());
+	}
+	return 0;
+}
+
+/*
+ * A release may consult only its own segment. An unrelated map that a whole-
+ * map scan would reject must not affect it, and must still stop reuse. This
+ * is the deterministic form of the 16GiB overwrite regression.
+ */
+static int test_shared_release_work_is_bounded_by_its_segment(void)
+{
+	const swapz_u32 pages[] = { 0U, 1U }, incoming = 4U;
+
+	CHECK(hidden_sibling_init(0) == 0);
+	hidden.maps[1].valid = 0;
+	hidden.maps[HIDDEN_PAGES - 1U] = (struct swapz_map) {
+		.start_block = HIDDEN_BLOCKS, .generation = 1U,
+		.payload_length = SWAPZ_BLOCK_BYTES, .extent_blocks = 1U,
+		.raw = 1U, .valid = 1U,
+	};
+	CHECK(swapz_discard_page(&hidden.a, pages[0]) == 0);
+	CHECK(!hidden.live[0]);
+	hidden.a.next_block = SWAPZ_SEGMENT_BLOCKS;
+	CHECK(hidden_publish(&incoming, 1U, 0) == -EUCLEAN);
+
+	/* A sidecar disagreement inside the segment is still refused. */
+	CHECK(hidden_sibling_init(0) == 0);
+	hidden.maps[1].valid = 0;
+	hidden.live[0] = 2U;
+	CHECK(swapz_discard_page(&hidden.a, pages[0]) == 0);
+	CHECK(hidden.live[0] == 1U);
+	CHECK(hidden_sibling_init(0) == 0);
+	hidden.first[0] = 2U;
+	hidden.prev[2] = ~(swapz_u32)0;
+	CHECK(swapz_discard_page(&hidden.a, pages[0]) == -EUCLEAN);
+	CHECK(hidden.maps[0].valid && hidden.live[0] == 1U);
+	return 0;
+}
+
 int main(void)
 {
 	int passed = 0;
@@ -2338,6 +2526,8 @@ int main(void)
 	CHECK(test_discard_range_prevalidation_rejects_detached_page_list_cycle() == 0); passed++;
 	CHECK(test_discard_range_prevalidation_blocks_late_sidecar_corruption() == 0); passed++;
 	CHECK(test_shared_extent_stale_low_reference_fails_closed() == 0); passed++;
+	CHECK(test_hidden_sibling_never_permits_reuse_or_erase() == 0); passed++;
+	CHECK(test_shared_release_work_is_bounded_by_its_segment() == 0); passed++;
 	CHECK(test_discard_range_bad_tail_keeps_unrelated_authority() == 0); passed++;
 	CHECK(test_compressed_finish_rejects_corrupt_source_geometry() == 0); passed++;
 	CHECK(test_discard_range_prevalidation_restores_shared_compressed_gc_underflow() == 0); passed++;

@@ -543,15 +543,24 @@ For compressed extents published with more than one record, every sibling map
 must retain an in-map shared-extent witness. Before direct DISCARD, RAW COW,
 compressed COW or GC relocation would reduce that extent's physical reference
 count to zero, authority must independently prove that no sibling survives.
-Production may use the preallocated per-segment intrusive page list as an
-early consistency gate, but that reverse index and its mapped-page count are
-cached sidecars, not final ownership authority. A would-be final shared-extent
-release must still confirm overlapping references against the complete primary
-logical map, even when the reverse-index sidecars are mutually self-consistent.
-Multi-page DISCARD instead folds this condition into its single post-model
-full-map preflight, before the first generation changes. A stale-low liveness
-sidecar, including one paired with a forged-low reverse index, must therefore
-fail closed without invalidating a sibling mapping or publishing a replacement.
+Production makes that proof from the preallocated page list of the extent's own
+segment: every listed entry is validated against its primary map, and the
+extent must have exactly the references being released. The work must stay
+proportional to one segment, never to `logical_pages`. A full-map scan per
+released extent reduced overwrites of compressed pages to about 2 MB/s and
+made each freed 2MiB swap cluster cost 0.7 seconds at the 16GiB geometry.
+Callers without page lists keep the full scan.
+
+The page list and mapped-page count are cached sidecars, not ownership
+authority. Release therefore grants nothing: it neither reuses nor erases
+blocks. Segment claim for foreground or GC, GC role exchange, and every
+transition that makes a closed segment eligible for whole-segment TRIM must
+each repeat the complete primary-map proof and refuse if any valid map still
+overlaps the segment. A sibling forged out of liveness, mapped counts, page
+lists and GC scores together keeps its map and blocks until such an operation
+fails closed. A stale-low liveness count that disagrees with the page list
+still refuses the release itself. Multi-page DISCARD keeps its single
+full-map preflight, before the first generation changes.
 
 Range DISCARD must preflight every requested mapping before the first
 logical generation or liveness mutation. A valid extent start index alone is

@@ -35,7 +35,7 @@ PINS = {
 HISTORICAL_COMMIT = "aab4d623f9c0be47e834ed8166183e369cf46468"
 CURRENT_PINS = PINS | {
     "src/kernel/zswap-original-storage.c": "e96523cec505a6d6e822e832f2dc5a5cea589c32",
-    "src/kernel/authority.c": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+    "src/kernel/authority.c": "d9ed13a90d55c742a3d4bfdc76af891be6a5ad4e",
     "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
     "src/kernel/codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
     "src/kernel/codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",

@@ -320,10 +320,16 @@ static int write_two_block_shared_pages(const swapz_u32 logical_pages[2])
 	return swapz_finish(&a, &tx, multi_block_bytes, extent_bytes, 2U, 0);
 }
 
-static int test_indexed_shared_extent_hidden_sibling_release_is_rejected(void)
+/*
+ * With page lists, release consults only the extent's own segment. A sibling
+ * forged out of every reverse index therefore survives the release with its
+ * map and blocks intact, and the full primary-map proof must refuse to claim
+ * that segment once every sidecar reports it dead.
+ */
+static int test_indexed_hidden_sibling_release_never_permits_reuse(void)
 {
 	const swapz_u32 shared_pages[2] = { 0U, 1U };
-	const swapz_u32 replacement_page = 0U;
+	const swapz_u32 replacement_page = 0U, incoming_page = 3U;
 	const swapz_u32 none = ~(swapz_u32)0;
 	int scenario;
 
@@ -332,7 +338,7 @@ static int test_indexed_shared_extent_hidden_sibling_release_is_rejected(void)
 		struct swapz_builder builder;
 		struct swapz_map protected_map;
 		swapz_u32 shared_start;
-		int error;
+		int error, reuse_error;
 		int invalidation_prevented;
 
 		CHECK(setup_indexed(4U * SWAPZ_SEGMENT_BLOCKS) == 0);
@@ -361,7 +367,6 @@ static int test_indexed_shared_extent_hidden_sibling_release_is_rejected(void)
 		next_page[1] = none;
 
 		if (scenario == 0) {
-			snapshot_integrity();
 			error = swapz_discard_page(&a, replacement_page);
 		} else {
 			CHECK(swapz_stage(&a, &replacement_page, 1U, 1U,
@@ -377,7 +382,6 @@ static int test_indexed_shared_extent_hidden_sibling_release_is_rejected(void)
 			} else {
 				memset(bytes, 0x62, SWAPZ_BLOCK_BYTES);
 			}
-			snapshot_integrity();
 			if (scenario == 1)
 				error = swapz_finish(&a, &replacement_tx, bytes,
 						     SWAPZ_BLOCK_BYTES, 1U, 0);
@@ -386,23 +390,34 @@ static int test_indexed_shared_extent_hidden_sibling_release_is_rejected(void)
 							 1U, 0);
 		}
 
+		/* Retire every visible page, then ask for the "dead" segment. */
+		CHECK(!live[shared_start]);
+		CHECK(swapz_discard_page(&a, replacement_page) == 0);
+		CHECK(swapz_discard_page(&a, 2U) == 0);
+		CHECK(!mapped_pages[0]);
+		a.next_block = SWAPZ_SEGMENT_BLOCKS;
+		a.open_segment = none;
+		a.next_segment_probe = 0U;
+		reuse_error = write_page(incoming_page);
 		invalidation_prevented =
-			error == -EUCLEAN && integrity_unchanged() &&
-			maps[1].valid &&
+			!error && reuse_error == -EUCLEAN &&
+			!maps[incoming_page].valid && maps[1].valid &&
 			!memcmp(&maps[1], &protected_map, sizeof(protected_map)) &&
-			live[shared_start] == 1U &&
-			(scenario == 0 || !a.in_flight);
+			classes[shared_start] == protected_map.extent_blocks &&
+			!a.in_flight;
 		if (!invalidation_prevented) {
 			fprintf(stderr,
 				"%s:%d FAIL range=[0,1) expected_generation=%u "
 				"expected_references=2 observed_references=%u "
 				"conflict=hidden_shared_sibling operation=%s "
-				"original_errno=%d invalidation_prevented=%s\n",
+				"original_errno=%d reuse_errno=%d "
+				"invalidation_prevented=%s\n",
 				__FILE__, __LINE__, protected_map.generation,
 				(unsigned int)live[shared_start],
 				scenario == 0 ? "discard" :
 				scenario == 1 ? "compressed_cow" : "raw_cow",
-				error, invalidation_prevented ? "yes" : "no");
+				error, reuse_error,
+				invalidation_prevented ? "yes" : "no");
 			return 1;
 		}
 	}
@@ -1403,7 +1418,7 @@ int main(void)
 	CHECK(test_indexed_false_empty_victim_cannot_exchange_gc_roles() == 0); passed++;
 	CHECK(test_forged_virgin_witness_still_requires_full_map_proof() == 0); passed++;
 	CHECK(test_false_final_mapping_discard_is_rejected() == 0); passed++;
-	CHECK(test_indexed_shared_extent_hidden_sibling_release_is_rejected() == 0); passed++;
+	CHECK(test_indexed_hidden_sibling_release_never_permits_reuse() == 0); passed++;
 	CHECK(test_discard_range_prevalidation_rejects_overlapping_survivor() == 0); passed++;
 	CHECK(test_discard_range_prevalidation_rejects_detached_survivor_list() == 0); passed++;
 	CHECK(test_roll_forward_rejects_unrelated_map_sidecar_corruption() == 0); passed++;

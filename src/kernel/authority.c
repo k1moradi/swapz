@@ -997,12 +997,19 @@ static int swapz_map_proof_refuse(const char *transition,
 }
 
 /*
- * A shared compressed extent is physically releasable only after its current
- * authoritative siblings are independently accounted. Production first
- * validates its bounded per-segment page list as a cheap corruption gate, then
- * confirms the would-be final release against the primary logical map. This
- * runs only when a shared extent's physical reference count is about to reach
- * zero, so false-low reverse-index sidecars cannot hide a surviving sibling.
+ * A shared compressed extent is released only after its current siblings are
+ * accounted. Production requires the bounded page list of the extent's own
+ * segment to hold exactly the references being released, each validated
+ * against its primary map entry.
+ *
+ * Releasing an extent never reuses or erases its blocks, so this check stays
+ * proportional to one segment. A sibling hidden from every sidecar keeps its
+ * valid map and its bytes: segment claim, GC role exchange and whole-segment
+ * TRIM each repeat the full primary-map proof and refuse. Scanning the whole
+ * map here as well cost several milliseconds per released extent at 16GiB,
+ * which reduced overwrites of compressed pages to about 2 MB/s.
+ *
+ * Callers without page lists have no bounded index and keep the full scan.
  */
 static int swapz_verify_shared_extent_release(
 	const struct swapz_authority *a, const struct swapz_map *target,
@@ -1107,14 +1114,16 @@ static int swapz_verify_shared_extent_release(
 		    last_logical != a->segment_last_page[target_segment])
 			return swapz_map_proof_refuse(
 				transition, "extent_release_page_list", -EUCLEAN);
+		if (found != expected_references)
+			return swapz_map_proof_refuse(
+				transition, "reference_count", -EUCLEAN);
+#ifdef SWAPZ_SHARED_ORIGINAL_TEST
+		/* The dormant packed profile bounds its map and keeps the scan. */
+		if (!(target->state & SWAPZ_MAP_ORIGINAL))
+#endif
+			return 0;
 	}
 
-	/*
-	 * The page list and mapped-page count are cached reverse indexes, not
-	 * ownership authority. A coordinated stale-low fault can omit a sibling
-	 * from both while its primary map remains valid. Recount the overlapping
-	 * authoritative maps before the physical reference can reach zero.
-	 */
 	found = 0;
 	record_mask = 0;
 	{

@@ -32,7 +32,7 @@ HISTORICAL_PINS = {
 PINS = HISTORICAL_PINS | {
     "src/kernel/zswap-original-extent.c": "533c7d29cafd34b8a1019a2ac2cc7805a081cf9d",
     "src/kernel/zswap-original-extent.h": "5664e6078f7186a7791ea16764f770b8f67d6626",
-    "src/kernel/authority.c": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+    "src/kernel/authority.c": "d9ed13a90d55c742a3d4bfdc76af891be6a5ad4e",
     "src/kernel/authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
     "src/kernel/engine.c": "c3d28ea6fbb9459e91f34cafc01e10e2982e2380",
     "src/kernel/zswap-original-storage.c": "e96523cec505a6d6e822e832f2dc5a5cea589c32",

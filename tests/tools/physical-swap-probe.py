@@ -74,6 +74,11 @@ VERBAL_APPROVAL_TEXT = (
 MAX_RECORDED_OUTPUT_CHARS = 4096
 DEVELOPMENT_SWAPOFF_MIN_AVAILABLE_KIB = 1024 * 1024
 DEVELOPMENT_SWAPOFF_MARGIN_KIB = 512 * 1024
+# Development-only bound per oracle round. The frozen production policy keeps
+# 240 seconds; a USB stick that sustains under 1 MiB/s of ordinary swap cannot
+# move this workload that fast. It is not a progress check: the no-progress,
+# OOM, memory-floor, attribution and ownership stops are unchanged.
+DEVELOPMENT_ORACLE_TIMEOUT_SECONDS = 1200
 # Explicit Linux swap priorities are reproducible exactly in 0..32767.
 # Negative values are kernel-assigned low-priority policy; restore those with
 # plain swapon and verify negative semantics rather than an incidental number.
@@ -4721,7 +4726,7 @@ def _run_algorithm_raw_swap_comparison(state, target, state_dir, monitor):
              "device_minor_int": device[1]},
             {"mapper_device": device}, oracle,
             policy["workload_mib"], policy["resident_mib"],
-            policy["swap_limit_mib"], policy["timeout_seconds"],
+            policy["swap_limit_mib"], DEVELOPMENT_ORACLE_TIMEOUT_SECONDS,
             telemetry_check=guard_raw,
             expected_mapper_baseline_kib=raw_row.used_kib,
             development_progress_aware_psi=True, raw_linux_swap=True)
@@ -4812,7 +4817,7 @@ def _run_algorithm_live_swap_oracle(mapper, state, target, state_dir,
              "device_minor_int": target["minor"]},
             {"mapper_device": mapper_device}, private_oracle,
             policy["workload_mib"], policy["resident_mib"],
-            policy["swap_limit_mib"], policy["timeout_seconds"],
+            policy["swap_limit_mib"], DEVELOPMENT_ORACLE_TIMEOUT_SECONDS,
             telemetry_check=guard_mapper, status_reader=read_owned_status,
             expected_mapper_baseline_kib=initial_mapper_used_kib,
             development_progress_aware_psi=True)

@@ -31,7 +31,7 @@ HISTORICAL_PRODUCT = {
 # The native composition remains a frozen historical witness. Current host
 # tests below execute the reviewed Round135 kernel-only legacy codec exclusion.
 PRODUCT = HISTORICAL_PRODUCT | {
-    "authority.c": "50c12f856fa4c8f5028d4f0bdd42e804ceaac27c",
+    "authority.c": "d9ed13a90d55c742a3d4bfdc76af891be6a5ad4e",
     "authority.h": "57cdc2b26052bbdeef6871aa1a71c3644f0d564a",
     "codec.c": "5797ed182bd2db4a24c525de7b58df431caa8c6d",
     "codec.h": "da2bd466b5fdc30cf280e3426c754ca43e8dadda",

@@ -671,6 +671,23 @@ if (( MAX_BOUNDARY_PROBE )); then
 	   boundary_target_write_bytes == boundary_lower_write_bytes &&
 	   boundary_failed_count == 0 )) ||
 		fail "maximum-capacity boundary I/O accounting mismatch"
+	# Overwriting compressed pages must not cost a full-map scan per released
+	# extent. Small fixtures hide that: at this geometry the three rounds take
+	# under a second, and took 18 seconds with one scan per extent.
+	timeout --signal=TERM --kill-after=5s 10s bash -c '
+		for round in 1 2 3; do
+			"$1" "$2" --parallel-write-series 4096 "$round" "$3" || exit
+		done' _ "$ORACLE" "/dev/mapper/$DMNAME" "$MAX_LOGICAL_BYTES" ||
+		fail "maximum-capacity compressed overwrite failed or exceeded 10s"
+	timeout --signal=TERM --kill-after=5s 30s "$ORACLE" "/dev/mapper/$DMNAME" \
+		--verify-series 4096 3 "$MAX_LOGICAL_BYTES" ||
+		fail "maximum-capacity compressed overwrite readback failed"
+	capacity_status="$(dmsetup status "$DMNAME")" ||
+		fail "cannot read maximum-capacity status after overwrite"
+	[[ "$(status_u64 "$capacity_status" failed)" == 0 ]] &&
+		(( $(status_u64 "$capacity_status" compressed) > 4096 )) ||
+		fail "maximum-capacity overwrite did not exercise compressed extents"
+	verify_maximum_capacity_mapping
 	timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" ||
 		fail "cannot remove maximum-capacity DM mapping"
 	OWN_DM=0
