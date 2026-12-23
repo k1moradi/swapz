@@ -16,7 +16,12 @@ import unittest
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE = ROOT / "build/tests/package-sandbox"
+# The fixture copies its own repository, so its location is arbitrary. The
+# system temporary directory is RAM-backed on ordinary hosts; on a USB-root
+# checkout the installer's many fsyncs otherwise take minutes under load and
+# expire bounded crash checkpoints. Crash injection here is SIGKILL and
+# injected I/O errors, never power loss, so storage type changes no assertion.
+BASE = Path(tempfile.gettempdir())
 VERSION = (ROOT / "src/kernel/VERSION").read_text().strip()
 SCRIPT = ROOT / "packaging/package-dkms.sh"
 SOURCE_SHA = "0123456789abcdef0123456789abcdef01234567"
@@ -126,8 +131,8 @@ class PackageLifecycle(unittest.TestCase):
             self.skipTest("package test requires nonroot (root test mode forbidden)")
         original_umask = os.umask(0o022)
         self.addCleanup(os.umask, original_umask)
-        BASE.mkdir(parents=True, exist_ok=True)
-        self.temp = tempfile.TemporaryDirectory(dir=BASE)
+        self.temp = tempfile.TemporaryDirectory(
+            dir=BASE, prefix="swapz-package-fixture-")
         self.addCleanup(self.temp.cleanup)
         temp_root = Path(self.temp.name).resolve()
         self.repo_root = temp_root / "repository"
@@ -1304,7 +1309,7 @@ exec "{flock_binary}" "$@"
         verified_owner = (signed_module.stat().st_uid,
                           signed_module.stat().st_gid)
         verified = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              "--verify", str(signed_module)],
             cwd=ROOT, env=verify_env, capture_output=True, text=True)
         self.assertEqual(verified.returncode, 0, verified.stderr)
@@ -1335,7 +1340,7 @@ exec "{flock_binary}" "$@"
         cleanup_rm.chmod(0o755)
         cleanup_env = dict(verify_env, SWAPZ_TEST_FAIL_SIGNATURE_CLEANUP="1")
         cleanup_only = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              "--verify", str(signed_module)],
             cwd=ROOT, env=cleanup_env, capture_output=True, text=True)
         self.assertEqual(cleanup_only.returncode, 2, cleanup_only.stderr)
@@ -1348,7 +1353,7 @@ exec "{flock_binary}" "$@"
         cleanup_tampered_module[0] ^= 1
         signed_module.write_bytes(cleanup_tampered_module)
         verify_and_cleanup_failed = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              "--verify", str(signed_module)],
             cwd=ROOT, env=cleanup_env, capture_output=True, text=True)
         self.assertEqual(verify_and_cleanup_failed.returncode, 2)
@@ -1367,7 +1372,7 @@ exec "{flock_binary}" "$@"
 
         signed_module.write_bytes(payload.read_bytes())
         unsigned_cleanup_failed = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              "--verify", str(signed_module)],
             cwd=ROOT, env=cleanup_env, capture_output=True, text=True)
         self.assertEqual(unsigned_cleanup_failed.returncode, 2)
@@ -1387,7 +1392,7 @@ exec "{flock_binary}" "$@"
 
         signed_module.write_bytes(payload.read_bytes())
         unsigned = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              "--verify", str(signed_module)],
             cwd=ROOT, env=verify_env, capture_output=True, text=True)
         with self.subTest(phase="detached_signature", case="unsigned"):
@@ -1414,7 +1419,7 @@ exec "{flock_binary}" "$@"
                     3 if field_name == "id_type" else 1)
                 signed_module.write_bytes(malformed_module)
                 malformed_result = subprocess.run(
-                    ["bash", str(ROOT / "packaging/sign-module.sh"),
+                    ["bash", str(self.repo_root / "packaging/sign-module.sh"),
                      "--verify", str(signed_module)],
                     cwd=ROOT, env=verify_env,
                     capture_output=True, text=True)
@@ -1448,7 +1453,7 @@ exec "{flock_binary}" "$@"
         signed_module.write_bytes(
             empty_signature_bytes + boundary_header + module_signature_marker)
         boundary_result = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              "--verify", str(signed_module)],
             cwd=ROOT, env=verify_env, capture_output=True, text=True)
         with self.subTest(
@@ -1548,7 +1553,7 @@ exec "{flock_binary}" "$@"
         private_key.chmod(0)
         try:
             signed = subprocess.run(
-                ["bash", str(ROOT / "packaging/sign-module.sh"),
+                ["bash", str(self.repo_root / "packaging/sign-module.sh"),
                  str(unsigned_build_module)],
                 cwd=ROOT, env=sign_env, capture_output=True, text=True)
         finally:
@@ -1570,7 +1575,7 @@ exec "{flock_binary}" "$@"
             unsigned_build_module.read_bytes()
         sudo_log.write_text("")
         already_signed = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              str(unsigned_build_module)],
             cwd=ROOT, env=sign_env, capture_output=True, text=True)
         self.assertEqual(already_signed.returncode, 0, already_signed.stderr)
@@ -1590,7 +1595,7 @@ exec "{flock_binary}" "$@"
             SWAPZ_TEST_KMODSIGN_PRIVATE_DIAGNOSTIC=(
                 private_diagnostic_sentinel))
         signature_generation_failed = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              str(failed_build_module)],
             cwd=ROOT, env=failed_sign_env,
             capture_output=True, text=True)
@@ -1630,7 +1635,7 @@ exec "{flock_binary}" "$@"
             SWAPZ_TEST_CHOWN_STATUS="74",
         )
         cleanup_failed = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              str(cleanup_failed_module)],
             cwd=ROOT, env=cleanup_failed_env,
             capture_output=True, text=True)
@@ -1667,7 +1672,7 @@ exec "{flock_binary}" "$@"
             if extra_env:
                 environment.update(extra_env)
             return subprocess.run(
-                ["bash", str(ROOT / "packaging/sign-module.sh"),
+                ["bash", str(self.repo_root / "packaging/sign-module.sh"),
                  "--verify", str(signed_module)],
                 cwd=ROOT, env=environment, capture_output=True, text=True)
 
@@ -1825,7 +1830,7 @@ exec "{flock_binary}" "$@"
                         self.home / "inaccessible-private-key"),
                 )
                 denied = subprocess.run(
-                    ["bash", str(ROOT / "packaging/sign-module.sh"),
+                    ["bash", str(self.repo_root / "packaging/sign-module.sh"),
                      str(signed_module)],
                     cwd=ROOT, env=denied_env,
                     capture_output=True, text=True)
@@ -1840,7 +1845,7 @@ exec "{flock_binary}" "$@"
         tampered[0] ^= 1
         signed_module.write_bytes(tampered)
         rejected = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              "--verify", str(signed_module)],
             cwd=ROOT, env=verify_env, capture_output=True, text=True)
         self.assertNotEqual(rejected.returncode, 0)
@@ -1869,7 +1874,7 @@ exec "{flock_binary}" "$@"
             payload.read_bytes() + foreign_bytes + foreign_header +
             b"~Module signature appended~\n")
         foreign_result = subprocess.run(
-            ["bash", str(ROOT / "packaging/sign-module.sh"),
+            ["bash", str(self.repo_root / "packaging/sign-module.sh"),
              "--verify", str(signed_module)],
             cwd=ROOT, env=verify_env, capture_output=True, text=True)
         self.assertEqual(foreign_result.returncode, 2, foreign_result.stdout)

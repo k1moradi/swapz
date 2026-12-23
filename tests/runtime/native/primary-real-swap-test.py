@@ -22,11 +22,13 @@ import tempfile
 import time
 import unittest
 from unittest import mock
+import zlib
 
 ROOT = Path(__file__).resolve().parents[3]
 HELPER = ROOT / "tests/tools/qualify-primary-real-swap.py"
 PARENT = ROOT / "tests/tools/qualify-primary-real-swap-parent.py"
 ORACLE = ROOT / "tests/tools/primary-real-swap-oracle.py"
+COOPERATION = ROOT / "tests/tools/zswap-cooperation.py"
 
 SPEC = importlib.util.spec_from_file_location("qualify_primary_real_swap", HELPER)
 qualify = importlib.util.module_from_spec(SPEC)
@@ -41,6 +43,11 @@ ORACLE_SPEC = importlib.util.spec_from_file_location("primary_real_swap_oracle",
 oracle = importlib.util.module_from_spec(ORACLE_SPEC)
 sys.modules[ORACLE_SPEC.name] = oracle
 ORACLE_SPEC.loader.exec_module(oracle)
+COOPERATION_SPEC = importlib.util.spec_from_file_location(
+    "zswap_cooperation", COOPERATION)
+cooperation = importlib.util.module_from_spec(COOPERATION_SPEC)
+sys.modules[COOPERATION_SPEC.name] = cooperation
+COOPERATION_SPEC.loader.exec_module(cooperation)
 
 
 class FakeStat:
@@ -6023,6 +6030,197 @@ class PrimaryRealSwapContracts(unittest.TestCase):
                         time.monotonic() + 0.3, mock.Mock(), 1)
 
 
+
+class ZswapCooperationContracts(unittest.TestCase):
+    """Rootless checks for the zswap writeback qualification helper."""
+
+    PAGE = cooperation.PAGE_BYTES
+
+    def evidence(self, **changes):
+        writeback = 20000
+        evidence = {
+            "backing": "swapz",
+            "total": {
+                "zswap": {"zswpin": 500, "zswpout": 60000, "zswpwb": writeback},
+                "lower": {"read_requests": 9, "read_bytes": 4 << 20,
+                          "write_requests": 9, "write_bytes": 60 << 20},
+                "swapz": {"logical_write": writeback * self.PAGE,
+                          "logical_read": 8 << 20,
+                          "physical_write": 50 << 20, "physical_read": 4 << 20,
+                          "failed": 0, "error": 0},
+            },
+            "final_failed": 0, "final_error": 0,
+            "expected_verified_pages": 100, "verified_pages": 100,
+            "mismatched_pages": 0, "mismatched_bytes": 0, "oom_events": 0,
+            "decompress_failures": 0, "released": True,
+            "kernel_errors": False,
+        }
+        evidence.update(changes)
+        return evidence
+
+    def with_counter(self, group, key, value):
+        evidence = self.evidence()
+        evidence["total"][group][key] = value
+        return evidence
+
+    def test_complete_cooperation_evidence_passes(self):
+        self.assertEqual(cooperation.evaluate(self.evidence()), [])
+        raw = self.evidence(backing="raw")
+        del raw["total"]["swapz"]
+        self.assertEqual(cooperation.evaluate(raw), [])
+
+    def test_every_missing_or_contradictory_fact_fails(self):
+        rejected = {
+            "no store": self.with_counter("zswap", "zswpout", 0),
+            "no eviction": self.with_counter("zswap", "zswpwb", 0),
+            "no RAM hit": self.with_counter("zswap", "zswpin", 0),
+            "no lower write": self.with_counter("lower", "write_bytes", 0),
+            "no lower read": self.with_counter("lower", "read_bytes", 0),
+            "bypassed swapz": self.with_counter(
+                "swapz", "logical_write", 19999 * self.PAGE),
+            "no reduction": self.with_counter(
+                "swapz", "physical_write", 20000 * self.PAGE),
+            "uncovered write": self.with_counter(
+                "lower", "write_bytes", 49 << 20),
+            "counter reset": self.with_counter("swapz", "physical_read", -1),
+            "short verify": self.evidence(verified_pages=99),
+            "empty verify": self.evidence(
+                verified_pages=0, expected_verified_pages=0),
+            "corrupt byte": self.evidence(
+                mismatched_pages=1, mismatched_bytes=1),
+            "oom": self.evidence(oom_events=1),
+            "decompress": self.evidence(decompress_failures=1),
+            "target failure": self.evidence(final_failed=1),
+            "retained charge": self.evidence(released=False),
+            "kernel error": self.evidence(kernel_errors=True),
+        }
+        for name, evidence in rejected.items():
+            with self.subTest(name=name):
+                self.assertTrue(cooperation.evaluate(evidence))
+
+    def test_page_oracle_is_deterministic_and_distinguishes_generations(self):
+        seed = bytes(range(16))
+        for index in (0, 1, 3, 8, 4095):
+            first = cooperation.page_pattern(seed, 1, index)
+            self.assertEqual(len(first), self.PAGE)
+            self.assertEqual(first, cooperation.page_pattern(seed, 1, index))
+            self.assertNotEqual(first, cooperation.page_pattern(seed, 2, index))
+            self.assertNotEqual(
+                first, cooperation.page_pattern(seed, 1, index + 1))
+        # Structured pages must be compressible; entropy pages must not be.
+        self.assertLess(
+            len(zlib.compress(cooperation.page_pattern(seed, 1, 1), 1)),
+            self.PAGE * 3 // 4)
+        self.assertGreaterEqual(
+            len(zlib.compress(cooperation.page_pattern(seed, 1, 8), 1)),
+            self.PAGE)
+
+    def test_real_worker_verifies_both_generations(self):
+        worker = subprocess.run(
+            [sys.executable, "-I", "-B", str(COOPERATION),
+             "--worker", "0f" * 16, "--worker-mib", "2"],
+            input="fill\nverify\nrewrite\nverify\nexit\n", text=True,
+            capture_output=True, timeout=60, check=False)
+        self.assertEqual(worker.returncode, 0, worker.stderr)
+        records = [json.loads(line) for line in worker.stdout.splitlines()]
+        self.assertEqual(
+            [record["event"] for record in records],
+            ["waiting", "fill", "verify", "rewrite", "verify"])
+        for record in (records[2], records[4]):
+            self.assertEqual(record["pages"], 512)
+            self.assertEqual(record["mismatched_bytes"], 0)
+
+    def test_worker_verification_detects_one_changed_byte(self):
+        seed = bytes(16)
+        pages = 4
+        memory = bytearray(b"".join(
+            cooperation.page_pattern(seed, 1, index)
+            for index in range(pages)))
+        clean = cooperation._verify(memory, seed, pages, False)
+        self.assertEqual(clean["mismatched_pages"], 0)
+        memory[2 * self.PAGE + 77] ^= 1
+        damaged = cooperation._verify(memory, seed, pages, False)
+        self.assertEqual(
+            (damaged["mismatched_pages"], damaged["mismatched_bytes"]), (1, 1))
+        # Stale first-generation bytes after a rewrite are corruption too.
+        stale = cooperation._verify(memory, seed, pages, True)
+        self.assertGreater(stale["mismatched_pages"], 1)
+
+    def swap_tree(self, directory, *, slaves=("sda4",), mapped=True):
+        root = Path(directory)
+        node = root / "252:0"
+        (node / "slaves").mkdir(parents=True)
+        if mapped:
+            (node / "dm").mkdir()
+            (node / "dm/name").write_text("swapz-primary\n")
+        for slave in slaves:
+            (node / "slaves" / slave).mkdir()
+            (node / "slaves" / slave / "dev").write_text("8:4\n")
+        return root
+
+    def discover(self, root, expect, rows=None, failed=0):
+        row = qualify.SwapRow("/dev/dm-0", "partition", 1000, 0, -1, (252, 0))
+        status = SimpleNamespace(stdout=(
+            "0 8 swapz logical_write=0 logical_read=0 physical_write=0 "
+            f"physical_read=0 failed={failed} error=0\n"))
+        with mock.patch.object(qualify, "read_swap_rows",
+                               return_value=[row] if rows is None else rows), \
+             mock.patch.object(qualify, "_run", return_value=status):
+            return cooperation.discover_backing(qualify, expect, root)
+
+    def test_backing_discovery_admits_only_one_unambiguous_swap_area(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.swap_tree(directory)
+            backing = self.discover(root, "swapz")
+            self.assertEqual(
+                (backing["mapper"], backing["lower"]), ("swapz-primary", (8, 4)))
+            row = qualify.SwapRow(
+                "/dev/dm-0", "partition", 1000, 0, -1, (252, 0))
+            refused = {
+                "no swap": lambda: self.discover(root, "swapz", rows=[]),
+                "two areas": lambda: self.discover(
+                    root, "swapz", rows=[row, row]),
+                "swap file": lambda: self.discover(
+                    root, "swapz", rows=[replace(row, device=None)]),
+                "raw expected": lambda: self.discover(root, "raw"),
+                "failed target": lambda: self.discover(root, "swapz", failed=1),
+            }
+            for name, call in refused.items():
+                with self.subTest(name=name), \
+                        self.assertRaises(qualify.Blocked):
+                    call()
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(qualify.Blocked):
+                self.discover(self.swap_tree(
+                    directory, slaves=("sda4", "sda5")), "swapz")
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.swap_tree(directory, slaves=(), mapped=False)
+            self.assertEqual(self.discover(root, "raw")["kind"], "raw")
+            with self.assertRaises(qualify.Blocked):
+                self.discover(root, "swapz")
+
+    def test_disabled_zswap_blocks_instead_of_passing_vacuously(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("compressor", "max_pool_percent",
+                         "accept_threshold_percent", "shrinker_enabled"):
+                (root / name).write_text("1\n")
+            with self.assertRaises(qualify.Blocked):
+                cooperation.read_zswap_state(qualify, root)
+            (root / "enabled").write_text("N\n")
+            with self.assertRaises(qualify.Blocked):
+                cooperation.read_zswap_state(qualify, root)
+            (root / "enabled").write_text("Y\n")
+            self.assertEqual(
+                cooperation.read_zswap_state(qualify, root)["enabled"], "Y")
+
+    def test_helper_never_owns_swap_or_mapper_lifecycle(self):
+        source = COOPERATION.read_text(encoding="utf-8")
+        body = source.split('"""', 2)[2]
+        for forbidden in ("swapon", "swapoff", "mkswap", '"create"',
+                          '"remove"', "insmod", "rmmod", "modprobe",
+                          "parameters / name).write"):
+            self.assertNotIn(forbidden, body)
 
 
 if __name__ == "__main__":

@@ -3462,6 +3462,17 @@ authenticated console diagnostics must distinguish a still-running command
 from a package process that exited while a descendant retained output pipes,
 preserving the original exit, bounded budget and recovery-not-assessed state.
 
+The package fixture lives in a private directory under the system temporary
+directory, not under the checkout. It copies its own repository, so the
+unchanged installer and signing scripts still enforce their
+`build/tests` sandbox rule against that copy; signing tests must run the
+fixture's copy for the same reason. A checkout on a USB root made about 250
+fsync calls per install wait on flash, so the 90-second `committed` crash
+checkpoint expired during a full run on 7.0.0-48 although the same case needs
+nine seconds alone. Crash injection is SIGKILL and injected I/O errors, never
+power loss, so the storage type changes no assertion. Keep every watchdog
+bound unchanged.
+
 
 A complete run includes:
 
@@ -6546,6 +6557,34 @@ matched zswap-enabled control runs; include swap-in and GC effects.
 A CPU/throughput win with materially greater lower-device traffic is a
 tradeoff, not automatic qualification. Locality-aware layout remains
 telemetry-only until measured swap-in correlation justifies the tie-break.
+
+#### Stock-kernel cooperation qualifier
+
+`tests/tools/zswap-cooperation.py` qualifies the route an unmodified kernel
+provides: zswap compresses into RAM, later evicts the coldest pages through
+ordinary 4KiB swap WRITEs, and swapz packs them. All other real-swap oracles
+set `memory.zswap.max=0`, so none of them is evidence for this route.
+
+The helper is owner-run and needs root. It observes the single swap area that
+is already active and must never call `swapon`, `swapoff` or `mkswap`, change a
+mapper or module, write a block device or change a zswap parameter. Two
+workers in one bounded cgroup fill, verify, rewrite one page in three and
+verify again, with structured pages and one full-entropy page in eight.
+
+PASS requires all of the following in one run: zswap stores; at least 32 MiB of
+stored-then-evicted writeback (`zswpwb`); pages served again from zswap RAM;
+swapz logical WRITE bytes at least equal to that writeback; swapz physical
+WRITE bytes below its logical bytes and covered by the partition's own
+counters; swap-in through swapz; complete byte-exact verification of both
+generations; no cgroup OOM, zswap decompression failure, target failure or
+relevant kernel message; and full release of the swap charge. Disabled zswap,
+a second active swap area or a failed target is BLOCKED, never PASS.
+
+`--expect raw` runs the identical workload on ordinary partition swap. Compare
+lower bytes and requests between the two backings; one pair is directional
+and is not a throughput claim. Rootless cases in `primary-real-swap-test.py`
+reject each missing or contradictory fact separately, detect a single changed
+byte and exercise the real worker protocol. They are not swap evidence.
 
 ### Folio-locality observation and packing qualification (ID113)
 
