@@ -195,3 +195,4 @@ Each row points to the actual round index (where present) and the retained evide
 | [162](round162/README.md) | [corrected source receipt](round162/source-ready-receipt.json) · [A1 partial disposition](round162/agent1-review.md) · [#280](https://github.com/k1moradi/swapz/issues/280) |
 | [163](round163/README.md) | [#281](https://github.com/k1moradi/swapz/issues/281) — scoped prerequisite / host verification |
 | [164](round164/README.md) | [R163 A1 disposition](round163/agent1-review.md) · [#282](https://github.com/k1moradi/swapz/issues/282) — scoped guarded source/host |
+| [165](round165/README.md) | [agent1-evidence.md](round165/agent1-evidence.md) — stock-kernel cooperation, first real install |

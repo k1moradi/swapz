@@ -481,6 +481,14 @@ qualification, arming and owner reboot remain open.
 
 ## Current zswap collaboration
 
+**Stock-kernel route (R165):** collaboration runs on the unmodified kernel.
+zswap keeps cold pages in RAM and evicts them as ordinary 4 KiB swap WRITEs,
+which swapz packs. A byte-exact `/dev/sda4` trial passed, and the first real
+install worked. Not yet armed or observed at boot. Follow
+[Make swapz the primary swap](compile.md#make-swapz-the-primary-swap) and read
+the [R165 evidence](handoff/zswapz/round165/agent1-evidence.md). The gates below
+concern only Phase A/B, the direct compressed handoff, which stays OFF.
+
 **AUTH=0; Phase A BLOCKED; observation UNKNOWN; persistence UNPROVEN; route
 ORDINARY; experiments OFF; native/physical NO_GO.** Phase A is observational
 only: authenticated original provenance, actual matching booted kernel and
