@@ -22372,3 +22372,30 @@ user systemd took about 300 ms, which failed the passing resource-admission
 suite in roughly one of three runs. Zombie members own no resources and are
 ignored. Members in any other state, and any member that cannot be
 classified, still fail the phase.
+
+## First real installation and boot-service rehearsal (2026-12-22)
+
+The first `make install` on a real host, after a full RAM/integration PASS,
+exposed three defects that hermetic fixtures had not modeled. The fixtures now
+model them:
+
+- DKMS passes `KERNELRELEASE=<release>` and `dkms.conf` resets it. Make handed
+  the empty override to Kbuild, which then compiled nothing. The fake kernel
+  build must fail when `KERNELRELEASE` arrives empty.
+- DKMS 3.x reports `installed (Differences between built and installed
+  modules)` after the installer promotes the exact qualified image. The fake
+  DKMS must report that whenever the images differ. The installer accepts only
+  that one annotation; every other suffix remains a refusal, and digests still
+  prove the installed bytes.
+- `swapz-primary-mapper.service` runs in its own mount namespace and refused
+  whenever any process had an empty mountinfo, as a chrooted `avahi-daemon` or
+  browser sandbox does. An empty foreign table now defers to the mandatory
+  direct namespace inventory. Native cases must admit it only when that
+  inventory is complete and clear, and refuse a hidden selected or parent
+  mount, an unreadable root, or any inventory error.
+
+A root shell does not reproduce the service environment. Before relying on a
+changed manager at boot, run its read-only `primary plan` through
+`systemd-run` with the mapper service's own sandbox properties and require the
+same admission facts as outside it. This performs no mutation and is not
+boot acceptance.

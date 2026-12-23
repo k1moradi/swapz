@@ -22,7 +22,7 @@ TASK = "92ceed78a1b42f99992461cd865e25f4a768ca48"
 # Share exact historical pure helpers instead of cloning their implementations.
 # Verify the imported bytes before executing any helper code.
 HISTORICAL_HELPER = Path(__file__).with_name("round128-runtime-capable-build-verify.py")
-HISTORICAL_HELPER_BLOB = "19f89c12c4b472a5645672e0d51bb538e4ef9de5"
+HISTORICAL_HELPER_BLOB = "01f65de2f8b9f90092d7498df48f23284cb9bcce"
 raw_helper = HISTORICAL_HELPER.read_bytes()
 if HISTORICAL_HELPER.is_symlink() or hashlib.sha1(b"blob " + str(len(raw_helper)).encode() + b"\0" + raw_helper).hexdigest() != HISTORICAL_HELPER_BLOB:
     raise RuntimeError("wrong R128 helper identity")

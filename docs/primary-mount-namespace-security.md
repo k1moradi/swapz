@@ -83,6 +83,15 @@ in another namespace cannot resolve through the already pinned namespace, and
 a different root inside the same namespace still walks to the same namespace
 root.
 
+An empty foreign table is one such filtered view. A daemon that chroots into a
+directory containing no mount point, such as `avahi-daemon` or a browser
+sandbox, has no visible mounts at all. The mapper service runs in its own mount
+namespace (`ProtectSystem`, `ProtectHome`), so it cannot use the same-namespace
+shortcut for such a peer. Refusing the empty table made that service fail on
+every ordinary desktop, while the same command passed from a root shell. The
+table is now treated as no information, and the mandatory direct inventory of
+the pinned namespace decides. The coordinator's own table must never be empty.
+
 The coordinator retains its ordinary mountinfo separately because that table
 provides the current process-root device safety fact. A normal switched-root
 boot can leave the process root on a child mount while the mount namespace's
@@ -166,7 +175,10 @@ alone proves the required refusal-before-mutation contract.
 | Mountinfo and `statmount` root superblock devices differ, or root identity changes during inventory | Refuse with `EAGAIN`; do not publish a clean mount inventory |
 | Selected partition `8:1` only in PID `3031` | Refuse |
 | Selected parent `8:0` only in PID `3031` | Refuse |
-| Local or other PID mountinfo malformed, empty or missing while namespace lives | Refuse |
+| Local mountinfo malformed, empty or missing | Refuse |
+| Other PID mountinfo malformed or missing while namespace lives | Refuse |
+| Other PID mountinfo empty; its pinned namespace is completely enumerated and clear | Admit; the empty table itself is never evidence |
+| Other PID mountinfo empty; its namespace holds the selected partition or parent, or cannot be enumerated | Refuse |
 | PID inventory or mountinfo permission denied | Refuse |
 | Leader namespace marker absent while visible worker task holds selected partition or parent | Busy or BLOCKED; never admit from leader disappearance alone |
 | Opened PID mountinfo has an I/O error | Refuse |

@@ -23,7 +23,7 @@ HISTORICAL_PINS = {
     "src/kernel/gc-cost.h": "2d317f1274ef36bdde157ff72acc26a9f7ae1e0e",
     "src/kernel/zswap-original-extent.c": "c6c5af281a636447126e1a8b67484d954158a300",
     "src/kernel/zswap-original-extent.h": "34572d01fffe1b276c2d023822266eda29a2137e",
-    "src/kernel/Makefile": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
+    "src/kernel/Makefile": "d7d6cdf5bb00719b7072eef754bd53ffea3f67f2",
     "tests/runtime/native/repository-policy-test.py": "b200e0ca3e20d4c1f37e350ac9ef1c6426179817"
 }
 # Round089 moved raw publication into the shared helper and added guarded

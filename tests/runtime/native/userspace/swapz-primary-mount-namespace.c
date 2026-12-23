@@ -2933,8 +2933,49 @@ int main(void)
 	}
 	expect_mount_admission("embedded NUL cannot hide selected mount", 0, EINVAL);
 	fixture_reset();
+	/*
+	 * A task chrooted into a plain directory has an empty table. That proves
+	 * nothing: only the complete direct inventory of its namespace may admit
+	 * it, and a mount or an error found there must still refuse.
+	 */
 	fixture_file("3031/mountinfo", "");
-	expect_mount_admission("empty remote mount table", 0, EINVAL);
+	expect_mount_admission("empty remote table with clear namespace", 1, 0);
+	fixture_reset();
+	fixture_file("3031/mountinfo", "");
+	fixture_hidden_namespace_kind = FIXTURE_NAMESPACE_FOREIGN_LEADER;
+	fixture_hidden_namespace_device = makedev(8U, 1U);
+	expect_mount_admission("empty remote table hides selected mount", 0, 0);
+	fixture_reset();
+	fixture_file("3031/mountinfo", "");
+	fixture_hidden_namespace_kind = FIXTURE_NAMESPACE_FOREIGN_LEADER;
+	fixture_hidden_namespace_device = makedev(8U, 0U);
+	expect_mount_admission("empty remote table hides parent mount", 0, 0);
+	{
+		static const int inventory_errors[] = { EIO, ENOSYS, EPERM };
+		size_t index;
+
+		for (index = 0; index < sizeof(inventory_errors) /
+			     sizeof(inventory_errors[0]); ++index) {
+			fixture_reset();
+			fixture_file("3031/mountinfo", "");
+			fixture_namespace_syscall_error_kind =
+				FIXTURE_NAMESPACE_FOREIGN_LEADER;
+			fixture_namespace_syscall_error_number = SYS_listmount;
+			fixture_namespace_syscall_error = inventory_errors[index];
+			expect_mount_admission(
+				"empty remote table without direct inventory", 0,
+				inventory_errors[index]);
+		}
+	}
+	fixture_reset();
+	fixture_file("3031/mountinfo", "");
+	fixture_root_statx_error_kind = FIXTURE_NAMESPACE_FOREIGN_LEADER;
+	fixture_root_statx_error = EACCES;
+	expect_mount_admission("empty remote table with unreadable root", 0,
+			       EACCES);
+	fixture_reset();
+	fixture_file("self/mountinfo", "");
+	expect_mount_admission("empty coordinator mount table", 0, EINVAL);
 	fixture_reset();
 	fixture_share_mount_namespace();
 	fixture_file("3031/mountinfo", "");

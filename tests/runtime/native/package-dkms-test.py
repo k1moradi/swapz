@@ -163,8 +163,11 @@ class PackageLifecycle(unittest.TestCase):
         headers.chmod(0o755)
         (headers / "Makefile").write_text(
             ".PHONY: all modules clean\n"
+            # Kbuild assigns this itself; only a leaked override keeps it empty.
+            "KERNELRELEASE := " + self.kernel_release + "\n"
             "all:\n\t@:\n"
             "modules:\n"
+            "\t@test -n \"$(KERNELRELEASE)\"\n"
             "\t@test -f \"$(M)/swapz-version.h\"\n"
             "\t@test -f \"$(M)/swapz-build-info.h\"\n"
             "\t@printf 'synthetic-dkms-module\\n' > \"$(M)/dm-swapz.ko\"\n"
@@ -351,8 +354,14 @@ case "$cmd" in
     if [[ -n "$SWAPZ_FAKE_DKMS_STATUS_OVERRIDE" ]]; then
       printf '%s\n' "$SWAPZ_FAKE_DKMS_STATUS_OVERRIDE"
     elif [[ -f "$SWAPZ_DKMS_STATE" ]]; then
-      printf 'swapz/%s, %s, x86_64: installed\n' \
-        "$SWAPZ_TEST_DKMS_VERSION" "$SWAPZ_TEST_KERNEL_RELEASE"
+      # DKMS 3.x compares its build with the installed image and says so.
+      note=""
+      if [[ -f "$SWAPZ_TEST_INSTALLED_MODULE" ]] &&
+         [[ "$(cat "$SWAPZ_TEST_INSTALLED_MODULE" | tr -d '\0')" != dkms-rebuilt-not-qualified ]]; then
+        note=" (Differences between built and installed modules)"
+      fi
+      printf 'swapz/%s, %s, x86_64: installed%s\n' \
+        "$SWAPZ_TEST_DKMS_VERSION" "$SWAPZ_TEST_KERNEL_RELEASE" "$note"
     fi
     # Real DKMS -k hides registrations for other installed kernels.
     # Model both the filtered and all-kernels status queries explicitly.
@@ -2239,6 +2248,10 @@ exec "{flock_binary}" "$@"
             correct_status + "\n" + correct_status,
             f"swapz/{VERSION}, {self.kernel_release}, x86_64: built",
             f"swapz/{VERSION}, {self.kernel_release}, x86_64: installed (stale)",
+            f"swapz/{VERSION}, {self.kernel_release}, x86_64: built"
+            " (Differences between built and installed modules)",
+            correct_status + " (Differences between built and installed modules)" * 2,
+            correct_status + " (Original modules exist)",
         )
         for status in invalid_statuses:
             with self.subTest(status=status):

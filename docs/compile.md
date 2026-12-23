@@ -341,6 +341,14 @@ prepare the exact provenance header and module path declared by
 `BUILT_MODULE_LOCATION` before invoking Kbuild. Do not remove the reset or
 replace the staged build path with a direct Kbuild invocation.
 
+The wrapper drops that reset from the variables it hands to Kbuild. Make
+otherwise propagates command-line variables to sub-makes, and an empty
+`KERNELRELEASE` there selects the wrapper branch again and builds no module.
+
+`make install` refuses group-writable package inputs. With a `0002` umask a
+fresh checkout is group-writable; run `chmod g-w dkms.conf packaging/*
+src/kernel/*` once. Git does not track that permission bit.
+
 Install/upgrade is serialized and transactional. An identical verified install
 is a no-op. A non-identical upgrade refuses a loaded swapz module or existing
 swapz mapper, stages replacement files before mutation and durably journals

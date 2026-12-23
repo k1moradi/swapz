@@ -20,7 +20,7 @@ CONFIG = ROOT / "tests/tools/round093-actual-raw-r092-compile-verify.py"
 PINS = {
     HOST: "d0207a8bc0021f12c8d11927b4dfbae4444e5c26",
     PRIOR: "d26d5b6c645c90742d50b70e4c1e1f04f265053e",
-    CONFIG: "2aa197fe2d22446f27e6af5777eb3daf5cbed620",
+    CONFIG: "bb27135af984f32cf8669ca20ea00ae35ace5572",
 }
 GLUE = "mm/round094-broker-owner"
 EXPORTS = {

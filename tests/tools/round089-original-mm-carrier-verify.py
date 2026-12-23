@@ -44,7 +44,7 @@ PRODUCT = {
     "src/kernel/zswap-original-ticket.c": "66df826d86dde1bbd5e1967daa0e62517b58ac8d",
     "src/kernel/codec.h": "e89d316b9cf49f82df0b77648c1be1731607987d",
     "src/kernel/codec.c": "d920dcaac6f2b7de1334d4133770bd649719c66d",
-    "src/kernel/Makefile": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
+    "src/kernel/Makefile": "d7d6cdf5bb00719b7072eef754bd53ffea3f67f2",
     "tests/tools/round089-original-mm-carrier.patch": "059d1bf29cf4990e22a2f608d5d552abeec3a8d1",
     "tests/runtime/native/fixtures/round089-original-mm-carrier.c": "bc01d5f7b41e16ab3748e9350d715e85887e91cd",
 }

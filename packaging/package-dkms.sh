@@ -321,13 +321,18 @@ query_dkms_status() {
 # DKMS versions differ in slash/comma formatting. Require one exact record for
 # our version and running kernel; a successful status command or substring is
 # not evidence that this module was installed for this kernel.
+#
+# DKMS also compares its own build with the installed image. This installer
+# replaces that image with the exact qualified bytes, so real DKMS then adds
+# the note below. Accept that one literal; digests prove the installed bytes.
+readonly dkms_replaced_image_note=" (Differences between built and installed modules)"
 dkms_status_exact_installed() {
   local report="$1" record architecture
   local -a lines
   [[ -n "$report" ]] || return 1
   mapfile -t lines <<< "$report"
   (( ${#lines[@]} == 1 )) || return 1
-  record="${lines[0]}"
+  record="${lines[0]%"$dkms_replaced_image_note"}"
   case "$record" in
     "swapz/$version, $kernel_release, "*": installed")
       architecture="${record#"swapz/$version, $kernel_release, "}"
@@ -349,7 +354,7 @@ dkms_status_single_kernel_scope() {
   [[ -n "$report" ]] || return 0
   mapfile -t records <<< "$report"
   (( ${#records[@]} == 1 )) || return 1
-  record="${records[0]}"
+  record="${records[0]%"$dkms_replaced_image_note"}"
   case "$record" in
     "swapz/$version: added"|"swapz, $version: added") return 0 ;;
     "swapz/$version, $kernel_release, "*)

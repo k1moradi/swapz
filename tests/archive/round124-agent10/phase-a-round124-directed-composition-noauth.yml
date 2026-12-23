@@ -31,7 +31,7 @@ jobs:
           test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
           test -z "$(git status --porcelain --untracked-files=all)"
           git diff --check HEAD^ HEAD
-          test "$(git hash-object tests/tools/round124-directed-composition-verify.py)" = 3b9d633e82bad78b32a066c1dbe23289144007e2
+          test "$(git hash-object tests/tools/round124-directed-composition-verify.py)" = c52473739ff37da606aed1f59fce9e66d98acb92
           test "$(git hash-object tests/tools/round119-pinned-source-transport.py)" = aa36a89b28c02f92eddc0b6e369e59886cbe1082
           python3 -B tests/runtime/native/repository-policy-test.py --enforce
           python3 -B - <<'PY'

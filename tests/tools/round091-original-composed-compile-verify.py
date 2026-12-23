@@ -79,7 +79,7 @@ GLUE_PREIMAGES = {
     "mm/Kconfig": "afff1b25b5438756f15e464f63dabdbd5ec6102c",
 }
 PRODUCT = {
-    "Makefile": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
+    "Makefile": "d7d6cdf5bb00719b7072eef754bd53ffea3f67f2",
     "VERSION": "ce022e35e5c13bea0de8a9fae9c9d6f3f0dad904",
     "authority.c": "73b3e2dc98c6a47315519d3ab650c3d3b0656de7",
     "authority.h": "c320498ce530c0887bf498cc4d5b121765bb41f3",

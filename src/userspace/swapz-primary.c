@@ -4147,9 +4147,15 @@ static int swapz_primary_proc_entry_is_pid(const char *name)
 	return 1;
 }
 
+/*
+ * A foreign task whose root contains no mount point, such as a daemon that
+ * chrooted into a plain directory, legitimately has an empty table. With
+ * allow_empty the caller must obtain its answer from the direct inventory of
+ * that task's pinned namespace; the empty table itself proves nothing.
+ */
 static int swapz_primary_mountinfo_read_fd(
 	int fd, dev_t parent_device, struct swapz_primary_mount_facts *facts,
-	size_t *bytes_read)
+	size_t *bytes_read, int allow_empty)
 {
 	char initial_buffer[SWAPZ_PRIMARY_MOUNTINFO_INITIAL_BYTES];
 	char *buffer = initial_buffer;
@@ -4213,6 +4219,13 @@ static int swapz_primary_mountinfo_read_fd(
 		free(expanded_buffer);
 		errno = read_error;
 		return -1;
+	}
+	if (!used && allow_empty) {
+		free(expanded_buffer);
+		*facts = (struct swapz_primary_mount_facts){0};
+		if (bytes_read)
+			*bytes_read = 0;
+		return 0;
 	}
 	if (!used || buffer[used - 1U] != '\n' ||
 	    memchr(buffer, '\0', used)) {
@@ -4789,7 +4802,7 @@ static int swapz_primary_read_nonleader_mount_facts(
 			break;
 		}
 		if (swapz_primary_mountinfo_read_fd(
-			    fd, parent_device, &local, &bytes_read) < 0) {
+			    fd, parent_device, &local, &bytes_read, 1) < 0) {
 			saved_errno = errno ? errno : EIO;
 			break;
 		}
@@ -4880,7 +4893,7 @@ static int swapz_primary_read_mount_facts(
 	if (fd < 0)
 		return -1;
 	if (swapz_primary_mountinfo_read_fd(
-		    fd, parent_device, &local, &bytes_read) < 0)
+		    fd, parent_device, &local, &bytes_read, 0) < 0)
 		return -1;
 	combined = local;
 	total_bytes = bytes_read;
@@ -5051,7 +5064,7 @@ static int swapz_primary_read_mount_facts(
 				break;
 			}
 			if (swapz_primary_mountinfo_read_fd(
-				    fd, parent_device, &local, &bytes_read) < 0) {
+				    fd, parent_device, &local, &bytes_read, 1) < 0) {
 				saved_errno = errno ? errno : EIO;
 				break;
 			}

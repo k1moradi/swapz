@@ -24,7 +24,7 @@ PINS = {
     "src/kernel/engine.c": "20e91329fc1a1b713cb6638236c001e7d5e3f815",
     "src/kernel/dm-target.c": "f1cab252cd990190646c82da81378d1563475826",
     "src/kernel/zswap-import-codec.h": "0d888fe4c74115ab2388f1df1dc0b86ae4b9b6c6",
-    "src/kernel/Makefile": "ed6e19ae28a84a4a3e92117812adc445d5c2e8e5",
+    "src/kernel/Makefile": "d7d6cdf5bb00719b7072eef754bd53ffea3f67f2",
     "src/kernel/zswap-original-extent.c": "c6c5af281a636447126e1a8b67484d954158a300",
     "src/kernel/zswap-original-extent.h": "34572d01fffe1b276c2d023822266eda29a2137e",
     "tests/runtime/native/fixtures/round084-original-extent.c": "473389e30b193626d8c33dba1cf1aad4c738fd8a",

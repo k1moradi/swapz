@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 STAGE = ROOT / "tests/tools/round098-smp-directed-native-compile-verify.py"
-STAGE_PIN = "96e6750971c182dfe87e6e57eac048c7c3a529b6"
+STAGE_PIN = "26f0e3935e3c361325c070ddafd3f5b44fc409dd"
 TARGET_PIN = "46c2cb832ff0071a028a27b35f63daa84f29914f"
 PRIOR_SOURCE = "e8815d5720289639271d7e2ecb7f6b418d41aeba"
 PRIOR_TARGET = "ef9aa4208cd2f8783ed6eb6c03f91970cf7cad2a"

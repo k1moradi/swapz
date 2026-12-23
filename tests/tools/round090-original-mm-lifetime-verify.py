@@ -26,7 +26,7 @@ POST = {
     "include/linux/swapz_mm_carrier.h": "f170d2c2ac63679adb0885f746585ed77c2746a5",
 }
 INPUTS = {
-    "tests/tools/round089-original-mm-carrier-verify.py": "dce6b2417ea33b598eaf00accf7888730b2e4a54",
+    "tests/tools/round089-original-mm-carrier-verify.py": "ec224fa5afabb31640b2845a278327edc03d68ab",
     "tests/tools/round090-original-mm-lifetime.patch": "337f7ff29e72d955251de0c54a9349f20c2586ec",
     "tests/runtime/native/fixtures/round090-original-mm-lifetime.c": "a6d761368ebbe6610ddf13bd5d176e6d64fa9ef5",
 }

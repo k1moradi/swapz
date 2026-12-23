@@ -108,7 +108,7 @@ def import_pinned(name, relative, expected):
 
 def stage(linux, output, state):
     previous = import_pinned("r098_native_pins", "tests/tools/round098-smp-directed-native-compile-verify.py",
-                             "96e6750971c182dfe87e6e57eac048c7c3a529b6")
+                             "26f0e3935e3c361325c070ddafd3f5b44fc409dd")
     extract = import_pinned("r097_extract", "tests/tools/round097-mm-producer-verify.py",
                             "dad98ce49b64ce7bb3f6d48ba4a9395299a2da5e")
     require(git(linux, "rev-parse", "HEAD").decode().strip() == LINUX, "Linux checkout pin")
