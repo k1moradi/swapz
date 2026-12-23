@@ -309,7 +309,8 @@ class UnitContractTests(unittest.TestCase):
         self.assertIn("Restart=on-failure", service)
         self.assertIn("RestartSec=30s", service)
         self.assertIn("ConditionPathExists=/dev/mapper/swapz-primary", service)
-        self.assertIn("WantedBy=swap.target", service)
+        self.assertIn("WantedBy=multi-user.target", service)
+        self.assertNotIn("WantedBy=swap.target", service)
         for hardening in (
             "ProtectKernelModules=yes",
             "ProtectClock=yes",
@@ -577,7 +578,7 @@ class UnitSandboxContractTests(unittest.TestCase):
         require("health", "Service", "Restart", "on-failure")
         require("health", "Service", "TimeoutStopSec", "10s")
         require("health", "Unit", "ConditionPathExists", "/dev/mapper/swapz-primary")
-        require("health", "Install", "WantedBy", "swap.target")
+        require("health", "Install", "WantedBy", "multi-user.target")
 
         require("passive_swap", "Unit", "DefaultDependencies", "no")
         require("passive_swap", "Unit", "RefuseManualStart", "yes")
@@ -1336,6 +1337,51 @@ class EffectiveUnitContractTests(unittest.TestCase):
             # Syntax is not evidence that the actual kernel and systemd
             # support this sandbox with DM, module and swap syscalls.
             self.assert_effective_security()
+
+    def test_enabled_units_leave_the_boot_graph_acyclic(self) -> None:
+        """Load the stock boot target with every packaged unit enabled.
+
+        Each unit is valid alone, so only the whole graph can show that an
+        [Install] section closes a cycle. systemd breaks a cycle by deleting
+        jobs, which can silently remove swap.target from the boot.
+        """
+        analyzer = shutil.which("systemd-analyze")
+        if analyzer is None:
+            self.skipTest("INCOMPLETE: systemd-analyze absent; contracts still run")
+
+        def ordering_cycles(health_target: str | None) -> list[str]:
+            with tempfile.TemporaryDirectory(prefix="swapz-boot-graph-") as directory:
+                unit_dir = Path(directory)
+                enabled = 0
+                for unit, (filename, source) in self.UNIT_PATHS.items():
+                    text = re.sub(
+                        r"@SWAPZ_SBINDIR@/[a-z-]+", "/usr/bin/true", read_text(source))
+                    (unit_dir / filename).write_text(text, encoding="utf-8")
+                    targets = re.findall(r"(?m)^WantedBy=(\S+)$", text)
+                    if unit == "health" and health_target is not None:
+                        targets = [health_target]
+                    for target in targets:
+                        wants = unit_dir / f"{target}.wants"
+                        wants.mkdir(exist_ok=True)
+                        (wants / filename).symlink_to(unit_dir / filename)
+                        enabled += 1
+                self.assertEqual(enabled, 3)
+                env = isolated_test_environment()
+                env["SYSTEMD_UNIT_PATH"] = (
+                    f"{unit_dir}:/usr/lib/systemd/system:/lib/systemd/system")
+                result = subprocess.run(
+                    [analyzer, "verify", "--man=no", "multi-user.target"],
+                    check=False, capture_output=True, text=True, env=env,
+                    timeout=FIXTURE_SUBPROCESS_TIMEOUT_SECONDS,
+                )
+                return [line for line in result.stderr.splitlines()
+                        if "ordering cycle" in line]
+
+        # The stock graph must be able to expose the original defect here.
+        self.assertTrue(any(
+            "swapz-primary-runtime-health.service" in line
+            for line in ordering_cycles("swap.target")))
+        self.assertEqual(ordering_cycles(None), [])
 
     def test_systemd_analyze_confirms_dependency_reset_is_a_noop(self) -> None:
         analyzer = shutil.which("systemd-analyze")

@@ -355,6 +355,14 @@ case "$cmd" in
     if [[ -n "$SWAPZ_FAKE_DKMS_STATUS_OVERRIDE" ]]; then
       printf '%s\n' "$SWAPZ_FAKE_DKMS_STATUS_OVERRIDE"
     elif [[ -f "$SWAPZ_DKMS_STATE" ]]; then
+      # A registration belongs to the kernel it was installed for, which need
+      # not be the running one. A -k query hides every other kernel.
+      registered="$(cat "$SWAPZ_DKMS_STATE.kernel" 2>/dev/null ||
+        printf '%s' "$SWAPZ_TEST_KERNEL_RELEASE")"
+      case " $* " in
+        *" -k $registered "*) ;;
+        *" -k "*) exit 0 ;;
+      esac
       # DKMS 3.x compares its build with the installed image and says so.
       note=""
       if [[ -f "$SWAPZ_TEST_INSTALLED_MODULE" ]] &&
@@ -362,7 +370,7 @@ case "$cmd" in
         note=" (Differences between built and installed modules)"
       fi
       printf 'swapz/%s, %s, x86_64: installed%s\n' \
-        "$SWAPZ_TEST_DKMS_VERSION" "$SWAPZ_TEST_KERNEL_RELEASE" "$note"
+        "$SWAPZ_TEST_DKMS_VERSION" "$registered" "$note"
     fi
     # Real DKMS -k hides registrations for other installed kernels.
     # Model both the filtered and all-kernels status queries explicitly.
@@ -385,6 +393,9 @@ case "$cmd" in
     ;;
   install)
     [[ -f "$SWAPZ_DKMS_STATE" ]]
+    # Register for the kernel named by -k, exactly as real DKMS does.
+    [[ "$6" == -k && -n "$7" ]]
+    printf '%s' "$7" > "$SWAPZ_DKMS_STATE.kernel"
     module_path="$SWAPZ_TEST_INSTALLED_MODULE${SWAPZ_FAKE_DKMS_MODULE_SUFFIX:-}"
     mkdir -p "$(dirname "$module_path")"
     printf 'dkms-rebuilt-not-qualified\n' > "$module_path"
@@ -395,7 +406,8 @@ case "$cmd" in
     ;;
   remove)
     if [[ "$SWAPZ_FAKE_REMOVE_KEEP_STATE" != 1 ]]; then
-      rm -f "$SWAPZ_DKMS_STATE" "$SWAPZ_TEST_INSTALLED_MODULE"*
+      rm -f "$SWAPZ_DKMS_STATE" "$SWAPZ_DKMS_STATE.kernel" \
+        "$SWAPZ_TEST_INSTALLED_MODULE"*
     fi
     if [[ -n "$SWAPZ_FAKE_REMOVE_RETAIN_SUFFIX" ]]; then
       mkdir -p "$(dirname "$SWAPZ_TEST_INSTALLED_MODULE")"
@@ -409,6 +421,7 @@ esac
         self.tool("depmod", r'''#!/usr/bin/env bash
 set -eu
 printf 'depmod\n' >> "$SWAPZ_DKMS_LOG"
+printf '%s\n' "${1:-}" >> "$SWAPZ_DKMS_LOG.depmod-kernels"
 if [[ "$SWAPZ_FAKE_DEPMOD_FAIL_ONCE" == 1 && ! -e "$SWAPZ_DEPMOD_FAIL_MARKER" ]]; then
   : > "$SWAPZ_DEPMOD_FAIL_MARKER"
   exit 45
@@ -425,7 +438,12 @@ if [[ "$1" == -F && "$2" == vermagic ]]; then
   exit "${SWAPZ_FAKE_VERMAGIC_EXIT:-0}"
 elif [[ "$1" == -F && "$2" == sig_key ]]; then
   printf '%s\n' "$SWAPZ_FAKE_SIG_KEY"
-elif [[ "$1" == -n && "$2" == dm_swapz ]]; then
+elif [[ "$1" == -k && "$3" == -n && "$4" == dm_swapz ]]; then
+  # Module lookup is per kernel: only the owning kernel has this image.
+  case "$SWAPZ_TEST_INSTALLED_MODULE" in
+    */"$2"/updates/dkms/*) ;;
+    *) exit 1 ;;
+  esac
   [[ -f "$SWAPZ_TEST_INSTALLED_MODULE" ]] || exit 1
   threshold="${SWAPZ_FAKE_MODULE_LOOKUP_FAIL_AFTER_BUILDS:-0}"
   if [[ "$threshold" != 0 ]]; then
@@ -1910,6 +1928,60 @@ exec "{flock_binary}" "$@"
         self.assertFalse(
             (self.home / "lib/modules" / next_release /
              "updates/dkms/dm-swapz.ko").exists())
+
+        # Even a module built for the new kernel cannot replace a package
+        # owned by the old one. The refusal must say how to proceed.
+        upgraded = {"SWAPZ_TEST_KERNEL_RELEASE": next_release,
+                    "SWAPZ_FAKE_VERMAGIC": next_release}
+        result = self.invoke("install", upgraded)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"installed package belongs to kernel "
+                      f"{self.kernel_release}, not the running {next_release}; "
+                      "run make uninstall", result.stderr)
+        self.assertEqual(self.installed_module.read_bytes(), old_module)
+
+    def test_uninstall_after_kernel_upgrade_removes_the_owning_kernel(self):
+        self.assertEqual(self.invoke("install").returncode, 0)
+        next_release = self.kernel_release + "-next"
+        (self.home / "lib/modules" / next_release).mkdir(parents=True)
+        upgraded = {"SWAPZ_TEST_KERNEL_RELEASE": next_release}
+        depmod_kernels = Path(str(self.dkms_log) + ".depmod-kernels")
+        depmod_kernels.unlink()
+
+        # Ownership checks still apply to the kernel that owns the package.
+        genuine = self.installed_module.read_bytes()
+        self.installed_module.write_bytes(b"tampered\n")
+        refused = self.invoke("uninstall", upgraded)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertTrue((self.prefix / "sbin/swapzctl").exists())
+        self.installed_module.write_bytes(genuine)
+
+        # A failure midway restores the package for its own kernel.
+        interrupted = self.invoke(
+            "uninstall", {**upgraded, "SWAPZ_FAKE_FAIL_AT": "remove"})
+        self.assertNotEqual(interrupted.returncode, 0)
+        self.assertEqual(self.installed_module.read_bytes(), genuine)
+        self.assertTrue((self.prefix / "sbin/swapzctl").exists())
+
+        removed = self.invoke("uninstall", upgraded)
+        self.assertEqual(removed.returncode, 0, removed.stderr)
+        self.assertIn(f"installed for kernel {self.kernel_release} "
+                      f"(running {next_release})", removed.stdout)
+        self.assertEqual(set(depmod_kernels.read_text().split()),
+                         {self.kernel_release})
+        self.assert_absent()
+
+    def test_uninstall_refuses_when_the_owning_kernel_is_gone(self):
+        self.assertEqual(self.invoke("install").returncode, 0)
+        next_release = self.kernel_release + "-next"
+        owning = self.home / "lib/modules" / self.kernel_release
+        (self.home / "lib/modules" / next_release).mkdir(parents=True)
+        owning.rename(self.home / "removed-kernel")
+        refused = self.invoke(
+            "uninstall", {"SWAPZ_TEST_KERNEL_RELEASE": next_release})
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("whose module directory is missing", refused.stderr)
+        self.assertTrue((self.prefix / "sbin/swapzctl").exists())
 
     def test_production_transaction_storage_is_private(self):
         content = SCRIPT.read_text()

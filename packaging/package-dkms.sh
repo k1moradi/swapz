@@ -255,6 +255,28 @@ swap_unit_name="$(systemd-escape --path --suffix=swap /dev/mapper/swapz-primary)
 [[ "$swap_unit_name" == 'dev-mapper-swapz\x2dprimary.swap' ]] ||
   blocked "unexpected systemd-escaped primary swap unit name"
 primary_swap="$unit_dir/$swap_unit_name"
+qualification_marker=".swapz-qualification"
+
+# After a kernel upgrade the installed package still belongs to the kernel it
+# was qualified for. Every path, DKMS and digest check below must then name
+# that kernel, or neither removal nor a fresh install could ever proceed.
+installed_package_kernel=""
+if [[ -f "$src/$qualification_marker" && ! -L "$src/$qualification_marker" ]]; then
+  installed_package_kernel="$(sed -n 's/^kernel_release=//p' \
+    "$src/$qualification_marker" 2>/dev/null || true)"
+  [[ "$installed_package_kernel" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$ ]] ||
+    installed_package_kernel=""
+fi
+if [[ "$action" == uninstall && -n "$installed_package_kernel" &&
+      "$installed_package_kernel" != "$kernel_release" ]]; then
+  [[ -d "$modules_root/$installed_package_kernel" &&
+     ! -L "$modules_root/$installed_package_kernel" ]] ||
+    blocked "installed package belongs to kernel $installed_package_kernel, whose module directory is missing"
+  printf 'Removing the swapz package installed for kernel %s (running %s)\n' \
+    "$installed_package_kernel" "$kernel_release"
+  kernel_release="$installed_package_kernel"
+fi
+
 installed_module_dir="$modules_root/$kernel_release/updates/dkms"
 installed_module="$installed_module_dir/dm-swapz.ko"
 module_candidate_paths=(
@@ -264,7 +286,6 @@ module_candidate_paths=(
   "$installed_module.gz"
 )
 marker=".swapz-owned"
-qualification_marker=".swapz-qualification"
 source_manifest=".swapz-sources.sha256"
 binary_manifest=".swapz-binaries.sha256"
 
@@ -654,7 +675,7 @@ verify_module_resolution() {
   module_resolution_observed=not_checked
   module_resolution_command_status=0
 
-  if module_lookup_output="$(modinfo -n dm_swapz 2>/dev/null)"; then
+  if module_lookup_output="$(modinfo -k "$kernel_release" -n dm_swapz 2>/dev/null)"; then
     :
   else
     module_resolution_command_status=$?
@@ -2376,6 +2397,9 @@ if package_paths_present; then
   elif [[ ! -e "$src/$qualification_marker" && ! -L "$src/$qualification_marker" ]] &&
        verify_owned_legacy; then
     existing_kind="legacy"
+  elif [[ -n "$installed_package_kernel" &&
+          "$installed_package_kernel" != "$kernel_release" ]]; then
+    blocked "installed package belongs to kernel $installed_package_kernel, not the running $kernel_release; run make uninstall, then install again"
   else
     report_existing_package_drift
     blocked "existing package is partial, foreign, or modified"

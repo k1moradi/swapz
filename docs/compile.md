@@ -409,7 +409,11 @@ and within trusted system executable directories.
 
 A kernel upgrade is deliberately not automatic deployment: because
 `AUTOINSTALL="no"` is retained, the new kernel needs matching headers, a
-qualified module for that kernel, and an explicit admission/install cycle.
+qualified module for that kernel, and an explicit admission/install cycle. The
+installed package stays bound to its old kernel. On the new one `make install`
+refuses until `make uninstall` has removed it, and `make uninstall` acts on the
+kernel recorded in the package. Do that before the old kernel is purged. An
+uninstall interrupted at that point is recovered from the old kernel.
 Additional hermetic regressions deliberately replace the package lock pathname
 between descriptor open and flock, reject mode-tampered rollback snapshots
 on interrupted upgrade, treat a failing uninstall DKMS status query as
@@ -427,6 +431,34 @@ upgrade/uninstall refusal, rollback module-resolution ordering, signal rollback,
 journaled snapshot tampering, interrupted rollback retention and cleanup. They
 are hermetic package contract evidence, not system-install or target-kernel
 module-acceptance qualification.
+
+### Make swapz the primary swap
+
+The swapz package is bound to one source commit and one kernel release, so
+repeat all of this after either changes. Replace `/dev/sdXN` with the partition
+selected in `/etc/swapz/primary-target`.
+
+**Finish pending kernel updates and reboot first.** Preflight refuses a kernel
+other than the armed one. With the ordinary swap entry disabled, that boot has
+no swap until the owner runs `swapon` on the partition.
+
+1. Remove a package that belongs to an older kernel, if any: `make uninstall`.
+2. Run `make test_full` on clean, published `main` and require PASS.
+3. `chmod g-w dkms.conf packaging/* src/kernel/*`, then `make install`. Do not
+   build or commit in between.
+4. `sudo swapzctl primary qualification-import "$PWD/test_results.json"`
+5. `sudo swapoff /dev/sdXN`, comment out that partition's swap line in
+   `/etc/fstab`, then `sudo systemctl daemon-reload`.
+6. `sudo swapz-primary-boot-verify arm` must print `COLD_BOOT_HARNESS=ARMED`.
+7. `sudo systemctl enable swapz-primary-mapper.service
+   swapz-primary-boot-verify.service swapz-primary-runtime-health.service`.
+   Never use `--now`. Leave `dev-mapper-swapz\x2dprimary.swap` static.
+8. `sudo swapon /dev/sdXN` keeps ordinary swap for the rest of this boot.
+9. The owner reboots. Check `swapon --show` and
+   `journalctl -b -u swapz-primary-mapper -u swapz-primary-boot-verify`.
+
+To return to ordinary swap, disable the three services, restore the `/etc/fstab`
+line and reboot.
 
 ## Removed build paths
 

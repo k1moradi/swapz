@@ -22437,3 +22437,23 @@ An executed late-race case that fails must be reported by test name and first
 failed case on the console and in CI, using only labels present in the fixture
 source. Previously only its compile failures were recognised and an ordinary
 failure was reported as an unauthenticated identity.
+
+### Whole boot graph and kernel-upgrade removal (2026-12-22)
+
+Activating the installed units on a real host exposed two defects:
+
+- `swapz-primary-runtime-health.service` was wanted by `swap.target` but starts
+  after `basic.target`, which starts after `swap.target`. Every unit was valid
+  alone; together systemd found an ordering cycle and deleted jobs including
+  `swap.target`, so the primary swap would not have started. The systemd test
+  now loads the stock boot target with all packaged units enabled and requires
+  no cycle. Its negative control reproduces the original one.
+- After a kernel upgrade neither `make install` nor `make uninstall` accepted
+  the package of the previous kernel. Uninstall now acts on the kernel recorded
+  in the package. Tests cover digest tampering, a mid-removal failure restored
+  for the owning kernel, and a purged owning kernel. The fake DKMS must honour
+  `-k` for registration and status, and module lookup must name its kernel.
+
+Rehearse activation on the real host with the installed package, including
+`systemd-analyze verify default.target`, before asking the owner to reboot, and
+restore `/etc/fstab`, unit enablement and ordinary swap afterwards.

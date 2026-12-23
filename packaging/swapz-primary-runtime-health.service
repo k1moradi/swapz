@@ -38,4 +38,7 @@ SystemCallFilter=~@mount @swap
 SystemCallErrorNumber=EPERM
 
 [Install]
-WantedBy=swap.target
+# An observer with default dependencies starts after basic.target, which starts
+# after swap.target. Hooking it to swap.target closes a cycle that systemd
+# breaks by deleting swap.target itself, so the primary swap never starts.
+WantedBy=multi-user.target
