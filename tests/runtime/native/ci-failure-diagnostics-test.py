@@ -5,8 +5,10 @@ Reuse the existing real runner extraction fixture; never launch a device test.
 """
 import importlib.util
 import json
+import os
 from pathlib import Path
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -43,7 +45,9 @@ class FirstFailureDelivery(unittest.TestCase):
 "$SWAPZ_REAL_TEE" "$@"
 exec sleep 30
 ''')
-        result = self.fixture.invoke("ordered")
+        # The real limit outlasts a stalled disk; this relay never finishes.
+        with mock.patch.dict(os.environ, rootless_relay_seconds="1"):
+            result = self.fixture.invoke("ordered")
         private_log = self.fixture.assert_report(
             result, status=37, reason="nonzero_exit")
         self.assertIsNotNone(private_log)

@@ -154,7 +154,8 @@ next safe step.
   code under test uses, not from the caller's `PATH`.
 - Read every supported output format of a tool. systemd 255 and 259 report an
   ordering cycle differently.
-- When a shared rule changes, run the whole native target, not one fixture.
+- When a shared rule changes, run the whole native target, not one fixture. When
+  `test-rootless.sh` changes, run all of it before the push: several suites extract parts.
 - Checks inside a CI workflow that read only the tree also run in a local suite. Otherwise
   a stale one turns red only after the push. Try a suite that CI runs in a fresh shallow
   clone first: build output and history that exist here can be missing there.
