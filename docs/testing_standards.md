@@ -22490,3 +22490,12 @@ but ran under a fixed system path. With an `rm` wrapper first on the caller's
 `PATH`, the wrapper found the mock again and looped until it stopped with exit
 126, which read as a signing cleanup failure. A mock that delegates must resolve
 the real tool from the same fixed path that the code under test receives.
+
+### Hang guards on shared flash storage (2026-12-22)
+
+The incremental-build fixture failed on its 30-second limit while another build
+used the same USB stick and f2fs held single syncs for more than 16 seconds. The
+same test had passed 15 minutes earlier. Limits that only catch hangs must allow
+for such stalls; that one is now 180 seconds. Do not raise limits that measure
+the product. Start a qualification on a quiet host, because a competing build
+also invalidates the loaded timing evidence.

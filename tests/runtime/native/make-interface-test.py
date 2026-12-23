@@ -13,6 +13,9 @@ import tempfile
 import unittest
 from unittest import mock
 
+# A hang guard, not a speed limit. Each run commits and syncs a private Git
+# repository, and shared flash storage has stalled single syncs for over 16 s.
+MAKE_FIXTURE_TIMEOUT_SECONDS = 180
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MAKE = (ROOT / "Makefile").read_text()
 
@@ -1969,7 +1972,7 @@ class PublicMakeContract(unittest.TestCase):
                 proc = subprocess.run(
                     ["make", "test_full", f"KDIR={fixture / 'fake-headers'}"],
                     cwd=fixture, env=env, capture_output=True, text=True,
-                    timeout=30)
+                    timeout=MAKE_FIXTURE_TIMEOUT_SECONDS)
                 if expect_clean:
                     self.assertEqual(
                         proc.returncode, 0,
