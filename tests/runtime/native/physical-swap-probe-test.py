@@ -1052,7 +1052,7 @@ class PhysicalSwapProbeTests(unittest.TestCase):
             "expected_verified_pages": 8, "verified_pages": 8,
             "mismatched_pages": 0, "mismatched_bytes": 0, "oom_events": 0,
             "decompress_failures": 0, "released": True,
-            "kernel_errors": False}
+            "kernel_errors": False, "kernel_log_complete": True}
 
     def run_cooperation(self, evidence, *, active="swapz-demo-physical-1"):
         mapper = "/dev/mapper/swapz-demo-physical-1"

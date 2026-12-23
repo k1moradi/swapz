@@ -6054,7 +6054,7 @@ class ZswapCooperationContracts(unittest.TestCase):
             "expected_verified_pages": 100, "verified_pages": 100,
             "mismatched_pages": 0, "mismatched_bytes": 0, "oom_events": 0,
             "decompress_failures": 0, "released": True,
-            "kernel_errors": False,
+            "kernel_errors": False, "kernel_log_complete": True,
         }
         evidence.update(changes)
         return evidence
@@ -6094,6 +6094,7 @@ class ZswapCooperationContracts(unittest.TestCase):
             "target failure": self.evidence(final_failed=1),
             "retained charge": self.evidence(released=False),
             "kernel error": self.evidence(kernel_errors=True),
+            "lost kernel log": self.evidence(kernel_log_complete=False),
         }
         for name, evidence in rejected.items():
             with self.subTest(name=name):
@@ -6225,6 +6226,29 @@ class ZswapCooperationContracts(unittest.TestCase):
         self.assertEqual((count, unexpected), (1, others))
         with self.assertRaises(qualify.QualificationFailure):
             qualify._reject_relevant_kernel_errors(unexpected)
+
+    def test_kernel_log_reader_keeps_warnings_and_reports_loss(self):
+        records = [
+            b"4,10,100,-;swapz: retained warning\n KEY=value\n",
+            b"6,11,101,-;swapz: informational\n",
+            OSError(errno.EPIPE, "overwritten"),
+            b"3,12,102,-;I/O error, dev sda\n",
+            BlockingIOError(),
+        ]
+        with mock.patch.object(cooperation.os, "open", return_value=99), \
+             mock.patch.object(cooperation.os, "lseek"), \
+             mock.patch.object(cooperation.os, "read", side_effect=records):
+            log = cooperation.KernelLog()
+            log.poll()
+        self.assertEqual(
+            log.lines, ["swapz: retained warning", "I/O error, dev sda"])
+        self.assertTrue(log.lost)
+        with mock.patch.object(cooperation.os, "open", return_value=99), \
+             mock.patch.object(cooperation.os, "lseek"), \
+             mock.patch.object(cooperation.os, "read",
+                               side_effect=OSError(errno.EIO, "unreadable")), \
+             self.assertRaises(OSError):
+            cooperation.KernelLog().poll()
 
     def test_termination_unwinds_through_cleanup_only_once(self):
         handled = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)

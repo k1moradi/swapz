@@ -851,7 +851,10 @@ for argument in sys.argv[1:]:
     # Each newly created directory also needs its *parent* entry synced.
     # Walk every ancestor, not just the leaf's directory: install -d and
     # DKMS can create multiple nested directories in a single operation.
+    # Stop above the mount point: entries of an outer filesystem did not
+    # change, and syncing its root can stall for seconds on slow media.
     directory = path.parent
+    filesystem = None
     while True:
         if directory.is_symlink():
             raise SystemExit("symlinked package durability parent")
@@ -861,6 +864,11 @@ for argument in sys.argv[1:]:
         if directory.exists():
             if not directory.is_dir():
                 raise SystemExit("unsafe package durability parent")
+            device = directory.stat().st_dev
+            if filesystem is None:
+                filesystem = device
+            elif device != filesystem:
+                break
             paths.add(directory)
         elif directory == directory.parent:
             raise SystemExit("missing package durability root")

@@ -3374,6 +3374,45 @@ exec "{flock_binary}" "$@"
                 os.killpg(process.pid, signal.SIGKILL)
                 process.communicate(timeout=8)
 
+    def test_durability_walk_covers_its_filesystem_and_stops_there(self):
+        installer = SCRIPT.read_text()
+        body = installer.split("durable_package_paths() {", 1)[1].split(
+            "<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+        recorder = (
+            "import os, sys\n"
+            "synced = []\n"
+            "os.fsync = lambda fd: synced.append("
+            "os.readlink(f'/proc/self/fd/{fd}'))\n"
+            "exec(compile(sys.stdin.read(), 'walk', 'exec'))\n"
+            "print('\\n'.join(synced))\n")
+        for base in (Path("/dev/shm"), self.home):
+            with tempfile.TemporaryDirectory(
+                    dir=base, prefix="swapz-package-walk-") as directory:
+                leaf = Path(directory).resolve() / "created/nested/file"
+                leaf.parent.mkdir(parents=True)
+                leaf.write_text("payload")
+                missing = leaf.parent / "removed/below/entry"
+                for path in (leaf, missing):
+                    result = subprocess.run(
+                        [sys.executable, "-c", recorder, str(path)],
+                        input=body, text=True, capture_output=True,
+                        timeout=30, check=True)
+                    ancestors = [
+                        parent for parent in path.parents if parent.exists()]
+                    device = ancestors[0].stat().st_dev
+                    inside = []
+                    for parent in ancestors:
+                        if parent.stat().st_dev != device:
+                            break
+                        inside.append(str(parent))
+                    expected = inside + ([str(path)] if path.exists() else [])
+                    self.assertCountEqual(
+                        result.stdout.split("\n")[:-1], expected)
+                    self.assertIn(directory, inside)
+                    if base == Path("/dev/shm"):
+                        # tmpfs is mounted below devtmpfs and the root.
+                        self.assertNotIn("/", expected)
+
     def test_dkms_remove_success_must_leave_no_registration_or_image(self):
         self.assertEqual(self.invoke("install").returncode, 0)
         self.module.write_bytes(b"replacement-qualified-module\n")

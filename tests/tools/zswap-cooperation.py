@@ -17,6 +17,7 @@ Exit status: 0 PASS, 1 FAIL after the workload started, 2 BLOCKED before it.
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import importlib.util
 import json
@@ -268,6 +269,50 @@ def settle(helper, cgroup: Path, backing: dict, guard) -> dict:
     return previous
 
 
+class KernelLog:
+    """Follow new kernel messages as they appear.
+
+    Comparing two ring-buffer snapshots fails once a chatty driver wraps the
+    buffer during a long run. A reader positioned at the end sees every later
+    record, and the kernel reports explicitly when it lost some.
+    """
+
+    MAX_WARNING_LEVEL = 4
+
+    def __init__(self, path: str = "/dev/kmsg"):
+        self.lines: list[str] = []
+        self.lost = False
+        self.descriptor = os.open(
+            path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+        try:
+            os.lseek(self.descriptor, 0, os.SEEK_END)
+        except OSError:
+            os.close(self.descriptor)
+            raise
+
+    def poll(self) -> None:
+        while True:
+            try:
+                record = os.read(self.descriptor, 8192)
+            except BlockingIOError:
+                return
+            except OSError as exc:
+                if exc.errno != errno.EPIPE:
+                    raise
+                # Overwritten before it was read; the next read continues.
+                self.lost = True
+                continue
+            if not record:
+                return
+            header, _separator, message = record.decode(
+                "utf-8", "replace").partition(";")
+            if int(header.split(",", 1)[0]) & 7 <= self.MAX_WARNING_LEVEL:
+                self.lines.append(message.split("\n", 1)[0].strip())
+
+    def close(self) -> None:
+        os.close(self.descriptor)
+
+
 def split_kernel_messages(lines: list[str]) -> tuple[int, list[str]]:
     """Separate the known worker CPU notice from every other message."""
     unexpected = [line for line in lines
@@ -324,6 +369,7 @@ def evaluate(evidence: dict) -> list[str]:
             "zswap reported a decompression failure")
     require(evidence["released"], "swap charge was not released after exit")
     require(not evidence["kernel_errors"], "kernel logged a relevant error")
+    require(evidence["kernel_log_complete"], "kernel messages were lost")
     return problems
 
 
@@ -421,7 +467,10 @@ def qualify(helper, arguments: argparse.Namespace) -> dict:
     if helper._mem_available_mib() < max(
             MIN_AVAILABLE_MIB, arguments.workload_mib + 512):
         raise helper.Blocked("host lacks MemAvailable headroom")
-    kernel_before = helper._kernel_log_snapshot()
+    try:
+        kernel_log = KernelLog()
+    except OSError as exc:
+        raise helper.Blocked("kernel log is not readable") from exc
     decompress_before = read_decompress_failures()
     cgroup = helper._cgroup_create(
         "zswap-" + os.urandom(6).hex(), arguments.resident_mib,
@@ -438,6 +487,7 @@ def qualify(helper, arguments: argparse.Namespace) -> dict:
         events_before = helper._memory_events(cgroup / "memory.events")
 
         def guard() -> None:
+            kernel_log.poll()
             helper.require_no_cgroup_oom_events(
                 events_before, helper._memory_events(cgroup / "memory.events"))
             if helper._mem_available_mib() < MIN_AVAILABLE_MIB:
@@ -474,15 +524,15 @@ def qualify(helper, arguments: argparse.Namespace) -> dict:
                 raise helper.QualificationFailure("worker exit was not clean")
         released = wait_released(helper, cgroup)
         events_after = helper._memory_events(cgroup / "memory.events")
+        kernel_log.poll()
     finally:
+        kernel_log.close()
         # Workers own the cgroup's only charges; stop them before removal.
         for worker in workers:
             worker.stop(cgroup)
         helper._remove_cgroup(cgroup)
     decompress_after = read_decompress_failures()
-    kernel_delta = helper._kernel_log_delta(
-        kernel_before, helper._kernel_log_snapshot())
-    worker_cpu_notices, unexpected = split_kernel_messages(kernel_delta)
+    worker_cpu_notices, unexpected = split_kernel_messages(kernel_log.lines)
     kernel_errors = False
     try:
         helper._reject_relevant_kernel_errors(unexpected)
@@ -512,6 +562,7 @@ def qualify(helper, arguments: argparse.Namespace) -> dict:
             else decompress_after - decompress_before),
         "released": released,
         "kernel_errors": kernel_errors,
+        "kernel_log_complete": not kernel_log.lost,
         "worker_cpu_notices": worker_cpu_notices,
     }
     evidence["problems"] = evaluate(evidence)

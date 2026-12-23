@@ -22349,3 +22349,18 @@ difference is not permission to relax the default oracle's attribution.
 The helper must execute the committed qualifier, confirm that the only active
 swap area is its own mapper, and re-evaluate the retained counters before it
 accepts a stored PASS, both when recording and in the final evidence check.
+
+## Host stalls must not decide qualification results
+
+Two harness defects were found on a host whose root filesystem and swap share
+one USB stick. The package fixture still synced `/`, so a full run on
+`c63ce160` waited on flash checkpoints of up to 27 seconds and missed a
+DKMS-start deadline. The installer's durability walk now ends at the mount
+point of the filesystem it changed; a rootless case must show that it syncs
+every existing ancestor inside that filesystem and none outside it.
+
+`zswap-cooperation.py` compared two snapshots of the kernel ring buffer, and
+unrelated stall traces wrapped the buffer during a long run. It now follows
+`/dev/kmsg` from its start, keeps messages of warning level or worse, and
+fails when the kernel reports that messages were lost. Lost messages are
+never treated as a clean log.

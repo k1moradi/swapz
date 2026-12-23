@@ -357,6 +357,10 @@ query failures are uncertainty and block mutation rather than being interpreted
 as an empty registration. Abrupt process or host termination can retain a
 journal requiring explicit recovery; the installer never guesses that a
 partial transaction succeeded.
+Durable publication syncs each changed file and every ancestor directory of
+its own filesystem, and stops at that filesystem's mount point. Entries of an
+outer filesystem did not change; for the default `/usr/local` prefix on a
+single root filesystem the walk still ends at `/`.
 
 Uninstall is transactional too. It refuses active/enabled deployment state,
 active mapper/module use, recovery ownership, or any ownership/digest mismatch,
