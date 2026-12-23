@@ -140,6 +140,302 @@ def status_format_sequence(source: str = "") -> str:
     return "".join(emitted)
 
 
+TRIM_HARNESS_HEAD = r"""
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "codec.h"
+#include "trim-policy.h"
+#define EUCLEAN_ EUCLEAN
+#define U32_MAX UINT32_MAX
+#define SECTOR_SHIFT 9
+#define SWAPZ_SECTORS 8U
+#define SWAPZ_SEGMENT_BLOCKS 256U
+#define SEG 2048U
+#define SEGMENTS 96U
+#define GFP_NOIO 0
+#define READ_ONCE(x) (x)
+#define WRITE_ONCE(x, v) ((x) = (v))
+#define max(a, b) ((a) > (b) ? (a) : (b))
+typedef uint64_t u64;
+typedef uint64_t sector_t;
+struct block_device { unsigned granularity, alignment, supported; };
+struct dm_dev { struct block_device *bdev; };
+struct list_head { int waiting; };
+struct swapz_authority {
+	swapz_u32 open_segment, active_start, batch_segment, *segment_mapped_pages;
+	swapz_u8 *segment_proven_dead;
+	uint16_t *live_records;
+	int in_flight, batch_pending, batch_replaying, gc_allocation;
+};
+struct swapz_dm {
+	struct swapz_authority authority;
+	struct dm_dev *backing;
+	struct list_head incoming, preparation_incoming;
+	struct { int active; } gc_recovery;
+	swapz_u32 segment_count, logical_pages, batch_count;
+	swapz_u32 segment_trims_pending, segment_trim_failures;
+	swapz_u32 *segment_backing_pages;
+	uint16_t *live_records;
+	swapz_u8 *segment_trimmed;
+	u64 segment_trim_next_ns, segment_discard_wall_ns, segment_discard_sectors;
+	u64 segment_discards_eligible, segment_discards_issued;
+	u64 segment_discards_completed, segment_discards_unsupported;
+	u64 segment_discards_failed, segment_discards_skipped_already_trimmed;
+	bool accepting; int failed, lower_write_active, inflight, queue_lock, ordered_owner;
+};
+static struct swapz_dm ctx;
+static struct block_device bdev;
+static u64 now = 1, command_ns = 1000, fatal;
+static unsigned commands, busy_after, fail_with, unit, phase;
+static uint16_t live[SEGMENTS * SWAPZ_SEGMENT_BLOCKS];
+static swapz_u32 mapped[SEGMENTS], backing[SEGMENTS];
+static swapz_u8 proven[SEGMENTS], trimmed[SEGMENTS];
+static bool dead[SEGMENTS], prove_open;
+/* Per device unit: written since it was last trimmed? */
+static bool stale[SEGMENTS * SEG];
+
+static bool list_empty(const struct list_head *list) { return !list->waiting; }
+static int atomic_read(const int *value) { return *value; }
+#define spin_lock_irqsave(lock, flags) ((void)(lock), (flags) = 0)
+#define spin_unlock_irqrestore(lock, flags) ((void)(lock), (void)(flags))
+#define mutex_lock(lock) assert(!(*(lock))++)
+#define mutex_unlock(lock) assert(!--(*(lock)))
+static void cond_resched(void) {}
+static u64 ktime_get_ns(void) { return now; }
+static u64 swapz_elapsed_ns(u64 a, u64 b) { return b - a; }
+static bool swapz_has_inflight(struct swapz_dm *c) { return c->inflight; }
+static bool swapz_inflight_uses_segment(struct swapz_dm *c, swapz_u32 s) { return false; }
+static void swapz_invalidate_read_caches_range(struct swapz_dm *c, swapz_u32 b, unsigned n) {}
+static void swapz_fail(struct swapz_dm *c, int error) { c->failed = 1; fatal = (u64)-error; }
+static unsigned bdev_max_discard_sectors(struct block_device *b) { return b->supported ? 1U << 20 : 0; }
+static unsigned bdev_discard_granularity(struct block_device *b) { return b->granularity; }
+static unsigned bdev_discard_alignment(struct block_device *b) { return b->alignment; }
+static sector_t swapz_backing_data_sector(const struct swapz_dm *c, swapz_u32 block)
+{
+	return ((sector_t)c->segment_backing_pages[block / SWAPZ_SEGMENT_BLOCKS] +
+		block % SWAPZ_SEGMENT_BLOCKS) * SWAPZ_SECTORS;
+}
+static int swapz_refresh_dead_proofs(struct swapz_authority *a)
+{
+	assert(ctx.ordered_owner == 1 && !a->in_flight && !a->batch_replaying);
+	now += 100;
+	for (unsigned s = 0; s < SEGMENTS; ++s)
+		proven[s] = dead[s] && (prove_open || s != a->open_segment);
+	return 0;
+}
+static bool sector_dead(sector_t sector)
+{
+	for (unsigned s = 0; s < SEGMENTS; ++s) {
+		sector_t start = (sector_t)backing[s] * SWAPZ_SECTORS;
+		if (sector >= start && sector < start + SEG)
+			return dead[s] && s != ctx.authority.open_segment;
+	}
+	return false; /* the swap header, bad pages, or beyond the data area */
+}
+static int blkdev_issue_discard(struct block_device *b, sector_t sector, sector_t count, int gfp)
+{
+	assert(b == &bdev && bdev.supported && count);
+	/* Whole units only, and nothing but dead segments. */
+	assert(sector >= phase && (sector - phase) % unit == 0 && count % unit == 0);
+	for (sector_t at = sector; at < sector + count; at += SWAPZ_SECTORS)
+		assert(sector_dead(at));
+	commands++;
+	now += command_ns;
+	if (busy_after && commands >= busy_after)
+		ctx.incoming.waiting = 1;
+	if (fail_with)
+		return -(int)fail_with;
+	for (sector_t u = (sector - phase) / unit; u < (sector + count - phase) / unit; ++u)
+		stale[u] = false;
+	return 0;
+}
+"""
+
+TRIM_HARNESS_TESTS = r"""
+static void setup(unsigned unit_sectors, unsigned phase_sectors, bool holes)
+{
+	unsigned page = 1; /* the protected swap header page comes first */
+
+	memset(&ctx, 0, sizeof(ctx)); memset(live, 0, sizeof(live));
+	memset(mapped, 0, sizeof(mapped)); memset(trimmed, 0, sizeof(trimmed));
+	memset(proven, 0, sizeof(proven));
+	unit = unit_sectors; phase = phase_sectors;
+	bdev = (struct block_device){ unit * 512U, phase * 512U, 1 };
+	static struct dm_dev device = { &bdev };
+	for (unsigned s = 0; s < SEGMENTS; ++s) {
+		if (holes && s % 17 == 16)
+			page += 3; /* bad pages between clean segments */
+		backing[s] = page; page += SWAPZ_SEGMENT_BLOCKS;
+		dead[s] = true;
+	}
+	for (unsigned u = 0; u < SEGMENTS * SEG; ++u)
+		stale[u] = true; /* an earlier boot wrote everywhere */
+	ctx.authority = (struct swapz_authority){ .open_segment = U32_MAX,
+		.segment_mapped_pages = mapped, .segment_proven_dead = proven, .live_records = live };
+	ctx.backing = &device; ctx.segment_count = SEGMENTS; ctx.logical_pages = 4096;
+	ctx.segment_backing_pages = backing; ctx.live_records = live;
+	ctx.segment_trimmed = trimmed; ctx.accepting = true; ctx.segment_trims_pending = 1;
+	commands = busy_after = fail_with = 0; fatal = 0; command_ns = 1000;
+}
+static void write_segment(unsigned s)
+{
+	/* claim (with the recycle hook), first write, publication */
+	if (dead[s]) {
+		unsigned before = commands;
+		assert(!swapz_retire_dead_segment(&ctx, s) && commands == before);
+	}
+	dead[s] = false; proven[s] = 0; trimmed[s] = 0; mapped[s] = 1;
+	live[s * SWAPZ_SEGMENT_BLOCKS] = 1;
+	sector_t start = (sector_t)backing[s] * SWAPZ_SECTORS;
+	for (sector_t at = start; at < start + SEG; at += SWAPZ_SECTORS)
+		if (at >= phase)
+			stale[(at - phase) / unit] = true;
+}
+static void empty_segment(unsigned s)
+{
+	mapped[s] = 0; live[s * SWAPZ_SEGMENT_BLOCKS] = 0; dead[s] = true;
+	assert(!swapz_retire_dead_segment(&ctx, s));
+}
+/* No unit may still hold garbage if the whole unit is dead, except the sliver
+ * case: only a segment whose middle lies elsewhere was written since. */
+static void check_complete(const bool *sliver)
+{
+	sector_t end = ((sector_t)backing[SEGMENTS - 1] + SWAPZ_SEGMENT_BLOCKS) * SWAPZ_SECTORS;
+	for (sector_t u = 0; phase + (u + 1) * unit <= end; ++u) {
+		bool whole = true;
+		if (!stale[u] || (sliver && sliver[u]))
+			continue;
+		for (sector_t at = phase + u * unit; at < phase + (u + 1) * unit; at += SWAPZ_SECTORS)
+			whole = whole && sector_dead(at);
+		assert(!whole);
+	}
+}
+static void mark_slivers(bool *sliver, unsigned s)
+{
+	sector_t start = (sector_t)backing[s] * SWAPZ_SECTORS, middle = start + SEG / 2;
+	for (sector_t at = start; at < start + SEG; at += SWAPZ_SECTORS)
+		if (at >= phase) {
+			sector_t u = (at - phase) / unit;
+			bool own = middle >= phase + u * unit && middle < phase + (u + 1) * unit;
+			if (unit >= SEG && !own) sliver[u] = true;
+			if (unit >= SEG && own) sliver[u] = false;
+			if (unit < SEG && (phase + u * unit < start || phase + (u + 1) * unit > start + SEG))
+				sliver[u] = true; /* edge shared with a neighbour */
+		}
+}
+static void settle(void)
+{
+	do {
+		now += 1000000000ULL;
+		swapz_trim_when_quiet(&ctx);
+	} while (ctx.segment_trims_pending >= swapz_trim_batch_segments(ctx.logical_pages));
+	assert(!ctx.failed && !ctx.ordered_owner);
+}
+int main(void)
+{
+	static const unsigned units[] = { 8, 128, 2048, 6144, 8192, 16384 };
+	static bool sliver[SEGMENTS * SEG];
+	u64 total = 0;
+
+	srand(1);
+	for (unsigned g = 0; g < sizeof(units) / sizeof(units[0]); ++g)
+	for (unsigned p = 0; p < 4; ++p)
+	for (unsigned holes = 0; holes < 2; ++holes) {
+		setup(units[g], p ? (rand() % units[g]) / 8U * 8U : 0, holes);
+		memset(sliver, 0, sizeof(sliver));
+		/* First pass: everything that an earlier boot left behind. */
+		settle();
+		assert(commands && (holes || commands <= SEGMENTS / SWAPZ_TRIM_COMMAND_SEGMENTS + 2));
+		check_complete(NULL);
+		for (unsigned round = 0; round < 60; ++round) {
+			for (unsigned n = rand() % 24; n; --n) {
+				unsigned s = rand() % SEGMENTS;
+				if (dead[s]) { write_segment(s); mark_slivers(sliver, s); }
+				else empty_segment(s);
+			}
+			ctx.authority.open_segment = rand() % SEGMENTS;
+			if (dead[ctx.authority.open_segment]) ctx.authority.open_segment = U32_MAX;
+			ctx.segment_trims_pending++;
+			settle();
+			check_complete(sliver);
+			/* Telling the device again would be useless. */
+			unsigned before = commands;
+			ctx.segment_trims_pending++;
+			settle();
+			assert(commands == before);
+		}
+		total += commands;
+		assert(ctx.segment_discards_issued == commands && !ctx.segment_discards_failed);
+	}
+
+	/* No support: no scan, no command, no pending work. */
+	setup(8, 0, false); bdev.supported = 0; ctx.segment_trims_pending = 0;
+	write_segment(3); empty_segment(3);
+	swapz_trim_when_quiet(&ctx);
+	assert(!commands && !ctx.segment_trims_pending && ctx.segment_discards_unsupported == 2);
+
+	/* Only in quiet moments, for each kind of pending work. */
+	int *blockers[] = { &ctx.incoming.waiting, &ctx.preparation_incoming.waiting, &ctx.failed,
+		&ctx.gc_recovery.active, &ctx.lower_write_active, &ctx.inflight, &ctx.authority.in_flight,
+		&ctx.authority.batch_pending, &ctx.authority.batch_replaying, &ctx.authority.gc_allocation };
+	for (unsigned b = 0; b < sizeof(blockers) / sizeof(blockers[0]); ++b) {
+		setup(8, 0, false); *blockers[b] = 1;
+		swapz_trim_when_quiet(&ctx); assert(!commands && ctx.segment_trims_pending);
+		*blockers[b] = 0;
+		swapz_trim_when_quiet(&ctx); assert(commands);
+	}
+	setup(8, 0, false); ctx.accepting = false; swapz_trim_when_quiet(&ctx); assert(!commands);
+	setup(8, 0, false); ctx.batch_count = 1; swapz_trim_when_quiet(&ctx); assert(!commands);
+
+	/* New work ends a pass after the current command; a later pass finishes. */
+	setup(8, 0, true); busy_after = 2;
+	swapz_trim_when_quiet(&ctx); assert(commands == 2 && ctx.segment_trims_pending);
+	busy_after = 0; ctx.incoming.waiting = 0; settle(); check_complete(NULL);
+
+	/* A slow device gets one command per pass and at most 1/20 of the time. */
+	setup(8, 0, true); command_ns = 50000000;
+	swapz_trim_when_quiet(&ctx); assert(commands == 1);
+	u64 finished = now;
+	swapz_trim_when_quiet(&ctx); assert(commands == 1);
+	now = finished + 19 * command_ns; swapz_trim_when_quiet(&ctx); assert(commands == 1);
+	now = finished + 21 * command_ns; swapz_trim_when_quiet(&ctx); assert(commands == 2);
+
+	/* Three failures in a row end TRIM. One success in between resets them. */
+	setup(8, 0, false); fail_with = EIO;
+	for (unsigned n = 0; n < 2; ++n) { now += 1000000000ULL; swapz_trim_when_quiet(&ctx); }
+	fail_with = 0; settle(); assert(commands == 4 && !ctx.segment_trim_failures);
+	fail_with = EIO; trimmed[5] = 0;
+	for (unsigned n = 0; n < 9; ++n) {
+		now += 1000000000ULL; ctx.segment_trims_pending = 1; swapz_trim_when_quiet(&ctx);
+	}
+	assert(commands == 7 && ctx.segment_discards_failed == 5 && !ctx.failed);
+
+	/* Counters that wrongly say "empty" are no permission without the proof. */
+	setup(8, 0, false); dead[7] = false; settle(); assert(commands);
+	/* The open segment receives data next, even if a proof named it dead. */
+	setup(8, 0, false); prove_open = true; ctx.authority.open_segment = 7; settle();
+	assert(commands && !trimmed[7]); prove_open = false;
+
+	/* Contradicting liveness is fatal before any command. */
+	setup(8, 0, false); live[7 * SWAPZ_SEGMENT_BLOCKS + 9] = 1;
+	swapz_trim_when_quiet(&ctx); assert(!commands && fatal == EUCLEAN);
+
+	/* Large maps wait for a batch: 28 segments at the 16 GB geometry. */
+	assert(swapz_trim_batch_segments(3727616) == 28);
+	setup(8, 0, false); ctx.logical_pages = 3727616; ctx.segment_trims_pending = 27;
+	swapz_trim_when_quiet(&ctx); assert(!commands);
+	ctx.segment_trims_pending = 28; swapz_trim_when_quiet(&ctx); assert(commands);
+	printf("PASS: TRIM model, %llu commands checked\n", (unsigned long long)total);
+	return 0;
+}
+"""
+
+
 class SwapzProductionSourceQualification(unittest.TestCase):
     def test_source_body_cache_is_bound_to_exact_source_content(self):
         """Caching must not reuse an extraction from a different source."""
@@ -1423,29 +1719,30 @@ static swapz_u16 swapz_probe_set(
         self.assertNotIn("packed_placement", resume)
         self.assertNotIn("tx->start_block % tx->extent_blocks", resume)
 
-        discard = body("swapz_discard_dead_segment")
+        retire = body("swapz_retire_dead_segment")
+        send = body("swapz_trim_send")
         lower = body("swapz_lower")
         async_submit = body("swapz_submit_inflight_write")
         dirty = body("swapz_mark_segments_dirty")
         status = body("swapz_status")
-        self.assertIn("segment_discards_skipped_already_trimmed", discard)
-        self.assertIn("READ_ONCE(ctx->segment_trimmed[segment])", discard)
-        self.assertIn("WRITE_ONCE(ctx->segment_trimmed[segment], 1)", discard)
+        # Reuse retires a segment without TRIM; only the quiet pass sends one.
+        self.assertNotIn("blkdev_issue_discard", retire)
+        self.assertEqual(DM.count("blkdev_issue_discard("), 1)
+        self.assertIn("WRITE_ONCE(ctx->segment_trimmed[segment], 1)", send)
         self.assertIn("swapz_mark_segments_dirty(ctx, block, blocks)", lower)
         self.assertIn("swapz_mark_segments_dirty(ctx, inflight->run.start_block",
                       async_submit)
         self.assertIn("WRITE_ONCE(ctx->segment_trimmed[segment], 0)", dirty)
         upper_discard = body("swapz_discard")
         self.assertIn("became_dead", upper_discard)
-        self.assertIn("swapz_segment_emptied(ctx, old_segment)", upper_discard)
-        # TRIM erases bytes, so it follows a proof from the whole map. A device
-        # without DISCARD support needs neither.
-        emptied = body("swapz_segment_emptied")
-        self.assertLess(emptied.index("!bdev_max_discard_sectors("),
-                        emptied.index("swapz_refresh_dead_proofs(a)"))
-        self.assertLess(emptied.index("swapz_refresh_dead_proofs(a)"),
-                        emptied.index("swapz_discard_dead_segment(ctx, index)"))
-        self.assertIn("!a->segment_proven_dead[index]", emptied)
+        self.assertIn("swapz_retire_dead_segment(ctx, old_segment)", upper_discard)
+        worker = body("swapz_worker")
+        self.assertLess(worker.index("swapz_deliver_bio_list(ctx, &ready)"),
+                        worker.index("swapz_trim_when_quiet(ctx)"))
+        self.assertEqual(DM.count("swapz_trim_when_quiet(ctx)"), 1)
+        # A new mapping starts with a full batch: leftovers of an earlier boot.
+        self.assertRegex(body("swapz_ctr"), r"ctx->segment_trims_pending =\s+"
+                         r"swapz_trim_batch_segments\(ctx->logical_pages\);")
         self.assertNotIn("swapz_packed_placement", DM)
         self.assertNotIn("module_param_named(packed_placement", DM)
         self.assertIn("packed_placement=%u", status)
@@ -1938,7 +2235,7 @@ dmsetup() {
         self.assertIn("became_dead", accept)
         self.assertIn("ctx->segment_mapped_pages[old_segment] == 1U", accept)
         self.assertLess(accept.index("swapz_discard_page(&ctx->authority, logical)"),
-                        accept.index("swapz_segment_emptied(ctx, old_segment)"))
+                        accept.index("swapz_retire_dead_segment(ctx, old_segment)"))
 
     def test_zero_elision_bounds_checks_old_map_before_segment_probe(self):
         accept = body("swapz_accept_write")
@@ -2758,7 +3055,7 @@ descendant.wait()
         parallel = body("swapz_parallel_lower_read")
         async_read = body("swapz_submit_read_slot_range")
         submit = body("swapz_submit_inflight_write")
-        discard = body("swapz_discard_dead_segment")
+        discard = body("swapz_trim_send") + body("swapz_trim_pass")
         iterate_devices = body("swapz_iterate_devices")
         validator = body("swapz_validate_linux_swap_header")
         layout_builder = body("swapz_configure_linux_swap_layout")
@@ -3093,9 +3390,9 @@ static int swapz_discard_page(struct swapz_authority *authority, swapz_u32 logic
     ++discarded;
     return 0;
 }
-static int swapz_segment_emptied(struct swapz_dm *ctx, swapz_u32 segment) {
+static int swapz_retire_dead_segment(struct swapz_dm *ctx, swapz_u32 segment) {
     (void)ctx; (void)segment;
-    assert(!"unexpected dead-segment TRIM");
+    assert(!"unexpected dead-segment retirement");
     return 0;
 }
 static bool swapz_map_extent_bounds_valid(const struct swapz_dm *ctx,
@@ -3166,6 +3463,25 @@ int main(void) {
             ran = subprocess.run([str(path / "probe")],
                                  capture_output=True, text=True)
             self.assertEqual(ran.returncode, 0, ran.stderr)
+
+    def test_trim_passes_match_a_device_model(self):
+        """Run the real TRIM code against a device that checks every command."""
+        start = DM.index("static int swapz_retire_dead_segment(")
+        end = DM.index("/* Private read-slot lower adapter.")
+        source = TRIM_HARNESS_HEAD + DM[start:end] + TRIM_HARNESS_TESTS
+        with tempfile.TemporaryDirectory(prefix="swapz-trim-") as temp:
+            probe = Path(temp) / "probe"
+            probe.with_suffix(".c").write_text(source)
+            built = subprocess.run(
+                ["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror",
+                 "-Wno-unused-parameter", "-fsanitize=address,undefined",
+                 "-I", str(ROOT / "src/kernel"), str(probe) + ".c", "-o", str(probe)],
+                capture_output=True, text=True, timeout=120)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            ran = subprocess.run([str(probe)], capture_output=True, text=True,
+                                 timeout=120)
+            self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
+            self.assertIn("PASS: TRIM", ran.stdout)
 
     def test_fua_acknowledged_only_after_flush(self):
         flush = body("swapz_flush_window")
@@ -6509,7 +6825,8 @@ int main(void)
         claim = source_body("swapz_claim_dead_segment", authority)
         proof = source_body("swapz_prove_dead_segment", authority)
         gc = body("swapz_gc_compact_one_inner")
-        discard = body("swapz_discard_dead_segment")
+        retire = body("swapz_retire_dead_segment")
+        send = body("swapz_trim_send")
         status = body("swapz_status")
         self.assertIn("a->dead_segment_recycle", authority)
         map_validation = proof.index("swapz_require_dead_proof(")
@@ -6527,13 +6844,12 @@ int main(void)
         self.assertLess(recycle, descriptor_clear)
         self.assertIn("swapz_gc_commit_rotation(a, victim)", gc)
         self.assertLess(gc.index("swapz_gc_commit_rotation(a, victim)"),
-                        gc.index("swapz_discard_dead_segment(ctx, victim)"))
-        self.assertIn("a->active_start / SWAPZ_SEGMENT_BLOCKS == segment", discard)
-        self.assertIn("a->batch_segment == segment", discard)
-        self.assertIn("swapz_inflight_uses_segment(ctx, segment)", discard)
-        self.assertIn("bdev_max_discard_sectors(ctx->backing->bdev)", discard)
-        self.assertIn("blkdev_issue_discard(ctx->backing->bdev", discard)
-        self.assertIn("error == -EOPNOTSUPP", discard)
+                        gc.index("swapz_retire_dead_segment(ctx, victim)"))
+        self.assertIn("a->active_start / SWAPZ_SEGMENT_BLOCKS == segment", retire)
+        self.assertIn("a->batch_segment == segment", retire)
+        self.assertIn("swapz_inflight_uses_segment(ctx, segment)", retire)
+        self.assertIn("blkdev_issue_discard(ctx->backing->bdev", send)
+        self.assertIn("error == -EOPNOTSUPP", send)
         for field in ("segment_discards_eligible", "segment_discards_issued",
                       "segment_discards_completed", "segment_discards_unsupported",
                       "segment_discards_failed", "segment_discard_sectors",
@@ -9638,7 +9954,7 @@ int main(void) {
         for forbidden in ("wait_for_completion", "swapz_issue_flush",
                           "swapz_gc_compact_one", "swapz_finalize",
                           "mutex_lock(", "msleep", "schedule", "swapz_raw_write",
-                          "swapz_discard_dead_segment"):
+                          "swapz_trim_when_quiet", "blkdev_issue_discard"):
             self.assertNotIn(forbidden, dispatch)
 
         # Flush: dispatch detaches, records its marker and never falls back to

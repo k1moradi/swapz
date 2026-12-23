@@ -47,6 +47,7 @@
 #include "flush-qual.h"
 #include "window-policy.h"
 #include "lane-gap.h"
+#include "trim-policy.h"
 #include "preparation-slots.h"
 #include "predictor.h"
 #include "predictor-route.h"
@@ -747,7 +748,9 @@ struct swapz_dm {
 	swapz_u32 *page_next_in_segment;
 	swapz_u8 *segment_trimmed; /* successful whole-segment DISCARD since write */
 	swapz_u8 *segment_proven_dead; /* no mapping, by a full map scan */
-	swapz_u32 segment_trims_pending; /* emptied since the last batched TRIM */
+	swapz_u32 segment_trims_pending; /* freed or reused since the last pass */
+	swapz_u32 segment_trim_failures; /* consecutive device errors */
+	u64 segment_trim_next_ns; /* no pass before this time */
 	swapz_u8 *segment_roles; /* 1=foreground, 0=free GC reserve */
 	swapz_u32 segment_count;
 	/* Cached constructor-time byte counts. These are payload capacities of
@@ -2941,19 +2944,17 @@ static int swapz_lower_read(void *opaque, swapz_u32 block, swapz_u8 blocks,
 }
 
 /*
- * ID29: media reclamation is allowed only after serialized authority has
- * already proven an entire 1MiB segment non-authoritative. DISCARD never
- * creates deadness. Unsupported/media failures are diagnostic and nonfatal;
- * an ownership inconsistency blocks reuse before any new allocation.
+ * A segment is dead: about to be reused, vacated by GC, or its last page was
+ * freed. Check that nothing uses it and drop its cached payload. This sends no
+ * TRIM. Before a reuse it would be wasted, because the overwrite tells the
+ * device the same, and otherwise swapz_trim_when_quiet() sends it later.
+ * An ownership inconsistency blocks reuse before any new allocation.
  */
-static int swapz_discard_dead_segment(void *opaque, swapz_u32 segment)
+static int swapz_retire_dead_segment(void *opaque, swapz_u32 segment)
 {
 	struct swapz_dm *ctx = opaque;
 	struct swapz_authority *a;
-	sector_t start_sector, sectors;
-	u64 start_ns;
 	swapz_u32 block;
-	int error;
 
 	if (!ctx || segment >= ctx->segment_count)
 		return -EINVAL;
@@ -2971,8 +2972,7 @@ static int swapz_discard_dead_segment(void *opaque, swapz_u32 segment)
 		return -EBUSY;
 	if (swapz_inflight_uses_segment(ctx, segment))
 		return -EBUSY;
-	/* Never send TRIM against the segment still named as foreground OPEN.
-	 * Reuse remains legal; this rare same-segment wrap simply skips TRIM. */
+	/* Reuse of the segment still named as foreground OPEN is legal. */
 	if (segment == a->open_segment)
 		return 0;
 	if (a->segment_mapped_pages && a->segment_mapped_pages[segment])
@@ -2984,78 +2984,193 @@ static int swapz_discard_dead_segment(void *opaque, swapz_u32 segment)
 
 	swapz_invalidate_read_caches_range(
 		ctx, segment * SWAPZ_SEGMENT_BLOCKS, SWAPZ_SEGMENT_BLOCKS);
-	ctx->segment_discards_eligible++;
-	if (ctx->segment_trimmed && READ_ONCE(ctx->segment_trimmed[segment])) {
-		ctx->segment_discards_skipped_already_trimmed++;
-		return 0;
-	}
-	sectors = (sector_t)SWAPZ_SEGMENT_BLOCKS * SWAPZ_SECTORS;
-	if (!bdev_max_discard_sectors(ctx->backing->bdev)) {
+	if (!bdev_max_discard_sectors(ctx->backing->bdev))
 		ctx->segment_discards_unsupported++;
-		return 0;
+	else if (ctx->segment_trims_pending != U32_MAX)
+		WRITE_ONCE(ctx->segment_trims_pending,
+			   ctx->segment_trims_pending + 1U);
+	return 0;
+}
+
+static bool swapz_trim_wanted(struct swapz_dm *ctx)
+{
+	return READ_ONCE(ctx->segment_trims_pending) >=
+		       swapz_trim_batch_segments(ctx->logical_pages) &&
+	       ctx->segment_trim_failures < SWAPZ_TRIM_MAX_FAILURES &&
+	       bdev_max_discard_sectors(ctx->backing->bdev) &&
+	       ktime_get_ns() >= ctx->segment_trim_next_ns;
+}
+
+/* The ordered owner holds no work and no accepted BIO waits for it. */
+static bool swapz_trim_quiet(struct swapz_dm *ctx)
+{
+	struct swapz_authority *a = &ctx->authority;
+	unsigned long flags;
+	bool quiet;
+
+	spin_lock_irqsave(&ctx->queue_lock, flags);
+	quiet = ctx->accepting && list_empty(&ctx->incoming) &&
+		list_empty(&ctx->preparation_incoming);
+	spin_unlock_irqrestore(&ctx->queue_lock, flags);
+	return quiet && !READ_ONCE(ctx->failed) && !ctx->batch_count &&
+	       !swapz_has_inflight(ctx) && !ctx->gc_recovery.active &&
+	       !atomic_read(&ctx->lower_write_active) && !a->in_flight &&
+	       !a->batch_pending && !a->batch_replaying && !a->gc_allocation;
+}
+
+static bool swapz_trim_candidate(const struct swapz_dm *ctx, swapz_u32 segment)
+{
+	const struct swapz_authority *a = &ctx->authority;
+
+	return a->segment_proven_dead[segment] && segment != a->open_segment &&
+	       !a->segment_mapped_pages[segment];
+}
+
+/* Returns a fatal ownership error only. Device errors stay advisory. */
+static int swapz_trim_send(struct swapz_dm *ctx, struct swapz_trim_range range,
+			   swapz_u32 run_first, swapz_u32 run_end)
+{
+	const sector_t segment_sectors =
+		(sector_t)SWAPZ_SEGMENT_BLOCKS * SWAPZ_SECTORS;
+	swapz_u32 segment, block, covered = 0;
+	u64 start_ns;
+	int error;
+
+	for (segment = run_first; segment < run_end; ++segment) {
+		sector_t start = swapz_backing_data_sector(
+			ctx, segment * SWAPZ_SEGMENT_BLOCKS);
+
+		if (start + segment_sectors <= range.start)
+			continue;
+		if (start >= range.end)
+			break;
+		for (block = segment * SWAPZ_SEGMENT_BLOCKS;
+		     block < (segment + 1U) * SWAPZ_SEGMENT_BLOCKS; ++block)
+			if (ctx->live_records[block])
+				return -EUCLEAN;
 	}
-	if (!swapz_backing_range_valid(
-		    ctx, segment * SWAPZ_SEGMENT_BLOCKS, SWAPZ_SEGMENT_BLOCKS))
-		return -EUCLEAN;
-	start_sector = swapz_backing_data_sector(
-		ctx, segment * SWAPZ_SEGMENT_BLOCKS);
 	ctx->segment_discards_issued++;
 	start_ns = ktime_get_ns();
-	error = blkdev_issue_discard(ctx->backing->bdev, start_sector, sectors,
-				     GFP_NOIO);
+	error = blkdev_issue_discard(ctx->backing->bdev, range.start,
+				     range.end - range.start, GFP_NOIO);
 	ctx->segment_discard_wall_ns +=
 		swapz_elapsed_ns(start_ns, ktime_get_ns());
-	if (error == -EOPNOTSUPP) {
-		ctx->segment_discards_unsupported++;
-		return 0;
-	}
 	if (error) {
-		ctx->segment_discards_failed++;
+		if (error == -EOPNOTSUPP)
+			ctx->segment_discards_unsupported++;
+		else
+			ctx->segment_discards_failed++;
+		ctx->segment_trim_failures++;
 		return 0;
 	}
-	ctx->segment_discards_completed++;
-	ctx->segment_discard_sectors += sectors;
-	if (ctx->segment_trimmed)
-		WRITE_ONCE(ctx->segment_trimmed[segment], 1);
+	ctx->segment_trim_failures = 0;
+	ctx->segment_discard_sectors += range.end - range.start;
+	for (segment = run_first; segment < run_end; ++segment)
+		if (swapz_trim_covers(range,
+				      swapz_backing_data_sector(
+					      ctx, segment * SWAPZ_SEGMENT_BLOCKS),
+				      segment_sectors) &&
+		    !READ_ONCE(ctx->segment_trimmed[segment])) {
+			WRITE_ONCE(ctx->segment_trimmed[segment], 1);
+			covered++;
+		}
+	ctx->segment_discards_completed += covered;
 	return 0;
 }
 
 /*
- * A release removed the last mapping of a closed segment. TRIM is advisory but
- * irreversible, so it needs a proof from the whole map. Collect emptied
- * segments until one scan is worth about 0.3 ms for each of them, then prove
- * and TRIM them together. Small maps trim at once. Segments that never reach a
- * batch are still trimmed by the recycle hook right before their reuse.
+ * Tell the device about every dead segment that it does not know yet, including
+ * data that an earlier boot left behind: no mapping survives a boot. One scan
+ * of the map proves all of them, so TRIM never depends on counters alone.
  */
-#define SWAPZ_TRIM_PROOF_PAGES_PER_SEGMENT 131072U
-
-static int swapz_segment_emptied(struct swapz_dm *ctx, swapz_u32 segment)
+static int swapz_trim_pass(struct swapz_dm *ctx, u64 start_ns, bool *finished)
 {
-	struct swapz_authority *a = &ctx->authority;
-	swapz_u32 index;
+	const swapz_u32 segment_sectors = SWAPZ_SEGMENT_BLOCKS * SWAPZ_SECTORS;
+	struct block_device *bdev = ctx->backing->bdev;
+	swapz_u32 unit, phase, run_first, run_end, first, last;
 	int error;
 
-	/* Without device support there is nothing to prove or to send. */
-	if (!bdev_max_discard_sectors(ctx->backing->bdev))
-		return swapz_discard_dead_segment(ctx, segment);
-	if (++ctx->segment_trims_pending <
-	    max(1U, ctx->logical_pages / SWAPZ_TRIM_PROOF_PAGES_PER_SEGMENT))
-		return 0;
-	ctx->segment_trims_pending = 0;
-	error = swapz_refresh_dead_proofs(a);
+	*finished = false;
+	unit = max(bdev_discard_granularity(bdev) >> SECTOR_SHIFT, 1U);
+	phase = (bdev_discard_alignment(bdev) >> SECTOR_SHIFT) % unit;
+	error = swapz_refresh_dead_proofs(&ctx->authority);
 	if (error)
 		return error;
-	for (index = 0; index < ctx->segment_count; ++index) {
-		if (!a->segment_proven_dead[index] ||
-		    !ctx->segment_program_counts[index] ||
-		    READ_ONCE(ctx->segment_trimmed[index]))
+	for (run_first = 0; run_first < ctx->segment_count;
+	     run_first = run_end) {
+		sector_t run_start = swapz_backing_data_sector(
+			ctx, run_first * SWAPZ_SEGMENT_BLOCKS);
+
+		run_end = run_first + 1U;
+		if (!swapz_trim_candidate(ctx, run_first))
 			continue;
-		error = swapz_discard_dead_segment(ctx, index);
-		if (error)
-			return error;
-		cond_resched();
+		while (run_end < ctx->segment_count &&
+		       swapz_trim_candidate(ctx, run_end) &&
+		       swapz_backing_data_sector(
+			       ctx, run_end * SWAPZ_SEGMENT_BLOCKS) ==
+			       run_start + (sector_t)(run_end - run_first) *
+						   segment_sectors)
+			++run_end;
+		ctx->segment_discards_eligible += run_end - run_first;
+		for (first = run_first; first < run_end; first = last + 1U) {
+			struct swapz_trim_range range;
+
+			last = first;
+			if (READ_ONCE(ctx->segment_trimmed[first])) {
+				ctx->segment_discards_skipped_already_trimmed++;
+				continue;
+			}
+			while (last + 1U < run_end &&
+			       last + 1U - first < SWAPZ_TRIM_COMMAND_SEGMENTS &&
+			       !READ_ONCE(ctx->segment_trimmed[last + 1U]))
+				++last;
+			range = swapz_trim_select(
+				run_start,
+				run_start + (sector_t)(run_end - run_first) *
+						    segment_sectors,
+				run_start + (sector_t)(first - run_first) *
+						    segment_sectors,
+				run_start + (sector_t)(last - run_first) *
+						    segment_sectors,
+				segment_sectors, unit, phase);
+			if (range.start == range.end)
+				continue;
+			error = swapz_trim_send(ctx, range, run_first, run_end);
+			if (error)
+				return error;
+			cond_resched();
+			if (ctx->segment_trim_failures ||
+			    swapz_elapsed_ns(start_ns, ktime_get_ns()) >=
+				    SWAPZ_TRIM_PASS_NS ||
+			    !swapz_trim_quiet(ctx))
+				return 0;
+		}
 	}
+	*finished = true;
 	return 0;
+}
+
+static void swapz_trim_when_quiet(struct swapz_dm *ctx)
+{
+	u64 start_ns, end_ns;
+	bool finished;
+	int error;
+
+	if (!swapz_trim_wanted(ctx))
+		return;
+	mutex_lock(&ctx->ordered_owner);
+	if (swapz_trim_wanted(ctx) && swapz_trim_quiet(ctx)) {
+		start_ns = ktime_get_ns();
+		error = swapz_trim_pass(ctx, start_ns, &finished);
+		end_ns = ktime_get_ns();
+		ctx->segment_trim_next_ns = end_ns +
+			SWAPZ_TRIM_TIME_SHARE * swapz_elapsed_ns(start_ns, end_ns);
+		if (finished)
+			WRITE_ONCE(ctx->segment_trims_pending, 0);
+		if (error)
+			swapz_fail(ctx, error);
+	}
+	mutex_unlock(&ctx->ordered_owner);
 }
 
 /* Private read-slot lower adapter. It never mutates target counters: the
@@ -4781,7 +4896,7 @@ retry_relocation:
 		rotation_committed = true;
 		swapz_gc_recovery_clear(ctx);
 		/* Only now is the old foreground victim a dead reserve. */
-		error = swapz_discard_dead_segment(ctx, victim);
+		error = swapz_retire_dead_segment(ctx, victim);
 		if (error) {
 			swapz_fail(ctx, error);
 			goto out;
@@ -6382,7 +6497,7 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 		}
 		if (!error && became_dead &&
 		    old_segment != ctx->authority.open_segment)
-			error = swapz_segment_emptied(ctx, old_segment);
+			error = swapz_retire_dead_segment(ctx, old_segment);
 		if (error) {
 			if (!swapz_gc_recovery_retryable_propagated_write_error(
 				    ctx->gc_recovery.active,
@@ -6787,13 +6902,12 @@ static int swapz_discard(struct swapz_dm *ctx, struct bio *bio)
 			return error;
 		/*
 		 * Upper DISCARD already owns the ordered worker and has removed the
-		 * final authoritative mapping of a CLOSED segment. A later allocator
-		 * recycle skips a segment that was already trimmed here. Device
-		 * DISCARD failures remain advisory in the helper.
+		 * final authoritative mapping of a CLOSED segment. The device hears
+		 * about it in the next quiet moment.
 		 */
 		if (became_dead &&
 		    old_segment != ctx->authority.open_segment) {
-			error = swapz_segment_emptied(ctx, old_segment);
+			error = swapz_retire_dead_segment(ctx, old_segment);
 			if (error)
 				return error;
 		}
@@ -8568,6 +8682,7 @@ static void swapz_worker(struct work_struct *work)
 	bio_list_init(&ctx->deferred_upper_completions);
 	mutex_unlock(&ctx->ordered_owner);
 	swapz_deliver_bio_list(ctx, &ready);
+	swapz_trim_when_quiet(ctx);
 }
 
 /*
@@ -8582,8 +8697,8 @@ static void swapz_worker(struct work_struct *work)
  * (under the owner mutex and queue_lock) proves: no staged window, no in-flight
  * run to finalize, no queued follower to aggregate, a learned isolated stream
  * the ordinary policy would close at once, a nonzero READY representation
- * (zero elision may issue a synchronous segment DISCARD) and placement inside
- * the open segment (no GC or segment-recycle DISCARD). The one-record window
+ * (zero elision may retire a segment) and placement inside the open segment
+ * (no GC, no segment recycle). The one-record window
  * then detaches as an immutable K=1 run; lower completion wakes the ordered
  * worker, which finalizes, publishes and acknowledges as for any detached run.
  * Any other outcome restores the untouched descriptor at the FIFO head and
@@ -9638,8 +9753,12 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		ti->error = "Cannot initialize incremental GC victim accounting";
 		goto fail;
 	}
-	ctx->authority.dead_segment_recycle = swapz_discard_dead_segment;
+	ctx->authority.dead_segment_recycle = swapz_retire_dead_segment;
 	ctx->authority.dead_segment_recycle_opaque = ctx;
+	/* Nothing is mapped yet: the first quiet moment tells the device that
+	 * whatever an earlier boot wrote here is garbage. */
+	ctx->segment_trims_pending =
+		swapz_trim_batch_segments(ctx->logical_pages);
 	if (swapz_constructor_test_should_fail(
 		    SWAPZ_CONSTRUCTOR_FAIL_AFTER_AUTHORITY)) {
 		error = -ENOMEM;

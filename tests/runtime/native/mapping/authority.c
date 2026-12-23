@@ -1815,7 +1815,7 @@ static int test_discard_range_prevalidation_blocks_late_sidecar_corruption(void)
 	/*
 	 * A non-authoritative physical liveness entry in a segment that this
 	 * range would make dead must be refused before the first page changes.
-	 * This is exactly the later swapz_discard_dead_segment() corruption
+	 * This is exactly the later swapz_retire_dead_segment() corruption
 	 * check, moved into the allocation-free transactional preflight.
 	 */
 	test_mapped_pages[1] = 1U;

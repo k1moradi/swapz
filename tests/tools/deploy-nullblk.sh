@@ -1166,9 +1166,8 @@ note "LIVE_GC_PRESSURE=rounds:$gc_round_count write_wall_ns:$gc_write_wall_ns ba
    gc_pages > 0 && gc_read > 0 && gc_write > 0 &&
    gc_read_reqs > 0 && gc_write_reqs > 0 &&
    gc_victim != gc_destination &&
-   gc_discards_eligible >= gc_victims &&
-   gc_discards_issued == gc_discards_completed &&
-   gc_discards_completed >= gc_victims &&
+   gc_discards_eligible >= gc_discards_completed &&
+   gc_discards_issued > 0 && gc_discards_issued <= gc_discards_completed &&
    gc_discards_unsupported == 0 && gc_discards_failed == 0 &&
    gc_discard_sectors == gc_discards_completed * 2048 &&
    gc_round_count == 5 && gc_write_wall_ns > 0 &&
@@ -1194,10 +1193,9 @@ note "PASS_LOADED_GC_PRESSURE=rounds:$gc_round_count write_wall_ns:$gc_write_wal
 timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fail "cannot remove live-GC qualification mapping"
 OWN_DM=0
 
-# ID70c: upper DISCARD is already serialized by the ordered worker. Prove that
-# invalidating the final mapping in a CLOSED 1MiB segment immediately issues
-# one lower whole-segment TRIM, then prove later allocator reuse observes
-# ID70a's successful-TRIM state and skips a duplicate pre-write DISCARD.
+# TRIM is sent in quiet moments only: first for everything that the device still
+# holds from before this mapping, then once for a segment that upper DISCARD
+# empties, and never in front of an overwrite.
 note "START_LOADED_DISCARD_TRIM"
 UUID="SWAPZ-TEST-$TOKEN-discardtrim"
 dmsetup create "$DMNAME" --uuid "$UUID" \
@@ -1210,18 +1208,23 @@ swapz_verify_owned_dm_node
 timeout --signal=TERM --kill-after=5s 30s "$ORACLE" \
     "/dev/mapper/$DMNAME" --raw-write-series 257 0 ||
     fail "discard-time TRIM setup write failed"
+# The first pass covers the free segments. Wait out its share of the time.
+sleep 1
 trim_before="$(dmsetup status "$DMNAME")"
 trim_completed_before="$(status_u64 "$trim_before" segment_discards_completed)" ||
     fail "discard-time TRIM status lacks completion count"
 trim_sectors_before="$(status_u64 "$trim_before" segment_discard_sectors)" ||
     fail "discard-time TRIM status lacks sector count"
-trim_skips_before="$(status_u64 "$trim_before" segment_discards_skipped_already_trimmed)" ||
-    fail "discard-time TRIM status lacks duplicate-skip count"
+trim_issued_before="$(status_u64 "$trim_before" segment_discards_issued)" ||
+    fail "discard-time TRIM status lacks command count"
+trim_opened_before="$(status_u64 "$trim_before" segment_program_sum)" ||
+    fail "discard-time TRIM status lacks segment-open sum"
 discard_pages_before="$(status_u64 "$trim_before" discarded)" ||
     fail "discard-time TRIM status lacks upper discard count"
 timeout --signal=TERM --kill-after=5s 20s "$ORACLE" \
     "/dev/mapper/$DMNAME" --discard-pages 0 256 ||
     fail "owned upper DISCARD failed"
+sleep 1
 trim_after_discard="$(dmsetup status "$DMNAME")"
 trim_completed_after="$(status_u64 "$trim_after_discard" segment_discards_completed)" ||
     fail "discard-time TRIM post-discard completion count missing"
@@ -1229,14 +1232,17 @@ trim_sectors_after="$(status_u64 "$trim_after_discard" segment_discard_sectors)"
     fail "discard-time TRIM post-discard sector count missing"
 trim_skips_after="$(status_u64 "$trim_after_discard" segment_discards_skipped_already_trimmed)" ||
     fail "discard-time TRIM post-discard skip count missing"
+trim_issued_after="$(status_u64 "$trim_after_discard" segment_discards_issued)" ||
+    fail "discard-time TRIM post-discard command count missing"
 discard_pages_after="$(status_u64 "$trim_after_discard" discarded)" ||
     fail "discard-time TRIM post-discard upper count missing"
-(( trim_completed_after - trim_completed_before == 1 &&
+(( trim_completed_before >= 32 && trim_issued_before <= 4 &&
+   trim_completed_after - trim_completed_before == 1 &&
+   trim_issued_after - trim_issued_before == 1 &&
    trim_sectors_after - trim_sectors_before == 2048 &&
-   trim_skips_after == trim_skips_before &&
    discard_pages_after - discard_pages_before == 256 &&
    $(status_u64 "$trim_after_discard" failed) == 0 )) ||
-    fail "upper DISCARD did not immediately reclaim exactly one closed segment"
+    fail "TRIM did not cover the free segments once and then exactly the emptied one: segments:$trim_completed_before->$trim_completed_after commands:$trim_issued_before->$trim_issued_after sectors:$trim_sectors_before->$trim_sectors_after"
 for trim_round in 1 2 3 4; do
     timeout --signal=TERM --kill-after=5s 60s "$ORACLE" \
         "/dev/mapper/$DMNAME" --raw-write-series 4096 "$trim_round" ||
@@ -1249,8 +1255,18 @@ trim_after_reuse="$(dmsetup status "$DMNAME")"
 trim_skips_reuse="$(status_u64 "$trim_after_reuse" segment_discards_skipped_already_trimmed)" ||
     fail "discard-time TRIM reuse skip count missing"
 trim_reuse_delta=$((trim_skips_reuse - trim_skips_after))
-(( trim_reuse_delta >= 1 && $(status_u64 "$trim_after_reuse" failed) == 0 )) ||
-    fail "later allocator reuse did not suppress prior discard-time TRIM"
+trim_completed_reuse="$(status_u64 "$trim_after_reuse" segment_discards_completed)" ||
+    fail "discard-time TRIM reuse completion count missing"
+trim_opened_reuse="$(status_u64 "$trim_after_reuse" segment_program_sum)" ||
+    fail "discard-time TRIM reuse segment-open sum missing"
+# Each segment can die at most once per opening, so more TRIMs than openings
+# would mean that the device was told the same thing twice.
+(( trim_completed_reuse - trim_completed_after <= trim_opened_reuse - trim_opened_before &&
+   trim_reuse_delta >= 1 &&
+   $(status_u64 "$trim_after_reuse" failed) == 0 &&
+   $(status_u64 "$trim_after_reuse" segment_discards_failed) == 0 )) ||
+    fail "TRIM repeated itself during reuse: segments:$trim_completed_after->$trim_completed_reuse openings:$trim_opened_before->$trim_opened_reuse"
+note "LOADED_TRIM_POLICY=first_segments:$trim_completed_before first_commands:$trim_issued_before reuse_segments:$((trim_completed_reuse - trim_completed_after)) reuse_openings:$((trim_opened_reuse - trim_opened_before))"
 note "PASS_LOADED_DISCARD_TRIM=pages:256 immediate_discards:1 immediate_sectors:2048 reuse_skips:$trim_reuse_delta verified_pages:4096"
 trim_open_before_remove="$(dmsetup info -c --noheadings -o open "$DMNAME" 2>/dev/null |
     tr -d '[:space:]')" || trim_open_before_remove=unknown

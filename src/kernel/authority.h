@@ -432,7 +432,7 @@ int swapz_mark_compressed_data_only(struct swapz_authority *authority,
 				    struct swapz_tx *transaction);
 /*
  * Read-only: 1 only if staging one `blocks` extent now reuses the open segment
- * with no segment pick/recycle (synchronous DISCARD callback) and no -ENOSPC.
+ * with no segment pick/recycle (whole-map proof) and no -ENOSPC.
  * Lets a caller that may not wait for lower I/O prove allocation is I/O-free.
  */
 int swapz_open_segment_fits(const struct swapz_authority *authority,

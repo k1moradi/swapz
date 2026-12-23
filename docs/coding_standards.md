@@ -255,8 +255,18 @@ a source of recovered metadata.
   reuse. Open segments and GC destinations never hold one, and publication into a
   proven segment is `-EUCLEAN`. Never derive a proof from the counters it checks.
 - Freeing or overwriting pages must not scan the map. Check the touched segments
-  through their page lists. Without device DISCARD support do no TRIM work at all;
-  with it, batch emptied segments so that one scan serves many.
+  through their page lists.
+- TRIM (`trim-policy.h`) is sent only when it can help the device:
+  - never without DISCARD support, and never again after three failures in a row;
+  - never in front of a reuse, because the overwrite tells the device the same;
+  - only whole device units (`discard_granularity`, often 4 MiB on SD cards), and only
+    once until the next write;
+  - only while no accepted I/O waits, one command of about 64 MiB at a time, and for at
+    most 1/20 of the time;
+  - for all proven dead segments; a new mapping starts with one pass over everything that
+    an earlier boot left behind.
+
+  One map scan proves a whole batch. Everything goes through `swapz_trim_when_quiet()`.
 - Releasing a shared extent must be bounded by the segment, never by
   `logical_pages`.
 - GC selects victims by scanning segments and relocates through the per-segment
@@ -268,8 +278,7 @@ a source of recovered metadata.
   `swapz_authority_capacity_window()`.
 - Multi-page DISCARD validates the whole range before changing anything and
   restores its temporary counts on every path.
-- Remember a successful segment DISCARD and skip repeats until the next lower
-  WRITE. DISCARD failure is advisory; an ownership mismatch is fatal.
+- DISCARD failure is advisory; an ownership mismatch is fatal.
 - Segment-open counts are allocator telemetry. Never describe them as wear.
 
 ## Kernel: codec and delta64

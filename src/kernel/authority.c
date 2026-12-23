@@ -1945,7 +1945,7 @@ static int swapz_stage_policy(struct swapz_authority *a,
  * Read-only placement proof for a caller that must never wait for lower I/O.
  * Returns 1 only when swapz_stage_policy() would place one `blocks` extent in
  * the CURRENT open segment: no dead-segment pick (whose recycle callback may
- * issue a synchronous DISCARD), no append-only tail skip and no -ENOSPC.
+ * wait for a proof of the whole map), no append-only tail skip and no -ENOSPC.
  * Any staged/in-flight transaction, GC allocation or unknown cursor returns 0.
  * The caller owns the serialized authority; this mutates nothing.
  */

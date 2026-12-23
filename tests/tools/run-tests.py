@@ -1963,7 +1963,7 @@ def parse_loaded_correctness(output):
             gc_victim_max_evictions < gc_victim_min_evictions or
             gc_victim_max_evictions > gc_victims or
             gc_last_victim == gc_last_destination or
-            gc_segment_discards < gc_victims or
+            gc_segment_discards <= 0 or
             gc_segment_discard_sectors != gc_segment_discards * 2048 or
             gc_discard_unsupported or gc_discard_failed or
             gc_verified_pages != 4096):

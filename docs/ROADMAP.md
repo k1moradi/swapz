@@ -25,7 +25,7 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Idea | What would justify it |
 | --- | --- |
 | Replace a package whose kernel was purged | Needed before the second kernel update removes the packaged kernel. `make uninstall` then refuses, because DKMS removed the module that it checks. Swap is not affected |
-| Asynchronous segment DISCARD | Measured stalls. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
+| Asynchronous segment DISCARD | Measured stalls although TRIM waits for quiet moments. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
 | Exact-content deduplication (59) | Measured overlap in real content. Needs full byte comparison, reference counts and copy-on-write |
@@ -49,7 +49,7 @@ The full rows, numbers and evidence are in `docs/ROADMAP.md` at commit `3c176525
 | 4, 7, 104 | Unbound preparation queue; CPU-bound ordered queue |
 | 9, 10 | Payload CRC during preparation; immutable metadata validated once |
 | 28, 44, 71 | Exact mapped-page count per segment; O(1) dead-segment rejection; one map scan proves all dead segments |
-| 29, 70 | Whole-segment DISCARD with duplicate suppression |
+| 29, 70 | DISCARD only when it helps the device: whole device units, in quiet moments, once per write, never before a reuse |
 | 33 | The kernel's CRC32C |
 | 36, 93 | ID36 pressure gate with a preallocated native replay |
 | 39, 65, 129 | Independent READ fan-out over eight slots, RAW included; no helper workqueue |
