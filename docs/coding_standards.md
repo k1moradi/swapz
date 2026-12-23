@@ -76,6 +76,8 @@ a source of recovered metadata.
 - Every commit that changes `src/`, `tests/`, `packaging/`, workflows, `Makefile`
   or `dkms.conf` updates the governing standard in the same commit. See
   [CI rules](compile.md#ci-rules).
+- Before pushing, `git diff --check HEAD^ HEAD` must print nothing. CI checks every
+  commit for whitespace errors, and a published commit cannot be repaired.
 - **Documents state what is true now.** Edit or delete a statement when it stops
   being true. Do not append dated sections; record a settled decision as one row
   in ROADMAP and leave the story to Git history.

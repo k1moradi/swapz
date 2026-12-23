@@ -3422,4 +3422,3 @@ int swapz_read_authoritative_peeked(const struct swapz_authority *a,
 }
 
 #endif /* !__KERNEL__ */
-
