@@ -29,7 +29,7 @@ PINS = {
 # The pre-integration helper pins remain tied to the exact historical witness.
 HISTORICAL_COMMIT = "aab4d623f9c0be47e834ed8166183e369cf46468"
 CURRENT_PINS = PINS | {
-    str(MODEL.relative_to(ROOT)): "06f68fd69a64b1d895827f4919819f60f9ee15b3",
+    str(MODEL.relative_to(ROOT)): "b98edf4a4fc4e38dc28d4c06c5b2e5d016dad2e2",
     str(STAGING.relative_to(ROOT)): "72000c8702e4ebf9c1e19b52d69736e0c2b4affb",
 }
 FROZEN = {

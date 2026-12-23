@@ -22318,3 +22318,14 @@ floor, exact attribution, byte oracle and ownership stops are unchanged.
 
 `zswap-cooperation.py` reports the exact `swapz_worker` CPU notice described
 above as a count. Every other swapz, device or kernel error still fails it.
+
+## Chained verifier pins
+
+Several host verifiers pin the exact blob of another verifier as well as of
+product sources. Updating a reviewed current pin therefore changes the pinned
+hash of the file that holds it. After any change to a pinned product source,
+repeat the search for each changed file's previous blob across `tests/` and
+`.github/` until no stale value remains, and leave the separate historical pins
+unchanged. On 2026-12-22 commit `4d158326` updated the direct `authority.c`
+pins only; the two jobs that pin `round092-shared-storage-value-verify.py`
+failed on that stale helper hash, not on product behavior.

@@ -31,9 +31,9 @@ PINNED_CURRENT = PINNED_OVERLAY | {
     'tests/runtime/native/fixtures/round145-typed-transfer-owner.c':
         'c12c03848bbb617050c2ca628d45181372dbccfb',
     'tests/tools/round145-typed-transfer-owner-verify.py':
-        '232cd8bc3f36c12d8a531fe241a3a423a9fb4482',
+        '6965ce4dc2ed20996736bec2679ca08c3f46315b',
     'tests/tools/round145-decoder-bridge-drain-verify.py':
-        '7d6b08b9925be2cbdb769115693a9c75efd013b3',
+        '3bebd209b0f1275c9ce20ce233caf44e6dfe8708',
 }
 FLAGS = ("-std=c2x", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
          "-fsanitize=address,undefined", "-fno-sanitize-recover=all",

@@ -46,7 +46,7 @@ STAGING = "tests/tools/round085-original-decode-verify.py"
 HELPER = "tests/tools/round080-original-lzo1x-independent-decoder-verify.py"
 FIXTURE = "tests/runtime/native/fixtures/round149-current-gated-decoder.c"
 PINS = {"src/kernel/" + name: digest for name, digest in KERNEL.items()} | {
-    HARNESS: "777adb749315dae8dad23ec2cf64a9bc84e15055",
+    HARNESS: "e75d4d2f0e61940162e804f80195dfb81445958e",
     STAGING: "72000c8702e4ebf9c1e19b52d69736e0c2b4affb",
     HELPER: "c2bd6a4d35bc8261e94743f92166b7c436d3c1f2",
     "tests/tools/current_source_qualification.py": "5f7c7fb19be35605d65b528401c80c591d194385",
