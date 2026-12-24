@@ -355,6 +355,7 @@ Only the partition authorized for that host in
 
 - Shutdown with swapz as the default swap.
 - Sustained GC near full on real hardware, and endurance.
+- More than 2^32 extents in one start; see [ROADMAP](ROADMAP.md#open-ideas).
 - The frozen physical acceptance policy: not met.
 - Production qualification on ARM64 hardware.
 - A supported kernel range: none is defined. Another kernel gets the RAM self-test at its

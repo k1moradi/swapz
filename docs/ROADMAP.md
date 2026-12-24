@@ -28,6 +28,7 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Larger device writes on flash that is slow to write | A quiet comparison of 64 KiB to 1 MiB writes, interleaved, on the USB stick. The first attempt drowned in the noise of other programs |
 | Asynchronous segment DISCARD | Measured stalls although TRIM waits for quiet moments. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
 | zswap's share of RAM (`max_pool_percent`, now the kernel's 20) | The first requirements asked for a few percent, chosen by measurement. Compare run time, writes to the partition and `MemAvailable` at 5, 10 and 20 percent under real memory pressure |
+| Extent sequence numbers that can wrap | A device that writes 16 TiB or more between two starts of swapz. The number has 32 bits and never wraps: after 2^32 extents swapz refuses every WRITE until it is started again. At 10,000 extents per second that takes five days; the USB stick is far slower |
 | Choose GC victims by cost per freed block | A mix where the cheapest victim frees little. Today the choice counts only the cost of the move |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
@@ -41,7 +42,9 @@ not; see [Kernel updates](compile.md#kernel-updates).
 
 Search this list before proposing an optimization. IDs are stable. A closed idea
 reopens only with a new workload, device or mechanism, not a repeat of the same test.
-The full rows, numbers and evidence are in `docs/ROADMAP.md` at commit `3c176525`.
+The full rows, numbers and evidence are in `docs/ROADMAP.md` at commit `3c176525`. The 165
+zswap rounds in `docs/handoff/zswapz` there nearly all served the closed handoff route. Their
+conclusions were reviewed on 2026-12-24; what still applies is in this file.
 
 ### In the product
 
@@ -116,6 +119,7 @@ The full rows, numbers and evidence are in `docs/ROADMAP.md` at commit `3c176525
 | 165 to 168, 171 | Ready-prefix dispatch, wake suppression, submitter placement, early snapshot release |
 | 179 to 181 | Seal-ahead, append to an active window, successor-first dispatch |
 | none | Ordinary swap as a fallback when swapz cannot start: owner decision |
+| none | Storing a page uncompressed when compression saves no block: the device traffic is the same, and GC can still pack the compressed form with others |
 | none | Joint compression of several pages and bounded page retry: measured cost too high |
 | none | Direct compressed handoff from zswap: needs a patched kernel; the stock route works |
 | none | zstd inside swapz: extents are whole 4 KiB blocks, so a better ratio seldom saves one. Synthetic pages, rounds 136 to 140 at `3c176525`: page by page 5% fewer blocks for four times the encoding time (p95); one frame per extent 0.7%; regrouped extents 6.6%, but a 4 KiB read decodes 116 KiB and takes 24 us instead of 0.9 us. In zswap zstd does help; see [context.md](context.md#5-zswap-in-front-of-swapz) |
