@@ -1135,7 +1135,7 @@ start_now()
 		fail "swapz is already running"
 	fi
 	[ -z "$(awk 'NR > 1' "$proc_root/swaps")" ] ||
-		fail "another swap area is active; turn it off with swapoff first"
+		fail "another swap area is active; turn it off first"
 	# systemd remembers an ordinary swap area that was just turned off.
 	systemctl daemon-reload || fail "systemd reload failed"
 	rm -f -- "$start_request"
@@ -1146,7 +1146,7 @@ start_now()
 	# The service refuses a direct start, so a unit that needs it starts it.
 	systemd-run --quiet --wait --collect -p Requires=swapz-primary-mapper.service \
 		-p After=swapz-primary-mapper.service /bin/true ||
-		fail "swapz did not start, and no swap is active; see journalctl -b -u swapz-primary-mapper, then turn ordinary swap on with swapon"
+		fail "swapz did not start, and no swap is active; see journalctl -b -u swapz-primary-mapper, then turn ordinary swap on again"
 	systemctl is-active --quiet swapz-primary-mapper.service ||
 		fail "swapz did not stay active; see journalctl -b -u swapz-primary-mapper"
 	systemctl start swapz-primary-runtime-health.service ||

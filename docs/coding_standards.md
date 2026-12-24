@@ -416,6 +416,8 @@ UUID is compiled in.
 
 ## systemd units, generator and observers
 
+- `swapz-primary-boot-verify` never changes swap itself. It holds no swap command, not even
+  in a message; `start-now` asks systemd to start the service that owns swap.
 - The mapper service is the only owner of `swapon` and `swapoff`. The `.swap` unit
   is a passive, static view with `DefaultDependencies=no`; never enable or start it.
 - The mapper service runs in the host's mount namespace. `swapon` pins the device path

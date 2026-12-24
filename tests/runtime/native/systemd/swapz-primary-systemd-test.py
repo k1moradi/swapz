@@ -3873,7 +3873,7 @@ class BootVerifierTests(unittest.TestCase):
                 self.assert_activation_revoked()
         self.write_proc_swaps(active=True)
         failed = self.run_verifier("start-now")
-        self.assertIn("turn it off with swapoff first", failed.stderr)
+        self.assertIn("another swap area is active; turn it off first", failed.stderr)
         self.assertFalse((self.report / "start-now").exists())
 
     def test_start_request_must_be_private_and_for_this_boot(self) -> None:

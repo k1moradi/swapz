@@ -292,6 +292,8 @@ Method, models and thresholds are in [benchmark.md](benchmark.md). In qualificat
   report is durable before it returns. `start-now` permits one start in the armed boot: test
   that the permission is private, bound to the boot and used once, that every other check
   still refuses, and that this boot never reports PASS.
+- `swapz-primary-boot-verify` contains no swap command, not even in a message. The test
+  matches the whole script, so describe such a step in words.
 - `swapz-primary-kernel` runs against mocks of every privileged tool. Fail each
   self-test step in turn, stop it with a signal, and require that nothing it created
   remains. Shell `errexit` is off inside conditions and `&&` lists, so only a failed step
