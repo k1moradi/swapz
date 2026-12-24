@@ -67,8 +67,8 @@ The rules for using a real device are in
 [AGENT_CONTEXT.md](AGENT_CONTEXT.md#authorized-storage). There are two kinds of run.
 
 **Development trials** compare ordinary swap and swapz once, one after the other. They
-are directional; background load can differ between the two halves. The result of
-2026-12-22 is in [AGENT_CONTEXT.md](AGENT_CONTEXT.md#current-state).
+are directional; background load can differ between the two halves. A comparison with real
+programs behind zswap is in [context.md](context.md#5-zswap-in-front-of-swapz).
 
 **The frozen policy** decides formal acceptance. It lives in
 [`production-acceptance.json`](production-acceptance.json) and in the amendment

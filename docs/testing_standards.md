@@ -104,7 +104,8 @@ everything else. It needs clean `main` equal to `origin/main`, passwordless `sud
   safely bounded physical-host recovery and swap checks.
 - A background build on the host invalidates timing evidence. Start on a quiet host.
 - Hang limits must allow for slow flash: this host has shown syncs of 27 seconds and file
-  system checkpoints of 37. A 5-second limit on writing a log once failed a passing suite.
+  system checkpoints of 37. Limits of 5 seconds, on writing a log and on a `make` that only
+  has to fail, stopped correct builds. The Make tests allow 180.
   Never raise a limit that measures the product.
 
 ## Source, report and publication rules
@@ -122,8 +123,6 @@ everything else. It needs clean `main` equal to `origin/main`, passwordless `sud
   change the verdict.
 - Privileged helpers never run Git. The unprivileged parent passes them the source.
 - Git runs without prompts in its own session, and a timeout ends only that session.
-- A timeout that only guards against a hang is long, 180 s in the Make tests. Shared flash
-  storage stalls for 21 s, and a short guard then fails a correct build.
 
 ## Failure reports
 
@@ -225,8 +224,9 @@ before and after.
   half. No WRITE may be refused, every page must read back exactly, and GC may move at
   most 6 pages per overwrite, at least 16 per command. Smaller logical sizes on the same
   device cannot replace this: they never run out of free segments.
-- **TRIM:** nothing before the first WRITE, the free segments once after it, then exactly one command for a segment that upper
-  DISCARD empties, and never more TRIMs than segment openings. The policy itself runs
+- **TRIM:** nothing before the first WRITE, the free segments once after it, then exactly
+  one command for a segment that upper DISCARD empties, and never more TRIMs than segment
+  openings. The policy itself runs
   natively against a device model with several unit sizes, offsets and bad-page gaps,
   which checks that every command covers only dead data and only whole units.
 - **Read-ahead:** reading 4096 pages back in order needs at most one device command per 16

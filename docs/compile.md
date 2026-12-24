@@ -197,28 +197,29 @@ systemd turn ordinary swap off again whenever a service starts.
 ## Stop swapz in this boot
 
 Do this before a full test or an upgrade. It moves the swapped pages back to RAM, so free
-memory first if much is swapped out.
+memory first if much is swapped out. The service accepts no direct stop command. Stop it as a
+shutdown does, through a dependency:
 
 ~~~sh
-sudo systemctl stop swapz-primary-runtime-health.service
-sudo swapzctl primary stop
+sudo systemd-run --wait --collect \
+  -p Conflicts='swapz-primary-mapper.service swapz-primary-runtime-health.service' \
+  -p After='swapz-primary-mapper.service swapz-primary-runtime-health.service' /bin/true
+journalctl -b -u swapz-primary-mapper | grep PRIMARY_STOP= | tail -1
+~~~
+
+`PRIMARY_STOP=COMPLETE` must appear before you continue. Then either start swapz again with
+`sudo swapz-primary-boot-verify start-now`, or turn ordinary swap on, so that a memory
+shortage does not kill programs during a test:
+
+~~~sh
 sudo swapon /dev/sdXN
 ~~~
 
-`PRIMARY_STOP=COMPLETE` must appear before you continue. The last line turns ordinary swap
-on, so that a memory shortage does not kill programs during the test. Turn it off again
-before arming.
-
-The installer refuses while the record of the finished run exists in `/run/swapz`. systemd
-removes it when the mapper service stops. That service accepts no direct stop command, so
-stop it through a dependency, and only after `PRIMARY_STOP=COMPLETE`:
+Before an uninstall, also disable the units:
 
 ~~~sh
-sudo systemd-run --wait --collect -p Conflicts=swapz-primary-mapper.service /bin/true
 sudo systemctl disable swapz-primary-mapper.service swapz-primary-boot-verify.service swapz-primary-runtime-health.service
 ~~~
-
-The service then shows as failed, because there is nothing left to stop.
 
 ## Return to ordinary swap
 

@@ -16,17 +16,16 @@ Last updated 2026-12-24.
 - **zswap in front of it uses zstd**, set in `/etc/tmpfiles.d/zswap-compressor.conf`. It was
   still set after a reboot. Behind it swapz writes 61% to 73% less to the partition than
   ordinary swap. Numbers: [context.md](context.md#5-zswap-in-front-of-swapz).
-- **Since `dfd2093d`**, whose kernel source `d68971f7` still has: a completely full device with incompressible pages no longer refuses
-  WRITEs. On a full 768 MiB RAM device in 25 s: 2,515 refused before, none now, and about 240
-  times as many pages overwritten. With USB-stick timing one GC pass takes 0.08 s instead of
-  0.8 s. Single and QD4 WRITEs on a device with free space are as fast as before.
+- **Full device:** with incompressible pages on a completely full device no WRITE is refused.
+  On a full 768 MiB RAM device in 25 s, versions before `dfd2093d` refused 2,515, and about
+  240 times fewer pages were overwritten. With USB-stick timing one GC pass takes 0.08 s
+  instead of 0.8 s. `d68971f7` has the same kernel source.
 - **Proven:** the complete `make test_full` for `dfd2093d` and the install scope for
   `d68971f7`. On the active default swap, 98,304 pages behind zswap, none wrong (`dfd2093d`).
   systemd stopped `d68971f7`, in the order a shutdown uses, with 605 MiB in use: 4.8 s,
   `PRIMARY_STOP=COMPLETE`, nothing left over, every byte intact, and the health monitor
-  logged its last totals.
-  The build and RAM self-test for a new kernel passed here and refused a module that returns
-  one wrong bit.
+  logged its last totals. The build and RAM self-test for a new kernel passed here and
+  refused a module that returns one wrong bit.
 - **This stick limits writes.** swapz writes of about 70 KiB took 37 to 53 ms on average, reads
   2 to 7 ms. A plain file showed the same: 64 KiB took 2 ms or more than a second, depending on
   the stick's own housekeeping. On a RAM model without that, ordered swap-in is 10 times faster

@@ -126,7 +126,8 @@ loads that need 2 and 2.5 times their memory limit, four runs each, means:
 | Written per MiB that reached swapz | 0.41 | 0.40 | 0.27 | 0.27 |
 
 The written and read amounts of the two compressors never overlapped; the times of the data
-load did. A tmpfiles.d line sets it at boot and loads the zstd module:
+load did. `zswap.enabled=1` on the kernel command line turns zswap on. A tmpfiles.d line
+selects zstd at boot and loads its module:
 
 ~~~text
 w- /sys/module/zswap/parameters/compressor - - - - zstd

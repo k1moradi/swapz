@@ -40,9 +40,9 @@ since the mapper was created, not current usage.
 ## Status
 
 The state of the host, what is proven and what is not is in
-[AGENT_CONTEXT.md](AGENT_CONTEXT.md#current-state). The latest full test is
-[`test_results.json`](../test_results.json). A PASS there covers RAM and integration
-for that commit only.
+[AGENT_CONTEXT.md](AGENT_CONTEXT.md#current-state). The latest test report is
+[`test_results.json`](../test_results.json). A PASS there covers only that commit and the
+scope that the report names.
 
 ## Repository layout
 

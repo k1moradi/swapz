@@ -14,8 +14,7 @@ What to do next, and what has already been decided. Rules for the code are in
    `SWAPZ_RUNTIME_TOTALS` lines; see [compile.md](compile.md#make-swapz-the-primary-swap).
 1. **Frozen acceptance policy:** service, sustained and anonymous-swap cohorts, if the
    owner wants formal production sign-off.
-1. **Performance**, only after the above: SATA and NVMe mixed loads and fast QD4 still
-   trail raw.
+1. **Performance**, only after the above: SATA and NVMe mixed loads still trail raw.
 
 Each new swapz version needs `make test_full SCOPE=install`, install and arming; see
 [Make swapz the primary swap](compile.md#make-swapz-the-primary-swap). Kernel updates do
@@ -29,7 +28,6 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Larger device writes on flash that is slow to write | A quiet comparison of 64 KiB to 1 MiB writes, interleaved, on the USB stick. The first attempt drowned in the noise of other programs |
 | Asynchronous segment DISCARD | Measured stalls although TRIM waits for quiet moments. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
 | zswap's share of RAM (`max_pool_percent`, now the kernel's 20) | The first requirements asked for a few percent, chosen by measurement. Compare run time, writes to the partition and `MemAvailable` at 5, 10 and 20 percent under real memory pressure |
-| Read-ahead that stops when its pages are not used | A load where the extra reading costs time. With zstd in zswap it saves time; see [context.md](context.md#5-zswap-in-front-of-swapz). With LZ4 a compile load asked for 154 MiB and swapz read 437 MiB; the time without read-ahead was not measured |
 | Choose GC victims by cost per freed block | A mix where the cheapest victim frees little. Today the choice counts only the cost of the move |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
