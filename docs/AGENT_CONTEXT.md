@@ -14,7 +14,8 @@ Last updated 2026-12-24.
   its first boot is still to come. `b432e3ee` before it started by itself in two boots, both
   reports PASS. The module for 7.0.0-48-generic is built from the same source.
 - **zswap in front of it uses zstd**, set in `/etc/tmpfiles.d/zswap-compressor.conf`. It was
-  still set after a reboot. Numbers: [context.md](context.md#5-zswap-in-front-of-swapz).
+  still set after a reboot. Behind it swapz writes 61% to 73% less to the partition than
+  ordinary swap. Numbers: [context.md](context.md#5-zswap-in-front-of-swapz).
 - **New in `dfd2093d`:** a completely full device with incompressible pages no longer refuses
   WRITEs. On a full 768 MiB RAM device in 25 s: 2,515 refused before, none now, and about 240
   times as many pages overwritten. With USB-stick timing one GC pass takes 0.08 s instead of

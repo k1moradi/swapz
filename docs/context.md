@@ -132,6 +132,25 @@ load did. A tmpfiles.d line sets it at boot and loads the zstd module:
 w- /sys/module/zswap/parameters/compressor - - - - zstd
 ~~~
 
+**swapz writes much less than ordinary swap behind the same zswap.** The same two loads with
+zstd on the same partition, 2026-12-24, order swapz, ordinary, ordinary, swapz, four runs
+each, means:
+
+| | Compile, ordinary | Compile, swapz | Data, ordinary | Data, swapz |
+| --- | --- | --- | --- | --- |
+| Pages that left zswap | 155 MiB | 151 MiB | 68 MiB | 68 MiB |
+| Written to the partition | 155 MiB | 60 MiB | 68 MiB | 18 MiB |
+| Write commands | 35,700 | 700 | 4,800 | 360 |
+| Read from the partition | 7 MiB | 24 MiB | 1.3 MiB | 4.6 MiB |
+
+swapz reads more because it reads ahead in 128 KiB chunks. In its last four runs 714 chunks
+replaced 2,535 single reads, and a chunk took 2.6 ms where a single read took 2.1 ms.
+
+The times are no clean measurement, because other builds ran during 14 of the 16 runs. The
+compile took 50 to 404 s with swapz and 295 to 488 s with ordinary swap; the data load took
+30 to 65 s and 56 to 366 s. In the only quiet run of each kind the compile took 50 s with
+swapz and 488 s with ordinary swap.
+
 ## 6. systemd and swap
 
 - systemd creates a swap unit from each `/etc/fstab` line, and one more for each other
