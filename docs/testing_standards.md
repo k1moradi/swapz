@@ -312,6 +312,8 @@ Method, models and thresholds are in [benchmark.md](benchmark.md). In qualificat
   missing one.
 - Health states: definite contradictions are FAIL, missing evidence is DEGRADED,
   pressure is WARN. Diagnostics never change the state.
+- Stop the monitor as systemd does, with one signal to every process, while it sleeps and
+  in the middle of a probe. Each stop logs the totals once and no health problem.
 
 ## Primary lifecycle tests
 

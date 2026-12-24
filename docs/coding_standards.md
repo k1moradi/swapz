@@ -453,7 +453,10 @@ UUID is compiled in.
   verifier and the health monitor allow 60 seconds for the kernel journal, and the
   activation guard 15 seconds per systemd query. A refusal there costs the boot its swap.
 - Never log raw journal text, device identities or paths. Log state changes, not
-  every poll.
+  every poll. The health monitor also logs `SWAPZ_RUNTIME_TOTALS` every six hours and when
+  it is stopped: polls per state and the target's counters. Without it, days of healthy
+  use would leave one line and no amounts. A trap can run while stderr is redirected, so
+  that line goes to a copy of stderr that was made at the start.
 - Hibernation is unsupported because the mapping is lost at power-off. The mapper
   and the sleep units each refuse to run while the other is active.
 

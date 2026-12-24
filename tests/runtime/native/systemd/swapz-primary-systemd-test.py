@@ -7,7 +7,7 @@ swapoff, a real mapper, or reboot.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 import ast
 import hashlib
 import os
@@ -4438,6 +4438,7 @@ class RuntimeHealthTests(unittest.TestCase):
                     ;;
                 table) printf '0 216641536 swapz 8:1 0 64 0 2 0 1 0 0\n'; exit "${MOCK_DM_TABLE_EXIT_CODE:-0}" ;;
                 status)
+                    [ -z "${MOCK_DM_STATUS_STARTED:-}" ] || : > "$MOCK_DM_STATUS_STARTED"
                     if [ "${MOCK_DM_STATUS_SLEEP:-0}" != 0 ]; then sleep "$MOCK_DM_STATUS_SLEEP"; fi
                     if [ "${MOCK_DM_STATUS_UNAVAILABLE:-0}" = 1 ]; then exit 1; fi
                     if [ -n "${MOCK_DM_STALL_COUNTER_FILE:-}" ]; then
@@ -5070,6 +5071,92 @@ class RuntimeHealthTests(unittest.TestCase):
         result = self.run_helper("monitor", env)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr.count("SWAPZ_RUNTIME_HEALTH="), 1)
+
+    def totals(self, stderr: str) -> list[dict[str, str]]:
+        return [dict(item.split("=", 1) for item in line.split()[1:])
+                for line in stderr.splitlines() if line.startswith("SWAPZ_RUNTIME_TOTALS ")]
+
+    def test_healthy_monitor_still_logs_its_totals(self) -> None:
+        # Days of normal use must leave evidence, not only one line at the start.
+        env = self.env.copy()
+        env["MOCK_DM_STATUS"] = (
+            "0 216641536 swapz failed=0 error=0 flush_err=0 segment_discards_failed=0 "
+            "upper_write_completed_err=0 endio_write_seen_err=0 endio_write_forced_err=0 "
+            "gc_victims=5 gc_pages=20 gc_no_headroom_skips=0 gc_reserve_segments_initial=2 "
+            "gc_reserve_segments_current=2 gc_destination_advances=0 window_gc_pressure=0 "
+            "logical_write=8192 logical_read=4096 physical_write=4096")
+        env["SWAPZ_PRIMARY_TEST_MAX_POLLS"] = "5"
+        env["SWAPZ_PRIMARY_TEST_TOTALS_POLLS"] = "2"
+        result = self.run_helper("monitor", env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.count("SWAPZ_RUNTIME_HEALTH="), 1)
+        totals = self.totals(result.stderr)
+        self.assertEqual([(t["event"], t["polls"], t["healthy"]) for t in totals],
+                         [("periodic", "2", "2"), ("periodic", "4", "4")])
+        self.assertEqual(totals[-1] | {
+            "warn": "0", "degraded": "0", "fail": "0", "swap_used_kib_max": "1024",
+            "logical_write": "8192", "logical_read": "4096", "physical_write": "4096",
+            "physical_read": "unavailable", "gc_victims": "5", "failed": "0"}, totals[-1])
+        for line in result.stderr.splitlines():
+            if line.startswith("SWAPZ_RUNTIME_TOTALS "):
+                for identity in (PARTUUID, ACTIVE_RUN_ID, "8:1", str(self.root)):
+                    self.assertNotIn(identity, line)
+
+    def test_totals_count_every_state(self) -> None:
+        env = self.env.copy()
+        env["MOCK_DM_STATUS_UNAVAILABLE"] = "1"
+        env["SWAPZ_PRIMARY_TEST_TOTALS_POLLS"] = "1"
+        totals = self.totals(self.run_helper("monitor", env).stderr)
+        self.assertEqual((totals[0]["degraded"], totals[0]["healthy"]), ("1", "0"))
+        self.assertEqual(totals[0]["logical_write"], "unavailable")
+
+    def stop_monitor(self, env: dict[str, str], ready: Callable[[], bool]) -> tuple[int, str]:
+        """Stop the monitor as systemd does: one signal to every process of the unit."""
+        log = self.root / "monitor.log"
+        with log.open("w") as stderr:
+            monitor = subprocess.Popen([str(self.helper), "monitor"], env=env, stderr=stderr,
+                                       start_new_session=True)
+            try:
+                deadline = time.monotonic() + 10
+                while not ready() and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                self.assertTrue(ready(), log.read_text())
+                for process in Path("/proc").glob("[0-9]*"):
+                    try:
+                        if int(process.joinpath("stat").read_text().rsplit(") ", 1)[1].split()[3]) == monitor.pid:
+                            os.kill(int(process.name), signal.SIGTERM)
+                    except (FileNotFoundError, ProcessLookupError):
+                        pass
+                status = monitor.wait(10)
+            finally:
+                if monitor.poll() is None:
+                    os.killpg(monitor.pid, signal.SIGKILL)
+                    monitor.wait()
+        return status, log.read_text()
+
+    def test_stopped_monitor_logs_the_last_totals(self) -> None:
+        env = self.env.copy()
+        env["SWAPZ_PRIMARY_TEST_MAX_POLLS"] = "0"
+        env["SWAPZ_PRIMARY_TEST_POLL_SECONDS"] = "30"
+        log = self.root / "monitor.log"
+        status, stderr = self.stop_monitor(env, lambda: "SWAPZ_RUNTIME_HEALTH=" in log.read_text())
+        self.assertEqual(status, 0, stderr)
+        self.assertEqual([(t["event"], t["gc_pages"]) for t in self.totals(stderr)], [("stop", "20")])
+        self.assertNotIn("Terminated", stderr)
+        # KillMode=control-group, the default, also ends the monitor's sleep.
+        self.assertNotIn("KillMode", read_text(RUNTIME_HEALTH_SERVICE))
+
+    def test_stop_during_an_observation_is_no_health_problem(self) -> None:
+        env = self.env.copy()
+        env["SWAPZ_PRIMARY_TEST_MAX_POLLS"] = "0"
+        env["MOCK_DM_STATUS_SLEEP"] = "1"
+        started = self.root / "status-started"
+        env["MOCK_DM_STATUS_STARTED"] = str(started)
+        status, stderr = self.stop_monitor(env, started.exists)
+        self.assertEqual(status, 0, stderr)
+        self.assertNotIn("SWAPZ_RUNTIME_HEALTH=", stderr)
+        self.assertEqual([(t["event"], t["polls"], t["gc_pages"]) for t in self.totals(stderr)],
+                         [("stop", "0", "20")])
 
     def test_monitor_logs_dm_info_observation_shape_changes(self) -> None:
         env = self.env.copy()

@@ -10,7 +10,8 @@ What to do next, and what has already been decided. Rules for the code are in
    host. Ordinary boots are proven, twice.
 1. **Run sustained load** on the real partition: high occupancy with incompressible
    pages, GC and overwrites, with byte-exact checks and bounded memory.
-1. **Endurance:** days of normal use with the health monitor's evidence.
+1. **Endurance:** days of normal use. The evidence is the health monitor's
+   `SWAPZ_RUNTIME_TOTALS` lines; see [compile.md](compile.md#make-swapz-the-primary-swap).
 1. **Frozen acceptance policy:** service, sustained and anonymous-swap cohorts, if the
    owner wants formal production sign-off.
 1. **Performance**, only after the above: SATA and NVMe mixed loads and fast QD4 still

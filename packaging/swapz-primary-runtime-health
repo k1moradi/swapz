@@ -32,6 +32,8 @@ etc_root=/etc
 runtime_state_base=/run/swapz
 poll_seconds=60
 max_polls=0
+# Six hours. A healthy monitor is silent otherwise, which proves nothing.
+totals_polls=360
 stall_poll_threshold=5
 command_timeout_seconds=5
 # A slow boot disk can take many seconds to open a cold journal.
@@ -54,6 +56,7 @@ if [ "${SWAPZ_PRIMARY_SYSTEMD_TESTING:-0}" = 1 ]; then
 	export PATH
 	poll_seconds=${SWAPZ_PRIMARY_TEST_POLL_SECONDS:-0}
 	max_polls=${SWAPZ_PRIMARY_TEST_MAX_POLLS:-1}
+	totals_polls=${SWAPZ_PRIMARY_TEST_TOTALS_POLLS:-$totals_polls}
 	stall_poll_threshold=${SWAPZ_PRIMARY_TEST_STALL_POLLS:-3}
 	command_timeout_seconds=${SWAPZ_PRIMARY_TEST_COMMAND_TIMEOUT_SECONDS:-5}
 	journal_timeout_seconds=$command_timeout_seconds
@@ -1551,8 +1554,41 @@ stop_observe()
 	return 0
 }
 
+# What this monitor has seen since it started, and the target's counters since
+# the mapper started. Counts only: no identity, path or journal text.
+log_totals()
+{
+	printf 'SWAPZ_RUNTIME_TOTALS event=%s polls=%s healthy=%s warn=%s degraded=%s fail=%s swap_used_kib_max=%s' \
+		"$1" "$poll_count" "$healthy_polls" "$warn_polls" "$degraded_polls" "$fail_polls" "$swap_used_kib_max" >&3
+	for token in logical_write logical_read physical_write physical_read discarded gc_victims gc_pages failed; do
+		value=$(status_token "$token" "$dm_status") || value=
+		canonical_unsigned "$value" || value=unavailable
+		printf ' %s=%s' "$token" "$value" >&3
+	done
+	printf '\n' >&3
+}
+
+# systemd stops the monitor before the mapper, so the last counters are still
+# there. The signal also ends a running probe, and can end the one below: read the
+# status again, else use the last one, and never judge the health from an
+# interrupted observation.
+finish_monitor()
+{
+	trap '' TERM
+	set +f
+	unset IFS
+	dm_status=$(run_bounded dmsetup status "$mapper_name" 2>/dev/null) || dm_status=$last_dm_status
+	log_totals stop
+	exit 0
+}
+
 monitor_loop()
 {
+	healthy_polls=0
+	warn_polls=0
+	degraded_polls=0
+	fail_polls=0
+	swap_used_kib_max=0
 	previous_signature=
 	previous_gc_victims=unavailable
 	previous_gc_pages=unavailable
@@ -1563,8 +1599,13 @@ monitor_loop()
 	stop_required_latched=0
 	stop_required_reported=0
 	poll_count=0
+	last_dm_status=unavailable
+	# The trap can run while a command has stderr redirected; 3 stays the log.
+	exec 3>&2
+	trap finish_monitor TERM
 	while :; do
 		observe_runtime
+		last_dm_status=$dm_status
 		pressure_advanced=0
 		if canonical_unsigned "$window_gc_pressure" 2>/dev/null && canonical_unsigned "$previous_gc_pressure" 2>/dev/null && [ "$window_gc_pressure" -gt "$previous_gc_pressure" ]; then pressure_advanced=1; fi
 		if canonical_unsigned "$gc_no_headroom_skips" 2>/dev/null && canonical_unsigned "$previous_gc_no_headroom" 2>/dev/null && [ "$gc_no_headroom_skips" -gt "$previous_gc_no_headroom" ]; then pressure_advanced=1; fi
@@ -1606,10 +1647,22 @@ monitor_loop()
 		previous_gc_pressure=$window_gc_pressure
 		previous_gc_no_headroom=$gc_no_headroom_skips
 		poll_count=$((poll_count + 1))
+		case "$health_state" in
+		HEALTHY) healthy_polls=$((healthy_polls + 1)) ;;
+		WARN) warn_polls=$((warn_polls + 1)) ;;
+		FAIL) fail_polls=$((fail_polls + 1)) ;;
+		*) degraded_polls=$((degraded_polls + 1)) ;;
+		esac
+		if canonical_unsigned "$swap_used_kib" && [ "$swap_used_kib" -gt "$swap_used_kib_max" ]; then
+			swap_used_kib_max=$swap_used_kib
+		fi
+		[ $((poll_count % totals_polls)) -ne 0 ] || log_totals periodic
 		if [ "$max_polls" -gt 0 ] && [ "$poll_count" -ge "$max_polls" ]; then
 			return 0
 		fi
-		sleep "$poll_seconds"
+		# The stop signal ends the sleep too; its trap then runs. The shell would
+		# report the killed sleep.
+		{ sleep "$poll_seconds" || :; } 2>/dev/null
 	done
 }
 

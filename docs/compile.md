@@ -138,6 +138,15 @@ sudo python3 -I -B tests/tools/zswap-cooperation.py --expect swapz
 Expect one swap device, `/dev/mapper/swapz-primary` or its `/dev/dm-N` name, with
 priority -1, and `status=PASS` in the report.
 
+After days of use, across restarts, check that nothing failed and how much was swapped:
+
+~~~sh
+journalctl -u swapz-primary-runtime-health | grep -E 'SWAPZ_RUNTIME_(TOTALS|HEALTH=(FAIL|DEGRADED)|STOP)'
+~~~
+
+Each `event=stop` line has the bytes that one start of swapz handled. Expect `fail=0`,
+`degraded=0` and `failed=0`.
+
 ## Kernel updates
 
 swapz follows a kernel update by itself:
