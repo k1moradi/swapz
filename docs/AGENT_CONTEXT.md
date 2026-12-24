@@ -9,20 +9,25 @@ Last updated 2026-12-23.
 
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
-- **Installed and armed:** package `b432e3ee` on 7.0.0-56-generic, waiting for the owner's
-  restart. New since the last boot: the cheap dead-segment proof, [automatic kernel
+- **Active:** swapz is the default swap since the boot of 2026-12-23 19:59, package `b432e3ee`
+  on 7.0.0-56-generic: 14.2 GiB, priority -1. It started by itself; the boot report is PASS and
+  the health monitor says HEALTHY. New in it: the cheap dead-segment proof, [automatic kernel
   support](compile.md#kernel-updates), TRIM only when it helps the device (this stick supports
-  none), and read-ahead. Until then the machine runs on ordinary swap. The module for the
-  other installed kernel, 7.0.0-48-generic, is already built.
-- **Proven:** the complete `make test_full` for `b432e3ee`. Real swap on a RAM disk with the
-  timing of this stick: ordered swap-in 1.7 s, before 18.8 s, ordinary swap 9.3 s. Overwriting
-  1.5 GiB at the 16 GiB geometry: 57% less kernel CPU than `51586a78`. The build and RAM
-  self-test for a new kernel passed here and refused a module that returns one wrong bit. The
-  installed `swapzctl` accepts another kernel release only with a valid record. With
-  `51586a78`: a boot with report PASS, byte-exact zswap and swapz runs on the active default
-  swap, and a clean `primary stop` with 276 MiB in use.
+  none), and read-ahead. The module for 7.0.0-48-generic is already built.
+- **Published but not installed:** `swapz-primary-boot-verify start-now`. It goes in with the
+  next package.
+- **Proven:** the complete `make test_full` for `b432e3ee`. On the active default swap, 98,304
+  pages behind zswap, none wrong, no CPU notice (8 before). Device reads for the same work fell
+  from 42,008 to 6,034 and the time from 214 s to 173 s, with other programs using the stick.
+  The build and RAM self-test for a new kernel passed here and refused a module that returns
+  one wrong bit. With `51586a78`: a clean `primary stop` with 276 MiB in use.
+- **This stick limits writes.** swapz writes of about 70 KiB took 37 to 53 ms on average, reads
+  2 to 7 ms. A plain file showed the same: 64 KiB took 2 ms or more than a second, depending on
+  the stick's own housekeeping. On a RAM model without that, ordered swap-in is 10 times faster
+  than before.
 - **Not proven:** a boot into a kernel that swapz was not qualified on, a real shutdown with
-  swapz active, read-ahead on the real stick, TRIM on a real device, sustained GC near full, endurance, and the frozen acceptance policy.
+  swapz active, TRIM on a real device, sustained GC near full, endurance, and the frozen
+  acceptance policy.
 
 ## Authorized storage
 

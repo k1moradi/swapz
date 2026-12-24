@@ -7,7 +7,7 @@ What to do next, and what has already been decided. Rules for the code are in
 ## Next work
 
 1. **Observe a boot into another kernel and a shutdown with swapz active** on the Lubuntu
-   host. Ordinary boots are proven since 2026-12-23.
+   host. Ordinary boots are proven, twice.
 2. **Run sustained load** on the real partition: high occupancy with incompressible
    pages, GC and overwrites, with byte-exact checks and bounded memory.
 3. **Endurance:** days of normal use with the health monitor's evidence.
@@ -25,6 +25,7 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Idea | What would justify it |
 | --- | --- |
 | Replace a package whose kernel was purged | Needed before the second kernel update removes the packaged kernel. `make uninstall` then refuses, because DKMS removed the module that it checks. Swap is not affected |
+| Larger device writes on flash that is slow to write | A quiet comparison of 64 KiB to 1 MiB writes, interleaved, on the USB stick. The first attempt drowned in the noise of other programs |
 | Asynchronous segment DISCARD | Measured stalls although TRIM waits for quiet moments. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
