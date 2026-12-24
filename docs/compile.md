@@ -117,7 +117,14 @@ update [does not need it](#kernel-updates). Replace `/dev/sdXN` with the partiti
 8. `sudo systemctl enable swapz-primary-mapper.service
    swapz-primary-boot-verify.service swapz-primary-runtime-health.service`. Never use
    `--now`, and never enable the `.swap` unit.
-9. The owner reboots. Until then there is no swap.
+9. The owner reboots. Until then there is no swap. To use swapz at once instead:
+
+   ~~~sh
+   sudo swapz-primary-boot-verify start-now
+   ~~~
+
+   It allows one start in this boot and skips only the check for a new boot. The boot
+   report still needs a real boot, so reboot at the next opportunity.
 
 After the reboot, check:
 

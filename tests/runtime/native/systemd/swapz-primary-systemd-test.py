@@ -3813,6 +3813,96 @@ class BootVerifierTests(unittest.TestCase):
         refused = self.run_verifier("preflight", env=env)
         self.assertEqual(refused.returncode, 1, refused.stderr)
 
+    def mock_service_start(self) -> None:
+        """systemd-run pulls in the mapper service, whose first step is preflight."""
+        (self.bin / "systemctl").rename(self.bin / "systemctl.real")
+        write_executable(self.bin / "systemctl", (
+            "#!/bin/sh\n"
+            f'echo "systemctl $*" >> "{self.root}/calls"\n'
+            'case "$1" in\n'
+            f'is-active) [ -e "{self.root}/mapper-active" ] ;;\n'
+            "daemon-reload|start) ;;\n"
+            f'*) exec "{self.bin}/systemctl.real" "$@" ;;\n'
+            "esac\n"))
+        write_executable(self.bin / "systemd-run", (
+            "#!/bin/sh\n"
+            f'echo "systemd-run $*" >> "{self.root}/calls"\n'
+            'case " $* " in *" Requires=swapz-primary-mapper.service "*) ;; *) exit 9 ;; esac\n'
+            f'"{self.sbin}/swapz-primary-boot-verify" preflight || exit\n'
+            f'touch "{self.root}/mapper-active"\n'))
+
+    def test_start_now_allows_exactly_one_start_in_the_armed_boot(self) -> None:
+        self.write_proc_swaps(active=False)
+        self.mock_service_start()
+        self.assertEqual(self.run_verifier("arm").returncode, 0)
+        refused = self.run_verifier("preflight")
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("run swapz-primary-boot-verify start-now", refused.stderr)
+        started = self.run_verifier("start-now")
+        self.assertEqual(started.returncode, 0, started.stderr)
+        self.assertIn("PRIMARY_START_NOW=ACTIVE", started.stdout)
+        self.assertIn("COLD_BOOT_OBSERVED=NO", started.stdout)
+        self.assertTrue((self.report / "runtime" / "primary-execution.env").exists())
+        self.assertFalse((self.report / "start-now").exists())
+        calls = (self.root / "calls").read_text()
+        self.assertLess(calls.index("daemon-reload"), calls.index("systemd-run"))
+        self.assertIn("systemctl start swapz-primary-runtime-health.service", calls)
+        # The permission is used up, and this boot can never give a PASS.
+        self.assertEqual(self.run_verifier("preflight").returncode, 1)
+        self.assertIn("already running", self.run_verifier("start-now").stderr)
+        self.write_proc_swaps(active=True)
+        self.write_active_transaction()
+        observed = self.run_verifier("observe")
+        self.assertNotEqual(observed.returncode, 0)
+        self.assertIn("owner_reboot_not_observed", (self.report / "latest.env").read_text())
+        self.assertNotIn("status=PASS", (self.report / "latest.env").read_text())
+
+    def test_start_now_keeps_every_other_check(self) -> None:
+        self.write_proc_swaps(active=False)
+        self.assertIn("nothing is armed", self.run_verifier("start-now").stderr)
+        self.mock_service_start()
+        self.assertEqual(self.run_verifier("arm").returncode, 0)
+        env = self.env | {"MOCK_PARTUUID": OTHER_PARTUUID}
+        for label, broken in (("target", env),
+                              ("module", self.env | {"MOCK_MODULE_SHA": "0" * 64})):
+            with self.subTest(label=label):
+                failed = self.run_verifier("start-now", env=broken)
+                self.assertEqual(failed.returncode, 1)
+                self.assertIn("swapz did not start, and no swap is active", failed.stderr)
+                self.assertFalse((self.report / "start-now").exists())
+                self.assert_activation_revoked()
+        self.write_proc_swaps(active=True)
+        failed = self.run_verifier("start-now")
+        self.assertIn("turn it off with swapoff first", failed.stderr)
+        self.assertFalse((self.report / "start-now").exists())
+
+    def test_start_request_must_be_private_and_for_this_boot(self) -> None:
+        self.write_proc_swaps(active=False)
+        self.assertEqual(self.run_verifier("arm").returncode, 0)
+        request = self.report / "start-now"
+        elsewhere = self.root / "elsewhere"
+        good = f"boot_id={BOOT_A}\n"
+
+        def attempt(content: str, mode: int = 0o600) -> int:
+            request.unlink(missing_ok=True)
+            request.write_text(content)
+            request.chmod(mode)
+            return self.run_verifier("preflight").returncode
+
+        self.assertEqual(attempt(good), 0)
+        self.assertFalse(request.exists())
+        self.assertEqual(attempt(f"boot_id={BOOT_B}\n"), 1)
+        self.assertEqual(attempt(""), 1)
+        self.assertEqual(attempt(good, 0o644), 1)
+        request.unlink()
+        elsewhere.write_text(good)
+        elsewhere.chmod(0o600)
+        request.symlink_to(elsewhere)
+        self.assertEqual(self.run_verifier("preflight").returncode, 1)
+        request.unlink()
+        os.link(elsewhere, request)
+        self.assertEqual(self.run_verifier("preflight").returncode, 1)
+
     def test_forged_post_boot_pass_is_not_start_authorization(self) -> None:
         self.arm_then_reboot()
         self.assertTrue((self.report / "runtime" / "primary-execution.env").exists())

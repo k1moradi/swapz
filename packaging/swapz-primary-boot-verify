@@ -5,14 +5,14 @@ umask 077
 
 usage()
 {
-	echo "Usage: swapz-primary-boot-verify arm|preflight|observe" >&2
+	echo "Usage: swapz-primary-boot-verify arm|start-now|preflight|observe" >&2
 	exit 2
 }
 
 [ "$#" -eq 1 ] || usage
 mode=$1
 case "$mode" in
-arm|preflight|observe) ;;
+arm|start-now|preflight|observe) ;;
 *) usage ;;
 esac
 
@@ -45,9 +45,11 @@ if [ "${SWAPZ_PRIMARY_SYSTEMD_TESTING:-0}" = 1 ]; then
 fi
 
 state_base=/run/swapz
+start_request=/run/swapz-start-now
 runtime_base=/run/swapz
 if [ "${SWAPZ_PRIMARY_SYSTEMD_TESTING:-0}" = 1 ]; then
 	state_base=${SWAPZ_PRIMARY_TEST_RECOVERY_BASE:?missing test runtime-state base}
+	start_request=$report_base/start-now
 	runtime_base=$report_base/runtime
 fi
 arm_file=$report_base/armed.env
@@ -1110,6 +1112,50 @@ ARM
 		"$boot_id" "$selected_partuuid" "$module_source_sha"
 }
 
+# Arming waits for a later boot, because only that proves that swapz starts by
+# itself. The owner may also use it at once: this request allows a single start in
+# this boot. It replaces no other check, and the boot report still needs a boot.
+start_requested()
+{
+	[ -f "$start_request" ] && [ ! -L "$start_request" ] &&
+		[ "$(stat -c '%u:%a:%h' -- "$start_request")" = "$expected_uid:600:1" ] &&
+		[ "$(cat -- "$start_request")" = "boot_id=$boot_id" ] || return 1
+	rm -f -- "$start_request"
+}
+
+start_now()
+{
+	secure_report_directory
+	for command_name in awk stat systemctl systemd-run; do
+		require_command "$command_name"
+	done
+	validate_arm_file || fail "nothing is armed; run swapz-primary-boot-verify arm first"
+	boot_id=$(current_boot_id) || fail "cannot read a valid boot ID"
+	if systemctl is-active --quiet swapz-primary-mapper.service; then
+		fail "swapz is already running"
+	fi
+	[ -z "$(awk 'NR > 1' "$proc_root/swaps")" ] ||
+		fail "another swap area is active; turn it off with swapoff first"
+	# systemd remembers an ordinary swap area that was just turned off.
+	systemctl daemon-reload || fail "systemd reload failed"
+	rm -f -- "$start_request"
+	trap 'rm -f -- "$start_request"' EXIT
+	trap 'exit 1' HUP INT TERM
+	(set -C; printf 'boot_id=%s\n' "$boot_id" > "$start_request") || fail "cannot create the start request"
+	chmod 600 -- "$start_request" || fail "cannot protect the start request"
+	# The service refuses a direct start, so a unit that needs it starts it.
+	systemd-run --quiet --wait --collect -p Requires=swapz-primary-mapper.service \
+		-p After=swapz-primary-mapper.service /bin/true ||
+		fail "swapz did not start, and no swap is active; see journalctl -b -u swapz-primary-mapper, then turn ordinary swap on with swapon"
+	systemctl is-active --quiet swapz-primary-mapper.service ||
+		fail "swapz did not stay active; see journalctl -b -u swapz-primary-mapper"
+	systemctl start swapz-primary-runtime-health.service ||
+		echo "swapz-primary-boot-verify: WARNING: the health monitor did not start" >&2
+	rm -f -- "$start_request"
+	trap - EXIT HUP INT TERM
+	printf 'PRIMARY_START_NOW=ACTIVE boot_id=%s COLD_BOOT_OBSERVED=NO\n' "$boot_id"
+}
+
 preflight_boot()
 {
 	secure_report_directory
@@ -1125,7 +1171,8 @@ preflight_boot()
 	armed_boot_id=$(arm_field arm_boot_id) || fail "arm record lacks boot ID"
 	valid_boot_id "$armed_boot_id" || fail "arm record contains invalid boot ID"
 	boot_id=$(current_boot_id) || fail "cannot read a valid boot ID"
-	[ "$boot_id" != "$armed_boot_id" ] || fail "owner reboot has not occurred since the cold-boot harness was armed"
+	[ "$boot_id" != "$armed_boot_id" ] || start_requested ||
+		fail "owner reboot has not occurred since the cold-boot harness was armed; to start in this boot, run swapz-primary-boot-verify start-now"
 	expected_kernel_release=$(arm_field arm_kernel_release) || fail "arm record lacks kernel release"
 	expected_partuuid=$(arm_field expected_partuuid) || fail "arm record lacks PARTUUID"
 	expected_size=$(arm_field expected_target_size_bytes) || fail "arm record lacks target size"
@@ -1952,6 +1999,7 @@ REPORT
 
 case "$mode" in
 arm) arm_harness ;;
+start-now) start_now ;;
 preflight) preflight_boot ;;
 observe)
 	# Unexpected persistence aborts must also remove any claimed token and

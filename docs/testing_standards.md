@@ -289,7 +289,9 @@ Method, models and thresholds are in [benchmark.md](benchmark.md). In qualificat
 - Run a changed observer once inside its own service sandbox against a live mapper on
   owned RAM, and explain every reason it reports.
 - The boot verifier can pass only in a later boot than the one that armed it. The
-  report is durable before it returns.
+  report is durable before it returns. `start-now` permits one start in the armed boot: test
+  that the permission is private, bound to the boot and used once, that every other check
+  still refuses, and that this boot never reports PASS.
 - `swapz-primary-kernel` runs against mocks of every privileged tool. Fail each
   self-test step in turn, stop it with a signal, and require that nothing it created
   remains. Shell `errexit` is off inside conditions and `&&` lists, so only a failed step
