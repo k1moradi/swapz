@@ -14,9 +14,9 @@ import textwrap
 import unittest
 from unittest import mock
 
-# A hang guard, not a speed limit. Each run commits and syncs a private Git
-# repository, and shared flash storage has stalled single syncs for over 16 s.
-MAKE_FIXTURE_TIMEOUT_SECONDS = 180
+# A hang guard, not a speed limit: no test here measures time. Shared flash storage
+# has stalled everything on it for 21 s, even a make that only fails.
+HANG_GUARD_SECONDS = 180
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MAKE = (ROOT / "Makefile").read_text()
 
@@ -193,7 +193,7 @@ class PublicMakeContract(unittest.TestCase):
             def git(*arguments):
                 return subprocess.run(
                     ["git", *arguments], cwd=repository, check=True,
-                    capture_output=True, text=True, timeout=5)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
             git("init", "--initial-branch=main")
             git("config", "user.name", "swapz fixture")
@@ -203,7 +203,7 @@ class PublicMakeContract(unittest.TestCase):
                 # Query the real Makefile without running install or sudo.
                 queried = subprocess.run(
                     ["make", "-qp", "install"], cwd=repository,
-                    capture_output=True, text=True, timeout=5)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(
                     queried.returncode, 1,
                     f"phase={phase} first_error=make query failed "
@@ -250,7 +250,7 @@ class PublicMakeContract(unittest.TestCase):
                            "build/source-build-info.h"]
                 refresh = subprocess.run(
                     command, cwd=repository, capture_output=True,
-                    text=True, timeout=5)
+                    text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(refresh.returncode, 0)
                 self.assertEqual(header_file.read_text().splitlines(), [
                     f'#define SWAPZ_BUILD_SOURCE_SHA "{expected_sha}"',
@@ -260,7 +260,7 @@ class PublicMakeContract(unittest.TestCase):
                 header_file.write_text("stale-untrusted-header\n")
                 regenerated = subprocess.run(
                     command, cwd=repository, capture_output=True,
-                    text=True, timeout=5)
+                    text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(regenerated.returncode, 0)
                 self.assertNotIn("stale-untrusted", header_file.read_text())
 
@@ -379,12 +379,12 @@ class PublicMakeContract(unittest.TestCase):
         self.assertNotIn('@cp -f "$(CURDIR)/Makefile"', staged)
         self.assertIn("MAKECMDGOALS", MAKE)
         multi = subprocess.run(["make", "-n", "install", "uninstall"],
-                               cwd=ROOT, capture_output=True, text=True, timeout=5)
+                               cwd=ROOT, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
         self.assertNotEqual(multi.returncode, 0)
         for forbidden in ("all", "verify", "run", "deploy", "clean", "swapz",
                           "check", "test-codec", "bench-pair-medium"):
             p = subprocess.run(["make", "-n", "--no-print-directory", forbidden],
-                               cwd=ROOT, capture_output=True, text=True, timeout=5)
+                               cwd=ROOT, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertNotEqual(p.returncode, 0, forbidden)
 
 
@@ -470,7 +470,7 @@ class PublicMakeContract(unittest.TestCase):
                 return subprocess.run(
                     ["make", "--no-print-directory", *arguments], cwd=ROOT,
                     env=environment | extra, capture_output=True, text=True,
-                    timeout=30, check=False)
+                    timeout=HANG_GUARD_SECONDS, check=False)
 
             for arguments, extra, tier in (
                     (("test_full",), {}, "full"),
@@ -501,7 +501,7 @@ class PublicMakeContract(unittest.TestCase):
                 "nested:\n\t@false\n")
             nested = subprocess.run(
                 ["make", "--no-print-directory", "all"], cwd=directory,
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertNotEqual(nested.returncode, 0)
             self.assertIn("nested", nested.stderr)
             (directory / "Makefile").write_text(
@@ -509,7 +509,7 @@ class PublicMakeContract(unittest.TestCase):
             compiler = subprocess.run(
                 ["make", "--no-print-directory", "all",
                  "CC=swapz-test-nonexistent-compiler"], cwd=directory,
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertNotEqual(compiler.returncode, 0)
 
     def test_secure_boot_signing_hook_is_idempotent(self):
@@ -620,7 +620,7 @@ class PublicMakeContract(unittest.TestCase):
             for _ in range(2):
                 proc = subprocess.run(
                     ["bash", str(helper), str(module)], env=env,
-                    capture_output=True, text=True, timeout=5)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(proc.returncode, 0,
                                  proc.stdout + "\n" + proc.stderr)
             self.assertEqual((fixture / "dm-swapz.ko.calls").read_text(),
@@ -629,7 +629,7 @@ class PublicMakeContract(unittest.TestCase):
             env["SWAPZ_FAKE_MOKUTIL_MODE"] = "enrolled-message"
             verified_exact = subprocess.run(
                 ["bash", str(helper), "--verify", str(module)], env=env,
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(verified_exact.returncode, 0,
                              verified_exact.stdout + "\n" +
                              verified_exact.stderr)
@@ -640,14 +640,14 @@ class PublicMakeContract(unittest.TestCase):
             module.write_bytes(b"module")
             enrolled = subprocess.run(
                 ["bash", str(helper), str(module)], env=env,
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(enrolled.returncode, 0,
                              enrolled.stdout + "\n" + enrolled.stderr)
             self.assertEqual((fixture / "dm-swapz.ko.calls").read_text(),
                              "call\ncall\n")
             verified_enrolled = subprocess.run(
                 ["bash", str(helper), "--verify", str(module)], env=env,
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(verified_enrolled.returncode, 0,
                              verified_enrolled.stdout + "\n" +
                              verified_enrolled.stderr)
@@ -658,7 +658,7 @@ class PublicMakeContract(unittest.TestCase):
             module.write_bytes(b"module")
             enrolled_status_zero = subprocess.run(
                 ["bash", str(helper), str(module)], env=env,
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(enrolled_status_zero.returncode, 0,
                              enrolled_status_zero.stdout + "\n" +
                              enrolled_status_zero.stderr)
@@ -666,7 +666,7 @@ class PublicMakeContract(unittest.TestCase):
                              "call\ncall\ncall\n")
             verified_status_zero = subprocess.run(
                 ["bash", str(helper), "--verify", str(module)], env=env,
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(verified_status_zero.returncode, 0,
                              verified_status_zero.stdout + "\n" +
                              verified_status_zero.stderr)
@@ -680,7 +680,7 @@ class PublicMakeContract(unittest.TestCase):
                     module.write_bytes(b"module")
                     rejected = subprocess.run(
                         ["bash", str(helper), str(module)], env=env,
-                        capture_output=True, text=True, timeout=5)
+                        capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                     self.assertEqual(rejected.returncode, 2)
                     self.assertIn("not enrolled or enrollment could not be verified",
                                   rejected.stderr)
@@ -693,7 +693,7 @@ class PublicMakeContract(unittest.TestCase):
             module.write_bytes(b"module")
             unsigned = subprocess.run(
                 ["bash", str(helper), "--verify", str(module)], env=env,
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(unsigned.returncode, 2)
             self.assertIn("qualified module is unsigned", unsigned.stderr)
 
@@ -777,7 +777,7 @@ class PublicMakeContract(unittest.TestCase):
                         ["bash", str(ROOT / "packaging/sign-module.sh"),
                          "--verify", str(module)],
                         cwd=ROOT, env=env, capture_output=True,
-                        text=True, timeout=10)
+                        text=True, timeout=HANG_GUARD_SECONDS)
                     if accepted:
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertIn(
@@ -901,14 +901,14 @@ class PublicMakeContract(unittest.TestCase):
 
             initial = subprocess.run(
                 command, cwd=ROOT / "tests/suites", env=environment,
-                capture_output=True, text=True, check=False, timeout=10)
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(initial.returncode, 0, initial.stderr)
             self.assertTrue(compiler_log.read_text(encoding="utf-8").strip())
 
             compiler_log.write_text("", encoding="utf-8")
             unchanged = subprocess.run(
                 command, cwd=ROOT / "tests/suites", env=environment,
-                capture_output=True, text=True, check=False, timeout=10)
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(unchanged.returncode, 0, unchanged.stderr)
             self.assertEqual(
                 compiler_log.read_text(encoding="utf-8"), "",
@@ -926,7 +926,7 @@ class PublicMakeContract(unittest.TestCase):
             make_target_older_than_configuration()
             upgraded = subprocess.run(
                 command, cwd=ROOT / "tests/suites", env=upgraded_environment,
-                capture_output=True, text=True, check=False, timeout=10)
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(upgraded.returncode, 0, upgraded.stderr)
             self.assertTrue(
                 compiler_log.read_text(encoding="utf-8").strip(),
@@ -938,7 +938,7 @@ class PublicMakeContract(unittest.TestCase):
             make_target_older_than_configuration()
             target_changed = subprocess.run(
                 command, cwd=ROOT / "tests/suites", env=target_environment,
-                capture_output=True, text=True, check=False, timeout=10)
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(target_changed.returncode, 0, target_changed.stderr)
             self.assertTrue(
                 compiler_log.read_text(encoding="utf-8").strip(),
@@ -949,7 +949,7 @@ class PublicMakeContract(unittest.TestCase):
             architecture_changed = subprocess.run(
                 command + ["UNAME_M=fixture-aarch64"],
                 cwd=ROOT / "tests/suites", env=upgraded_environment,
-                capture_output=True, text=True, check=False, timeout=10)
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(architecture_changed.returncode, 0,
                              architecture_changed.stderr)
             self.assertTrue(
@@ -979,7 +979,7 @@ class PublicMakeContract(unittest.TestCase):
 
             rebuilt = subprocess.run(
                 command, cwd=ROOT / "tests/suites", env=environment,
-                capture_output=True, text=True, check=False, timeout=10)
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(rebuilt.returncode, 0, rebuilt.stderr)
             self.assertTrue(
                 compiler_log.read_text(encoding="utf-8").strip(),
@@ -1033,7 +1033,7 @@ class PublicMakeContract(unittest.TestCase):
                         command.append("CC=" + explicit)
                     result = subprocess.run(command, cwd=fixture,
                                             env=environment, capture_output=True,
-                                            text=True, timeout=10)
+                                            text=True, timeout=HANG_GUARD_SECONDS)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(selected.read_text().strip(), expected)
 
@@ -1972,7 +1972,7 @@ class PublicMakeContract(unittest.TestCase):
             def fixture_git(*arguments):
                 return subprocess.run(
                     ["git", *arguments], cwd=fixture, check=True,
-                    capture_output=True, text=True, timeout=5)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
             # Give the copied Makefile and reporter an isolated main and bare
             # remote. The sync guard requires the canonical origin identity,
@@ -2028,7 +2028,7 @@ class PublicMakeContract(unittest.TestCase):
                 proc = subprocess.run(
                     ["make", "test_full", f"KDIR={fixture / 'fake-headers'}"],
                     cwd=fixture, env=env, capture_output=True, text=True,
-                    timeout=MAKE_FIXTURE_TIMEOUT_SECONDS)
+                    timeout=HANG_GUARD_SECONDS)
                 if expect_clean:
                     self.assertEqual(
                         proc.returncode, 0,
@@ -2215,7 +2215,7 @@ class PublicMakeContract(unittest.TestCase):
                     f"swapz_status_after='{status}'\n" + gate)
                 result = subprocess.run(
                     ["bash", "-c", command], capture_output=True,
-                    text=True, timeout=5)
+                    text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(result.returncode == 0, expected,
                                  result.stdout + result.stderr)
                 if expected:
@@ -2237,7 +2237,7 @@ class PublicMakeContract(unittest.TestCase):
         def parse_listing(source):
             return subprocess.run(
                 ["awk", parser_source], input=source,
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
         for listing, expected in (
                 ("swapz-demo-a (253:4)\n", "swapz-demo-a\t253:4\n"),
@@ -2453,7 +2453,7 @@ class ProjectGoalsRepositoryPolicyContract(unittest.TestCase):
     def git(self, *arguments, input_text=None):
         completed = subprocess.run(
             ["git", *arguments], cwd=self.repository, input=input_text,
-            capture_output=True, text=True, timeout=6, check=True)
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=True)
         return completed.stdout.strip()
 
     def commit(self, files, message):
@@ -2476,7 +2476,7 @@ class ProjectGoalsRepositoryPolicyContract(unittest.TestCase):
         return subprocess.run(
             ["bash", "-c", self.policy_script],
             cwd=repository or self.repository, env=environment,
-            capture_output=True, text=True, timeout=8)
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
     def test_compliant_code_only_docs_only_rootless_and_evidence_commits(self):
         self.commit({
@@ -2673,7 +2673,7 @@ class ProjectGoalsRepositoryPolicyContract(unittest.TestCase):
                             "FOCUSED_RESULT": "success", "POLICY_RESULT": "success"})
         passed = subprocess.run(["bash", "-c", self.conclusion_script],
                                 env=environment, capture_output=True,
-                                text=True, timeout=6)
+                                text=True, timeout=HANG_GUARD_SECONDS)
         self.assertEqual(passed.returncode, 0, passed.stderr)
         # The initial needs check alone must never emit the qualification marker.
         self.assertEqual(passed.stdout, "")
@@ -2682,7 +2682,7 @@ class ProjectGoalsRepositoryPolicyContract(unittest.TestCase):
                 environment["POLICY_RESULT"] = failed_result
                 failed = subprocess.run(
                     ["bash", "-c", self.conclusion_script], env=environment,
-                    capture_output=True, text=True, timeout=6)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertNotEqual(failed.returncode, 0)
                 self.assertIn(
                     f"job=POLICY result={failed_result} tested_sha={sha}",
@@ -3014,7 +3014,7 @@ class CiFailureDiagnosticContract(unittest.TestCase):
         try:
             successful = subprocess.run(
                 command + ["print('no success transcript')"], cwd=ROOT,
-                env=environment, capture_output=True, text=True, timeout=12)
+                env=environment, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(successful.returncode, 0, successful.stderr)
             self.assertEqual(successful.stdout, "")
             self.assertFalse(log.exists())
@@ -3024,7 +3024,7 @@ class CiFailureDiagnosticContract(unittest.TestCase):
                     "'AssertionError: token=privatevalue ' + 'x' * 5000 + "
                     "' token=tailprivate\\n'); sys.exit(3)"],
                 cwd=ROOT, env=environment, capture_output=True,
-                text=True, timeout=12)
+                text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(failed.returncode, 3)
             self.assertIn("SWAPZ_CI_FAILURE=", failed.stdout)
             payload = json.loads(failed.stdout.split("SWAPZ_CI_FAILURE=", 1)[1])
@@ -3049,7 +3049,7 @@ class CiFailureDiagnosticContract(unittest.TestCase):
                  "import os, signal; "
                  "os.kill(os.getpid(), signal.SIGTERM)"],
                 cwd=ROOT, env=environment, capture_output=True,
-                text=True, timeout=12)
+                text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(cancelled.returncode, 1, cancelled.stderr)
             self.assertIn("SWAPZ_CI_FAILURE=", cancelled.stdout)
             cancelled_payload = json.loads(
@@ -3064,7 +3064,7 @@ class CiFailureDiagnosticContract(unittest.TestCase):
             environment["GITHUB_SHA"] = "0" * 40
             mismatch = subprocess.run(
                 command + ["print('must not execute')"], cwd=ROOT,
-                env=environment, capture_output=True, text=True, timeout=12)
+                env=environment, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertNotEqual(mismatch.returncode, 0)
             self.assertIn("SOURCE_CONTRACT", mismatch.stdout)
         finally:

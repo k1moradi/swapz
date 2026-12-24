@@ -122,6 +122,8 @@ everything else. It needs clean `main` equal to `origin/main`, passwordless `sud
   change the verdict.
 - Privileged helpers never run Git. The unprivileged parent passes them the source.
 - Git runs without prompts in its own session, and a timeout ends only that session.
+- A timeout that only guards against a hang is long, 180 s in the Make tests. Shared flash
+  storage stalls for 21 s, and a short guard then fails a correct build.
 
 ## Failure reports
 
