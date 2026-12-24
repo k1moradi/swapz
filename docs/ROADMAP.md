@@ -6,8 +6,6 @@ What to do next, and what has already been decided. Rules for the code are in
 
 ## Next work
 
-1. **Install the full-device fix** (see
-   [AGENT_CONTEXT](AGENT_CONTEXT.md#current-state)) after the complete `make test_full`.
 1. **Observe a boot into another kernel and a shutdown with swapz active** on the Lubuntu
    host. Ordinary boots are proven, twice.
 1. **Run sustained load** on the real partition: high occupancy with incompressible
@@ -29,6 +27,7 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Replace a package whose kernel was purged | Needed before the second kernel update removes the packaged kernel. `make uninstall` then refuses, because DKMS removed the module that it checks. Swap is not affected |
 | Larger device writes on flash that is slow to write | A quiet comparison of 64 KiB to 1 MiB writes, interleaved, on the USB stick. The first attempt drowned in the noise of other programs |
 | Asynchronous segment DISCARD | Measured stalls although TRIM waits for quiet moments. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
+| Read-ahead that stops when its pages are not used | With LZ4 in zswap, a compile load asked for 154 MiB and swapz read 437 MiB from the stick. Compare the time with and without read-ahead on that load |
 | Choose GC victims by cost per freed block | A mix where the cheapest victim frees little. Today the choice counts only the cost of the move |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
@@ -119,6 +118,7 @@ The full rows, numbers and evidence are in `docs/ROADMAP.md` at commit `3c176525
 | none | Ordinary swap as a fallback when swapz cannot start: owner decision |
 | none | Joint compression of several pages and bounded page retry: measured cost too high |
 | none | Direct compressed handoff from zswap: needs a patched kernel; the stock route works |
+| none | zstd inside swapz: extents are whole 4 KiB blocks, so a better ratio seldom saves one. Owner's conclusion from an earlier benchmark whose numbers are not in the repository. In zswap it does help; see [context.md](context.md#5-zswap-in-front-of-swapz) |
 
 ### Measurement and tools
 

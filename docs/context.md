@@ -112,6 +112,26 @@ To see the cooperation, compare zswap's `written_back_pages` and `zswpwb` with t
 `logical_write` over the same interval. `tests/tools/zswap-cooperation.py` does this and
 checks every page.
 
+**Use zstd in zswap, not inside swapz.** zswap stores entries in small size steps, so a
+better ratio keeps more pages in RAM and fewer reach swapz. swapz writes whole 4 KiB
+blocks, so its size per page stays the same. Measured on the USB stick on 2026-12-24, two
+loads that need 2 and 2.5 times their memory limit, four runs each, means:
+
+| | Compile, LZ4 | Compile, zstd | Data, LZ4 | Data, zstd |
+| --- | --- | --- | --- | --- |
+| Time | 136 s | 62 s | 50 s | 38 s |
+| CPU time | 46 s | 54 s | 12 s | 18 s |
+| Written to the partition | 112 MiB | 60 MiB | 62 MiB | 19 MiB |
+| Read from the partition | 437 MiB | 23 MiB | 109 MiB | 7 MiB |
+| Written per MiB that reached swapz | 0.41 | 0.40 | 0.27 | 0.27 |
+
+The written and read amounts of the two compressors never overlapped; the times of the data
+load did. A tmpfiles.d line sets it at boot and loads the zstd module:
+
+~~~text
+w- /sys/module/zswap/parameters/compressor - - - - zstd
+~~~
+
 ## 6. systemd and swap
 
 - systemd creates a swap unit from each `/etc/fstab` line, and one more for each other

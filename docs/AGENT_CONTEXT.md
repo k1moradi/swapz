@@ -9,25 +9,20 @@ Last updated 2026-12-24.
 
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
-- **Active:** swapz is the default swap since the boot of 2026-12-23 19:59, package `b432e3ee`
-  on 7.0.0-56-generic: 14.2 GiB, priority -1. It started by itself; the boot report is PASS and
-  the health monitor says HEALTHY. New in it: the cheap dead-segment proof, [automatic kernel
-  support](compile.md#kernel-updates), TRIM only when it helps the device (this stick supports
-  none), and read-ahead. The module for 7.0.0-48-generic is already built.
-- **Known defect in `b432e3ee`:** when every page is in use and incompressible, WRITEs fail
-  with `ENOSPC`. Linux then keeps the page in RAM, so nothing is lost, but swap stops
-  helping. An eighth of the device was idle, and GC moved a whole segment to gain two or
-  three blocks. Fixed on `main`, not installed yet: the foreground uses that space, and GC
-  writes its survivors in bundles. On a full 768 MiB RAM device in 25 s: 2,515 refused
-  WRITEs before, none now, and about 240 times as many pages overwritten. With USB-stick
-  timing one GC pass takes 0.08 s instead of 0.8 s.
-- **Published but not installed:** also `swapz-primary-boot-verify start-now`. Both go in with
-  the next package.
-- **Proven:** the complete `make test_full` for `b432e3ee`. On the active default swap, 98,304
-  pages behind zswap, none wrong, no CPU notice (8 before). Device reads for the same work fell
-  from 42,008 to 6,034 and the time from 214 s to 173 s, with other programs using the stick.
-  The build and RAM self-test for a new kernel passed here and refused a module that returns
-  one wrong bit. With `51586a78`: a clean `primary stop` with 276 MiB in use.
+- **Active:** swapz is the default swap, 14.2 GiB, priority -1, on 7.0.0-56-generic. Package
+  `dfd2093d` was installed and started without a reboot (`start-now`) on 2026-12-24 07:21, so
+  its first boot is still to come. `b432e3ee` before it started by itself in two boots, both
+  reports PASS. The module for 7.0.0-48-generic is built from the same source.
+- **zswap in front of it uses zstd**, set in `/etc/tmpfiles.d/zswap-compressor.conf`. It was
+  still set after a reboot. Numbers: [context.md](context.md#5-zswap-in-front-of-swapz).
+- **New in `dfd2093d`:** a completely full device with incompressible pages no longer refuses
+  WRITEs. On a full 768 MiB RAM device in 25 s: 2,515 refused before, none now, and about 240
+  times as many pages overwritten. With USB-stick timing one GC pass takes 0.08 s instead of
+  0.8 s. Single and QD4 WRITEs on a device with free space are as fast as before.
+- **Proven:** the complete `make test_full` for `dfd2093d`. On the active default swap, 98,304
+  pages behind zswap, none wrong. A clean `primary stop` with 276 MiB in use (`51586a78`). The
+  build and RAM self-test for a new kernel passed here and refused a module that returns one
+  wrong bit.
 - **This stick limits writes.** swapz writes of about 70 KiB took 37 to 53 ms on average, reads
   2 to 7 ms. A plain file showed the same: 64 KiB took 2 ms or more than a second, depending on
   the stick's own housekeeping. On a RAM model without that, ordered swap-in is 10 times faster
