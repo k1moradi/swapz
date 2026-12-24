@@ -20,9 +20,10 @@ Last updated 2026-12-24.
   times as many pages overwritten. With USB-stick timing one GC pass takes 0.08 s instead of
   0.8 s. Single and QD4 WRITEs on a device with free space are as fast as before.
 - **Proven:** the complete `make test_full` for `dfd2093d`. On the active default swap, 98,304
-  pages behind zswap, none wrong. A clean `primary stop` with 276 MiB in use (`51586a78`). The
-  build and RAM self-test for a new kernel passed here and refused a module that returns one
-  wrong bit.
+  pages behind zswap, none wrong. systemd stopped the service, in the order a shutdown uses,
+  with 605 MiB in use: 4.5 s, `PRIMARY_STOP=COMPLETE`, nothing left over, every byte intact.
+  The build and RAM self-test for a new kernel passed here and refused a module that returns
+  one wrong bit.
 - **This stick limits writes.** swapz writes of about 70 KiB took 37 to 53 ms on average, reads
   2 to 7 ms. A plain file showed the same: 64 KiB took 2 ms or more than a second, depending on
   the stick's own housekeeping. On a RAM model without that, ordered swap-in is 10 times faster
