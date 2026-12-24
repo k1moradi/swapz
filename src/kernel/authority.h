@@ -5,6 +5,9 @@
 
 #define SWAPZ_SEGMENT_BLOCKS 256U
 #define SWAPZ_FOREGROUND_HEADROOM_BLOCKS SWAPZ_SEGMENT_BLOCKS
+/* Most dead segments that only GC may claim; see swapz_gc_reserve_segments().
+ * One failed lower WRITE can consume one, so keep more than GC needs. */
+#define SWAPZ_GC_RESERVE_SEGMENTS 32U
 #define SWAPZ_LINUX_SWAP_HEADER_BLOCKS 1U
 #define SWAPZ_MAP_RECORD_INDEX_MASK 0x3fU
 #define SWAPZ_MAP_DELTA64_FLAG 0x80U
@@ -179,7 +182,10 @@ struct swapz_authority {
 	swapz_u32 sequence_segment_count;
 	swapz_u32 logical_pages;
 	swapz_u32 physical_blocks;
-	swapz_u32 reserve_blocks;
+	swapz_u32 reserve_blocks; /* admission margin, not the GC reserve */
+	/* Reserve roles a destination advance consumed and no dead segment has
+	 * repaid yet. */
+	swapz_u32 gc_reserve_missing;
 	/*
 	 * Optional production GC segment roles: one byte per 1MiB segment.
 	 * 1 = foreground writable; 0 = reserved GC destination. Roles are
@@ -303,11 +309,13 @@ struct swapz_authority {
 		finish_segment_deltas[SWAPZ_MAX_RECORDS];
 };
 
+/* Dead segments that rotation withholds from the foreground, 0 if inadmissible. */
+swapz_u32 swapz_gc_reserve_segments(const struct swapz_authority *authority);
 /*
  * Enable rotating GC reserve ownership, using a preallocated segment_count
  * byte array. Must be called on a fresh authority before staging any write.
- * Initially first physical-reserve segments are foreground and the tail
- * is reserve; after successful GC, victim and destination exchange roles.
+ * Initially the last swapz_gc_reserve_segments() segments are reserve and all
+ * others foreground; after successful GC, victim and destination exchange roles.
  */
 int swapz_enable_segment_rotation(struct swapz_authority *authority,
 				swapz_u8 *segment_roles,

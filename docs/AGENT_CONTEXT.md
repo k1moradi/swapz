@@ -5,7 +5,7 @@ Read this file after every fetch of `main` and before any action on a real devic
 
 ## Current state
 
-Last updated 2026-12-23.
+Last updated 2026-12-24.
 
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
@@ -14,8 +14,15 @@ Last updated 2026-12-23.
   the health monitor says HEALTHY. New in it: the cheap dead-segment proof, [automatic kernel
   support](compile.md#kernel-updates), TRIM only when it helps the device (this stick supports
   none), and read-ahead. The module for 7.0.0-48-generic is already built.
-- **Published but not installed:** `swapz-primary-boot-verify start-now`. It goes in with the
-  next package.
+- **Known defect in `b432e3ee`:** when every page is in use and incompressible, WRITEs fail
+  with `ENOSPC`. Linux then keeps the page in RAM, so nothing is lost, but swap stops
+  helping. An eighth of the device was idle, and GC moved a whole segment to gain two or
+  three blocks. Fixed on `main`, not installed yet: the foreground uses that space, and GC
+  writes its survivors in bundles. On a full 768 MiB RAM device in 25 s: 2,515 refused
+  WRITEs before, none now, and about 240 times as many pages overwritten. With USB-stick
+  timing one GC pass takes 0.08 s instead of 0.8 s.
+- **Published but not installed:** also `swapz-primary-boot-verify start-now`. Both go in with
+  the next package.
 - **Proven:** the complete `make test_full` for `b432e3ee`. On the active default swap, 98,304
   pages behind zswap, none wrong, no CPU notice (8 before). Device reads for the same work fell
   from 42,008 to 6,034 and the time from 214 s to 173 s, with other programs using the stick.

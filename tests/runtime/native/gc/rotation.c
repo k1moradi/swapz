@@ -781,6 +781,7 @@ static int test_nonfull_recovery_tail_advances_destination(void)
 	CHECK(tail_mapped_pages[victim] == 0U);
 	CHECK(swapz_gc_commit_rotation(&tail_authority, victim) == 0);
 	CHECK(!tail_authority.gc_allocation);
+	CHECK(tail_authority.gc_reserve_missing == 1U);
 	CHECK(tail_roles[victim] == 0U);
 	CHECK(tail_roles[blocked_destination] == 1U);
 	CHECK(tail_roles[replacement_destination] == 1U);
@@ -804,6 +805,68 @@ static int test_nonfull_recovery_tail_advances_destination(void)
 	return 0;
 }
 
+/*
+ * Admission keeps an eighth of the device. GC may withhold only a few segments of
+ * it, and a role that a destination advance consumed comes back with the next
+ * dead foreground segment.
+ */
+static int test_foreground_owns_the_margin_and_repays_roles(void)
+{
+	enum { SEGMENTS = 128, LOGICAL = 112 * 256 };
+	static struct swapz_authority margin;
+	static struct swapz_map margin_maps[LOGICAL];
+	static swapz_u16 margin_live[SEGMENTS * 256];
+	static swapz_u8 margin_classes[SEGMENTS * 256];
+	static swapz_u8 margin_roles[SEGMENTS];
+	static swapz_u32 margin_mapped[SEGMENTS];
+	struct swapz_tx tx;
+	swapz_u32 page, index, reserve = 0;
+
+	CHECK(swapz_authority_init(&margin, margin_maps, margin_live,
+				   margin_classes, LOGICAL,
+				   SEGMENTS * SWAPZ_SEGMENT_BLOCKS) == 0);
+	margin.reuse_dead_segments = 1;
+	CHECK(margin.reserve_blocks == 14U * SWAPZ_SEGMENT_BLOCKS);
+	CHECK(swapz_gc_reserve_segments(&margin) == 7U);
+	margin.reserve_blocks = 15U * SWAPZ_SEGMENT_BLOCKS;
+	CHECK(swapz_gc_reserve_segments(&margin) == 7U);
+	margin.reserve_blocks = 3U * SWAPZ_SEGMENT_BLOCKS;
+	CHECK(swapz_gc_reserve_segments(&margin) == 2U);
+	margin.reserve_blocks = 100U * SWAPZ_SEGMENT_BLOCKS;
+	CHECK(swapz_gc_reserve_segments(&margin) == SWAPZ_GC_RESERVE_SEGMENTS);
+	margin.reserve_blocks = 14U * SWAPZ_SEGMENT_BLOCKS;
+	CHECK(swapz_enable_segment_rotation(&margin, margin_roles,
+					    SEGMENTS) == 0);
+	CHECK(swapz_enable_segment_mapping_counts(&margin, margin_mapped,
+						  SEGMENTS) == 0);
+	for (index = 0; index < SEGMENTS; ++index)
+		reserve += !margin_roles[index];
+	CHECK(reserve == 7U && !margin_roles[SEGMENTS - 7U] &&
+	      margin_roles[SEGMENTS - 8U]);
+
+	/* Every page RAW, then nine more segments of overwrites: all of it fits
+	 * without GC. */
+	memset(raw, 0x5a, sizeof(raw));
+	for (index = 0; index < 121U * SWAPZ_SEGMENT_BLOCKS; ++index) {
+		page = index % LOGICAL;
+		CHECK(swapz_stage(&margin, &page, 1, 1, &tx) == 0);
+		CHECK(swapz_finish_raw(&margin, &tx, raw, 1, 0) == 0);
+	}
+	CHECK(margin.recycled_dead_segments == 0);
+
+	/* The first dead segment repays a consumed role, the second one opens. */
+	margin.gc_reserve_missing = 1;
+	page = 0;
+	CHECK(swapz_stage(&margin, &page, 1, 1, &tx) == 0);
+	CHECK(swapz_finish_raw(&margin, &tx, raw, 1, 0) == 0);
+	CHECK(margin.gc_reserve_missing == 0);
+	CHECK(!margin_roles[0] && margin.open_segment == 1U);
+	for (index = 0, reserve = 0; index < SEGMENTS; ++index)
+		reserve += !margin_roles[index];
+	CHECK(reserve == 8U);
+	return 0;
+}
+
 int main(void)
 {
 	int passed = 0;
@@ -817,6 +880,7 @@ int main(void)
 	CHECK(test_one_uncertain_block_rolls_forward_raw_recovery_headroom() == 0); passed++;
 	CHECK(test_roll_forward_rejects_cross_segment_extent() == 0); passed++;
 	CHECK(test_nonfull_recovery_tail_advances_destination() == 0); passed++;
+	CHECK(test_foreground_owns_the_margin_and_repays_roles() == 0); passed++;
 	printf("SWAPZ_ROTATING_GC_TESTS_PASS=%d\n", passed);
 	return 0;
 }

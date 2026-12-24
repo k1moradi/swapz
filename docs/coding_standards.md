@@ -286,9 +286,17 @@ a source of recovered metadata.
   page list. It moves only live records, keeps payload and encoding, and never
   reuses an uncertain extent. A failed or short relocation leaves the previous
   mapping and all counters unchanged.
-- Capacity keeps `max(ceil(logical_pages / 8), 512)` blocks for GC plus one
+- Capacity keeps a margin of `max(ceil(logical_pages / 8), 512)` blocks plus one
   256-block segment for foreground copy-on-write. Kernel and userspace share
   `swapz_authority_capacity_window()`.
+- The foreground uses that margin too. GC alone may claim only half of it, 2 to 32
+  segments (`swapz_gc_reserve_segments()`). An idle margin leaves a full device with
+  victims that are almost entirely live, and WRITEs are then refused.
+- A destination advance consumes one of those segments; the next dead foreground
+  segment repays it. Until then GC takes only victims with fewer than 256 records,
+  which fit one destination for certain.
+- GC writes its survivors in windows like the foreground, compressed ones first. The
+  limit of four attempts counts only attempts without a committed page.
 - Multi-page DISCARD validates the whole range before changing anything and
   restores its temporary counts on every path.
 - DISCARD failure is advisory; an ownership mismatch is fatal.

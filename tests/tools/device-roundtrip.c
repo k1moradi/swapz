@@ -38,6 +38,10 @@ enum {
 	GC_RECOVERY_FOREGROUND_WRITES = 768,
 	GC_RECOVERY_FAULT_WRITE = 769,
 	MAX_CAPACITY_LOGICAL_PAGES = 3727616U,
+	/* The largest logical size that the 64 MiB test device admits. */
+	FULL_DEVICE_PAGES = 14336,
+	FULL_DEVICE_WRITERS = 64,
+	FULL_DEVICE_OVERWRITES = 5 * FULL_DEVICE_PAGES,
 	CHURN_FSYNC_INTERVAL = 256
 };
 
@@ -517,6 +521,94 @@ out:
 	return error ? -1 : 0;
 }
 
+/* Nothing is compressible until half of the overwrites are done, so the device
+ * stays as full as it can get. After that every third overwrite is: GC then has
+ * to pack both kinds. The version is the writer's overwrite number, or 0. */
+static void full_device_pattern(unsigned char *p, unsigned int page,
+				unsigned int version)
+{
+	if (version > FULL_DEVICE_OVERWRITES / FULL_DEVICE_WRITERS / 2U &&
+	    version % 3U == 0U)
+		delta64_pattern(p, page, version);
+	else
+		raw_pattern(p, page, version);
+}
+
+static void *full_device_writer_main(void *argument)
+{
+	struct parallel_writer *writer = argument;
+	static unsigned int versions[FULL_DEVICE_PAGES];
+	const unsigned int own = writer->count / FULL_DEVICE_WRITERS;
+	unsigned char *expected = writer->page + PAGE;
+	uint32_t state = 0x6d2b79f5U + writer->lane;
+	unsigned int index, page;
+
+	writer->error = 1;
+	for (index = 0; index < own; ++index) {
+		page = index * FULL_DEVICE_WRITERS + writer->lane;
+		full_device_pattern(writer->page, page, 0);
+		if (transfer(writer->fd, writer->page, page, 1))
+			return NULL;
+	}
+	for (index = 0; index < FULL_DEVICE_OVERWRITES / FULL_DEVICE_WRITERS;
+	     ++index) {
+		state ^= state << 13;
+		state ^= state >> 17;
+		state ^= state << 5;
+		/* Four of five writes hit one fifth of the pages. */
+		page = (state >> 8) % (state % 5U ? own / 5U : own) *
+			       FULL_DEVICE_WRITERS + writer->lane;
+		versions[page] = index + 1U;
+		full_device_pattern(writer->page, page, versions[page]);
+		if (transfer(writer->fd, writer->page, page, 1))
+			return NULL;
+	}
+	for (index = 0; index < own; ++index) {
+		page = index * FULL_DEVICE_WRITERS + writer->lane;
+		full_device_pattern(expected, page, versions[page]);
+		if (transfer(writer->fd, writer->page, page, 0))
+			return NULL;
+		if (memcmp(writer->page, expected, PAGE)) {
+			fprintf(stderr, "FAIL full-device page=%u version=%u\n",
+				page, versions[page]);
+			return NULL;
+		}
+	}
+	writer->error = 0;
+	return NULL;
+}
+
+static int full_device_churn(int fd)
+{
+	struct parallel_writer writers[FULL_DEVICE_WRITERS] = {0};
+	pthread_t threads[FULL_DEVICE_WRITERS];
+	unsigned int lane, started = 0;
+	int error = 0;
+
+	for (lane = 0; lane < FULL_DEVICE_WRITERS && !error; ++lane) {
+		writers[lane].fd = fd;
+		writers[lane].lane = lane;
+		writers[lane].count = FULL_DEVICE_PAGES;
+		if (posix_memalign((void **)&writers[lane].page, PAGE,
+				   PAGE * 2) ||
+		    pthread_create(&threads[lane], NULL,
+				   full_device_writer_main, &writers[lane]))
+			error = 1;
+		else
+			started++;
+	}
+	for (lane = 0; lane < started; ++lane) {
+		if (pthread_join(threads[lane], NULL)) {
+			fprintf(stderr, "FAIL joining full-device writer\n");
+			_exit(2);
+		}
+		error |= writers[lane].error;
+	}
+	for (lane = 0; lane < FULL_DEVICE_WRITERS; ++lane)
+		free(writers[lane].page);
+	return error ? -1 : 0;
+}
+
 #ifndef MADV_HUGEPAGE
 #define MADV_HUGEPAGE 14
 #endif
@@ -966,7 +1058,7 @@ int main(int argc, char **argv)
 	unsigned char *buf = NULL, *expected = NULL;
 	int fd = -1, rc = 1, private_mode = 0, write_series = 0;
 	int raw_series = 0, discard_pages = 0, gc_mode = 0, churn_mode = 0;
-	int gc_roll_forward_fault_mode = 0;
+	int gc_roll_forward_fault_mode = 0, full_device_mode = 0;
 	int segmented_series_mode = 0, thp_series_mode = 0;
 	int parallel_series_mode = 0;
 	int page_mode = 0;
@@ -1049,6 +1141,16 @@ int main(int argc, char **argv)
 			expected_dm_uuid = argv[3];
 			expected_device_bytes =
 				(uint64_t)GC_RECOVERY_LOGICAL_PAGES * PAGE;
+			open_flags &= ~O_SYNC;
+		} else if (!strcmp(argv[2], "--full-device")) {
+			if (!valid_owned_dm_uuid(argv[3])) {
+				fprintf(stderr, "FAIL invalid owned full-device DM UUID\n");
+				return 2;
+			}
+			full_device_mode = 1;
+			expected_dm_uuid = argv[3];
+			expected_device_bytes =
+				(uint64_t)FULL_DEVICE_PAGES * PAGE;
 			open_flags &= ~O_SYNC;
 		} else {
 			if (strcmp(argv[2], "--gc-stress") ||
@@ -1136,7 +1238,8 @@ int main(int argc, char **argv)
 		goto out;
 	}
 	if (expected_dm_uuid &&
-	    ((maximum_capacity_mode || gc_roll_forward_fault_mode) ?
+	    ((maximum_capacity_mode || gc_roll_forward_fault_mode ||
+	      full_device_mode) ?
 	     verify_dm_uuid_exact(opened_mapper_device, expected_dm_uuid) :
 	     verify_physical_dm_uuid(opened_mapper_device, expected_dm_uuid))) {
 		fprintf(stderr, "FAIL opened DM UUID missing or not the expected identity\n");
@@ -1154,6 +1257,14 @@ int main(int argc, char **argv)
 		if (gc_roll_forward_fault_recovery(fd, buf, expected))
 			goto out;
 		puts("PASS: owned swapz full-destination GC roll-forward recovery");
+		rc = 0;
+		goto out;
+	}
+	if (full_device_mode) {
+		if (full_device_churn(fd))
+			goto out;
+		printf("PASS: owned swapz full device pages=%u overwrites=%u\n",
+		       FULL_DEVICE_PAGES, FULL_DEVICE_OVERWRITES);
 		rc = 0;
 		goto out;
 	}

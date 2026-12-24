@@ -6,14 +6,16 @@ What to do next, and what has already been decided. Rules for the code are in
 
 ## Next work
 
+1. **Install the full-device fix** (see
+   [AGENT_CONTEXT](AGENT_CONTEXT.md#current-state)) after the complete `make test_full`.
 1. **Observe a boot into another kernel and a shutdown with swapz active** on the Lubuntu
    host. Ordinary boots are proven, twice.
-2. **Run sustained load** on the real partition: high occupancy with incompressible
+1. **Run sustained load** on the real partition: high occupancy with incompressible
    pages, GC and overwrites, with byte-exact checks and bounded memory.
-3. **Endurance:** days of normal use with the health monitor's evidence.
-4. **Frozen acceptance policy:** service, sustained and anonymous-swap cohorts, if the
+1. **Endurance:** days of normal use with the health monitor's evidence.
+1. **Frozen acceptance policy:** service, sustained and anonymous-swap cohorts, if the
    owner wants formal production sign-off.
-5. **Performance**, only after the above: SATA and NVMe mixed loads and fast QD4 still
+1. **Performance**, only after the above: SATA and NVMe mixed loads and fast QD4 still
    trail raw.
 
 Each new swapz version needs `make test_full SCOPE=install`, install and arming; see
@@ -27,6 +29,7 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Replace a package whose kernel was purged | Needed before the second kernel update removes the packaged kernel. `make uninstall` then refuses, because DKMS removed the module that it checks. Swap is not affected |
 | Larger device writes on flash that is slow to write | A quiet comparison of 64 KiB to 1 MiB writes, interleaved, on the USB stick. The first attempt drowned in the noise of other programs |
 | Asynchronous segment DISCARD | Measured stalls although TRIM waits for quiet moments. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
+| Choose GC victims by cost per freed block | A mix where the cheapest victim frees little. Today the choice counts only the cost of the move |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
 | Exact-content deduplication (59) | Measured overlap in real content. Needs full byte comparison, reference counts and copy-on-write |
@@ -59,6 +62,7 @@ The full rows, numbers and evidence are in `docs/ROADMAP.md` at commit `3c176525
 | 47 | Fences reset learned singleton state |
 | 50 | A sampled single tail waits for the ordinary deadline |
 | 61 | Per-segment page lists for GC relocation |
+| none | The foreground uses the admission margin; GC keeps 2 to 32 segments and writes in windows |
 | 63, 75 | Coalesce 2 to 8 exactly adjacent missing READ ranges |
 | none | Read-ahead of 128 KiB chunks while measurements show a gain: ordered swap-in with USB-stick timing 18.8 s to 1.7 s (ordinary swap 9.3 s), six programs 20 s to 3.2 s (11 s) |
 | 66 | Multi-page DISCARD validation without allocation |

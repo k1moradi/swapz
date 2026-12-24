@@ -1231,6 +1231,39 @@ timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" ||
     fail "cannot remove read-ahead mapping"
 OWN_DM=0
 
+# The largest admitted size, every page in use and none compressible at first.
+# No WRITE may be refused, and GC has to find victims that are worth moving. It
+# moves about 4 pages per overwrite. With the admission margin left idle it moved
+# 16, one command each, and WRITEs failed for lack of space.
+note "START_LOADED_FULL_DEVICE"
+UUID="SWAPZ-TEST-$TOKEN-fulldevice"
+dmsetup create "$DMNAME" --uuid "$UUID" \
+    --table "0 114688 swapz $LOWER 0 64 0 2 0 1 0 2" ||
+    fail "cannot create full-device mapping"
+OWN_DM=1
+swapz_verify_owned_dm_node
+timeout --signal=TERM --kill-after=5s 180s "$ORACLE" \
+    "/dev/mapper/$DMNAME" --full-device "$UUID" ||
+    fail "full device refused a WRITE or changed a page"
+full_after="$(dmsetup status "$DMNAME")"
+full_moved="$(status_u64 "$full_after" gc_pages)" ||
+    fail "full-device status lacks moved page count"
+full_victims="$(status_u64 "$full_after" gc_victims)" ||
+    fail "full-device status lacks victim count"
+full_commands="$(status_u64 "$full_after" gc_write_reqs)" ||
+    fail "full-device status lacks GC command count"
+full_reserve="$(status_u64 "$full_after" gc_reserve_segments_current)" ||
+    fail "full-device status lacks reserve count"
+(( full_victims > 0 && full_moved <= 71680 * 6 &&
+   full_commands * 16 <= full_moved && full_reserve >= 2 &&
+   $(status_u64 "$full_after" upper_write_completed_err) == 0 &&
+   $(status_u64 "$full_after" failed) == 0 )) ||
+    fail "full device made GC too expensive: overwrites:71680 moved:$full_moved commands:$full_commands victims:$full_victims reserve:$full_reserve"
+note "LOADED_FULL_DEVICE=pages:14336 overwrites:71680 moved:$full_moved commands:$full_commands victims:$full_victims reserve:$full_reserve"
+timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" ||
+    fail "cannot remove full-device mapping"
+OWN_DM=0
+
 # TRIM is sent in quiet moments only: first for everything that the device still
 # holds from before this mapping, then once for a segment that upper DISCARD
 # empties, and never in front of an overwrite.

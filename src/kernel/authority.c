@@ -1314,12 +1314,45 @@ static int swapz_pick_dead_segment(struct swapz_authority *a)
 		a->alloc_probe_segments++;
 		if (!swapz_dead_segment_eligible(a, segment))
 			continue;
+		/*
+		 * Repay a reserve role that a destination advance consumed. Only the
+		 * role changes: a later GC claim proves the segment dead as always.
+		 */
+		if (a->gc_reserve_missing && !a->gc_allocation &&
+		    a->segment_foreground && a->segment_mapped_pages &&
+		    segment != a->open_segment) {
+			a->segment_foreground[segment] = 0;
+			a->gc_reserve_missing--;
+			continue;
+		}
 		result = swapz_claim_dead_segment(a, segment, probe_start);
 		if (result == -EAGAIN)
 			continue;
 		return result;
 	}
 	return swapz_finish_alloc_probe(a, probe_start, -ENOSPC);
+}
+
+/*
+ * Admission keeps an eighth of the device beyond the logical size. GC itself
+ * needs only a few dead segments, so the foreground gets the others. Left idle,
+ * that margin would make every victim of a full device almost entirely live:
+ * GC would move a whole segment to gain two or three blocks.
+ */
+swapz_u32 swapz_gc_reserve_segments(const struct swapz_authority *a)
+{
+	swapz_u32 reserve;
+
+	if (!a || a->reserve_blocks >= a->physical_blocks)
+		return 0;
+	reserve = a->physical_blocks / SWAPZ_SEGMENT_BLOCKS -
+		  (a->physical_blocks - a->reserve_blocks) /
+			  SWAPZ_SEGMENT_BLOCKS;
+	if (reserve <= 2U)
+		return reserve;
+	reserve = reserve / 2U > 2U ? reserve / 2U : 2U;
+	return reserve < SWAPZ_GC_RESERVE_SEGMENTS ?
+		reserve : SWAPZ_GC_RESERVE_SEGMENTS;
 }
 
 /*
@@ -1338,14 +1371,15 @@ int swapz_enable_segment_rotation(struct swapz_authority *a,
 	    a->next_block || a->open_segment != ~(swapz_u32)0 ||
 	    count != a->physical_blocks / SWAPZ_SEGMENT_BLOCKS)
 		return -EINVAL;
-	foreground = (a->physical_blocks - a->reserve_blocks) /
-		     SWAPZ_SEGMENT_BLOCKS;
-	if (foreground < 1 || count - foreground < 2)
+	if (count <= swapz_gc_reserve_segments(a) ||
+	    swapz_gc_reserve_segments(a) < 2)
 		return -ENOSPC;
+	foreground = count - swapz_gc_reserve_segments(a);
 	for (i = 0; i < count; ++i)
 		roles[i] = i < foreground ? 1 : 0;
 	a->segment_foreground = roles;
 	a->segment_count = count;
+	a->gc_reserve_missing = 0;
 	a->gc_destination = ~(swapz_u32)0;
 	return 0;
 }
@@ -1536,8 +1570,9 @@ static int swapz_verify_recovery_victim_dead(
  *
  * This is recovery-only capacity degradation: one reserve role is consumed by
  * the blocked destination. Repeated advances are bounded by the finite reserve
- * pool. No replacement reserve means the caller must fail the owned recovery
- * closed rather than retry the same non-fitting extent forever.
+ * pool, which the next dead foreground segments refill. No replacement reserve
+ * means the caller must fail the owned recovery closed rather than retry the
+ * same non-fitting extent forever.
  */
 int swapz_gc_advance_rotation_destination(struct swapz_authority *a,
 					 swapz_u32 blocked_destination)
@@ -1615,6 +1650,7 @@ int swapz_gc_advance_rotation_destination(struct swapz_authority *a,
 		}
 		a->segment_foreground[blocked_destination] = 1;
 		a->gc_destination = segment;
+		a->gc_reserve_missing++;
 		return 0;
 	}
 	return swapz_finish_alloc_probe(a, probe_start, -ENOSPC);

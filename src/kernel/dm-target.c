@@ -802,7 +802,6 @@ struct swapz_dm {
 	u64 gc_destination_advances; /* successful recovery-only reserve degradation */
 	u64 gc_roll_forwards; /* successful full-destination recovery handoffs */
 	swapz_u32 gc_reserve_segments_initial;
-	swapz_u32 gc_reserve_segments_current;
 	swapz_u32 last_gc_victim;
 	swapz_u32 last_gc_destination;
 	u64 gc_pages;
@@ -4523,11 +4522,13 @@ static void swapz_gc_sort(struct swapz_dm *ctx)
 		int largest = -1, partner = -1, slack_best = INT_MAX;
 		int min_length = INT_MAX;
 
-		while (first_unused < ctx->gc_count && ctx->gc_used[first_unused])
+		while (first_unused < ctx->gc_count &&
+		       (ctx->gc_used[first_unused] ||
+			ctx->gc_pending[first_unused].raw))
 			first_unused++;
 
 		for (i = first_unused; i < ctx->gc_count; ++i) {
-			if (!ctx->gc_used[i]) {
+			if (!ctx->gc_used[i] && !ctx->gc_pending[i].raw) {
 				if (largest < 0 || ctx->gc_pending[i].length >
 				    ctx->gc_pending[largest].length) {
 					if (largest >= 0 &&
@@ -4554,7 +4555,7 @@ static void swapz_gc_sort(struct swapz_dm *ctx)
 			for (i = first_unused; i < ctx->gc_count; ++i) {
 				int slack;
 
-				if (ctx->gc_used[i])
+				if (ctx->gc_used[i] || ctx->gc_pending[i].raw)
 					continue;
 				slack = budget - (int)ctx->gc_pending[i].length;
 				if (slack >= 0 && slack < slack_best) {
@@ -4570,6 +4571,10 @@ static void swapz_gc_sort(struct swapz_dm *ctx)
 			ctx->gc_to_pending[position++] = partner;
 		}
 	}
+	/* The engine takes RAW pages after all compressed ones. */
+	for (i = 0; i < ctx->gc_count; ++i)
+		if (!ctx->gc_used[i])
+			ctx->gc_to_pending[position++] = i;
 materialize:
 	for (position = 0; position < ctx->gc_count; ++position) {
 		swapz_u8 index = ctx->gc_to_pending[position];
@@ -4583,6 +4588,7 @@ materialize:
 			.payload_crc32c_valid =
 				ctx->gc_pending[index].payload_crc32c_valid,
 			.encoding = ctx->gc_pending[index].encoding,
+			.raw = ctx->gc_pending[index].raw,
 		};
 	}
 }
@@ -4709,6 +4715,14 @@ static int swapz_gc_choose_victim(struct swapz_dm *ctx, swapz_u32 *victim)
 			ctx->gc_no_headroom_skips++;
 			continue;
 		}
+		/*
+		 * Each record needs one block at most, so fewer than 256 records fit
+		 * one destination for certain. Take no other risk while the reserve
+		 * is short: a destination advance would consume another segment.
+		 */
+		if (ctx->authority.gc_reserve_missing &&
+		    count >= SWAPZ_SEGMENT_BLOCKS)
+			continue;
 		switch (ctx->gc_cost_policy) {
 		case 0:
 			score = count;
@@ -4749,10 +4763,27 @@ static int swapz_gc_relocate_one(struct swapz_dm *ctx, swapz_u32 victim,
 	    snapshot.start_block / SWAPZ_SEGMENT_BLOCKS != victim)
 		return -EUCLEAN;
 	if (snapshot.raw) {
-		error = swapz_gc_flush(ctx);
+		u8 *bytes = ctx->gc_bytes_store +
+			    (size_t)ctx->gc_count * SWAPZ_BLOCK_BYTES;
+
+		/* Verification after WRITE works on single pages only. */
+		if (!ctx->engine.bulk_enabled || ctx->engine.verify_after_write)
+			return swapz_gc_move_raw(ctx, logical, &snapshot);
+		if (snapshot.extent_blocks != 1)
+			return -EUCLEAN;
+		error = swapz_lower_read(ctx, snapshot.start_block, 1, bytes);
 		if (error)
 			return error;
-		return swapz_gc_move_raw(ctx, logical, &snapshot);
+		/* Never propagate a corrupted raw page into a new GC location. */
+		error = swapz_verify_raw(&ctx->authority, logical, bytes);
+		if (error)
+			return error;
+		ctx->gc_pending[ctx->gc_count++] = (struct swapz_pending_bio) {
+			.logical = logical,
+			.length = SWAPZ_BLOCK_BYTES,
+			.raw = 1,
+		};
+		goto queued;
 	}
 	error = swapz_engine_read_page(&ctx->engine, logical,
 				      ctx->read_compressed,
@@ -4774,6 +4805,7 @@ static int swapz_gc_relocate_one(struct swapz_dm *ctx, swapz_u32 victim,
 			.payload_crc32c_valid = 1,
 			.encoding = swapz_map_encoding(&snapshot),
 		};
+queued:
 	if (ctx->gc_count == SWAPZ_MAX_RECORDS)
 		return swapz_gc_flush(ctx);
 	return 0;
@@ -4855,9 +4887,9 @@ static int swapz_gc_recovery_advance_destination(struct swapz_dm *ctx)
 	error = swapz_gc_recovery_validate(ctx);
 	if (error)
 		return error;
-	if (!ctx->gc_reserve_segments_current)
+	if (a->gc_reserve_missing >= ctx->gc_reserve_segments_initial)
 		return -EUCLEAN;
-	if (ctx->gc_reserve_segments_current == 1U)
+	if (ctx->gc_reserve_segments_initial - a->gc_reserve_missing == 1U)
 		return -ENOSPC;
 	blocked_destination = recovery->destination;
 	victim = recovery->victim;
@@ -4877,7 +4909,6 @@ static int swapz_gc_recovery_advance_destination(struct swapz_dm *ctx)
 	error = swapz_gc_recovery_validate(ctx);
 	if (error)
 		return error;
-	ctx->gc_reserve_segments_current--;
 	if (ctx->gc_destination_advances != U64_MAX)
 		ctx->gc_destination_advances++;
 	return 0;
@@ -5778,6 +5809,8 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 			}
 		}
 		committed += succeeded;
+		if (succeeded)
+			gc_attempts = 0; /* bounds GC without progress only */
 		if (!error)
 			continue;
 		/*
@@ -9985,10 +10018,7 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		goto fail;
 	}
 	ctx->gc_reserve_segments_initial =
-		ctx->segment_count -
-		(ctx->physical_blocks - ctx->authority.reserve_blocks) /
-			SWAPZ_SEGMENT_BLOCKS;
-	ctx->gc_reserve_segments_current = ctx->gc_reserve_segments_initial;
+		swapz_gc_reserve_segments(&ctx->authority);
 	error = swapz_enable_segment_mapping_counts(&ctx->authority,
 						ctx->segment_mapped_pages,
 						ctx->segment_count);
@@ -10484,7 +10514,8 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 			   "gc_read_reqs=%llu gc_write_reqs=%llu dead_segment_reuses=%u",
 		       ctx->authority.reserve_blocks,
 		       READ_ONCE(ctx->gc_reserve_segments_initial),
-		       READ_ONCE(ctx->gc_reserve_segments_current),
+		       ctx->gc_reserve_segments_initial -
+			       READ_ONCE(ctx->authority.gc_reserve_missing),
 		       READ_ONCE(ctx->gc_destination_advances),
 		       READ_ONCE(ctx->gc_roll_forwards),
 		       ctx->gc_victims,

@@ -183,7 +183,8 @@ These run in the native target (`tests/suites/Makefile`).
   allocator admission; dead segments, with and without shared proofs in every random
   sequence; zero and RAW writes; multi-page DISCARD that
   is all or nothing, including pages that cross a segment or exceed capacity.
-- **GC:** cost accounting, rotation, high occupancy, forbidden victims, recovery
+- **GC:** cost accounting, rotation, the size and repayment of the GC reserve, high
+  occupancy, forbidden victims, recovery
   policy, and scan scaling up to 27,080,192 logical pages. Failed and short
   relocations must leave every counter unchanged.
 - **I/O:** window policy over all inputs, preparation slots and their lifetime,
@@ -215,6 +216,11 @@ before and after.
 - **GC:** repeated eviction under pressure with at least two rotations, real lower
   I/O and full verification. Also overwrite and discard shared extents at the real
   16 GiB geometry.
+- **Full device:** the largest admitted size with every page in use and incompressible,
+  then five overwrites per page from 64 writers, compressible ones only in the second
+  half. No WRITE may be refused, every page must read back exactly, and GC may move at
+  most 6 pages per overwrite, at least 16 per command. Smaller logical sizes on the same
+  device cannot replace this: they never run out of free segments.
 - **TRIM:** nothing before the first WRITE, the free segments once after it, then exactly one command for a segment that upper
   DISCARD empties, and never more TRIMs than segment openings. The policy itself runs
   natively against a device model with several unit sizes, offsets and bad-page gaps,

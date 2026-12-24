@@ -4449,10 +4449,13 @@ int main(void) {
         self.assertIn("gc_reserve_segments_current=%u", status)
         self.assertIn("gc_destination_advances=%llu", status)
         self.assertIn("gc_roll_forwards=%llu", status)
-        self.assertIn("ctx->gc_reserve_segments_current--", advance)
         self.assertIn("ctx->gc_destination_advances++", advance)
         self.assertIn("ctx->gc_roll_forwards++", roll_forward)
-        self.assertIn("ctx->gc_reserve_segments_current =", ctr)
+        # The authority counts consumed reserve roles; nothing keeps a copy.
+        self.assertIn("a->gc_reserve_missing++", AUTH)
+        self.assertIn("swapz_gc_reserve_segments(&ctx->authority)", ctr)
+        self.assertIn("READ_ONCE(ctx->authority.gc_reserve_missing)", status)
+        self.assertIn("ctx->authority.gc_reserve_missing &&", choose)
         self.assertIn("ctx->gc_min_live_blocks = kvmalloc_array", ctr)
 
     def test_gc_io_aware_default_retains_old_control_policies(self):
