@@ -10790,6 +10790,41 @@ class ReportContract(unittest.TestCase):
         self.assertIn("discard-time TRIM reclamation", phase)
         self.assertIn("owned upper DISCARD failed", reason)
 
+        # The console must name the cause that only the test program knows.
+        blocked = ("BLOCKED: full-device test failed or timed out\n"
+                   "HOST_SWAPS_AFTER:\n"
+                   "FAIL: test exit 1; safe teardown attempted\n")
+        phase, reason = runner.failure_context(
+            "START_LOADED_LIVE_GC\nSTART_LOADED_FULL_DEVICE\n"
+            "FAIL invalid owned full-device DM UUID\n" + blocked)
+        self.assertEqual(phase, "owned RAM completely full device")
+        self.assertEqual(
+            reason, "BLOCKED: full-device test failed or timed out; "
+            "test program: invalid owned full-device DM UUID")
+        _, reason = runner.failure_context(
+            "START_LOADED_FULL_DEVICE\n"
+            "FAIL write page=10240 n=-1 errno=28\n"
+            "FAIL write page=7 n=-1 errno=28\n" + blocked)
+        self.assertTrue(reason.endswith(
+            "; test program: write page=10240 n=-1 errno=28"), reason)
+        for private in ("FAIL opened /dev/mapper/private\n",
+                        "FAIL invalid SWAPZ-TEST-c6af8a4b2ebb28f9\n",
+                        "FAIL write page=1 n=-1 errno=5\nPASS: later step\n"):
+            _, reason = runner.failure_context(
+                "START_LOADED_FULL_DEVICE\n" + private + blocked)
+            self.assertEqual(
+                reason, "BLOCKED: full-device test failed or timed out")
+        program = (ROOT / "tests/tools/device-roundtrip.c").read_text()
+        failures = re.findall(r'(perror\()?"(FAIL [^"]*)"', program)
+        self.assertGreater(len(failures), 30)
+        for system_error, text in failures:
+            line = text.replace("\\n", "").replace("%s", "write")
+            line = line.replace("%zd", "-1").replace("%u", "42").replace("%d", "28")
+            if system_error:
+                line += ": Input/output error"
+            self.assertEqual(
+                runner.device_test_failure([line], 1), line[5:], text)
+
         loaded_subphase = (
             "START_OWNED_RAM_REGIME=sd_emulated\n"
             "START_OWNED_RAM_PAIR_ASYNC_PREPARE=0\n"

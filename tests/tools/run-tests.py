@@ -2931,6 +2931,32 @@ def late_race_failed_case(output, marker):
     return None
 
 
+# Every failure line of tests/tools/device-roundtrip.c, and nothing with a path
+# or an identity in it.
+DEVICE_TEST_FAILURE = re.compile(
+    r"FAIL ([A-Za-z0-9][A-Za-z0-9 -]{2,79}"
+    r"(?: page=[0-9]{1,8})?"
+    r"(?: (?:round|pass|version|gen|expected_round)=[0-9]{1,6}"
+    r"| n=-?[0-9]{1,6} errno=[0-9]{1,3})?"
+    r"(?:: (?:Input/output error|[A-Z][A-Za-z ]{2,50}))?)")
+
+
+def device_test_failure(lines, blocked):
+    """Return what the test program said right before the script's refusal.
+
+    Many writers can fail at once: the first line of that block is the cause.
+    """
+    detail = None
+    for line in reversed(lines[:blocked]):
+        line = line.strip()
+        if not line.startswith("FAIL "):
+            break
+        match = DEVICE_TEST_FAILURE.fullmatch(line)
+        if match and not re.search(r"[0-9a-fA-F]{12,}", line):
+            detail = match.group(1)
+    return detail
+
+
 def failure_context(output, *, loaded=True, default_phase=None,
                     child_exit_code=None):
     """Return a sanitized failure phase/reason without leaking host details.
@@ -2960,6 +2986,10 @@ def failure_context(output, *, loaded=True, default_phase=None,
                 phase = "owned RAM compound/segmented BIO observation"
             elif line.startswith("START_LOADED_LIVE_GC"):
                 phase = "owned RAM live-GC pressure"
+            elif line.startswith("START_LOADED_READ_AHEAD"):
+                phase = "owned RAM read-ahead"
+            elif line.startswith("START_LOADED_FULL_DEVICE"):
+                phase = "owned RAM completely full device"
             elif line.startswith("START_LOADED_DISCARD_TRIM"):
                 phase = "owned RAM discard-time TRIM reclamation"
             elif line.startswith("START_LOADED_SUSPEND_DRAIN"):
@@ -3347,8 +3377,9 @@ def failure_context(output, *, loaded=True, default_phase=None,
                 msg = re.sub(r"[^A-Za-z0-9 .,:;()_+=/\-\[\]]", "?", msg)
                 reason = f"FAIL: {msg[:155]}"
                 break
-        for line in reversed(diagnostic_lines) if reason is None else ():
-            candidate = line.strip()
+        for index in (reversed(range(len(diagnostic_lines)))
+                      if reason is None else ()):
+            candidate = diagnostic_lines[index].strip()
             if re.fullmatch(
                     r"FAIL: test exit [0-9]{1,3}; safe teardown attempted",
                     candidate):
@@ -3409,6 +3440,9 @@ def failure_context(output, *, loaded=True, default_phase=None,
                              "[id]", msg, flags=re.I)
                 msg = re.sub(r"[^A-Za-z0-9 .,:;()_+=/\-\[\]]", "?", msg)
                 reason = f"{candidate.split(':', 1)[0]}: {msg[:155]}"
+                detail = device_test_failure(diagnostic_lines, index)
+                if detail is not None:
+                    reason += "; test program: " + detail
                 break
             if ": FAIL:" in candidate:
                 msg = candidate.rsplit(": FAIL:", 1)[1].strip()

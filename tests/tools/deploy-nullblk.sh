@@ -1236,7 +1236,8 @@ OWN_DM=0
 # moves about 4 pages per overwrite. With the admission margin left idle it moved
 # 16, one command each, and WRITEs failed for lack of space.
 note "START_LOADED_FULL_DEVICE"
-UUID="SWAPZ-TEST-$TOKEN-fulldevice"
+# The test program accepts exactly this name in its --full-device mode.
+UUID="SWAPZ-TEST-$TOKEN"
 dmsetup create "$DMNAME" --uuid "$UUID" \
     --table "0 114688 swapz $LOWER 0 64 0 2 0 1 0 2" ||
     fail "cannot create full-device mapping"
@@ -1244,7 +1245,7 @@ OWN_DM=1
 swapz_verify_owned_dm_node
 timeout --signal=TERM --kill-after=5s 180s "$ORACLE" \
     "/dev/mapper/$DMNAME" --full-device "$UUID" ||
-    fail "full device refused a WRITE or changed a page"
+    fail "full-device test failed or timed out"
 full_after="$(dmsetup status "$DMNAME")"
 full_moved="$(status_u64 "$full_after" gc_pages)" ||
     fail "full-device status lacks moved page count"

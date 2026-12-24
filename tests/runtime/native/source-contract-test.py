@@ -8848,6 +8848,20 @@ int main(void)
         self.assertIn("gc_victim != gc_destination", deploy)
         self.assertIn("PASS_LOADED_LIVE_GC=", deploy)
         self.assertIn("PASS_LOADED_GC_PRESSURE=", deploy)
+        # These modes accept only a mapping named exactly SWAPZ-TEST-<token>.
+        name = None
+        strict_modes = []
+        for line in deploy.splitlines():
+            if match := re.fullmatch(r'\s*UUID="([^"]+)"', line):
+                name = match.group(1)
+            elif match := re.search(r' --(maximum-capacity-boundary|'
+                                    r'gc-roll-forward-fault|full-device) '
+                                    r'"\$UUID"', line):
+                strict_modes.append(match.group(1))
+                self.assertEqual(name, "SWAPZ-TEST-$TOKEN", line)
+        self.assertEqual(sorted(strict_modes), [
+            "full-device", "gc-roll-forward-fault",
+            "maximum-capacity-boundary"])
         self.assertIn("PASS_LOADED_DISCARD_TRIM=", deploy)
         self.assertIn("--discard-pages 0 256", deploy)
         self.assertIn("--raw-write-series 4096", deploy)

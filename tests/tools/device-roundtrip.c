@@ -1204,7 +1204,7 @@ int main(int argc, char **argv)
 		if (page_mode) {
 			if (parse_uint(argv[3], GC_PAGES - 1U, &page_index) ||
 			    !page_index || parse_uint(argv[4], 255U, &round)) {
-				fprintf(stderr, "FAIL invalid private page/round\n");
+				fprintf(stderr, "FAIL invalid private page or round\n");
 				return 2;
 			}
 		} else if (discard_pages) {
@@ -1216,7 +1216,7 @@ int main(int argc, char **argv)
 			}
 		} else if (parse_uint(argv[3], GC_PAGES, &count) || !count ||
 			   parse_uint(argv[4], 255U, &round)) {
-			fprintf(stderr, "FAIL invalid private count/round\n");
+			fprintf(stderr, "FAIL invalid private count or round\n");
 			return 2;
 		}
 		private_mode = 1;

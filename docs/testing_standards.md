@@ -132,6 +132,8 @@ next safe step.
 - If the owner has to run something else to find the cause, that is a reporting bug.
   Fix it with the original defect and add a rootless regression.
 - Keep the first failure and its exit code. Teardown errors never replace them.
+- A loaded stage's reason includes the first failure line of its test program
+  (`DEVICE_TEST_FAILURE` in `run-tests.py`). A new failure line must fit that grammar.
 - Attribute a cause only from a validated, bounded grammar. Otherwise say that the
   cause is unavailable and print the private log's path.
 - Private logs are mode 0600 under `build/tests/`; print only repository-relative
