@@ -35,6 +35,16 @@ jobs:
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
         run: |
           set -euo pipefail
+          # Normally 2 to 5 minutes. A hang must name its test: the job limit alone
+          # only says "cancelled", and nobody can see where.
+          { sleep 480 > /dev/null 2>&1
+            running=$(ps -eo etimes=,args= --sort=-etimes |
+              grep -E 'build/tests/native/|/probe|-test\.py' | grep -v grep | head -4)
+            echo "::error::native tests still run after 8 minutes: ${running//$'\n'/; }"
+            kill -TERM $$
+          } &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || :' EXIT
           make -C tests/suites SANITIZE=1 test-all
           python3 -B tests/runtime/native/source-contract-test.py -v
           git diff --check

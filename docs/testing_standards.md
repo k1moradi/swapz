@@ -115,6 +115,8 @@ none and passes beside other work, in 7 minutes with a load of 13 on eight cores
   system checkpoints of 37. Limits of 5 seconds, on writing a log, on a `make` that only has
   to fail and on the last lines of a child's log, stopped correct builds. So did 2 to 15
   seconds for a helper program or thread on a busy computer. Use `HANG_GUARD_SECONDS`, 180.
+- A CI job that runs into its time limit is only "cancelled". The native job therefore names
+  the running tests after 8 minutes and fails by itself.
   Never raise a limit that measures the product.
 
 ## Source, report and publication rules
