@@ -1994,7 +1994,7 @@ static swapz_u16 swapz_probe_set(
         self.assertNotIn("swapz_logical_open_balance", DM)
         self.assertIn("swapz_enable_segment_page_lists", DM)
         self.assertIn("ctx->segment_first_page", DM)
-        self.assertIn("ctx->page_next_in_segment", DM)
+        self.assertIn("swapz_page_next(a, logical)", DM)
         self.assertNotIn("balance_segment_opens", DM)
 
     def test_codec_append_rejects_invalid_length_before_payload_hash(self):
@@ -3517,7 +3517,7 @@ descendant.wait()
             ctor.index("ctx->gc_scores = kvmalloc_array"))
         self.assertLess(
             ctor.index("swapz_authority_validate_geometry("),
-            ctor.index("ctx->maps = kvmalloc_array"))
+            ctor.index("ctx->map_chunks = kvmalloc_array"))
         self.assertIn("swapz_gc_flush(ctx)", compact)
         gc_flush = body("swapz_gc_flush")
         gc_raw = body("swapz_gc_move_raw")
@@ -3584,7 +3584,8 @@ typedef uint8_t swapz_u8;
 #define SWAPZ_SEGMENT_BLOCKS 256U
 #define PHYSICAL_BLOCKS 512U
 struct swapz_map { swapz_u32 start_block, generation; unsigned extent_blocks, valid; };
-struct swapz_authority { swapz_u32 open_segment; };
+struct swapz_authority { swapz_u32 open_segment; struct swapz_map *maps; };
+#define swapz_map_at(a, logical) ((const struct swapz_map *)&(a)->maps[logical])
 struct swapz_dm {
     swapz_u32 logical_pages, physical_blocks;
     struct swapz_map *maps;
@@ -3651,7 +3652,7 @@ static void initialize(unsigned second_start, unsigned second_blocks) {
     memset(classes,0,sizeof(classes)); memset(live,0,sizeof(live));
     memset(segments,0,sizeof(segments));
     ctx.logical_pages=2; ctx.physical_blocks=PHYSICAL_BLOCKS;
-    ctx.maps=maps; ctx.extent_classes=classes; ctx.live_records=live;
+    ctx.maps=ctx.authority.maps=maps; ctx.extent_classes=classes; ctx.live_records=live;
     ctx.segment_mapped_pages=segments; ctx.authority.open_segment=0;
     maps[0]=(struct swapz_map){ .start_block=0, .generation=1, .extent_blocks=1, .valid=1 };
     maps[1]=(struct swapz_map){ .start_block=second_start, .generation=1,
@@ -4427,7 +4428,7 @@ int main(void) {
         self.assertLess(single.index("swapz_gc_account_transition_commit(a, old, &new_map)"),
                         single.index("segment_mapped_pages[new_segment]++"))
         self.assertLess(single.index("segment_mapped_pages[new_segment]++"),
-                        single.index("*old = new_map"))
+                        single.index("swapz_map_replace(a, page, &new_map)"))
         self.assertIn("segment_mapped_pages[old_segment]--", discard)
         self.assertIn("!a->segment_mapped_pages[segment]", eligible)
         self.assertIn("swapz_dead_segment_eligible(a, segment)", dead)
@@ -7530,9 +7531,9 @@ int main(void)
         self.assertIn("ctx->gc_choose_segment_entries++", choose)
         self.assertIn("ctx->gc_relocation_map_entries++", compact_inner)
         self.assertIn("a->segment_first_page[victim]", compact_inner)
-        self.assertIn("next = a->page_next_in_segment[logical]", compact_inner)
+        self.assertIn("next = swapz_page_next(a, logical)", compact_inner)
         self.assertLess(
-            compact_inner.index("next = a->page_next_in_segment[logical]"),
+            compact_inner.index("next = swapz_page_next(a, logical)"),
             compact_inner.index("swapz_gc_relocate_one(ctx, victim, logical)"))
         self.assertIn("visited_victim_pages >= expected_victim_pages", compact_inner)
         self.assertIn("visited_victim_pages != expected_victim_pages", compact_inner)
@@ -8770,7 +8771,9 @@ int main(void)
                 "destroy_workqueue(ctx->workqueue)",
                 "dm_io_client_destroy(ctx->io_client)",
                 "dm_put_device(ctx->target, ctx->backing)",
-                "kvfree(ctx->maps)",
+                "swapz_authority_release_chunks(&ctx->authority)",
+                "swapz_map_reserve_drain(ctx)",
+                "kvfree(ctx->map_chunks)",
                 "kfree(ctx)"):
             self.assertIn(release, cleanup)
 
@@ -9840,6 +9843,28 @@ int main(void)
             self.assertNotIn("lone_raw", retired_surface)
             self.assertNotIn("LONE_RAW", retired_surface)
 
+    def test_a_write_has_memory_for_its_mapping_before_it_is_accepted(self):
+        """Without memory only this WRITE is refused, never the whole target."""
+        process = body("swapz_process")
+        reserve = process.index("error = swapz_reserve_map(ctx,")
+        accept = process.index("error = swapz_accept_write(ctx, bio);")
+        self.assertLess(reserve, accept)
+        self.assertNotIn("swapz_fail", process[reserve:accept])
+        self.assertIn("swapz_complete(bio, error);\n\t\t\treturn;",
+                      process[reserve:accept])
+        # Inside ->map nothing may wait; the ordered worker takes over then.
+        dispatch = body("swapz_submitter_dispatch")
+        self.assertNotIn("swapz_reserve_map", dispatch)
+        self.assertLess(dispatch.index("mapped = !swapz_map_prepare("),
+                        dispatch.index("spin_lock_irqsave(&ctx->queue_lock"))
+        self.assertIn("dispatch = mapped &&", dispatch)
+        get = DM.split("*swapz_map_chunk_get(void *opaque)\n{", 1)[1].split(
+            "\n}\n", 1)[0]
+        self.assertIn("GFP_NOWAIT | __GFP_NOWARN", get)
+        self.assertNotRegex(get, r"GFP_(?:KERNEL|NOIO|NOFS)|sleep|wait")
+        self.assertLess(get.index("ctx->map_reserve[--ctx->map_reserve_count]"),
+                        get.index("__GFP_MEMALLOC"))
+
     def test_map_and_teardown_are_owned(self):
         admitted = body("swapz_map")
         drained = body("swapz_drain")
@@ -9876,7 +9901,9 @@ int main(void)
         self.assertNotIn("drain_completed_bios", DM)
         self.assertNotIn("drain_endio_work", DM)
         self.assertNotIn("drain_active", DM)
-        self.assertNotIn("usleep_range(", DM)
+        # Nothing polls, except a WRITE that waits for memory for its mapping.
+        self.assertEqual(DM.count("usleep_range("), 1)
+        self.assertIn("usleep_range(", body("swapz_reserve_map"))
 
 
 
@@ -10279,9 +10306,9 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
     """
 
     INDEXES = {
-        "maps": ("logical", "struct swapz_map", 20),
-        "page_prev_in_segment": ("logical", "swapz_u32", 4),
-        "page_next_in_segment": ("logical", "swapz_u32", 4),
+        # The map itself grows with use, in chunks from swapz_map_cache.
+        "map_chunks": ("map_chunks", "struct swapz_map_chunk *", 8),
+        "map_chunk_generations": ("map_chunks", "swapz_u32", 4),
         "live_records": ("physical", "swapz_u16", 2),
         "extent_classes": ("physical", "swapz_u8", 1),
         "extent_sequence_delta": ("physical", "swapz_u8", 1),
@@ -10303,8 +10330,8 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         "gc_scores", "gc_io_scores", "gc_min_live_blocks",
         "gc_segment_evictions", "segment_mapped_pages",
         "segment_program_counts", "segment_first_page", "segment_last_page",
-        "page_prev_in_segment", "page_next_in_segment", "segment_trimmed",
-        "segment_roles", "segment_proven_dead", "maps", "live_records",
+        "segment_trimmed", "segment_roles", "segment_proven_dead",
+        "map_chunks", "map_chunk_generations", "live_records",
         "extent_classes",
         "extent_sequence_delta", "segment_sequence_base",
     )
@@ -10353,13 +10380,14 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         ("ctx->submitter_lanes[prep_lane].lz4_workmem", "kvfree"),
         ("ctx->submitter_lanes", "kvfree"),
         ("ctx->preparation_pages", "vfree"),
-        ("ctx->maps", "kvfree"),
+        ("ctx->map_chunks", "kvfree"),
+        ("ctx->map_chunk_generations", "kvfree"),
         ("ctx->live_records", "kvfree"),
         ("ctx->extent_classes", "kvfree"),
         ("ctx->extent_sequence_delta", "kvfree"),
         ("ctx->segment_sequence_base", "kvfree"),
         # Sparse Linux swap layout is allocated by the header validator,
-        # outside the 49 directly inventoried constructor allocations.
+        # outside the 48 directly inventoried constructor allocations.
         ("ctx->segment_backing_pages", "kvfree"),
         ("ctx->batch_bytes", "vfree"),
         ("ctx->gc_bytes_store", "vfree"),
@@ -10371,8 +10399,6 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         ("ctx->segment_program_counts", "kvfree"),
         ("ctx->segment_first_page", "kvfree"),
         ("ctx->segment_last_page", "kvfree"),
-        ("ctx->page_prev_in_segment", "kvfree"),
-        ("ctx->page_next_in_segment", "kvfree"),
         ("ctx->segment_trimmed", "kvfree"),
         ("ctx->segment_roles", "kvfree"),
         ("ctx->segment_proven_dead", "kvfree"),
@@ -10404,7 +10430,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         # Initialization ownership is audited separately below.
         pattern = re.compile(
             r"ctx->([a-z_]+)\s*=\s*(?:kvcalloc|kvmalloc_array)\(\s*"
-            r"(logical|physical|ctx->segment_count)\s*,\s*"
+            r"(map_chunks|physical|ctx->segment_count)\s*,\s*"
             r"sizeof\(\*ctx->\1\)\s*,\s*GFP_KERNEL\s*\)", re.S)
         return [(match.group(1), match.group(2), match.start())
                 for match in pattern.finditer(constructor)]
@@ -10444,11 +10470,11 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         for allocation in preflight_allocations:
             self.assertNotRegex(
                 allocation.group("args"),
-                r"\b(?:logical|physical|segment_count)\b",
+                r"\b(?:logical|physical|segment_count|map_chunks)\b",
                 "capacity-scaled allocation appeared before geometry rejection")
         self.assertIn("goto fail;", constructor[preflight:])
         self.assertLess(constructor.index("swapz_authority_validate_geometry("),
-                        constructor.index("error = swapz_authority_init("))
+                        constructor.index("error = swapz_authority_init_chunked("))
         self.assertIn("swapz_free(ctx);", constructor)
 
     def test_exact_allocations_widths_frees_and_rejection_order(self):
@@ -10481,7 +10507,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         observed_allocations = Counter(
             allocation_pattern.findall(constructor))
         expected_allocations = Counter(self.FIXED_ALLOCATIONS)
-        # Authority-owned initializers cover these 16 unzeroed arrays.
+        # Authority-owned initializers cover these 15 unzeroed arrays.
         # The two remaining sidecars still require allocator zeroing.
         expected_allocations.update(
             (f"ctx->{name}",
@@ -10491,13 +10517,13 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
             observed_allocations, expected_allocations,
             "constructor direct allocation inventory changed; update the "
             "capacity/RAM accounting before accepting the change")
-        self.assertEqual(sum(observed_allocations.values()), 49)
+        self.assertEqual(sum(observed_allocations.values()), 48)
         direct_allocator_calls = re.findall(
             r"\b(?:kzalloc|kcalloc|kmalloc|kmalloc_array|kvmalloc|"
             r"kvmalloc_array|kvcalloc|kvzalloc|vmalloc|vzalloc)\s*\(",
             constructor)
         self.assertEqual(
-            len(direct_allocator_calls), 49,
+            len(direct_allocator_calls), 48,
             "constructor contains an unaccounted direct allocator call")
 
         # Sparse backing translation is allocated by the header-layout
@@ -10518,7 +10544,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         self.assertEqual(sum(observed_frees.values()),
                          sum(observed_allocations.values()) +
                          sum(helper_allocations.values()))
-        self.assertEqual(sum(observed_frees.values()), 50)
+        self.assertEqual(sum(observed_frees.values()), 49)
 
         # Allocation families outside the inventoried direct heap/vmalloc set
         # must not appear silently; each would need explicit accounting first.
@@ -10537,12 +10563,12 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
     def test_authority_indexes_skip_only_redundant_zero_initialization(self):
         constructor = body("swapz_ctr")
         authority_initialized = (
-            "maps", "live_records", "extent_classes",
+            "map_chunks", "map_chunk_generations", "live_records",
+            "extent_classes",
             "extent_sequence_delta", "segment_sequence_base",
             "segment_roles", "segment_mapped_pages",
             "segment_program_counts", "segment_first_page",
-            "segment_last_page", "page_prev_in_segment",
-            "page_next_in_segment", "gc_scores", "gc_io_scores",
+            "segment_last_page", "gc_scores", "gc_io_scores",
             "gc_min_live_blocks",
         )
         for name in authority_initialized:
@@ -10581,8 +10607,15 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
                       AUTH)
         self.assertIn("memset(first_page, 0xff,", AUTH)
         self.assertIn("memset(last_page, 0xff,", AUTH)
-        self.assertIn("memset(prev_page, 0xff,", AUTH)
-        self.assertIn("memset(next_page, 0xff,", AUTH)
+        self.assertIn("memset(chunks, 0, count * sizeof(*chunks));", AUTH)
+        self.assertIn(
+            "memset(generations, 0, count * sizeof(*generations));", AUTH)
+        # Chunks come uninitialized from the cache.
+        ensure = source_body("swapz_map_chunk_ensure", AUTH)
+        for line in ("memset(chunk->maps, 0,", "memset(chunk->prev, 0xff,",
+                     "memset(chunk->next, 0xff,", "chunk->mapped = 0;"):
+            self.assertLess(ensure.index(line),
+                            ensure.index("a->map_chunks[index] = chunk;"))
         self.assertIn("memset(live_bytes, 0,", AUTH)
         self.assertIn("memset(io_cost, 0,", AUTH)
         self.assertIn("memset(min_live_blocks, 0,", AUTH)
@@ -10591,19 +10624,21 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         constructor = body("swapz_ctr")
         guard = constructor.index("swapz_authority_validate_geometry(")
         injected = (constructor[:guard] +
-                    "ctx->maps = kvcalloc(logical, sizeof(*ctx->maps), GFP_KERNEL);\n" +
+                    "ctx->map_chunks = kvcalloc(map_chunks, "
+                    "sizeof(*ctx->map_chunks), GFP_KERNEL);\n" +
                     constructor[guard:])
         with self.assertRaises(AssertionError):
             self.audit_constructor(injected)
         injected = constructor.replace(
-            "ctx->maps = kvmalloc_array(logical, sizeof(*ctx->maps), GFP_KERNEL);",
-            "ctx->maps = kvmalloc_array(physical, sizeof(*ctx->maps), GFP_KERNEL);")
+            "ctx->map_chunks = kvmalloc_array(map_chunks,",
+            "ctx->map_chunks = kvmalloc_array(physical,")
+        self.assertNotEqual(injected, constructor)
         with self.assertRaises(AssertionError):
             self.audit_constructor(injected)
         injected = (
             constructor[:guard] +
-            "ctx->maps = kvmalloc_array((size_t)logical, "
-            "sizeof(*ctx->maps), GFP_KERNEL);\n" +
+            "ctx->map_chunks = kvmalloc_array((size_t)map_chunks, "
+            "sizeof(*ctx->map_chunks), GFP_KERNEL);\n" +
             constructor[guard:])
         with self.assertRaises(AssertionError):
             self.audit_constructor(injected)
@@ -10632,7 +10667,8 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         index_end = max(
             offset for _, _, offset in self.allocation_inventory(constructor))
         index_guard = constructor[
-            index_end:constructor.index("error = swapz_authority_init(")]
+            index_end:constructor.index(
+                "error = swapz_authority_init_chunked(")]
         for name in self.INDEXES:
             self.assertEqual(
                 len(re.findall(r"!ctx->" + re.escape(name) + r"\b",
@@ -10865,7 +10901,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
                 destruction)
 
     def test_capacity_index_fault_fixture_matches_constructor_order(self):
-        """Pin the executable 18-site ENOMEM model and reverse-order unwind."""
+        """Pin the executable 17-site ENOMEM model and reverse-order unwind."""
         fixture = (
             ROOT / "tests/runtime/native/mapping/authority.c").read_text()
         function = source_body(
@@ -10874,12 +10910,12 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         allocation_sizes = function.split(
             "const size_t allocation_sizes[] = {", 1)[1].split("};", 1)[0]
         observed_types = re.findall(
-            r"sizeof\((struct swapz_map|swapz_u(?:8|16|32))\)",
+            r"sizeof\((struct swapz_map_chunk \*|swapz_u(?:8|16|32))\)",
             allocation_sizes)
         expected_types = [
             self.INDEXES[name][1] for name in self.INDEX_ORDER]
         self.assertEqual(observed_types, expected_types)
-        self.assertIn("CHECK(allocation_count == 18U);", function)
+        self.assertIn("CHECK(allocation_count == 17U);", function)
         self.assertIn(
             "8U * (allocation_count + 1U)", function,
             "fixture must inject every index site plus successful attach "
@@ -10890,7 +10926,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
             function,
             r"if \(site == failure_site\) \{\s*"
             r"error = -ENOMEM;\s*continue;\s*\}")
-        self.assertIn("swapz_authority_init(", function)
+        self.assertIn("swapz_authority_init_chunked(", function)
         self.assertRegex(
             function,
             r"for \(site = allocation_count; site > 0U; --site\)\s*"
@@ -10934,6 +10970,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         source_widths = {
             **type_widths,
             "struct swapz_map": int(map_width_match.group(1)),
+            "struct swapz_map_chunk *": 8,
         }
         for name, (_, element_type, expected_width) in self.INDEXES.items():
             self.assertEqual(
@@ -10992,7 +11029,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
             return count * width
 
         dimensions = {
-            "logical": logical, "physical": physical,
+            "map_chunks": (logical + 127) // 128, "physical": physical,
             "ctx->segment_count": segments,
         }
         lengths = [
@@ -11001,7 +11038,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
                 (1 << 64) - 1))
             for name, (scale, element_type, _) in self.INDEXES.items()
         ]
-        self.assertEqual(len(lengths), 18)
+        self.assertEqual(len(lengths), 17)
         payload_bytes = 0
         rounded_index_bytes = 0
         leaf_pte_pages = 0
@@ -11026,15 +11063,15 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
                 leaf_pte_pages, leaf_round_input // 512,
                 model["MAX_UINT64"])
             self.assertIsNotNone(leaf_pte_pages)
-        self.assertEqual(payload_bytes, 884510742)
-        self.assertEqual(rounded_index_bytes, 884559872)
+        self.assertEqual(payload_bytes, 128804134)
+        self.assertEqual(rounded_index_bytes, 128851968)
         # Predicted index bytes are source accounting only. Do not compare
         # them with the measured-host peak-RAM acceptance ceiling.
-        self.assertEqual(dict(lengths)["maps"], 541603840)
+        self.assertEqual(dict(lengths)["map_chunks"], 1692512)
         leaf_pte_bytes = model["_checked_product"](
             leaf_pte_pages, page_bytes, model["MAX_UINT64"])
-        self.assertEqual(leaf_pte_pages, 435)
-        self.assertEqual(leaf_pte_bytes, 1781760)
+        self.assertEqual(leaf_pte_pages, 74)
+        self.assertEqual(leaf_pte_bytes, 303104)
         # A trailing partial page changes device identity, not usable segments.
         self.assertEqual(maximum(partition_bytes + 1), logical)
         self.assertEqual(maximum(partition_bytes + page_bytes - 1), logical)
@@ -11241,7 +11278,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         self.assertEqual(logical * page, 110920466432)
         self.assertEqual((logical - 1) * page, 110920462336)
         dimensions = {
-            "logical": logical,
+            "map_chunks": (logical + 127) // 128,
             "physical": physical,
             "ctx->segment_count": segments,
         }
@@ -11249,19 +11286,23 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
             (dimensions[scale] * width, name)
             for name, (scale, _, width) in self.INDEXES.items()
         ]
-        self.assertEqual(sum(length for length, _ in allocations), 884510742)
+        self.assertEqual(sum(length for length, _ in allocations), 128804134)
         allocation_pages = [
             (length + page - 1) // page for length, _ in allocations]
-        self.assertEqual(sum(allocation_pages) * page, 884559872)
+        self.assertEqual(sum(allocation_pages) * page, 128851968)
         # Conservative leaf-PTE scale if every current capacity index is
         # vmalloc-backed and independently mapped. Upper-level vmalloc tables,
         # allocator metadata and any kmalloc/slab rounding remain host-measured.
         leaf_pte_pages = sum(
             (pages + 511) // 512 for pages in allocation_pages)
-        self.assertEqual(leaf_pte_pages, 435)
-        self.assertEqual(leaf_pte_pages * page, 1781760)
-        self.assertEqual(max(allocations), (541603840, "maps"))
-        self.assertEqual(len(allocations), 18)
+        self.assertEqual(leaf_pte_pages, 74)
+        self.assertEqual(leaf_pte_pages * page, 303104)
+        self.assertEqual(max(allocations), (60931072, "live_records"))
+        self.assertEqual(len(allocations), 17)
+        # The map, only when every page of swap has reached swapz.
+        self.assertEqual((logical + 127) // 128 * 3592, 759937888)
+        self.assertIn("SWAPZ_MAP_CHUNK_SHIFT 7U", (
+            ROOT / "src/kernel/authority.h").read_text())
         self.assertLess(logical * 20, (1 << 32))
         self.assertLess(physical * 2, (1 << 32))
         # At the top segment-aligned physical u32 geometry, 32-bit
@@ -11270,7 +11311,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         self.assertGreater(3817748224 * 16, (1 << 32) - 1)
         self.assertIn("swapz_authority_validate_geometry(", constructor := body("swapz_ctr"))
         self.assertLess(constructor.index("swapz_authority_validate_geometry("),
-                        constructor.index("ctx->maps = kvmalloc_array("))
+                        constructor.index("ctx->map_chunks = kvmalloc_array("))
 
 
     def test_segment_scan_cursor_preserves_rotation_without_per_entry_division(self):

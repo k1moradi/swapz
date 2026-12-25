@@ -25,7 +25,8 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Replace a package whose kernel was purged | Needed before the second kernel update removes the packaged kernel. `make uninstall` then refuses, because DKMS removed the module that it checks. Swap is not affected |
 | Larger device writes on flash that is slow to write | A quiet comparison of 64 KiB to 1 MiB writes, interleaved, on the USB stick. The first attempt drowned in the noise of other programs |
 | Asynchronous segment DISCARD | Measured stalls although TRIM waits for quiet moments. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
-| zswap's share of RAM (`max_pool_percent`, now the kernel's 20) | The first requirements asked for a few percent, chosen by measurement. Compare run time, writes to the partition and `MemAvailable` at 5, 10 and 20 percent under real memory pressure |
+| zswap's share of RAM (`max_pool_percent`, now the kernel's 20) | `pool_limit_hit` above 0. With 1.8 GB in swap the pool took 2.5% of RAM, because its shrinker follows the pressure |
+| The other fixed memory: 17 MB of tables per physical block and 8 MB of read-ahead copies | Real pressure where 25 MB matter. Tables could follow the segments in use, and the copies could be given back through a shrinker |
 | Extent sequence numbers that can wrap | A device that writes 16 TiB or more between two starts of swapz. The number has 32 bits and never wraps: after 2^32 extents swapz refuses every WRITE until it is started again. At 10,000 extents per second that takes five days; the USB stick is far slower |
 | Learning about freed swap pages sooner | `gc_victims` that grow in the `SWAPZ_RUNTIME_TOTALS` lines of normal use. Linux reports freed pages only as whole free clusters of 2 MiB, so GC moves dead pages until then; see [context.md](context.md#8-a-nearly-full-swap). Needs an idea that works on the stock kernel |
 | Choose GC victims by cost per freed block | A mix where the cheapest victim frees little. Today the choice counts only the cost of the move |
@@ -65,6 +66,7 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 61 | Per-segment page lists for GC relocation |
 | none | The foreground uses the admission margin; GC keeps 2 to 32 segments and writes in windows |
 | none | One map scan proves the whole GC reserve before reuse, instead of one scan per GC pass |
+| none | The logical map in chunks that exist only for pages in use: 18 MB of tables instead of 122 MB at the 16 GiB geometry, and 1% more when completely full |
 | 63, 75 | Coalesce 2 to 8 exactly adjacent missing READ ranges |
 | none | Read-ahead of 128 KiB chunks while measurements show a gain: ordered swap-in with USB-stick timing 18.8 s to 1.7 s (ordinary swap 9.3 s), six programs 20 s to 3.2 s (11 s) |
 | none | 64 read-ahead copies instead of 16: 10% to 22% fewer read commands for 8 to 32 programs taking turns, up to 70% for parallel readers. Dropping used-up copies first changed nothing, and remembering more than 16 misses gave no consistent gain |

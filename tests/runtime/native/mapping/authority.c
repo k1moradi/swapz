@@ -152,9 +152,9 @@ static int test_selected_card_geometry_and_memory_scaling(void)
 	const swapz_u32 expected_segments = 119006U;
 	const swapz_u64 expected_mapper_bytes = 110920466432ULL;
 	const swapz_u64 expected_linux_swap_bytes = 110920462336ULL;
-	const swapz_u64 expected_index_bytes = 884510742ULL;
-	const swapz_u64 expected_page_rounded_bytes = 884559872ULL;
-	const swapz_u64 expected_largest_allocation = 541603840ULL;
+	const swapz_u64 expected_index_bytes = 128804134ULL;
+	const swapz_u64 expected_page_rounded_bytes = 128851968ULL;
+	const swapz_u64 expected_largest_allocation = 60931072ULL;
 	const swapz_u32 near_u32_physical = 0xffffff00U;
 	const swapz_u32 near_u32_logical = 3817748224U;
 	const swapz_u32 near_u32_reserve = 477218528U;
@@ -197,24 +197,26 @@ static int test_selected_card_geometry_and_memory_scaling(void)
 	       SWAPZ_SEGMENT_BLOCKS) * SWAPZ_SEGMENT_BLOCKS -
 	      expected_logical_pages == SWAPZ_SEGMENT_BLOCKS);
 
-	index_bytes = (swapz_u64)expected_logical_pages *
-		(sizeof(struct swapz_map) + 2U * sizeof(swapz_u32)) +
+	index_bytes = (swapz_u64)swapz_map_chunk_count(expected_logical_pages) *
+		(sizeof(struct swapz_map_chunk *) + sizeof(swapz_u32)) +
 		(swapz_u64)physical_blocks *
 		(sizeof(swapz_u16) + 2U * sizeof(swapz_u8)) +
 		(swapz_u64)segment_count *
 		(8U * sizeof(swapz_u32) + sizeof(swapz_u16) +
 		 3U * sizeof(swapz_u8));
 	CHECK(index_bytes == expected_index_bytes);
-	CHECK((swapz_u64)expected_logical_pages * sizeof(struct swapz_map) ==
+	CHECK((swapz_u64)physical_blocks * sizeof(swapz_u16) ==
 	      expected_largest_allocation);
 
 	/* Current x86 host uses 4KiB allocation pages. This is page-rounding
 	 * payload overhead only; vmalloc metadata/page tables remain external. */
 	rounded_bytes =
-		round_up_4k((swapz_u64)expected_logical_pages *
-			    sizeof(struct swapz_map)) +
-		2U * round_up_4k((swapz_u64)expected_logical_pages *
-				 sizeof(swapz_u32)) +
+		round_up_4k((swapz_u64)swapz_map_chunk_count(
+				    expected_logical_pages) *
+			    sizeof(struct swapz_map_chunk *)) +
+		round_up_4k((swapz_u64)swapz_map_chunk_count(
+				    expected_logical_pages) *
+			    sizeof(swapz_u32)) +
 		round_up_4k((swapz_u64)physical_blocks * sizeof(swapz_u16)) +
 		2U * round_up_4k((swapz_u64)physical_blocks *
 				 sizeof(swapz_u8)) +
@@ -224,16 +226,18 @@ static int test_selected_card_geometry_and_memory_scaling(void)
 		3U * round_up_4k((swapz_u64)segment_count *
 				 sizeof(swapz_u8));
 	CHECK(rounded_bytes == expected_page_rounded_bytes);
-	CHECK(rounded_bytes - index_bytes == 49130ULL);
+	CHECK(rounded_bytes - index_bytes == 47834ULL);
 
-	/* Count leaf PTE pages if all 18 current indexes are independently
+	/* Count leaf PTE pages if all 17 current indexes are independently
 	 * vmalloc-backed. Actual vmalloc/slab metadata and shared upper page-table
 	 * levels remain loaded-host measurements. */
 	leaf_pte_pages =
-		leaf_pte_pages_4k((swapz_u64)expected_logical_pages *
-				   sizeof(struct swapz_map)) +
-		2U * leaf_pte_pages_4k((swapz_u64)expected_logical_pages *
-					 sizeof(swapz_u32)) +
+		leaf_pte_pages_4k((swapz_u64)swapz_map_chunk_count(
+					  expected_logical_pages) *
+				   sizeof(struct swapz_map_chunk *)) +
+		leaf_pte_pages_4k((swapz_u64)swapz_map_chunk_count(
+					  expected_logical_pages) *
+				   sizeof(swapz_u32)) +
 		leaf_pte_pages_4k((swapz_u64)physical_blocks *
 				   sizeof(swapz_u16)) +
 		2U * leaf_pte_pages_4k((swapz_u64)physical_blocks *
@@ -244,8 +248,8 @@ static int test_selected_card_geometry_and_memory_scaling(void)
 				   sizeof(swapz_u16)) +
 		3U * leaf_pte_pages_4k((swapz_u64)segment_count *
 					 sizeof(swapz_u8));
-	CHECK(leaf_pte_pages == 435ULL);
-	CHECK(leaf_pte_pages * SWAPZ_BLOCK_BYTES == 1781760ULL);
+	CHECK(leaf_pte_pages == 74ULL);
+	CHECK(leaf_pte_pages * SWAPZ_BLOCK_BYTES == 303104ULL);
 
 	/* Exercise the top aligned u32 geometry without allocating it.
 	 * On 32-bit systems its physical liveness index is unaddressable even
@@ -283,6 +287,18 @@ static int test_selected_card_geometry_and_memory_scaling(void)
 	return 0;
 }
 
+static struct swapz_map_chunk *test_chunk_get(void *opaque)
+{
+	(void)opaque;
+	return malloc(sizeof(struct swapz_map_chunk));
+}
+
+static void test_chunk_put(void *opaque, struct swapz_map_chunk *chunk)
+{
+	(void)opaque;
+	free(chunk);
+}
+
 static int test_16gib_fixture_maximum_capacity(void)
 {
 	const swapz_u64 partition_bytes = 17179869184ULL;
@@ -292,7 +308,7 @@ static int test_16gib_fixture_maximum_capacity(void)
 	const swapz_u32 expected_segments = 16383U;
 	const swapz_u64 expected_mapper_bytes = 15268315136ULL;
 	const swapz_u64 expected_linux_swap_bytes = 15268311040ULL;
-	const swapz_u64 expected_index_bytes = 121755611ULL;
+	const swapz_u64 expected_index_bytes = 17731827ULL;
 	const swapz_u32 total_blocks =
 		(swapz_u32)(partition_bytes / SWAPZ_BLOCK_BYTES);
 	const swapz_u32 physical_blocks =
@@ -302,7 +318,9 @@ static int test_16gib_fixture_maximum_capacity(void)
 		physical_blocks / SWAPZ_SEGMENT_BLOCKS;
 	struct swapz_authority_geometry geometry;
 	struct swapz_authority a;
-	struct swapz_map *large_maps;
+	const swapz_u32 chunks = swapz_map_chunk_count(expected_logical_pages);
+	struct swapz_map_chunk **large_maps;
+	swapz_u32 *generations;
 	swapz_u16 *live_records;
 	swapz_u8 *extent_classes, *extent_sequence_delta;
 	swapz_u8 *segment_roles, *segment_trimmed, *segment_proven_dead;
@@ -310,7 +328,6 @@ static int test_16gib_fixture_maximum_capacity(void)
 	swapz_u32 *gc_scores, *gc_io_scores, *gc_segment_evictions;
 	swapz_u32 *segment_mapped_pages, *segment_program_counts;
 	swapz_u32 *segment_first_page, *segment_last_page;
-	swapz_u32 *page_prev_in_segment, *page_next_in_segment;
 	swapz_u16 *gc_min_live_blocks;
 	swapz_u64 index_bytes;
 
@@ -328,8 +345,7 @@ static int test_16gib_fixture_maximum_capacity(void)
 						 physical_blocks, NULL) == -ENOSPC);
 	CHECK((swapz_u64)expected_logical_pages * SWAPZ_BLOCK_BYTES ==
 	      expected_mapper_bytes);
-	CHECK((swapz_u64)expected_logical_pages *
-	      (sizeof(struct swapz_map) + 2U * sizeof(swapz_u32)) +
+	CHECK((swapz_u64)chunks * (sizeof(*large_maps) + sizeof(*generations)) +
 	      (swapz_u64)physical_blocks *
 	      (sizeof(swapz_u16) + 2U * sizeof(swapz_u8)) +
 	      (swapz_u64)segment_count *
@@ -338,7 +354,8 @@ static int test_16gib_fixture_maximum_capacity(void)
 	      expected_index_bytes);
 
 	/* Allocate every capacity-dependent authority/index array used by ctr. */
-	large_maps = calloc(expected_logical_pages, sizeof(*large_maps));
+	large_maps = calloc(chunks, sizeof(*large_maps));
+	generations = calloc(chunks, sizeof(*generations));
 	live_records = calloc(physical_blocks, sizeof(*live_records));
 	extent_classes = calloc(physical_blocks, sizeof(*extent_classes));
 	extent_sequence_delta = calloc(physical_blocks,
@@ -356,26 +373,24 @@ static int test_16gib_fixture_maximum_capacity(void)
 					 sizeof(*segment_program_counts));
 	segment_first_page = calloc(segment_count, sizeof(*segment_first_page));
 	segment_last_page = calloc(segment_count, sizeof(*segment_last_page));
-	page_prev_in_segment = calloc(expected_logical_pages,
-				      sizeof(*page_prev_in_segment));
-	page_next_in_segment = calloc(expected_logical_pages,
-				      sizeof(*page_next_in_segment));
 	segment_trimmed = calloc(segment_count, sizeof(*segment_trimmed));
 	segment_roles = calloc(segment_count, sizeof(*segment_roles));
 	segment_proven_dead = calloc(segment_count,
 				     sizeof(*segment_proven_dead));
-	CHECK(large_maps && live_records && extent_classes &&
+	CHECK(large_maps && generations && live_records && extent_classes &&
 	      extent_sequence_delta && segment_sequence_base && gc_scores &&
 	      gc_io_scores && gc_min_live_blocks && gc_segment_evictions &&
 	      segment_mapped_pages && segment_program_counts &&
-	      segment_first_page && segment_last_page && page_prev_in_segment &&
-	      page_next_in_segment && segment_trimmed && segment_roles &&
+	      segment_first_page && segment_last_page && segment_trimmed &&
+	      segment_roles &&
 	      segment_proven_dead);
 
 	/* The one-past maximum was rejected above before these large arrays. */
-	CHECK(swapz_authority_init(&a, large_maps, live_records, extent_classes,
-				   expected_logical_pages,
-				   physical_blocks) == 0);
+	CHECK(swapz_authority_init_chunked(&a, large_maps, generations,
+					   test_chunk_get, test_chunk_put, NULL,
+					   live_records, extent_classes,
+					   expected_logical_pages,
+					   physical_blocks) == 0);
 	CHECK(swapz_enable_extent_sequence_index(&a, extent_sequence_delta,
 						  segment_sequence_base,
 						  segment_count) == 0);
@@ -388,9 +403,7 @@ static int test_16gib_fixture_maximum_capacity(void)
 	CHECK(swapz_enable_segment_program_counts(&a, segment_program_counts,
 						segment_count) == 0);
 	CHECK(swapz_enable_segment_page_lists(&a, segment_first_page,
-						segment_last_page,
-						page_prev_in_segment,
-						page_next_in_segment,
+						segment_last_page, NULL, NULL,
 						segment_count,
 						expected_logical_pages) == 0);
 	CHECK(swapz_enable_segment_dead_proofs(&a, segment_proven_dead,
@@ -403,8 +416,8 @@ static int test_16gib_fixture_maximum_capacity(void)
 						 segment_count) == 0);
 	CHECK(a.segment_count == expected_segments);
 
-	index_bytes = (swapz_u64)expected_logical_pages *
-		(sizeof(*large_maps) + 2U * sizeof(swapz_u32)) +
+	index_bytes = (swapz_u64)chunks *
+		(sizeof(*large_maps) + sizeof(*generations)) +
 		(swapz_u64)physical_blocks *
 		(sizeof(*live_records) + sizeof(*extent_classes) +
 		 sizeof(*extent_sequence_delta)) +
@@ -417,8 +430,7 @@ static int test_16gib_fixture_maximum_capacity(void)
 	free(segment_roles);
 	free(segment_sequence_base);
 	free(segment_trimmed);
-	free(page_next_in_segment);
-	free(page_prev_in_segment);
+	free(generations);
 	free(segment_last_page);
 	free(segment_first_page);
 	free(segment_program_counts);
@@ -1520,36 +1532,36 @@ static int test_small_index_failure_and_repeated_lifecycle(void)
 		sizeof(swapz_u32), sizeof(swapz_u32), sizeof(swapz_u16),
 		sizeof(swapz_u32), sizeof(swapz_u32), sizeof(swapz_u32),
 		sizeof(swapz_u32), sizeof(swapz_u32),
-		sizeof(swapz_u32), sizeof(swapz_u32),
 		sizeof(swapz_u8), sizeof(swapz_u8), sizeof(swapz_u8),
-		sizeof(struct swapz_map), sizeof(swapz_u16),
+		sizeof(struct swapz_map_chunk *), sizeof(swapz_u32),
+		sizeof(swapz_u16),
 		sizeof(swapz_u8), sizeof(swapz_u8), sizeof(swapz_u32),
 	};
 	const size_t allocation_count = sizeof(allocation_sizes) /
 					sizeof(allocation_sizes[0]);
-	size_t allocation_lengths[18];
+	size_t allocation_lengths[17];
 	size_t iteration;
 
-	CHECK(allocation_count == 18U);
+	CHECK(allocation_count == 17U);
 	CHECK(swapz_authority_capacity(physical_blocks, &geometry) == 0);
 	CHECK(geometry.maximum_logical_pages == SWAPZ_SEGMENT_BLOCKS);
 	for (iteration = 0U; iteration < 8U; ++iteration)
 		allocation_lengths[iteration] = segment_count;
-	allocation_lengths[8] = geometry.maximum_logical_pages;
-	allocation_lengths[9] = geometry.maximum_logical_pages;
+	allocation_lengths[8] = segment_count;
+	allocation_lengths[9] = segment_count;
 	allocation_lengths[10] = segment_count;
-	allocation_lengths[11] = segment_count;
-	allocation_lengths[12] = segment_count;
-	allocation_lengths[13] = geometry.maximum_logical_pages;
+	allocation_lengths[11] = swapz_map_chunk_count(
+		geometry.maximum_logical_pages);
+	allocation_lengths[12] = allocation_lengths[11];
+	allocation_lengths[13] = physical_blocks;
 	allocation_lengths[14] = physical_blocks;
 	allocation_lengths[15] = physical_blocks;
-	allocation_lengths[16] = physical_blocks;
-	allocation_lengths[17] = segment_count;
+	allocation_lengths[16] = segment_count;
 
-	/* 18 injected site failures plus success, repeated 8 times each. */
+	/* 17 injected site failures plus success, repeated 8 times each. */
 	for (iteration = 0; iteration < 8U * (allocation_count + 1U);
 	     ++iteration) {
-		void *allocated_indexes[18] = {0};
+		void *allocated_indexes[17] = {0};
 		size_t site, failure_site = iteration % (allocation_count + 1U);
 		int error = 0;
 		bool allocated_all = false;
@@ -1567,22 +1579,24 @@ static int test_small_index_failure_and_repeated_lifecycle(void)
 		}
 		if (!error) {
 			allocated_all = true;
-			error = swapz_authority_init(
+			error = swapz_authority_init_chunked(
 				&temporary_authority,
-				(struct swapz_map *)allocated_indexes[13],
-				(swapz_u16 *)allocated_indexes[14],
-				(swapz_u8 *)allocated_indexes[15],
+				(struct swapz_map_chunk **)allocated_indexes[11],
+				(swapz_u32 *)allocated_indexes[12],
+				test_chunk_get, test_chunk_put, NULL,
+				(swapz_u16 *)allocated_indexes[13],
+				(swapz_u8 *)allocated_indexes[14],
 				geometry.maximum_logical_pages, physical_blocks);
 			if (!error)
 				error = swapz_enable_extent_sequence_index(
 					&temporary_authority,
-					(swapz_u8 *)allocated_indexes[16],
-					(swapz_u32 *)allocated_indexes[17],
+					(swapz_u8 *)allocated_indexes[15],
+					(swapz_u32 *)allocated_indexes[16],
 					segment_count);
 			if (!error)
 				error = swapz_enable_segment_rotation(
 					&temporary_authority,
-					(swapz_u8 *)allocated_indexes[11],
+					(swapz_u8 *)allocated_indexes[9],
 					segment_count);
 			if (!error)
 				error = swapz_enable_segment_mapping_counts(
@@ -1599,14 +1613,13 @@ static int test_small_index_failure_and_repeated_lifecycle(void)
 					&temporary_authority,
 					(swapz_u32 *)allocated_indexes[6],
 					(swapz_u32 *)allocated_indexes[7],
-					(swapz_u32 *)allocated_indexes[8],
-					(swapz_u32 *)allocated_indexes[9],
+					NULL, NULL,
 					segment_count,
 					geometry.maximum_logical_pages);
 			if (!error)
 				error = swapz_enable_segment_dead_proofs(
 					&temporary_authority,
-					(swapz_u8 *)allocated_indexes[12],
+					(swapz_u8 *)allocated_indexes[10],
 					segment_count);
 			if (!error)
 				error = swapz_enable_segment_gc_accounting(
@@ -1619,7 +1632,7 @@ static int test_small_index_failure_and_repeated_lifecycle(void)
 				/* These two sidecars are target-owned rather than authority-
 				 * attached; touch their final elements before teardown. */
 				((swapz_u32 *)allocated_indexes[3])[segment_count - 1U] = 1U;
-				((swapz_u8 *)allocated_indexes[10])[segment_count - 1U] = 1U;
+				((swapz_u8 *)allocated_indexes[8])[segment_count - 1U] = 1U;
 				if (temporary_authority.reserve_blocks !=
 				    geometry.gc_reserve_blocks)
 					error = -EUCLEAN;

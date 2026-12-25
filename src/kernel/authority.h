@@ -164,6 +164,29 @@ struct swapz_finish_segment_delta {
 typedef int (*swapz_dead_segment_recycle_fn)(void *opaque,
 					      swapz_u32 segment);
 
+/*
+ * The logical map is by far the largest table: 28 bytes per page of swap. With
+ * zswap in front most of the swap area never reaches swapz, so production keeps
+ * the map in chunks of 128 neighbouring pages and only for pages that swapz has
+ * been handed. The rest of the memory stays with zswap and the programs.
+ */
+#define SWAPZ_MAP_CHUNK_SHIFT 7U
+#define SWAPZ_MAP_CHUNK_PAGES (1U << SWAPZ_MAP_CHUNK_SHIFT)
+#define SWAPZ_MAP_CHUNK_MASK (SWAPZ_MAP_CHUNK_PAGES - 1U)
+
+struct swapz_map_chunk {
+	struct swapz_map maps[SWAPZ_MAP_CHUNK_PAGES];
+	swapz_u32 prev[SWAPZ_MAP_CHUNK_PAGES];	/* page lists of the segments */
+	swapz_u32 next[SWAPZ_MAP_CHUNK_PAGES];
+	swapz_u32 mapped;	/* valid maps; the chunk goes when none is left */
+	swapz_u32 generation;	/* highest one that any of its pages had */
+};
+
+/* Get an uninitialized chunk or NULL, without waiting; take one back. */
+typedef struct swapz_map_chunk *(*swapz_map_chunk_alloc_fn)(void *opaque);
+typedef void (*swapz_map_chunk_free_fn)(void *opaque,
+					struct swapz_map_chunk *chunk);
+
 struct swapz_authority {
 	/*
 	 * The ordered DM owner exclusively mutates this array and its sidecars;
@@ -172,7 +195,16 @@ struct swapz_authority {
 	 * RCU read-side sections or under a spinlock. No separate reader may
 	 * mutate this memory while a proof is suspended.
 	 */
-	struct swapz_map *maps;		/* [logical_pages] */
+	struct swapz_map *maps;		/* [logical_pages], or NULL with chunks */
+	struct swapz_map_chunk **map_chunks;	/* [chunks]; NULL: nothing mapped */
+	/* Where the generations of an absent chunk continue. They must never
+	 * restart, because a generation tells a stale snapshot from the current
+	 * mapping of the same page. */
+	swapz_u32 *map_chunk_generations;	/* [chunks] */
+	swapz_map_chunk_alloc_fn map_chunk_alloc;
+	swapz_map_chunk_free_fn map_chunk_free;
+	void *map_chunk_opaque;
+	swapz_u32 map_chunks_present;
 	swapz_u16 *live_records;		/* [physical_blocks]; extent START */
 	swapz_u8 *extent_classes;		/* [physical_blocks]; extent START */
 	/* Transaction sequence is extent-scoped, not page-scoped. Store its
@@ -309,6 +341,80 @@ struct swapz_authority {
 		finish_segment_deltas[SWAPZ_MAX_RECORDS];
 };
 
+static inline swapz_u32 swapz_map_chunk_count(swapz_u32 logical_pages)
+{
+	return logical_pages / SWAPZ_MAP_CHUNK_PAGES +
+	       !!(logical_pages & SWAPZ_MAP_CHUNK_MASK);
+}
+
+static inline int swapz_has_maps(const struct swapz_authority *a)
+{
+	return a->maps || a->map_chunks;
+}
+
+/* What every page of an absent chunk reads as. */
+extern const struct swapz_map swapz_unmapped;
+
+/* The current mapping of a page below logical_pages, never NULL. */
+static inline const struct swapz_map *swapz_map_at(
+	const struct swapz_authority *a, swapz_u32 logical)
+{
+	const struct swapz_map_chunk *chunk;
+
+	if (!a->map_chunks)
+		return &a->maps[logical];
+	chunk = a->map_chunks[logical >> SWAPZ_MAP_CHUNK_SHIFT];
+	return chunk ? &chunk->maps[logical & SWAPZ_MAP_CHUNK_MASK] :
+		       &swapz_unmapped;
+}
+
+/*
+ * For scans of the whole map, `for (l = first(a, 0); l < pages; l = first(a,
+ * l + 1))`: skip pages whose chunk is absent. `logical` is 0 or follows a page
+ * whose map exists.
+ */
+static inline swapz_u32 swapz_map_first_present(const struct swapz_authority *a,
+						swapz_u32 logical)
+{
+	swapz_u32 chunk, chunks;
+
+	if (!a->map_chunks || (logical & SWAPZ_MAP_CHUNK_MASK) ||
+	    logical >= a->logical_pages ||
+	    a->map_chunks[logical >> SWAPZ_MAP_CHUNK_SHIFT])
+		return logical;
+	chunks = swapz_map_chunk_count(a->logical_pages);
+	for (chunk = (logical >> SWAPZ_MAP_CHUNK_SHIFT) + 1U; chunk < chunks;
+	     ++chunk)
+		if (a->map_chunks[chunk])
+			return chunk << SWAPZ_MAP_CHUNK_SHIFT;
+	return a->logical_pages;
+}
+
+/* Neighbours in the page list of a segment, ~0 for none. */
+static inline swapz_u32 swapz_page_prev(const struct swapz_authority *a,
+					swapz_u32 logical)
+{
+	const struct swapz_map_chunk *chunk;
+
+	if (!a->map_chunks)
+		return a->page_prev_in_segment[logical];
+	chunk = a->map_chunks[logical >> SWAPZ_MAP_CHUNK_SHIFT];
+	return chunk ? chunk->prev[logical & SWAPZ_MAP_CHUNK_MASK] :
+		       ~(swapz_u32)0;
+}
+
+static inline swapz_u32 swapz_page_next(const struct swapz_authority *a,
+					swapz_u32 logical)
+{
+	const struct swapz_map_chunk *chunk;
+
+	if (!a->map_chunks)
+		return a->page_next_in_segment[logical];
+	chunk = a->map_chunks[logical >> SWAPZ_MAP_CHUNK_SHIFT];
+	return chunk ? chunk->next[logical & SWAPZ_MAP_CHUNK_MASK] :
+		       ~(swapz_u32)0;
+}
+
 /* Dead segments that rotation withholds from the foreground, 0 if inadmissible. */
 swapz_u32 swapz_gc_reserve_segments(const struct swapz_authority *authority);
 /*
@@ -373,6 +479,27 @@ int swapz_gc_advance_rotation_destination(struct swapz_authority *authority,
  * Leaves foreground cursor inside new (formerly reserve) destination. With
  * lasting proofs the victim stays unproven: a scan must clear it before reuse. */
 int swapz_gc_commit_rotation(struct swapz_authority *authority, swapz_u32 victim);
+
+/*
+ * Like swapz_authority_init(), with the logical map in chunks. chunks and
+ * generations have swapz_map_chunk_count(logical_pages) entries. Chunks are
+ * created while a WRITE is staged, before any I/O; without memory the WRITE is
+ * refused with -ENOMEM and nothing has changed. Page lists live in the chunks.
+ */
+int swapz_authority_init_chunked(struct swapz_authority *authority,
+				 struct swapz_map_chunk **chunks,
+				 swapz_u32 *generations,
+				 swapz_map_chunk_alloc_fn alloc,
+				 swapz_map_chunk_free_fn release, void *opaque,
+				 swapz_u16 *live_records,
+				 swapz_u8 *extent_classes,
+				 swapz_u32 logical_pages,
+				 swapz_u32 physical_blocks);
+/* Make sure that a WRITE to this page has memory for its mapping: -ENOMEM can
+ * be tried again. The chunk stays until a page in it is mapped and freed. */
+int swapz_map_prepare(struct swapz_authority *authority, swapz_u32 logical_page);
+/* Give every chunk back, when the authority is no longer used. */
+void swapz_authority_release_chunks(struct swapz_authority *authority);
 
 struct swapz_authority_geometry {
 	/* Caller-provided data blocks after protected Linux swap page zero and

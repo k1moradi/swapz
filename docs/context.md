@@ -86,9 +86,11 @@ pool, the immutable run being written, and payload caches. `read_metadata_cache`
 historical name: it caches payload blocks. None of it can be rebuilt from the partition,
 so a reboot or hibernation loses the swap contents.
 
-**RAM cost:** 28 bytes per logical page, 4 bytes per physical block and 37 bytes per
-1 MiB segment, plus fixed buffers. That is about 126 MiB for the 16 GiB partition on the
-Lubuntu host.
+**RAM cost:** 4 bytes per physical block and 37 bytes per 1 MiB segment, always: 18 MB for
+the 16 GiB partition on the Lubuntu host. Then 28 bytes for each page of swap that zswap has
+handed over, in chunks of 128 neighbouring pages: up to 105 MB more when all of it is in use.
+Fixed buffers take another 11 MB. `authority_metadata_ram` shows the current amount and
+`authority_metadata_ram_max` the limit.
 
 ## 5. zswap in front of swapz
 
@@ -111,6 +113,15 @@ shared ownership of the entry. That idea is closed.
 To see the cooperation, compare zswap's `written_back_pages` and `zswpwb` with the target's
 `logical_write` over the same interval. `tests/tools/zswap-cooperation.py` does this and
 checks every page.
+
+**Who uses what.** zswap and swapz do not compete for work: a page goes to swapz only when
+zswap gives it up. On 2026-12-25, with 1.8 GB in swap, zswap held 1,265 MB of it in 397 MB of
+RAM, and swapz had been handed 665 pages. Its processor cost is small beside the device: about
+15,000 instructions for a page that does not compress and 40,000 for one that does. They did
+compete for RAM: swapz kept 122 MB of tables for a full swap area, almost a third of what
+zswap used. Since the map grows with use, that is 18 MB, and the rest is left to zswap and the
+programs. zswap needs no smaller limit: its shrinker follows the pressure, and
+`pool_limit_hit` was 0.
 
 **Use zstd in zswap, not inside swapz.** zswap stores entries in small size steps, so a
 better ratio keeps more pages in RAM and fewer reach swapz. swapz writes whole 4 KiB

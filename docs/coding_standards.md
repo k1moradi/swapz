@@ -116,7 +116,8 @@ a source of recovered metadata.
   flushes. Teardown uses the same drain.
 - The ordered queue is single-active, CPU-bound and `WQ_MEM_RECLAIM`. The preparation
   queue is unbound with one producer.
-- All queues, slots, scans and retries are bounded. No allocation in the hot path.
+- All queues, slots, scans and retries are bounded. No allocation in the hot path, with
+  one exception: the chunks of the logical map, see below.
 
 ## Kernel: write path
 
@@ -252,6 +253,18 @@ a source of recovered metadata.
 
 - One serialized authority owns allocation, mapping, generations and publication.
   Do not split it for parallelism.
+- The logical map and the page lists live in chunks of 128 pages, 3.6 KB each, that exist
+  only while a page in them is mapped. Read a map with `swapz_map_at()`, scan with
+  `swapz_map_first_present()`, change it with `swapz_map_replace()`. The flat array is for
+  native tests only.
+  - Memory is requested in `swapz_reserve_map()`, before a WRITE is accepted: 128 chunks are
+    set aside, `GFP_NOWAIT` never enters reclaim, and the last resort is `__GFP_MEMALLOC`,
+    because a WRITE frees more than its chunk takes. Later a failure would stop the target.
+    Here it waits up to 2 seconds and then refuses this WRITE alone. Inside `->map` it never
+    waits; the ordered worker takes over.
+  - A chunk is dropped only in `swapz_discard_page()`, when nothing is staged. Its highest
+    generation stays behind, because a restarted generation would make a stale snapshot
+    look current.
 - `struct swapz_map` is 20 bytes. Its first word is the CRC of a RAW mapping or the
   payload offset of a compressed one; check the kind before reading it. Sequence is
   an 8-bit offset per block from a per-segment base; reject overflow and clear it

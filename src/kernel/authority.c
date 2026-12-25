@@ -92,7 +92,8 @@ static int swapz_segment_page_lists_enabled(const struct swapz_authority *a)
 static int swapz_segment_page_lists_complete(const struct swapz_authority *a)
 {
 	return a->segment_first_page && a->segment_last_page &&
-	       a->page_prev_in_segment && a->page_next_in_segment &&
+	       (a->map_chunks ||
+		(a->page_prev_in_segment && a->page_next_in_segment)) &&
 	       a->segment_mapped_pages;
 }
 
@@ -113,11 +114,11 @@ static int swapz_page_list_validate_segment(const struct swapz_authority *a,
 		return first == none && last == none ? 0 : -EUCLEAN;
 	if (first >= a->logical_pages || last >= a->logical_pages)
 		return -EUCLEAN;
-	if (!a->maps[first].valid || !a->maps[last].valid ||
-	    a->maps[first].start_block / SWAPZ_SEGMENT_BLOCKS != segment ||
-	    a->maps[last].start_block / SWAPZ_SEGMENT_BLOCKS != segment ||
-	    a->page_prev_in_segment[first] != none ||
-	    a->page_next_in_segment[last] != none)
+	if (!swapz_map_at(a, first)->valid || !swapz_map_at(a, last)->valid ||
+	    swapz_map_at(a, first)->start_block / SWAPZ_SEGMENT_BLOCKS != segment ||
+	    swapz_map_at(a, last)->start_block / SWAPZ_SEGMENT_BLOCKS != segment ||
+	    swapz_page_prev(a, first) != none ||
+	    swapz_page_next(a, last) != none)
 		return -EUCLEAN;
 	return 0;
 }
@@ -147,16 +148,16 @@ static int swapz_page_list_validate_membership(
 	 */
 	while (current_logical != a->segment_first_page[segment]) {
 		swapz_u32 previous =
-			a->page_prev_in_segment[current_logical];
+			swapz_page_prev(a, current_logical);
 
 		if (previous == logical || previous == none ||
 		    previous >= a->logical_pages ||
 		    visited_pages >= maximum_segment_pages)
 			return -EUCLEAN;
-		if (!a->maps[previous].valid ||
-		    a->maps[previous].start_block >= a->physical_blocks ||
-		    a->maps[previous].start_block / SWAPZ_SEGMENT_BLOCKS != segment ||
-		    a->page_next_in_segment[previous] != current_logical)
+		if (!swapz_map_at(a, previous)->valid ||
+		    swapz_map_at(a, previous)->start_block >= a->physical_blocks ||
+		    swapz_map_at(a, previous)->start_block / SWAPZ_SEGMENT_BLOCKS != segment ||
+		    swapz_page_next(a, previous) != current_logical)
 			return -EUCLEAN;
 		current_logical = previous;
 		visited_pages++;
@@ -176,31 +177,31 @@ static int swapz_page_list_validate_entry_cached(
 	if (!swapz_segment_page_lists_complete(a) ||
 	    logical >= a->logical_pages)
 		return -EUCLEAN;
-	m = &a->maps[logical];
+	m = swapz_map_at(a, logical);
 	if (!m->valid)
-		return a->page_prev_in_segment[logical] == none &&
-		       a->page_next_in_segment[logical] == none ? 0 : -EUCLEAN;
+		return swapz_page_prev(a, logical) == none &&
+		       swapz_page_next(a, logical) == none ? 0 : -EUCLEAN;
 	if (m->start_block >= a->physical_blocks)
 		return -EUCLEAN;
 	segment = m->start_block / SWAPZ_SEGMENT_BLOCKS;
 	if (!segment_checked && swapz_page_list_validate_segment(a, segment))
 		return -EUCLEAN;
-	prev = a->page_prev_in_segment[logical];
-	next = a->page_next_in_segment[logical];
+	prev = swapz_page_prev(a, logical);
+	next = swapz_page_next(a, logical);
 	if (prev == none) {
 		if (a->segment_first_page[segment] != logical)
 			return -EUCLEAN;
-	} else if (prev >= a->logical_pages || !a->maps[prev].valid ||
-		   a->maps[prev].start_block / SWAPZ_SEGMENT_BLOCKS != segment ||
-		   a->page_next_in_segment[prev] != logical) {
+	} else if (prev >= a->logical_pages || !swapz_map_at(a, prev)->valid ||
+		   swapz_map_at(a, prev)->start_block / SWAPZ_SEGMENT_BLOCKS != segment ||
+		   swapz_page_next(a, prev) != logical) {
 		return -EUCLEAN;
 	}
 	if (next == none) {
 		if (a->segment_last_page[segment] != logical)
 			return -EUCLEAN;
-	} else if (next >= a->logical_pages || !a->maps[next].valid ||
-		   a->maps[next].start_block / SWAPZ_SEGMENT_BLOCKS != segment ||
-		   a->page_prev_in_segment[next] != logical) {
+	} else if (next >= a->logical_pages || !swapz_map_at(a, next)->valid ||
+		   swapz_map_at(a, next)->start_block / SWAPZ_SEGMENT_BLOCKS != segment ||
+		   swapz_page_prev(a, next) != logical) {
 		return -EUCLEAN;
 	}
 	return 0;
@@ -247,16 +248,106 @@ static int swapz_page_list_validate_segment_complete(
 		    swapz_page_list_validate_entry_cached(
 			    a, current_logical, 1))
 			return -EUCLEAN;
-		map = &a->maps[current_logical];
+		map = swapz_map_at(a, current_logical);
 		if (!map->valid || map->start_block >= a->physical_blocks ||
 		    map->start_block / SWAPZ_SEGMENT_BLOCKS != segment)
 			return -EUCLEAN;
 		last_logical = current_logical;
-		current_logical = a->page_next_in_segment[current_logical];
+		current_logical = swapz_page_next(a, current_logical);
 		visited_pages++;
 	}
 	return visited_pages == mapped_pages &&
 	       last_logical == a->segment_last_page[segment] ? 0 : -EUCLEAN;
+}
+
+static struct swapz_map_chunk *swapz_map_chunk_of(
+	const struct swapz_authority *a, swapz_u32 logical)
+{
+	return a->map_chunks ?
+		a->map_chunks[logical >> SWAPZ_MAP_CHUNK_SHIFT] : NULL;
+}
+
+/* The three setters need a present chunk. A valid map proves one, and so does
+ * a staged transaction, see swapz_map_chunk_ensure(). */
+static void swapz_set_page_prev(struct swapz_authority *a, swapz_u32 logical,
+				swapz_u32 prev)
+{
+	struct swapz_map_chunk *chunk = swapz_map_chunk_of(a, logical);
+
+	if (chunk)
+		chunk->prev[logical & SWAPZ_MAP_CHUNK_MASK] = prev;
+	else
+		a->page_prev_in_segment[logical] = prev;
+}
+
+static void swapz_set_page_next(struct swapz_authority *a, swapz_u32 logical,
+				swapz_u32 next)
+{
+	struct swapz_map_chunk *chunk = swapz_map_chunk_of(a, logical);
+
+	if (chunk)
+		chunk->next[logical & SWAPZ_MAP_CHUNK_MASK] = next;
+	else
+		a->page_next_in_segment[logical] = next;
+}
+
+static void swapz_map_replace(struct swapz_authority *a, swapz_u32 logical,
+			      const struct swapz_map *map)
+{
+	struct swapz_map_chunk *chunk = swapz_map_chunk_of(a, logical);
+	struct swapz_map *slot = chunk ?
+		&chunk->maps[logical & SWAPZ_MAP_CHUNK_MASK] :
+		&a->maps[logical];
+
+	if (chunk) {
+		chunk->mapped += map->valid;
+		chunk->mapped -= slot->valid;
+		if (chunk->generation < map->generation)
+			chunk->generation = map->generation;
+	}
+	*slot = *map;
+}
+
+/* Fallible, so it belongs to staging: no I/O and no change has happened yet. A
+ * chunk that a refused or failed WRITE leaves unused serves the next one. */
+static int swapz_map_chunk_ensure(struct swapz_authority *a, swapz_u32 logical)
+{
+	const swapz_u32 index = logical >> SWAPZ_MAP_CHUNK_SHIFT;
+	struct swapz_map_chunk *chunk;
+	swapz_u32 page;
+
+	if (!a->map_chunks || a->map_chunks[index])
+		return 0;
+	chunk = a->map_chunk_alloc(a->map_chunk_opaque);
+	if (!chunk)
+		return -ENOMEM;
+	memset(chunk->maps, 0, sizeof(chunk->maps));
+	memset(chunk->prev, 0xff, sizeof(chunk->prev));
+	memset(chunk->next, 0xff, sizeof(chunk->next));
+	chunk->mapped = 0;
+	chunk->generation = a->map_chunk_generations[index];
+	for (page = 0; page < SWAPZ_MAP_CHUNK_PAGES; ++page)
+		chunk->maps[page].generation = chunk->generation;
+	a->map_chunks[index] = chunk;
+	a->map_chunks_present++;
+	return 0;
+}
+
+int swapz_map_prepare(struct swapz_authority *a, swapz_u32 logical_page)
+{
+	if (!a || !swapz_has_maps(a) || logical_page >= a->logical_pages)
+		return -EINVAL;
+	return swapz_map_chunk_ensure(a, logical_page);
+}
+
+static void swapz_map_chunk_drop(struct swapz_authority *a, swapz_u32 index)
+{
+	struct swapz_map_chunk *chunk = a->map_chunks[index];
+
+	a->map_chunk_generations[index] = chunk->generation;
+	a->map_chunks[index] = NULL;
+	a->map_chunks_present--;
+	a->map_chunk_free(a->map_chunk_opaque, chunk);
 }
 
 static void swapz_page_list_unlink_unchecked(struct swapz_authority *a,
@@ -264,19 +355,19 @@ static void swapz_page_list_unlink_unchecked(struct swapz_authority *a,
 					     swapz_u32 segment)
 {
 	const swapz_u32 none = ~(swapz_u32)0;
-	swapz_u32 prev = a->page_prev_in_segment[logical];
-	swapz_u32 next = a->page_next_in_segment[logical];
+	swapz_u32 prev = swapz_page_prev(a, logical);
+	swapz_u32 next = swapz_page_next(a, logical);
 
 	if (prev == none)
 		a->segment_first_page[segment] = next;
 	else
-		a->page_next_in_segment[prev] = next;
+		swapz_set_page_next(a, prev, next);
 	if (next == none)
 		a->segment_last_page[segment] = prev;
 	else
-		a->page_prev_in_segment[next] = prev;
-	a->page_prev_in_segment[logical] = none;
-	a->page_next_in_segment[logical] = none;
+		swapz_set_page_prev(a, next, prev);
+	swapz_set_page_prev(a, logical, none);
+	swapz_set_page_next(a, logical, none);
 }
 
 static void swapz_page_list_append_unchecked(struct swapz_authority *a,
@@ -286,12 +377,12 @@ static void swapz_page_list_append_unchecked(struct swapz_authority *a,
 	const swapz_u32 none = ~(swapz_u32)0;
 	swapz_u32 last = a->segment_last_page[segment];
 
-	a->page_prev_in_segment[logical] = last;
-	a->page_next_in_segment[logical] = none;
+	swapz_set_page_prev(a, logical, last);
+	swapz_set_page_next(a, logical, none);
 	if (last == none)
 		a->segment_first_page[segment] = logical;
 	else
-		a->page_next_in_segment[last] = logical;
+		swapz_set_page_next(a, last, logical);
 	a->segment_last_page[segment] = logical;
 }
 
@@ -539,15 +630,18 @@ int swapz_authority_validate_geometry(swapz_u32 logical_pages,
 						  reserve_blocks);
 }
 
-int swapz_authority_init(struct swapz_authority *a,
-			 struct swapz_map *maps, swapz_u16 *live_records,
-			 swapz_u8 *extent_classes, swapz_u32 logical_pages,
-			 swapz_u32 physical_blocks)
+const struct swapz_map swapz_unmapped;
+
+static int swapz_authority_init_common(struct swapz_authority *a,
+				       swapz_u16 *live_records,
+				       swapz_u8 *extent_classes,
+				       swapz_u32 logical_pages,
+				       swapz_u32 physical_blocks)
 {
 	swapz_u32 reserve;
 	int error;
 
-	if (!a || !maps || !live_records || !extent_classes)
+	if (!a || !live_records || !extent_classes)
 		return -EINVAL;
 	error = swapz_authority_validate_geometry(logical_pages, physical_blocks,
 						 &reserve);
@@ -555,12 +649,10 @@ int swapz_authority_init(struct swapz_authority *a,
 		return error;
 
 	memset(a, 0, sizeof(*a));
-	memset(maps, 0, (size_t)logical_pages * sizeof(*maps));
 	memset(live_records, 0,
 	       (size_t)physical_blocks * sizeof(*live_records));
 	memset(extent_classes, 0,
 	       (size_t)physical_blocks * sizeof(*extent_classes));
-	a->maps = maps;
 	a->live_records = live_records;
 	a->extent_classes = extent_classes;
 	a->logical_pages = logical_pages;
@@ -573,6 +665,64 @@ int swapz_authority_init(struct swapz_authority *a,
 	a->batch_segment = ~(swapz_u32)0;
 	a->next_sequence = 1;
 	return 0;
+}
+
+int swapz_authority_init(struct swapz_authority *a,
+			 struct swapz_map *maps, swapz_u16 *live_records,
+			 swapz_u8 *extent_classes, swapz_u32 logical_pages,
+			 swapz_u32 physical_blocks)
+{
+	int error;
+
+	if (!maps)
+		return -EINVAL;
+	error = swapz_authority_init_common(a, live_records, extent_classes,
+					    logical_pages, physical_blocks);
+	if (error)
+		return error;
+	memset(maps, 0, (size_t)logical_pages * sizeof(*maps));
+	a->maps = maps;
+	return 0;
+}
+
+int swapz_authority_init_chunked(struct swapz_authority *a,
+				 struct swapz_map_chunk **chunks,
+				 swapz_u32 *generations,
+				 swapz_map_chunk_alloc_fn alloc,
+				 swapz_map_chunk_free_fn release, void *opaque,
+				 swapz_u16 *live_records,
+				 swapz_u8 *extent_classes,
+				 swapz_u32 logical_pages,
+				 swapz_u32 physical_blocks)
+{
+	const size_t count = swapz_map_chunk_count(logical_pages);
+	int error;
+
+	if (!chunks || !generations || !alloc || !release)
+		return -EINVAL;
+	error = swapz_authority_init_common(a, live_records, extent_classes,
+					    logical_pages, physical_blocks);
+	if (error)
+		return error;
+	memset(chunks, 0, count * sizeof(*chunks));
+	memset(generations, 0, count * sizeof(*generations));
+	a->map_chunks = chunks;
+	a->map_chunk_generations = generations;
+	a->map_chunk_alloc = alloc;
+	a->map_chunk_free = release;
+	a->map_chunk_opaque = opaque;
+	return 0;
+}
+
+void swapz_authority_release_chunks(struct swapz_authority *a)
+{
+	swapz_u32 index;
+
+	if (!a || !a->map_chunks)
+		return;
+	for (index = 0; index < swapz_map_chunk_count(a->logical_pages); ++index)
+		if (a->map_chunks[index])
+			swapz_map_chunk_drop(a, index);
 }
 
 int swapz_enable_extent_sequence_index(struct swapz_authority *a,
@@ -666,11 +816,13 @@ int swapz_extent_sequence_lookup(const struct swapz_authority *a,
  * maps, physical sidecars and GC roles, including throughout a voluntary yield.
  * A caller holding an atomic lock must never invoke a full-map proof.
  *
- * 4096 map entries per reschedule opportunity bounds uninterrupted scan work;
+ * One chunk of map entries per reschedule opportunity bounds uninterrupted work;
  * the full proof still covers every logical entry. cond_resched() may return
  * without scheduling and does not impose a wall-clock completion bound.
  */
-#define SWAPZ_MAP_PROOF_RESCHED_PAGES 4096U
+/* A scan visits the first page of every chunk that exists, but no particular
+ * later one, so this must not be more than a chunk. */
+#define SWAPZ_MAP_PROOF_RESCHED_PAGES SWAPZ_MAP_CHUNK_PAGES
 _Static_assert(
 	SWAPZ_MAP_PROOF_RESCHED_PAGES != 0U &&
 	!(SWAPZ_MAP_PROOF_RESCHED_PAGES &
@@ -727,7 +879,7 @@ static int swapz_verify_shared_extent_release(
 	swapz_u32 target_end, target_segment, found = 0;
 	swapz_u64 record_mask = 0;
 
-	if (!a || !a->maps || !target || !target->valid || target->raw ||
+	if (!a || !swapz_has_maps(a) || !target || !target->valid || target->raw ||
 	    !target->shared_extent || !expected_references ||
 	    target_start >= a->physical_blocks ||
 	    !swapz_legal_class(target->extent_blocks) ||
@@ -766,7 +918,7 @@ static int swapz_verify_shared_extent_release(
 				return swapz_map_proof_refuse(
 					transition, "extent_release_page_list",
 					-EUCLEAN);
-			map = &a->maps[current_logical];
+			map = swapz_map_at(a, current_logical);
 			if (!map->valid ||
 			    map->start_block >= a->physical_blocks ||
 			    !swapz_legal_class(map->extent_blocks) ||
@@ -805,7 +957,7 @@ static int swapz_verify_shared_extent_release(
 						-EUCLEAN);
 			}
 			last_logical = current_logical;
-			current_logical = a->page_next_in_segment[current_logical];
+			current_logical = swapz_page_next(a, current_logical);
 			visited_pages++;
 		}
 		if (visited_pages != mapped_pages ||
@@ -823,8 +975,10 @@ static int swapz_verify_shared_extent_release(
 	{
 		swapz_u32 logical;
 
-		for (logical = 0; logical < a->logical_pages; ++logical) {
-			const struct swapz_map *map = &a->maps[logical];
+		for (logical = swapz_map_first_present(a, 0U);
+		     logical < a->logical_pages;
+		     logical = swapz_map_first_present(a, logical + 1U)) {
+			const struct swapz_map *map = swapz_map_at(a, logical);
 			swapz_u32 map_end;
 			swapz_u64 record_bit;
 
@@ -891,7 +1045,7 @@ static int swapz_verify_segment_authoritative_maps(
 	const swapz_u32 none = ~(swapz_u32)0;
 	swapz_u32 logical, start_block, end_block, found_count = 0;
 
-	if (!a || !a->maps || segment >= a->segment_count ||
+	if (!a || !swapz_has_maps(a) || segment >= a->segment_count ||
 	    expected_count > a->logical_pages ||
 	    (verify_physical_metadata &&
 	     (!a->live_records || !a->extent_classes)) ||
@@ -901,8 +1055,10 @@ static int swapz_verify_segment_authoritative_maps(
 	start_block = segment * SWAPZ_SEGMENT_BLOCKS;
 	end_block = start_block + SWAPZ_SEGMENT_BLOCKS;
 
-	for (logical = 0; logical < a->logical_pages; ++logical) {
-		const struct swapz_map *map = &a->maps[logical];
+	for (logical = swapz_map_first_present(a, 0U);
+	     logical < a->logical_pages;
+	     logical = swapz_map_first_present(a, logical + 1U)) {
+		const struct swapz_map *map = swapz_map_at(a, logical);
 		swapz_u32 map_end_block;
 
 		swapz_map_proof_resched(logical);
@@ -1021,8 +1177,10 @@ static int swapz_scan_dead_proofs(struct swapz_authority *a,
 	memset(a->segment_proven_dead, 1,
 	       (size_t)a->segment_count * sizeof(*a->segment_proven_dead));
 	a->full_map_proofs++;
-	for (logical = 0; logical < a->logical_pages; ++logical) {
-		const struct swapz_map *map = &a->maps[logical];
+	for (logical = swapz_map_first_present(a, 0U);
+	     logical < a->logical_pages;
+	     logical = swapz_map_first_present(a, logical + 1U)) {
+		const struct swapz_map *map = swapz_map_at(a, logical);
 
 		swapz_map_proof_resched(logical);
 		if (!map->valid)
@@ -1056,7 +1214,7 @@ corrupt:
 
 int swapz_refresh_dead_proofs(struct swapz_authority *a)
 {
-	if (!a || !a->maps || !a->segment_proven_dead)
+	if (!a || !swapz_has_maps(a) || !a->segment_proven_dead)
 		return -EINVAL;
 	if (a->in_flight || a->batch_replaying)
 		return -EBUSY;
@@ -1108,8 +1266,8 @@ static int swapz_verify_rotation_destination(const struct swapz_authority *a,
 			"gc_commit", "destination_page_list", -EUCLEAN);
 	for (logical = a->segment_first_page[destination];
 	     logical != ~(swapz_u32)0;
-	     logical = a->page_next_in_segment[logical]) {
-		const char *category = swapz_map_corruption(a, &a->maps[logical]);
+	     logical = swapz_page_next(a, logical)) {
+		const char *category = swapz_map_corruption(a, swapz_map_at(a, logical));
 
 		if (category)
 			return swapz_map_proof_refuse("gc_commit", category,
@@ -1199,8 +1357,10 @@ static int swapz_prove_dead_segment(struct swapz_authority *a,
 	} else {
 		if (live_total)
 			return -EAGAIN;
-		for (logical = 0; logical < a->logical_pages; ++logical) {
-			const struct swapz_map *map = &a->maps[logical];
+		for (logical = swapz_map_first_present(a, 0U);
+		     logical < a->logical_pages;
+		     logical = swapz_map_first_present(a, logical + 1U)) {
+			const struct swapz_map *map = swapz_map_at(a, logical);
 
 			swapz_map_proof_resched(logical);
 			if (!map->valid)
@@ -1418,7 +1578,7 @@ int swapz_enable_segment_rotation(struct swapz_authority *a,
 {
 	swapz_u32 i, foreground;
 
-	if (!a || !a->maps || !roles || a->segment_foreground ||
+	if (!a || !swapz_has_maps(a) || !roles || a->segment_foreground ||
 	    a->in_flight || a->gc_allocation || a->next_sequence != 1 ||
 	    a->next_block || a->open_segment != ~(swapz_u32)0 ||
 	    count != a->physical_blocks / SWAPZ_SEGMENT_BLOCKS)
@@ -1471,7 +1631,8 @@ int swapz_enable_segment_page_lists(struct swapz_authority *a,
 				    swapz_u32 count,
 				    swapz_u32 logical_pages)
 {
-	if (!a || !first_page || !last_page || !prev_page || !next_page ||
+	if (!a || !first_page || !last_page ||
+	    !prev_page != !!a->map_chunks || !next_page != !!a->map_chunks ||
 	    swapz_segment_page_lists_enabled(a) || !a->segment_foreground ||
 	    !a->segment_mapped_pages || a->in_flight || a->batch_pending ||
 	    a->gc_allocation || a->next_block ||
@@ -1480,8 +1641,13 @@ int swapz_enable_segment_page_lists(struct swapz_authority *a,
 		return -EINVAL;
 	memset(first_page, 0xff, (size_t)count * sizeof(*first_page));
 	memset(last_page, 0xff, (size_t)count * sizeof(*last_page));
-	memset(prev_page, 0xff, (size_t)logical_pages * sizeof(*prev_page));
-	memset(next_page, 0xff, (size_t)logical_pages * sizeof(*next_page));
+	/* With chunks the links live beside the maps. */
+	if (prev_page) {
+		memset(prev_page, 0xff,
+		       (size_t)logical_pages * sizeof(*prev_page));
+		memset(next_page, 0xff,
+		       (size_t)logical_pages * sizeof(*next_page));
+	}
 	a->segment_first_page = first_page;
 	a->segment_last_page = last_page;
 	a->page_prev_in_segment = prev_page;
@@ -1807,8 +1973,10 @@ int swapz_gc_commit_rotation(struct swapz_authority *a, swapz_u32 victim)
 			return swapz_map_proof_refuse(
 				"gc_commit", "victim_mapped_sidecar", -EUCLEAN);
 	} else {
-		for (logical = 0; logical < a->logical_pages; ++logical) {
-			const struct swapz_map *m = &a->maps[logical];
+		for (logical = swapz_map_first_present(a, 0U);
+		     logical < a->logical_pages;
+		     logical = swapz_map_first_present(a, logical + 1U)) {
+			const struct swapz_map *m = swapz_map_at(a, logical);
 
 			swapz_map_proof_resched(logical);
 			if (m->valid && (m->start_block >= a->physical_blocks ||
@@ -1880,7 +2048,7 @@ static int swapz_stage_policy(struct swapz_authority *a,
 	swapz_u32 limit, start, tail_waste = 0;
 	swapz_u8 index;
 
-	if (!a || !a->maps || !pages || !out ||
+	if (!a || !swapz_has_maps(a) || !pages || !out ||
 	    !swapz_legal_class(blocks) || !count || count > SWAPZ_MAX_RECORDS)
 		return -EINVAL;
 	if (a->in_flight ||
@@ -1911,13 +2079,16 @@ static int swapz_stage_policy(struct swapz_authority *a,
 
 		if (page >= a->logical_pages)
 			return -ERANGE;
-		if (a->maps[page].generation == ~(swapz_u32)0)
+		if (swapz_map_at(a, page)->generation == ~(swapz_u32)0)
 			return -EOVERFLOW;
 		if (!logical_pages_unique)
 			for (earlier = 0; earlier < index; ++earlier)
 				if (pages[earlier] == page)
 					return -EEXIST;
 	}
+	for (index = 0; index < count; ++index)
+		if (swapz_map_chunk_ensure(a, pages[index]))
+			return -ENOMEM;
 
 	if (!a->reuse_dead_segments) {
 		/* Frozen append-only behavior used by the original extent model. */
@@ -2023,7 +2194,7 @@ static int swapz_stage_policy(struct swapz_authority *a,
 	for (index = 0; index < count; ++index) {
 		out->records[index].logical_page = pages[index];
 		out->records[index].generation =
-			a->maps[pages[index]].generation + 1U;
+			swapz_map_at(a, pages[index])->generation + 1U;
 	}
 	/*
 	 * Consume the reserved space NOW, before lower submission.  On any
@@ -2052,7 +2223,7 @@ int swapz_open_segment_fits(const struct swapz_authority *a, swapz_u8 blocks)
 {
 	swapz_u32 limit, start;
 
-	if (!a || !a->maps || !swapz_legal_class(blocks) || a->in_flight ||
+	if (!a || !swapz_has_maps(a) || !swapz_legal_class(blocks) || a->in_flight ||
 	    a->batch_pending || a->gc_allocation ||
 	    !a->next_sequence || a->next_sequence == ~(swapz_u32)0)
 		return 0;
@@ -2381,7 +2552,7 @@ int swapz_batch_resume(struct swapz_authority *a, const struct swapz_tx *tx)
 	for (i = 0; i < tx->count; ++i)
 		if (tx->records[i].logical_page >= a->logical_pages ||
 		    tx->records[i].generation !=
-		    a->maps[tx->records[i].logical_page].generation + 1U)
+		    swapz_map_at(a, tx->records[i].logical_page)->generation + 1U)
 			return -ESTALE;
 	memcpy(&a->active_tx, tx, swapz_tx_active_bytes(tx->count));
 	a->active_start = tx->start_block;
@@ -2434,7 +2605,7 @@ int swapz_abort(struct swapz_authority *a, const struct swapz_tx *tx)
 static int swapz_finish_single(struct swapz_authority *a, const struct swapz_tx *tx,
 			     const void *raw_page, swapz_u8 completed_blocks, int io_error)
 {
-	struct swapz_map *old;
+	const struct swapz_map *old;
 	struct swapz_map new_map;
 	swapz_u32 page, old_segment = 0, new_segment;
 	int error;
@@ -2459,7 +2630,7 @@ static int swapz_finish_single(struct swapz_authority *a, const struct swapz_tx 
 		error = -ERANGE;
 		goto fail;
 	}
-	old = &a->maps[page];
+	old = swapz_map_at(a, page);
 	new_segment = tx->start_block / SWAPZ_SEGMENT_BLOCKS;
 	if (old->generation == ~(swapz_u32)0 ||
 	    old->generation + 1U != tx->records[0].generation ||
@@ -2573,7 +2744,7 @@ static int swapz_finish_single(struct swapz_authority *a, const struct swapz_tx 
 			swapz_page_list_unlink_unchecked(a, page, old_segment);
 		swapz_page_list_append_unchecked(a, page, new_segment);
 	}
-	*old = new_map;
+	swapz_map_replace(a, page, &new_map);
 	swapz_forget_active(a, 1);
 	return 0;
 fail:
@@ -2598,9 +2769,9 @@ int swapz_verify_raw(const struct swapz_authority *a, swapz_u32 logical_page,
 {
 	const struct swapz_map *m;
 
-	if (!a || !a->maps || !raw_page || logical_page >= a->logical_pages)
+	if (!a || !swapz_has_maps(a) || !raw_page || logical_page >= a->logical_pages)
 		return -EINVAL;
-	m = &a->maps[logical_page];
+	m = swapz_map_at(a, logical_page);
 	if (!m->valid || !m->raw || m->extent_blocks != 1 ||
 	    m->payload_length != SWAPZ_BLOCK_BYTES ||
 	    m->start_block >= a->physical_blocks ||
@@ -2634,7 +2805,7 @@ int swapz_prevalidate_discard_range(struct swapz_authority *a,
 	int needs_shared_extent_page_list_proof = 0;
 	int gc_enabled;
 
-	if (!a || !a->maps || first_logical >= a->logical_pages ||
+	if (!a || !swapz_has_maps(a) || first_logical >= a->logical_pages ||
 	    page_count > a->logical_pages - first_logical)
 		return -EINVAL;
 	if (!page_count)
@@ -2645,7 +2816,7 @@ int swapz_prevalidate_discard_range(struct swapz_authority *a,
 	gc_enabled = swapz_gc_accounting_enabled(a);
 	while (processed < page_count) {
 		swapz_u32 logical = first_logical + processed;
-		const struct swapz_map *map = &a->maps[logical];
+		const struct swapz_map *map = swapz_map_at(a, logical);
 		swapz_u32 segment = 0, live_bytes = 0, io_cost = 0;
 		swapz_u16 min_live_blocks = 0;
 
@@ -2768,8 +2939,10 @@ int swapz_prevalidate_discard_range(struct swapz_authority *a,
 	if (!error && needs_full_map_proof && !a->segment_proven_dead) {
 		swapz_u32 logical;
 
-		for (logical = 0; logical < a->logical_pages; ++logical) {
-			const struct swapz_map *map = &a->maps[logical];
+		for (logical = swapz_map_first_present(a, 0U);
+		     logical < a->logical_pages;
+		     logical = swapz_map_first_present(a, logical + 1U)) {
+			const struct swapz_map *map = swapz_map_at(a, logical);
 			swapz_u32 segment;
 
 			swapz_map_proof_resched(logical);
@@ -2848,7 +3021,7 @@ int swapz_prevalidate_discard_range(struct swapz_authority *a,
 
 	while (processed) {
 		swapz_u32 logical = first_logical + --processed;
-		const struct swapz_map *map = &a->maps[logical];
+		const struct swapz_map *map = swapz_map_at(a, logical);
 		swapz_u32 segment, live_bytes, io_cost;
 		swapz_u16 min_live_blocks;
 
@@ -2881,7 +3054,7 @@ int swapz_prevalidate_discard_range(struct swapz_authority *a,
 		/* Only the segments this range touches can lose an extent. */
 		for (index = 0; index < page_count; ++index) {
 			const struct swapz_map *map =
-				&a->maps[first_logical + index];
+				swapz_map_at(a, first_logical + index);
 			swapz_u32 segment;
 
 			if (!map->valid)
@@ -2904,14 +3077,19 @@ int swapz_prevalidate_discard_range(struct swapz_authority *a,
 
 int swapz_discard_page(struct swapz_authority *a, swapz_u32 logical_page)
 {
-	struct swapz_map *old;
+	const struct swapz_map *old;
+	struct swapz_map unmapped = { 0 };
+	struct swapz_map_chunk *chunk;
 	swapz_u32 generation, old_segment = 0;
 
-	if (!a || !a->maps || logical_page >= a->logical_pages)
+	if (!a || !swapz_has_maps(a) || logical_page >= a->logical_pages)
 		return -EINVAL;
 	if (a->in_flight || a->batch_pending)
 		return -EBUSY;
-	old = &a->maps[logical_page];
+	chunk = swapz_map_chunk_of(a, logical_page);
+	if (a->map_chunks && !chunk)
+		return 0;	/* nothing mapped here, and no snapshot to outdate */
+	old = swapz_map_at(a, logical_page);
 	if (old->generation == ~(swapz_u32)0)
 		return -EOVERFLOW;
 	if (old->valid &&
@@ -2972,8 +3150,11 @@ int swapz_discard_page(struct swapz_authority *a, swapz_u32 logical_page)
 		a->segment_mapped_pages[old_segment]--;
 	if (old->valid && swapz_segment_page_lists_enabled(a))
 		swapz_page_list_unlink_unchecked(a, logical_page, old_segment);
-	memset(old, 0, sizeof(*old));
-	old->generation = generation;
+	unmapped.generation = generation;
+	swapz_map_replace(a, logical_page, &unmapped);
+	/* The last page of the chunk is gone, and so is every use of `old`. */
+	if (chunk && !chunk->mapped)
+		swapz_map_chunk_drop(a, logical_page >> SWAPZ_MAP_CHUNK_SHIFT);
 	return 0;
 }
 
@@ -3234,7 +3415,7 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 			error = -EUCLEAN;
 			goto fail;
 		}
-		old = &a->maps[logical];
+		old = swapz_map_at(a, logical);
 		if (old->generation == ~(swapz_u32)0 ||
 		    old->generation + 1U != decoded.generation) {
 			error = -ESTALE;
@@ -3398,7 +3579,7 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 			continue;
 		for (record_index = 0; record_index < tx->count; ++record_index) {
 			const struct swapz_map *candidate =
-				&a->maps[tx->records[record_index].logical_page];
+				swapz_map_at(a, tx->records[record_index].logical_page);
 
 			if (candidate->valid && candidate->shared_extent &&
 			    candidate->start_block == delta->start_block) {
@@ -3541,7 +3722,7 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 	}
 	for (index = 0; index < tx->count; ++index) {
 		swapz_u32 logical = tx->records[index].logical_page;
-		struct swapz_map *entry = &a->maps[logical];
+		const struct swapz_map *entry = swapz_map_at(a, logical);
 		struct swapz_map new_map = {
 			.start_block = tx->start_block,
 			.generation = tx->records[index].generation,
@@ -3566,7 +3747,7 @@ int swapz_finish(struct swapz_authority *a, const struct swapz_tx *tx,
 					SWAPZ_SEGMENT_BLOCKS);
 			swapz_page_list_append_unchecked(a, logical, new_segment);
 		}
-		*entry = new_map;
+		swapz_map_replace(a, logical, &new_map);
 	}
 	swapz_forget_active(a, 1);
 	return 0;
@@ -3583,10 +3764,10 @@ static int swapz_read_observed_authority(
 	const struct swapz_map *current_map;
 
 	/* A partially initialized authority is never readable. */
-	if (!a || !a->maps || !observed || !current_out ||
+	if (!a || !swapz_has_maps(a) || !observed || !current_out ||
 	    logical_page >= a->logical_pages)
 		return -EINVAL;
-	current_map = &a->maps[logical_page];
+	current_map = swapz_map_at(a, logical_page);
 	if (!current_map->valid || !observed->valid ||
 	    current_map->start_block != observed->start_block ||
 	    current_map->generation != observed->generation ||

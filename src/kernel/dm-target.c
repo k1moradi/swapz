@@ -30,6 +30,7 @@
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/cpumask.h>
+#include <linux/delay.h>
 #include <linux/preempt.h>
 #include <linux/refcount.h>
 #include <linux/slab.h>
@@ -286,6 +287,13 @@ struct swapz_prepared_page {
 } __aligned(64);
 
 struct swapz_dm;
+
+/* Enough for a full window of pages that are all far apart, twice. */
+#define SWAPZ_MAP_RESERVE_CHUNKS (2U * SWAPZ_MAX_RECORDS)
+/* How long a WRITE may wait for memory before it alone is refused. */
+#define SWAPZ_MAP_WAIT_MS 2000U
+
+static struct kmem_cache *swapz_map_cache;
 
 /*
  * Copies of immutable lower blocks, owned by the ordered worker. They are no
@@ -733,7 +741,14 @@ struct swapz_dm {
 	struct swapz_tx raw_io_transaction;
 	struct swapz_gc_recovery gc_recovery;
 	struct swapz_engine engine;
-	struct swapz_map *maps;
+	struct swapz_map_chunk **map_chunks;
+	swapz_u32 *map_chunk_generations;
+	/* Chunks set aside for a moment without free memory. */
+	struct swapz_map_chunk *map_reserve[SWAPZ_MAP_RESERVE_CHUNKS];
+	swapz_u32 map_reserve_count;
+	u64 map_reserve_used;
+	u64 map_waits;
+	u64 map_refusals;
 	swapz_u16 *live_records;
 	swapz_u8 *extent_classes;
 	swapz_u8 *extent_sequence_delta;
@@ -772,8 +787,6 @@ struct swapz_dm {
 	swapz_u32 *segment_program_counts; /* logical allocator opens, not NAND wear */
 	swapz_u32 *segment_first_page; /* exact current logical membership */
 	swapz_u32 *segment_last_page;
-	swapz_u32 *page_prev_in_segment;
-	swapz_u32 *page_next_in_segment;
 	swapz_u8 *segment_trimmed; /* successful whole-segment DISCARD since write */
 	swapz_u8 *segment_proven_dead; /* no mapping, by a full map scan */
 	swapz_u32 segment_trims_pending; /* freed or reused since the last pass */
@@ -783,7 +796,7 @@ struct swapz_dm {
 	swapz_u32 segment_count;
 	/* Cached constructor-time byte counts. These are payload capacities of
 	 * preallocated RAM state, not allocator/vmalloc bookkeeping overhead. */
-	u64 authority_metadata_ram_bytes;
+	u64 authority_metadata_ram_bytes; /* without the map chunks */
 	u64 read_payload_cache_ram_bytes;
 	swapz_u8 gc_cost_policy; /* 0=record count; 1=payload bytes; 2=I/O */
 	u64 gc_selected_io_cost;
@@ -4758,7 +4771,7 @@ static int swapz_gc_relocate_one(struct swapz_dm *ctx, swapz_u32 victim,
 
 	if (logical >= ctx->logical_pages)
 		return -EUCLEAN;
-	snapshot = ctx->maps[logical];
+	snapshot = *swapz_map_at(&ctx->authority, logical);
 	if (!snapshot.valid || snapshot.start_block >= ctx->physical_blocks ||
 	    snapshot.start_block / SWAPZ_SEGMENT_BLOCKS != victim)
 		return -EUCLEAN;
@@ -4936,7 +4949,7 @@ static int swapz_gc_recovery_roll_forward(struct swapz_dm *ctx)
 	    a->segment_mapped_pages[recovery->victim])
 		return -EUCLEAN;
 	for (logical = 0; logical < ctx->logical_pages; ++logical) {
-		const struct swapz_map *mapping = &ctx->maps[logical];
+		const struct swapz_map *mapping = swapz_map_at(&ctx->authority, logical);
 
 		if (mapping->valid &&
 		    (mapping->start_block >= ctx->physical_blocks ||
@@ -5077,7 +5090,7 @@ retry_relocation:
 	if (a->segment_mapped_pages)
 		expected_victim_pages = a->segment_mapped_pages[victim];
 
-	if (a->segment_first_page && a->page_next_in_segment) {
+	if (a->segment_first_page) {
 		const swapz_u32 none = ~(swapz_u32)0;
 
 		logical = a->segment_first_page[victim];
@@ -5090,7 +5103,7 @@ retry_relocation:
 				error = -EUCLEAN;
 				goto out;
 			}
-			next = a->page_next_in_segment[logical];
+			next = swapz_page_next(a, logical);
 			ctx->gc_relocation_map_entries++;
 			visited_victim_pages++;
 			if (!(visited_victim_pages & 63U))
@@ -5106,7 +5119,7 @@ retry_relocation:
 		}
 	} else {
 		for (logical = 0; logical < ctx->logical_pages; ++logical) {
-			const struct swapz_map *snapshot = &ctx->maps[logical];
+			const struct swapz_map *snapshot = swapz_map_at(&ctx->authority, logical);
 
 			ctx->gc_relocation_map_entries++;
 			if (!(logical & 63U))
@@ -5137,7 +5150,7 @@ retry_relocation:
 		}
 	} else {
 		for (logical = 0; logical < ctx->logical_pages; ++logical) {
-			const struct swapz_map *m = &ctx->maps[logical];
+			const struct swapz_map *m = swapz_map_at(&ctx->authority, logical);
 
 			if (m->valid &&
 			    m->start_block / SWAPZ_SEGMENT_BLOCKS == victim) {
@@ -6524,6 +6537,26 @@ static bool swapz_map_extent_bounds_valid(const struct swapz_dm *ctx,
 	       start % SWAPZ_SEGMENT_BLOCKS + blocks <= SWAPZ_SEGMENT_BLOCKS;
 }
 
+/*
+ * Get memory for the mapping before a WRITE is accepted. Later, a failure would
+ * stop the whole target. Here it refuses this WRITE alone: its page stays in RAM
+ * and Linux tries again. Ordered worker only, because it can wait.
+ */
+static int swapz_reserve_map(struct swapz_dm *ctx, swapz_u32 logical)
+{
+	unsigned int waited;
+
+	for (waited = 0; swapz_map_prepare(&ctx->authority, logical); ++waited) {
+		if (waited == SWAPZ_MAP_WAIT_MS) {
+			ctx->map_refusals++;
+			return -ENOMEM;
+		}
+		ctx->map_waits++;
+		usleep_range(1000, 1500);
+	}
+	return 0;
+}
+
 static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 {
 	swapz_u32 logical = (swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
@@ -6738,7 +6771,7 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 		ctx->next_window_close = SWAPZ_CLOSE_ZERO;
 		error = swapz_flush_window(ctx);
 		if (!error) {
-			const struct swapz_map *old = &ctx->maps[logical];
+			const struct swapz_map *old = swapz_map_at(&ctx->authority, logical);
 
 			/*
 			 * Mirror upper DISCARD: after all older accepted writes are
@@ -6886,7 +6919,7 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 static int swapz_read(struct swapz_dm *ctx, struct bio *bio)
 {
 	swapz_u32 logical = (swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
-	const struct swapz_map *map = &ctx->maps[logical];
+	const struct swapz_map *map = swapz_map_at(&ctx->authority, logical);
 	swapz_u16 payload_bytes = 0;
 	u64 section_start;
 	int error, decompressed;
@@ -6993,7 +7026,7 @@ static int swapz_read_slot_run(struct swapz_read_slot *slot)
 		struct bio *bio = slot->bios[index];
 		swapz_u32 logical =
 			(swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
-		const struct swapz_map *map = &ctx->maps[logical];
+		const struct swapz_map *map = swapz_map_at(&ctx->authority, logical);
 		swapz_u8 *read_page = slot->read_pages +
 			(size_t)index * SWAPZ_BLOCK_BYTES;
 		swapz_u16 payload_bytes = 0;
@@ -7122,7 +7155,7 @@ static int swapz_discard(struct swapz_dm *ctx, struct bio *bio)
 		 */
 		while (check_remaining) {
 			swapz_u32 logical = (swapz_u32)(check_sector / SWAPZ_SECTORS);
-			const struct swapz_map *m = &ctx->maps[logical];
+			const struct swapz_map *m = swapz_map_at(&ctx->authority, logical);
 
 			if (m->generation == ~(swapz_u32)0) {
 				check_error = -EOVERFLOW;
@@ -7147,7 +7180,7 @@ static int swapz_discard(struct swapz_dm *ctx, struct bio *bio)
 		     restore_sector += SWAPZ_SECTORS) {
 			swapz_u32 logical =
 				(swapz_u32)(restore_sector / SWAPZ_SECTORS);
-			const struct swapz_map *m = &ctx->maps[logical];
+			const struct swapz_map *m = swapz_map_at(&ctx->authority, logical);
 
 			if (m->valid)
 				ctx->live_records[m->start_block]++;
@@ -7158,7 +7191,7 @@ static int swapz_discard(struct swapz_dm *ctx, struct bio *bio)
 	while (remaining) {
 		swapz_u32 logical =
 			(swapz_u32)(sector / SWAPZ_SECTORS);
-		const struct swapz_map *old = &ctx->maps[logical];
+		const struct swapz_map *old = swapz_map_at(&ctx->authority, logical);
 		swapz_u32 old_segment = ~(swapz_u32)0;
 		bool became_dead = false;
 
@@ -7250,7 +7283,7 @@ static bool swapz_parallel_read_extent_mapped(struct swapz_dm *ctx,
 	const struct swapz_map *map;
 
 	logical = (swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
-	map = &ctx->maps[logical];
+	map = swapz_map_at(&ctx->authority, logical);
 	if (!map->valid || map->raw ||
 	    !swapz_map_extent_bounds_valid(ctx, map))
 		return false;
@@ -7272,7 +7305,7 @@ static bool swapz_parallel_read_extent(struct swapz_dm *ctx,
 	    (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)))
 		return false;
 	logical = (swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
-	map = &ctx->maps[logical];
+	map = swapz_map_at(&ctx->authority, logical);
 	if (allow_raw && map->valid && map->raw) {
 		if (map->extent_blocks != 1 ||
 		    map->start_block >= ctx->physical_blocks)
@@ -7474,7 +7507,7 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 			extents[found] = extent_blocks;
 			swapz_read_slot_prepare(&ctx->read_slots[found],
 						start_block, extent_blocks);
-			ctx->read_slots[found].raw = ctx->maps[logical].raw;
+			ctx->read_slots[found].raw = swapz_map_at(&ctx->authority, logical)->raw;
 		}
 		if (ctx->read_slots[found].bio_count == SWAPZ_MAX_RECORDS)
 			break;
@@ -8205,6 +8238,12 @@ static void swapz_process(struct swapz_dm *ctx, struct bio *bio)
 	}
 	switch (op) {
 	case REQ_OP_WRITE:
+		error = swapz_reserve_map(ctx, (swapz_u32)
+			(bio->bi_iter.bi_sector / SWAPZ_SECTORS));
+		if (error) {
+			swapz_complete(bio, error);
+			return;
+		}
 		/* A write BIO is completed by raw_write or flush_window. */
 		error = swapz_accept_write(ctx, bio);
 		if (error) {
@@ -9018,9 +9057,13 @@ static void swapz_submitter_dispatch(struct swapz_dm *ctx,
 {
 	struct swapz_prepared_page *prepared;
 	unsigned long flags;
-	bool dispatch;
+	bool dispatch, mapped;
 	int state;
 
+	/* Without memory right now, the ordered worker can wait for it. */
+	mapped = !swapz_map_prepare(&ctx->authority,
+				    (swapz_u32)(entry->bio->bi_iter.bi_sector /
+						SWAPZ_SECTORS));
 	swapz_submitter_prepare_payload(ctx, entry,
 					&ctx->submitter_lanes[lane_slot]);
 	prepared = READ_ONCE(entry->prepared_page);
@@ -9032,7 +9075,8 @@ static void swapz_submitter_dispatch(struct swapz_dm *ctx,
 	 * retained GC recovery or hard FUA/preflush fence must use the ordinary
 	 * ordered worker even when an open-segment placement quote still fits.
 	 */
-	dispatch = ctx->accepting && !READ_ONCE(ctx->failed) && prepared &&
+	dispatch = mapped &&
+		ctx->accepting && !READ_ONCE(ctx->failed) && prepared &&
 		!ctx->gc_recovery.active && !ctx->authority.gc_allocation &&
 		!(entry->bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)) &&
 		!READ_ONCE(entry->preparation_error) &&
@@ -9409,6 +9453,70 @@ static void swapz_resume(struct dm_target *ti)
 	spin_unlock_irqrestore(&ctx->queue_lock, flags);
 }
 
+/* What the map takes now, or at most: when every page of swap is in use. */
+static u64 swapz_map_ram_bytes(swapz_u32 chunks)
+{
+	return (u64)chunks * sizeof(struct swapz_map_chunk);
+}
+
+/*
+ * Never waits, because the caller may be inside ->map. While memory is there,
+ * the reserve is filled up again. A WRITE frees more than its chunk takes, so
+ * the last memory of the kernel is well spent on it.
+ */
+static struct swapz_map_chunk *swapz_map_chunk_get(void *opaque)
+{
+	const gfp_t flags = GFP_NOWAIT | __GFP_NOWARN;
+	struct swapz_dm *ctx = opaque;
+	struct swapz_map_chunk *chunk, *spare;
+
+	chunk = kmem_cache_alloc(swapz_map_cache, flags);
+	if (chunk) {
+		if (ctx->map_reserve_count < SWAPZ_MAP_RESERVE_CHUNKS) {
+			spare = kmem_cache_alloc(swapz_map_cache, flags);
+			if (spare)
+				ctx->map_reserve[ctx->map_reserve_count++] =
+					spare;
+		}
+		return chunk;
+	}
+	if (ctx->map_reserve_count) {
+		ctx->map_reserve_used++;
+		return ctx->map_reserve[--ctx->map_reserve_count];
+	}
+	return kmem_cache_alloc(swapz_map_cache, flags | __GFP_MEMALLOC);
+}
+
+static void swapz_map_chunk_put(void *opaque, struct swapz_map_chunk *chunk)
+{
+	struct swapz_dm *ctx = opaque;
+
+	if (ctx->map_reserve_count < SWAPZ_MAP_RESERVE_CHUNKS)
+		ctx->map_reserve[ctx->map_reserve_count++] = chunk;
+	else
+		kmem_cache_free(swapz_map_cache, chunk);
+}
+
+static bool swapz_map_reserve_fill(struct swapz_dm *ctx)
+{
+	struct swapz_map_chunk *chunk;
+
+	while (ctx->map_reserve_count < SWAPZ_MAP_RESERVE_CHUNKS) {
+		chunk = kmem_cache_alloc(swapz_map_cache, GFP_KERNEL);
+		if (!chunk)
+			return false;
+		ctx->map_reserve[ctx->map_reserve_count++] = chunk;
+	}
+	return true;
+}
+
+static void swapz_map_reserve_drain(struct swapz_dm *ctx)
+{
+	while (ctx->map_reserve_count)
+		kmem_cache_free(swapz_map_cache,
+				ctx->map_reserve[--ctx->map_reserve_count]);
+}
+
 static void swapz_free(struct swapz_dm *ctx)
 {
 	swapz_u8 slot, prep_lane;
@@ -9455,7 +9563,10 @@ static void swapz_free(struct swapz_dm *ctx)
 		dm_io_client_destroy(ctx->io_client);
 	if (ctx->backing)
 		dm_put_device(ctx->target, ctx->backing);
-	kvfree(ctx->maps);
+	swapz_authority_release_chunks(&ctx->authority);
+	swapz_map_reserve_drain(ctx);
+	kvfree(ctx->map_chunks);
+	kvfree(ctx->map_chunk_generations);
 	kvfree(ctx->live_records);
 	kvfree(ctx->extent_classes);
 	kvfree(ctx->extent_sequence_delta);
@@ -9471,8 +9582,6 @@ static void swapz_free(struct swapz_dm *ctx)
 	kvfree(ctx->segment_program_counts);
 	kvfree(ctx->segment_first_page);
 	kvfree(ctx->segment_last_page);
-	kvfree(ctx->page_prev_in_segment);
-	kvfree(ctx->page_next_in_segment);
 	kvfree(ctx->segment_trimmed);
 	kvfree(ctx->segment_proven_dead);
 	kvfree(ctx->segment_roles);
@@ -9519,16 +9628,17 @@ static u64 swapz_authority_metadata_ram_bytes(
 	swapz_u32 segment_count)
 {
 	/*
-	 * Production geometry-scaled authority/index state:
-	 *   logical page: map + exact segment prev/next links,
+	 * Production geometry-scaled authority/index state. The map and the
+	 * page lists grow with use, see swapz_map_ram_bytes():
+	 *   128 logical pages: chunk pointer + generation,
 	 *   physical block: liveness + extent class + sequence delta,
 	 *   segment: GC/accounting/role/sequence sidecars.
 	 * A sparse Linux-swap bad-page translation map is conditional and added
 	 * by the constructor after this common geometry-scaled total.
 	 * Keep this formula beside the allocations and cache the result once.
 	 */
-	return (u64)logical_pages *
-			(sizeof(struct swapz_map) + 2U * sizeof(swapz_u32)) +
+	return (u64)swapz_map_chunk_count(logical_pages) *
+			(sizeof(struct swapz_map_chunk *) + sizeof(swapz_u32)) +
 	       (u64)physical_blocks *
 			(sizeof(swapz_u16) + 2U * sizeof(swapz_u8)) +
 	       (u64)segment_count *
@@ -9547,6 +9657,7 @@ static u64 swapz_read_payload_cache_ram_bytes(void)
 static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 {
 	struct swapz_dm *ctx;
+	u32 map_chunks;
 	u64 logical, physical, total_blocks, device_bytes;
 	bool is_nullb;
 	u32 budget = 0, window = SWAPZ_MAX_RECORDS, verify = 0;
@@ -9962,19 +10073,17 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	ctx->segment_last_page = kvmalloc_array(ctx->segment_count,
 					  sizeof(*ctx->segment_last_page),
 					  GFP_KERNEL);
-	ctx->page_prev_in_segment = kvmalloc_array(logical,
-					     sizeof(*ctx->page_prev_in_segment),
-					     GFP_KERNEL);
-	ctx->page_next_in_segment = kvmalloc_array(logical,
-					     sizeof(*ctx->page_next_in_segment),
-					     GFP_KERNEL);
 	ctx->segment_trimmed = kvcalloc(ctx->segment_count,
 					sizeof(*ctx->segment_trimmed), GFP_KERNEL);
 	ctx->segment_roles = kvmalloc_array(ctx->segment_count,
 				     sizeof(*ctx->segment_roles), GFP_KERNEL);
 	ctx->segment_proven_dead = kvmalloc_array(
 		ctx->segment_count, sizeof(*ctx->segment_proven_dead), GFP_KERNEL);
-	ctx->maps = kvmalloc_array(logical, sizeof(*ctx->maps), GFP_KERNEL);
+	map_chunks = swapz_map_chunk_count(logical);
+	ctx->map_chunks = kvmalloc_array(map_chunks, sizeof(*ctx->map_chunks),
+					 GFP_KERNEL);
+	ctx->map_chunk_generations = kvmalloc_array(
+		map_chunks, sizeof(*ctx->map_chunk_generations), GFP_KERNEL);
 	ctx->live_records = kvmalloc_array(physical, sizeof(*ctx->live_records), GFP_KERNEL);
 	ctx->extent_classes = kvmalloc_array(physical, sizeof(*ctx->extent_classes), GFP_KERNEL);
 	ctx->extent_sequence_delta = kvmalloc_array(physical,
@@ -9982,21 +10091,24 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 						      GFP_KERNEL);
 	ctx->segment_sequence_base = kvmalloc_array(
 		ctx->segment_count, sizeof(*ctx->segment_sequence_base), GFP_KERNEL);
-	if (!ctx->maps || !ctx->live_records || !ctx->extent_classes ||
+	if (!ctx->map_chunks || !ctx->map_chunk_generations ||
+	    !swapz_map_reserve_fill(ctx) ||
+	    !ctx->live_records || !ctx->extent_classes ||
 	    !ctx->extent_sequence_delta || !ctx->segment_sequence_base ||
 	    !ctx->gc_scores || !ctx->gc_io_scores ||
 	    !ctx->gc_min_live_blocks ||
 	    !ctx->gc_segment_evictions || !ctx->segment_mapped_pages ||
 	    !ctx->segment_program_counts || !ctx->segment_first_page ||
-	    !ctx->segment_last_page || !ctx->page_prev_in_segment ||
-	    !ctx->page_next_in_segment || !ctx->segment_trimmed ||
+	    !ctx->segment_last_page || !ctx->segment_trimmed ||
 	    !ctx->segment_roles || !ctx->segment_proven_dead) {
 		error = -ENOMEM;
 		goto fail;
 	}
-	error = swapz_authority_init(&ctx->authority, ctx->maps,
-				  ctx->live_records, ctx->extent_classes,
-				  (u32)logical, (u32)physical);
+	error = swapz_authority_init_chunked(
+		&ctx->authority, ctx->map_chunks, ctx->map_chunk_generations,
+		swapz_map_chunk_get, swapz_map_chunk_put, ctx,
+		ctx->live_records, ctx->extent_classes, ctx->logical_pages,
+		ctx->physical_blocks);
 	if (error) {
 		ti->error = "Insufficient capacity for uncompressed pages plus swapz reserve";
 		goto fail;
@@ -10036,8 +10148,7 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	error = swapz_enable_segment_page_lists(&ctx->authority,
 					      ctx->segment_first_page,
 					      ctx->segment_last_page,
-					      ctx->page_prev_in_segment,
-					      ctx->page_next_in_segment,
+					      NULL, NULL,
 					      ctx->segment_count,
 					      ctx->logical_pages);
 	if (error) {
@@ -10273,7 +10384,8 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	       ctx->data_start_block, ctx->physical_backing ? 1U : 0U,
 	       ctx->backing_last_page, ctx->backing_bad_pages,
 	       ctx->backing_skipped_segments, ctx->max_window,
-	       (unsigned int)budget, ctx->authority_metadata_ram_bytes,
+	       (unsigned int)budget, ctx->authority_metadata_ram_bytes +
+	       swapz_map_ram_bytes(ctx->map_reserve_count),
 	       ctx->read_payload_cache_ram_bytes);
 	return 0;
 fail:
@@ -10428,6 +10540,8 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 			   "lz4_size_257_1024=%llu lz4_size_1025_2048=%llu lz4_size_2049_3072=%llu "
 			   "lz4_size_3073_3568=%llu lz4_raw_fallback=%llu windows=%llu "
 			   "reordered=%llu cursor=%u authority_metadata_ram=%llu "
+			   "authority_metadata_ram_max=%llu map_chunks=%u "
+			   "map_reserve_used=%llu map_waits=%llu map_refusals=%llu "
 			   "read_payload_cache_ram=%llu readahead_chunks=%llu "
 			   "readahead_hits=%llu readahead_failed=%llu "
 			   "readahead_command_ns=%llu readahead_chunk_ns=%llu",
@@ -10455,7 +10569,16 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->windows,
 		       ctx->reordered_records,
 		       ctx->authority.next_block,
-		       ctx->authority_metadata_ram_bytes,
+		       ctx->authority_metadata_ram_bytes +
+			       swapz_map_ram_bytes(
+				       READ_ONCE(ctx->authority.map_chunks_present) +
+				       READ_ONCE(ctx->map_reserve_count)),
+		       ctx->authority_metadata_ram_bytes +
+			       swapz_map_ram_bytes(
+				       swapz_map_chunk_count(ctx->logical_pages) +
+				       SWAPZ_MAP_RESERVE_CHUNKS),
+		       READ_ONCE(ctx->authority.map_chunks_present),
+		       ctx->map_reserve_used, ctx->map_waits, ctx->map_refusals,
 		       ctx->read_payload_cache_ram_bytes,
 		       ctx->readahead.chunks, ctx->readahead.hits,
 		       ctx->readahead.failed, ctx->readahead.policy.command_ns,
@@ -11298,13 +11421,21 @@ static int __init swapz_dm_init(void)
 	error = swapz_predictor_init();
 	if (error)
 		return error;
+	swapz_map_cache = kmem_cache_create("swapz_map",
+					    sizeof(struct swapz_map_chunk),
+					    0, 0, NULL);
+	if (!swapz_map_cache)
+		return -ENOMEM;
 	error = dm_register_target(&swapz_target);
+	if (error)
+		kmem_cache_destroy(swapz_map_cache);
 	return error;
 }
 
 static void __exit swapz_dm_exit(void)
 {
 	dm_unregister_target(&swapz_target);
+	kmem_cache_destroy(swapz_map_cache);
 }
 
 module_init(swapz_dm_init);

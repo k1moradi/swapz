@@ -2037,9 +2037,9 @@ class ProductionReadinessEvaluatorTest(unittest.TestCase):
         self.assertEqual(estimate["logical_mapper_bytes"], 110920466432)
         self.assertEqual(estimate["physical_blocks"], 30465536)
         self.assertEqual(estimate["segment_count"], 119006)
-        self.assertEqual(estimate["array_count"], 18)
-        self.assertEqual(estimate["payload_bytes"], 884510742)
-        self.assertEqual(estimate["page_rounded_bytes"], 884559872)
+        self.assertEqual(estimate["array_count"], 17)
+        self.assertEqual(estimate["payload_bytes"], 128804134)
+        self.assertEqual(estimate["page_rounded_bytes"], 128851968)
         self.assertEqual(
             result["ALLOCATION_FAILURE_COVERAGE"],
             "SEPARATE_NOT_CONSTRUCTION_EVIDENCE")
@@ -2068,7 +2068,7 @@ class ProductionReadinessEvaluatorTest(unittest.TestCase):
         self.assertEqual(estimate["status"], "PREDICTED_ONLY")
         self.assertEqual(estimate["logical_pages"], 27080192)
         self.assertEqual(estimate["logical_mapper_bytes"], 110920466432)
-        self.assertEqual(estimate["page_rounded_bytes"], 884559872)
+        self.assertEqual(estimate["page_rounded_bytes"], 128851968)
         self.assertEqual(result["ALLOCATION_FAILURE_COVERAGE"],
                          "SEPARATE_NOT_CONSTRUCTION_EVIDENCE")
 
@@ -2077,9 +2077,9 @@ class ProductionReadinessEvaluatorTest(unittest.TestCase):
         estimate = validator["capacity_index_estimate"](
             27080192, 30465536, size_t_max=validator["MAX_UINT64"])
         self.assertEqual(estimate, {
-            "array_count": 18,
-            "payload_bytes": 884510742,
-            "page_rounded_bytes": 884559872,
+            "array_count": 17,
+            "payload_bytes": 128804134,
+            "page_rounded_bytes": 128851968,
         })
         self.assertIsNone(validator["capacity_index_estimate"](
             3817748224, 0xffffff00, size_t_max=(1 << 32) - 1))

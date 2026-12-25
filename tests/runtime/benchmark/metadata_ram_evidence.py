@@ -105,8 +105,11 @@ def parse_meminfo_counters(text: Any) -> dict[str, int]:
 
 MAX_UINT32 = (1 << 32) - 1
 MAX_UINT64 = (1 << 64) - 1
+MAP_CHUNK_PAGES = 128
 CAPACITY_INDEX_ELEMENT_BYTES = {
-    "logical_pages": (MAP_RECORD_BYTES, 4, 4),
+    # Pointer and generation. The map itself grows with use, 3592 bytes for
+    # each 128 pages that hold a mapping; it is not part of this estimate.
+    "map_chunks": (8, 4),
     "physical_blocks": (PHYSICAL_LIVENESS_RECORD_BYTES, 1, 1),
     "segments": (4, 4, 2, 4, 4, 4, 4, 4, 4, 1, 1, 1),
 }
@@ -152,7 +155,7 @@ def capacity_index_estimate(
             not 0 < size_t_max <= MAX_UINT64):
         return None
     dimensions = {
-        "logical_pages": logical_pages,
+        "map_chunks": (logical_pages + MAP_CHUNK_PAGES - 1) // MAP_CHUNK_PAGES,
         "physical_blocks": physical_blocks,
         "segments": physical_blocks // SEGMENT_BLOCKS,
     }

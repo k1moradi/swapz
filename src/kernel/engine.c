@@ -901,7 +901,7 @@ static int swapz_engine_required_read_range_resident(
 	swapz_u8 required = 0, missing;
 	swapz_u8 first, last, index;
 
-	if (!engine || !engine->authority || !engine->authority->maps ||
+	if (!engine || !engine->authority || !swapz_has_maps(engine->authority) ||
 	    !logical_pages || !count || count > SWAPZ_MAX_RECORDS ||
 	    !first_block || !blocks ||
 	    (extent_blocks != 1U && extent_blocks != 2U && extent_blocks != 4U) ||
@@ -923,7 +923,7 @@ static int swapz_engine_required_read_range_resident(
 
 			if (logical >= a->logical_pages)
 				return -ERANGE;
-			map = &a->maps[logical];
+			map = swapz_map_at(a, logical);
 			if (!map->valid || map->raw ||
 			    map->start_block != start_block ||
 			    map->extent_blocks != extent_blocks ||
@@ -1002,7 +1002,7 @@ int swapz_engine_required_read_range_cached(
 	 * lookups. A corrupt u8 extent count can otherwise shift by >= 32 before
 	 * required_read_range_resident() gets a chance to reject the map.
 	 */
-	if (!engine || !engine->authority || !engine->authority->maps ||
+	if (!engine || !engine->authority || !swapz_has_maps(engine->authority) ||
 	    !logical_pages || !count || count > SWAPZ_MAX_RECORDS ||
 	    !first_block || !blocks ||
 	    (extent_blocks != 1U && extent_blocks != 2U && extent_blocks != 4U) ||
@@ -1031,7 +1031,7 @@ int swapz_engine_required_read_range_cached(
 	if (!(resident & 1U) &&
 	    (count != 1U ||
 	     logical_pages[0] >= engine->authority->logical_pages ||
-	     engine->authority->maps[logical_pages[0]].payload_offset <
+	     swapz_map_at(engine->authority, logical_pages[0])->payload_offset <
 		     SWAPZ_BLOCK_BYTES) &&
 	    engine->read_metadata_lru_clock &&
 	    (engine->read_metadata_segment_mask &
@@ -1507,7 +1507,7 @@ static int swapz_validate_batched_pages(struct swapz_engine *e,
 
 		if (pages[group].logical_page >= e->authority->logical_pages)
 			return -ERANGE;
-		if (e->authority->maps[pages[group].logical_page].generation ==
+		if (swapz_map_at(e->authority, pages[group].logical_page)->generation ==
 		    ~(swapz_u32)0)
 			return -EOVERFLOW;
 		if (pages[group].raw) {
@@ -2052,14 +2052,14 @@ int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 	int single_block_read_mode;
 	int extent_lru_slot, block_zero_lru_slot;
 
-	if (!engine || !engine->authority || !engine->authority->maps ||
+	if (!engine || !engine->authority || !swapz_has_maps(engine->authority) ||
 	    !engine->read_scratch || !engine->io.read_blocks ||
 	    !payload || !payload_length ||
 	    logical_page >= engine->authority->logical_pages)
 		return -EINVAL;
 	*payload_length = 0;
 	engine->read_validated_payload_crc32c = 0;
-	observed = engine->authority->maps[logical_page];
+	observed = *swapz_map_at(engine->authority, logical_page);
 	if (!observed.valid || observed.raw ||
 	    (observed.extent_blocks != 1U &&
 	     observed.extent_blocks != 2U && observed.extent_blocks != 4U) ||

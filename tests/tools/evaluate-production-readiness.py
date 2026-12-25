@@ -581,7 +581,7 @@ def _capacity_index_prediction(
         size_t_max=RAM_TRACE_VALIDATOR["MAX_UINT64"])
     if (
             logical_mapper_bytes is None or estimate is None or
-            estimate.get("array_count") != 18):
+            estimate.get("array_count") != 17):
         return unavailable
     return {
         "status": "PREDICTED_ONLY",

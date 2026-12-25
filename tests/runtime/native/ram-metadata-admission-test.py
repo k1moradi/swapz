@@ -242,11 +242,15 @@ def main() -> None:
     require("_Static_assert(sizeof(struct swapz_map) == 20" in authority,
             "Capacity accounting requires the 20-byte RAM mapping record")
     require("static u64 swapz_authority_metadata_ram_bytes(" in target and
-            "sizeof(struct swapz_map) + 2U * sizeof(swapz_u32)" in target and
+            "sizeof(struct swapz_map_chunk *) + sizeof(swapz_u32)" in target and
             "sizeof(swapz_u16) + 2U * sizeof(swapz_u8)" in target and
             "8U * sizeof(swapz_u32) + sizeof(swapz_u16) +" in target and
             "3U * sizeof(swapz_u8));" in target,
             "Production must expose the exact geometry-scaled RAM authority footprint")
+    require("return (u64)chunks * sizeof(struct swapz_map_chunk);" in target and
+            "swapz_map_chunk_count(ctx->logical_pages) +" in target and
+            "authority_metadata_ram_max=%llu map_chunks=%u" in target,
+            "Status must tell what the map takes now and at most")
     require("authority_metadata_ram=%llu" in target and
             "read_payload_cache_ram=%llu " in target,
             "Runtime status must expose cached authority and payload-cache RAM bytes")

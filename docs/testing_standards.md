@@ -192,7 +192,8 @@ These run in the native target (`tests/suites/Makefile`).
   a wrong CRC returns `-EBADMSG`; the caller's buffer never changes on failure.
 - **Mapping:** randomized authority against a model; transaction publication;
   allocator admission; dead segments, with and without shared proofs in every random
-  sequence; zero and RAW writes; multi-page DISCARD that
+  sequence; the map in chunks against the flat one after every step of a random sequence,
+  including refused memory; zero and RAW writes; multi-page DISCARD that
   is all or nothing, including pages that cross a segment or exceed capacity.
 - **GC:** cost accounting, rotation, the size and repayment of the GC reserve, high
   occupancy, forbidden victims, recovery
