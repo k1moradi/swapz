@@ -235,7 +235,7 @@ a source of recovered metadata.
 - RAW pages bypass the compressed caches and coalescing, and verify their CRC in
   authority.
 
-- Read-ahead (`readahead-policy.h`) keeps 16 copies of 128 KiB of lower blocks. A USB
+- Read-ahead (`readahead-policy.h`) keeps 64 copies of 128 KiB of lower blocks. A USB
   stick needs the same time for 4 KiB and 128 KiB, and pages that left together usually
   return together.
   - Decide from measurements, never from the device type: read a whole chunk only when

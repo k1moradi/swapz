@@ -67,6 +67,7 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | none | One map scan proves the whole GC reserve before reuse, instead of one scan per GC pass |
 | 63, 75 | Coalesce 2 to 8 exactly adjacent missing READ ranges |
 | none | Read-ahead of 128 KiB chunks while measurements show a gain: ordered swap-in with USB-stick timing 18.8 s to 1.7 s (ordinary swap 9.3 s), six programs 20 s to 3.2 s (11 s) |
+| none | 64 read-ahead copies instead of 16: 10% to 22% fewer read commands for 8 to 32 programs taking turns, up to 70% for parallel readers. Dropping used-up copies first changed nothing, and remembering more than 16 misses gave no consistent gain |
 | 66 | Multi-page DISCARD validation without allocation |
 | 67, 115, 117 | delta64, `DELTA64_SHUF8` byte shuffle and LZ4 rescue, on by default |
 | 69, 73 | Extents of 1, 2 and 4 blocks, packed back to back |

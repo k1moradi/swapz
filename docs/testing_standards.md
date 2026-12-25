@@ -92,8 +92,9 @@ INCOMPLETE means evidence is missing. FAIL means something was wrong.
 `make test_full` has five stages, in order: build, native and rootless contracts,
 W=1, W=2, and loaded RAM qualification. It takes about 31 minutes on the Lubuntu
 host: 14 for speed comparisons, 12 for installer, systemd and test-tool suites, and 5 for
-everything else. It needs clean `main` equal to `origin/main`, passwordless `sudo`, no loaded
-`dm_swapz` module and a quiet host.
+everything else. It needs clean `main` equal to `origin/main`, passwordless `sudo` and no
+loaded `dm_swapz` module. Only the speed comparisons need a quiet host. `SCOPE=install` has
+none and passes beside other work, in 7 minutes with a load of 13 on eight cores.
 
 - Loaded and performance stages are strictly sequential. Compilation and a reviewed
   set of independent rootless suites run in parallel.
@@ -102,7 +103,14 @@ everything else. It needs clean `main` equal to `origin/main`, passwordless `sud
 - VM coverage is not required. Dangerous failure modes are covered by production-C
   tests, by deterministic fault injection on an owned RAM-backed `null_blk`, and by
   safely bounded physical-host recovery and swap checks.
-- A background build on the host invalidates timing evidence. Start on a quiet host.
+- A background build on the host invalidates timing evidence, but not counts. On a busy host
+  judge an optimization by device commands and bytes per page, and by kernel instructions
+  with the target on the stack (`perf record -e instructions:k`). Three runs each agreed
+  within 1% at a load of 22. Fix the order of the requests: with parallel readers the
+  scheduler decides how far they drift apart, and the same module needed 29 or 112 commands
+  per 1,000 pages.
+- A copy of the module under another module and target name can run on an owned `null_blk`
+  while swapz stays the active swap. Such a run is a measurement, never a qualification.
 - Hang limits must allow for slow flash: this host has shown syncs of 27 seconds and file
   system checkpoints of 37. Limits of 5 seconds, on writing a log and on a `make` that only
   has to fail, stopped correct builds. The Make tests allow 180.

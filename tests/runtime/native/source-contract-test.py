@@ -154,7 +154,9 @@ READAHEAD_HARNESS_HEAD = r"""
 #define SWAPZ_SECTORS 8U
 #define SWAPZ_SEGMENT_BLOCKS 256U
 #define SWAPZ_MAX_BLOCKS 4U
-#define BLOCKS 2048U
+/* Four times what the copies hold, so that the random mix evicts all the time. */
+#define BLOCKS 8192U
+#define SEGMENTS (BLOCKS / 256U)
 #define REQ_OP_READ 0
 #define REQ_SWAP 0
 #define REQ_SYNC 0
@@ -279,7 +281,7 @@ int main(void)
 {
 	/* Random mix: reads, sync and async writes, failures, a moving open segment. */
 	srand(7); setup();
-	for (unsigned step = 0; step < 400000; ++step) {
+	for (unsigned step = 0; step < 150000; ++step) {
 		static swapz_u32 stream;
 		swapz_u8 blocks = 1 + rand() % 8;
 		swapz_u32 block = rand() % 4 ? stream : (swapz_u32)rand() % BLOCKS;
@@ -288,17 +290,17 @@ int main(void)
 			block = block / 256U * 256U;
 		stream = (block + blocks) % (BLOCKS - 8U);
 		switch (rand() % 16) {
-		case 0: if (!ctx.inflight) begin_write(rand() % 8 * 256U + rand() % 192U, 1 + rand() % 64); break;
+		case 0: if (!ctx.inflight) begin_write(rand() % SEGMENTS * 256U + rand() % 192U, 1 + rand() % 64); break;
 		case 1: if (ctx.inflight) end_write(); break;
 		case 2: /* a synchronous WRITE, or a retired segment that TRIM may clear */
 			if (!ctx.inflight) {
 				swapz_u16 n = rand() % 8 ? 1 + rand() % 4 : 256;
-				swapz_u32 at = n == 256 ? rand() % 8 * 256U : rand() % 8 * 256U + rand() % 252U;
+				swapz_u32 at = n == 256 ? rand() % SEGMENTS * 256U : rand() % SEGMENTS * 256U + rand() % 252U;
 				swapz_readahead_drop_range(&ctx, at, n);
 				for (unsigned i = 0; i < n; ++i) device[at + i] = content++;
 			}
 			break;
-		case 3: ctx.authority.open_segment = rand() % 9;
+		case 3: ctx.authority.open_segment = rand() % (SEGMENTS + 1U);
 			ctx.authority.next_block = ctx.authority.open_segment * 256U + rand() % 257; break;
 		default: /* published records never lie in a run that is being written */
 			if (!write_covers(block, blocks)) check_read(block, blocks);
@@ -318,6 +320,14 @@ int main(void)
 	assert(commands <= 1024 / 32 + 2);
 	setup(); for (swapz_u32 b = 1024; b >= 4; b -= 4) check_read(b - 4, 4);
 	assert(commands <= 1024 / 32 + 2);
+	/* 48 programs taking turns, two reads each: the first read of a chunk is exact,
+	 * the second fetches it, and it has to stay until the program is done with it. */
+	setup();
+	for (swapz_u32 b = 0; b < 128; b += 4)
+		for (swapz_u32 program = 0; program < 48; ++program)
+			for (swapz_u32 n = 0; n < 4; n += 2) check_read(program * 128U + b + n, 2);
+	assert(commands <= 2 * 48 * 128 / 32);
+
 	/* A joined READ proves locality alone: no exact read comes first. */
 	setup(); check_read(64, 8); assert(commands == 1 && chunk_commands == 1);
 

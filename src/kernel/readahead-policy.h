@@ -15,7 +15,12 @@
  * chunks really saved cost more time than the chunks.
  */
 #define SWAPZ_READAHEAD_BLOCKS 32U
-#define SWAPZ_READAHEAD_ENTRIES 16U
+/*
+ * Programs that were swapped out side by side come back at different speeds, and
+ * each chunk holds pages of several. With 16 copies a chunk was dropped before
+ * the slower ones got there. 64 copies (8 MiB) saved 10% to 70% of the commands.
+ */
+#define SWAPZ_READAHEAD_ENTRIES 64U
 #define SWAPZ_READAHEAD_RAM_BYTES \
 	((swapz_u64)SWAPZ_READAHEAD_ENTRIES * SWAPZ_READAHEAD_BLOCKS * \
 	 SWAPZ_BLOCK_BYTES)
