@@ -20,6 +20,11 @@ Last updated 2026-12-24.
   On a full 768 MiB RAM device in 25 s, versions before `dfd2093d` refused 2,515, and about
   240 times fewer pages were overwritten. With USB-stick timing one GC pass takes 0.08 s
   instead of 0.8 s. `d68971f7` has the same kernel source.
+- **Nearly full real partition:** `d68971f7` as the active default swap, 2026-12-24, 13:54 to
+  20:35. 14,200 MiB of incompressible pages filled it to 94%, then one million pages were
+  overwritten at random. GC ran for an hour at 94%, 6,592 passes in total. All 3,635,200
+  pages read back correct, no refused WRITE, no kernel error, first 4096 bytes unchanged,
+  always 32 reserve segments. Numbers: [context.md](context.md#8-a-nearly-full-swap).
 - **Proven:** the complete `make test_full` for `dfd2093d` and the install scope for
   `d68971f7`. On the active default swap, 98,304 pages behind zswap, none wrong (`dfd2093d`).
   systemd stopped `d68971f7`, in the order a shutdown uses, with 605 MiB in use: 4.8 s,
@@ -31,8 +36,7 @@ Last updated 2026-12-24.
   the stick's own housekeeping. On a RAM model without that, ordered swap-in is 10 times faster
   than before.
 - **Not proven:** a boot into a kernel that swapz was not qualified on, a real shutdown with
-  swapz active, TRIM on a real device, sustained GC near full, endurance, and the frozen
-  acceptance policy.
+  swapz active, TRIM on a real device, endurance, and the frozen acceptance policy.
 
 ## Authorized storage
 

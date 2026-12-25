@@ -180,3 +180,29 @@ anyone measures it:
 - A huge-page test buffer is not evidence of related program data.
 - Placement may only swap records of equal encoded length, and only if the whole run
   keeps its bytes, extents, requests and tail waste. It must never wait for a page.
+
+## 8. A nearly full swap
+
+Swap space that Linux has freed is not free for swapz. Linux sends a DISCARD only when all
+512 slots of a cluster (2 MiB) are free, and swapz cannot see single freed slots on a stock
+kernel. Until the cluster is empty or a slot is written again, GC keeps moving the dead page.
+
+Measured on the USB stick on 2026-12-24 behind zswap, with 14,200 MiB of incompressible pages
+from one program with a 1 GiB memory limit and eight threads:
+
+| Phase | Result |
+| --- | --- |
+| Fill to 94% | 3 h 50 min, about 1 MiB/s: the stick's sustained write speed. Large swapz writes, no GC |
+| One million random overwrites | 55 minutes without the pauses for other builds. GC started when all segments had been used once |
+| GC at 94% for one hour | 197 of 256 blocks moved per segment; 4.3 MiB written per MiB of new pages. That is what a log with 11% spare space costs under random overwrites |
+| Same program, swap only 66% used | Still 3.8 MiB per MiB, because Linux had freed single slots but no whole cluster |
+| Program ends | Linux discarded 3,726,336 of the 3,727,616 pages at once |
+| Reading back without rewriting | 8.4 MiB/s |
+
+Reading, checking and overwriting one page took at most 8 ms in half of the cases, 1 s in 99%
+and 17 s in 99.9%. The slowest case is unknown, because it fell into a pause for another
+build. The root filesystem on the same stick froze for up to 35 s at a time.
+
+While swap is more than half full, Linux frees the slot of a page as soon as it is read back,
+so even a program that only reads writes its pages out again. For the last part of the check
+the limit was therefore raised to 5 GiB and pages that had passed were released.

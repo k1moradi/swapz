@@ -8,10 +8,13 @@ What to do next, and what has already been decided. Rules for the code are in
 
 1. **Observe a boot into another kernel and a real shutdown with swapz active** on the Lubuntu
    host. Ordinary boots are proven, twice.
-1. **Run sustained load** on the real partition: high occupancy with incompressible
-   pages, GC and overwrites, with byte-exact checks and bounded memory.
 1. **Endurance:** days of normal use. The evidence is the health monitor's
    `SWAPZ_RUNTIME_TOTALS` lines; see [compile.md](compile.md#make-swapz-the-primary-swap).
+1. **A cheaper proof before a GC role exchange.** Each GC pass scans the whole logical map,
+   about 0.07 s of CPU for 3.7 million pages. On the USB stick that is a fifth of a pass or
+   less. On a fast device it alone limits a nearly full swap to about 3 MiB/s of new pages.
+   The replacement must still find a reference that the counters deny; see
+   [coding_standards.md](coding_standards.md#kernel-mapping-authority-gc-and-discard).
 1. **Frozen acceptance policy:** service, sustained and anonymous-swap cohorts, if the
    owner wants formal production sign-off.
 1. **Performance**, only after the above: SATA and NVMe mixed loads still trail raw.
@@ -29,6 +32,7 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Asynchronous segment DISCARD | Measured stalls although TRIM waits for quiet moments. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
 | zswap's share of RAM (`max_pool_percent`, now the kernel's 20) | The first requirements asked for a few percent, chosen by measurement. Compare run time, writes to the partition and `MemAvailable` at 5, 10 and 20 percent under real memory pressure |
 | Extent sequence numbers that can wrap | A device that writes 16 TiB or more between two starts of swapz. The number has 32 bits and never wraps: after 2^32 extents swapz refuses every WRITE until it is started again. At 10,000 extents per second that takes five days; the USB stick is far slower |
+| Learning about freed swap pages sooner | `gc_victims` that grow in the `SWAPZ_RUNTIME_TOTALS` lines of normal use. Linux reports freed pages only as whole free clusters of 2 MiB, so GC moves dead pages until then; see [context.md](context.md#8-a-nearly-full-swap). Needs an idea that works on the stock kernel |
 | Choose GC victims by cost per freed block | A mix where the cheapest victim frees little. Today the choice counts only the cost of the move |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |

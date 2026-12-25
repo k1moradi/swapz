@@ -354,7 +354,8 @@ Only the partition authorized for that host in
 ## Known gaps
 
 - Shutdown with swapz as the default swap.
-- Sustained GC near full on real hardware, and endurance.
+- Endurance. The nearly full run on the real partition was done once, by hand, for
+  `d68971f7`; no Make test repeats it. The full-device test on a RAM device does run in Make.
 - More than 2^32 extents in one start; see [ROADMAP](ROADMAP.md#open-ideas).
 - The frozen physical acceptance policy: not met.
 - Production qualification on ARM64 hardware.
