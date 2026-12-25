@@ -10,9 +10,12 @@ Last updated 2026-12-25.
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
 - **Active:** swapz is the default swap, 14.2 GiB, priority -1, on 7.0.0-48-generic. Package
-  `1cecaaec` was installed and started without a reboot (`start-now`) on 2026-12-25 04:36, so
+  `dff8a272` was installed and started without a reboot (`start-now`) on 2026-12-25 10:17, so
   its first boot is still to come. The module for 7.0.0-56-generic, the usual kernel, is
   built from the same source.
+- **Memory:** its tables took 18.2 MB there instead of 122 MB, because the logical map exists
+  only for pages that zswap has handed over. After 500 MB of writes and their release 13 of
+  29,122 chunks were left. No WRITE waited for memory.
 - **zswap in front of it uses zstd**, set in `/etc/tmpfiles.d/zswap-compressor.conf`. It was
   still set after a reboot. Behind it swapz writes 61% to 73% less to the partition than
   ordinary swap. Numbers: [context.md](context.md#5-zswap-in-front-of-swapz).
@@ -27,13 +30,13 @@ Last updated 2026-12-25.
   pages read back correct, no refused WRITE, no kernel error, first 4096 bytes unchanged,
   always 32 reserve segments. Not repeated since. Numbers:
   [context.md](context.md#8-a-nearly-full-swap).
-- **Proven:** the install scope for `1cecaaec`, run beside other builds, and the complete
-  `make test_full` for `444744c0`; since then only the number of read-ahead copies, the stop
-  order in the service file and test limits changed. `b432e3ee` started by itself in two
-  boots. On the active default swap, 98,304 pages behind zswap, none wrong. Stopped with every
-  unit that a shutdown stops and 605 MiB in use: 3.6 s, `PRIMARY_STOP=COMPLETE`, nothing left
-  over, every byte intact. The build and RAM self-test for a new kernel passed here and
-  refused a module that returns one wrong bit.
+- **Proven:** the install scope for `dff8a272`, run beside other builds, and the complete
+  `make test_full` for `444744c0`. Since then these changed: the map in chunks, one scan per
+  TRIM pass, 64 read-ahead copies, the stop order in the service file, and test limits.
+  `b432e3ee` started by itself in two boots. On the active default swap, 98,304 pages behind
+  zswap, none wrong. Stopped with every unit that a shutdown stops and 606 MiB in use: 3.6 s,
+  `PRIMARY_STOP=COMPLETE`, nothing left over, every byte intact. The build and RAM self-test
+  for a new kernel passed here and refused a module that returns one wrong bit.
 - **This stick limits writes.** swapz writes of about 70 KiB took 37 to 53 ms on average, reads
   2 to 7 ms. A plain file showed the same: 64 KiB took 2 ms or more than a second, depending on
   the stick's own housekeeping. On a RAM model without that, ordered swap-in is 10 times faster
