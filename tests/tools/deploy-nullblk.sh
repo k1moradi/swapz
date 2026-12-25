@@ -989,10 +989,10 @@ timeout --signal=TERM --kill-after=5s 30s "$ORACLE" \
 timeout --signal=TERM --kill-after=5s 30s "$ORACLE" \
     "/dev/mapper/$DMNAME" --segmented-verify-series 128 6 || \
     fail "segmented multi-bvec cross-read of single-bvec writes failed"
-timeout --signal=TERM --kill-after=5s 30s "$ORACLE" \
+timeout --signal=TERM --kill-after=5s 60s "$ORACLE" \
     "/dev/mapper/$DMNAME" --thp-write-series 128 7 || \
     fail "THP compound-folio write series failed"
-timeout --signal=TERM --kill-after=5s 30s "$ORACLE" \
+timeout --signal=TERM --kill-after=5s 60s "$ORACLE" \
     "/dev/mapper/$DMNAME" --thp-verify-series 128 7 || \
     fail "THP compound-folio verify series failed"
 timeout --signal=TERM --kill-after=5s 30s "$ORACLE" \

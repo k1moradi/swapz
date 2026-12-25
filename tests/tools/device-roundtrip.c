@@ -616,6 +616,26 @@ static int full_device_churn(int fd)
 #define MADV_COLLAPSE 25
 #endif
 
+/*
+ * A busy computer can be short of contiguous memory for a moment, although much
+ * is free. Each attempt also makes the kernel compact memory. Any other error,
+ * and a shortage of 20 seconds, still ends the test: it must not silently run
+ * on small pages.
+ */
+static int collapse_huge_page(void *address, size_t size)
+{
+	const struct timespec pause = { .tv_nsec = 100000000L };
+	unsigned int attempt;
+
+	for (attempt = 0; madvise(address, size, MADV_COLLAPSE); ++attempt) {
+		if ((errno != ENOMEM && errno != EAGAIN && errno != EBUSY) ||
+		    attempt == 200U)
+			return -1;
+		nanosleep(&pause, NULL);
+	}
+	return 0;
+}
+
 static int series_thp(int fd, unsigned char *expected,
 		      unsigned int count, unsigned int round,
 		      int write_data)
@@ -646,7 +666,7 @@ static int series_thp(int fd, unsigned char *expected,
 	/* MADV_HUGEPAGE is only a hint; collapse now so the following direct-I/O
 	 * BIOs are guaranteed to carry pages from an actual compound folio.
 	 */
-	if (madvise(thp_buf, thp_size, MADV_COLLAPSE)) {
+	if (collapse_huge_page(thp_buf, thp_size)) {
 		perror("madvise(MADV_COLLAPSE)");
 		munmap(thp_map, map_size);
 		return -1;

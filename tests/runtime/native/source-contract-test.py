@@ -7688,7 +7688,14 @@ int main(void)
         self.assertIn("--thp-verify-series", oracle)
         self.assertIn("series_thp", oracle)
         self.assertIn("#ifndef MADV_COLLAPSE", oracle)
-        self.assertIn("madvise(thp_buf, thp_size, MADV_COLLAPSE)", oracle)
+        self.assertIn("if (collapse_huge_page(thp_buf, thp_size)) {", oracle)
+        collapse = oracle.split("static int collapse_huge_page(", 1)[1].split(
+            "\n}\n", 1)[0]
+        self.assertIn("madvise(address, size, MADV_COLLAPSE)", collapse)
+        # Bounded, only for a shortage, and never a silent success.
+        self.assertIn("errno != ENOMEM && errno != EAGAIN && errno != EBUSY",
+                      collapse)
+        self.assertIn("attempt == 200U)\n\t\t\treturn -1;", collapse)
         self.assertIn("START_LOADED_COMPOUND_BIO", deploy)
         self.assertIn("PASS_LOADED_COMPOUND_BIO=", deploy)
         self.assertIn("transfer_segmented", oracle)
