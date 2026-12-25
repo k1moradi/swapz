@@ -9,10 +9,10 @@ Last updated 2026-12-25.
 
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
-- **Active:** swapz is the default swap, 14.2 GiB, priority -1, on 7.0.0-56-generic. Package
-  `444744c0` was installed and started without a reboot (`start-now`) on 2026-12-24 23:14, so
-  its first boot is still to come. `b432e3ee` started by itself in two boots, both reports
-  PASS. The module for 7.0.0-48-generic is built from the same source.
+- **Active:** swapz is the default swap, 14.2 GiB, priority -1, on 7.0.0-48-generic. Package
+  `1cecaaec` was installed and started without a reboot (`start-now`) on 2026-12-25 04:36, so
+  its first boot is still to come. The module for 7.0.0-56-generic, the usual kernel, is
+  built from the same source.
 - **zswap in front of it uses zstd**, set in `/etc/tmpfiles.d/zswap-compressor.conf`. It was
   still set after a reboot. Behind it swapz writes 61% to 73% less to the partition than
   ordinary swap. Numbers: [context.md](context.md#5-zswap-in-front-of-swapz).
@@ -27,21 +27,27 @@ Last updated 2026-12-25.
   pages read back correct, no refused WRITE, no kernel error, first 4096 bytes unchanged,
   always 32 reserve segments. Not repeated since. Numbers:
   [context.md](context.md#8-a-nearly-full-swap).
-- **Proven:** the complete `make test_full` for `444744c0`. On the active default swap,
-  98,304 pages behind zswap, none wrong. systemd stopped it, in the order a shutdown uses,
-  with 605 MiB in use: 3.6 s, `PRIMARY_STOP=COMPLETE`, nothing left over, every byte intact.
-  The build and RAM self-test for a new kernel passed here and refused a module that returns
-  one wrong bit.
+- **Proven:** the install scope for `1cecaaec`, run beside other builds, and the complete
+  `make test_full` for `444744c0`; since then only the number of read-ahead copies, the stop
+  order in the service file and test limits changed. `b432e3ee` started by itself in two
+  boots. On the active default swap, 98,304 pages behind zswap, none wrong. Stopped with every
+  unit that a shutdown stops and 605 MiB in use: 3.6 s, `PRIMARY_STOP=COMPLETE`, nothing left
+  over, every byte intact. The build and RAM self-test for a new kernel passed here and
+  refused a module that returns one wrong bit.
 - **This stick limits writes.** swapz writes of about 70 KiB took 37 to 53 ms on average, reads
   2 to 7 ms. A plain file showed the same: 64 KiB took 2 ms or more than a second, depending on
   the stick's own housekeeping. On a RAM model without that, ordered swap-in is 10 times faster
   than before.
 - **Another kernel:** on 2026-12-24 23:50 `444744c0` started by itself on 7.0.0-48-generic, for
   which it was only rebuilt: `KERNEL_CHECK=PASS`, boot report PASS, zswap on zstd.
-- **Real shutdown:** the one before that boot stopped swap without losing data, but
-  `444744c0` reported `PRIMARY_STOP=FAILED phase=swapoff errno=22` and left its mapper,
-  because systemd turned the same swap off at the same moment. The service file now makes
-  the manager stop first. With 605 MiB in use the old order fails and the new one completes.
+- **Real shutdown:** the one before that boot lost no data, but `444744c0` reported
+  `PRIMARY_STOP=FAILED phase=swapoff errno=22` and left its mapper, because systemd turned the
+  same swap off at the same moment. Since `433aad94` the manager stops first.
+- **The host is never idle and short of memory.** Test beside other work and never wait for
+  quiet. Start a test only with 4 GB available and stop it below 2 GB. Turn swap off only when
+  everything in it fits into memory with 5 GB to spare. Speed comparisons in seconds are not
+  possible here; compare counts, see
+  [testing_standards.md](testing_standards.md#what-a-full-run-contains).
 - **Not proven:** a real shutdown with the new order, TRIM on a real device, endurance, and
   the frozen acceptance policy.
 
