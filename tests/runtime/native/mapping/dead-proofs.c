@@ -6,9 +6,14 @@
 
 #include "authority.h"
 
-#define SEGMENTS 16U
+/* Most tests use a small device; one uses the full GC reserve of 32. */
+#define SMALL_SEGMENTS 16U
+#define SMALL_LOGICAL 2048U
+#define LARGE_SEGMENTS 600U
+#define LARGE_LOGICAL 131072U
+#define SEGMENTS segment_total
 #define PHYSICAL (SEGMENTS * SWAPZ_SEGMENT_BLOCKS)
-#define LOGICAL 2048U
+#define LOGICAL logical_total
 #define NONE (~(swapz_u32)0)
 #define CHECK(condition) do { \
 	if (!(condition)) { \
@@ -18,16 +23,18 @@
 	} \
 } while (0)
 
+static swapz_u32 segment_total = SMALL_SEGMENTS;
+static swapz_u32 logical_total = SMALL_LOGICAL;
 static struct swapz_authority a;
-static struct swapz_map maps[LOGICAL];
-static swapz_u16 live[PHYSICAL];
-static swapz_u8 classes[PHYSICAL];
-static swapz_u8 roles[SEGMENTS], proven[SEGMENTS];
-static swapz_u32 mapped[SEGMENTS], programs[SEGMENTS];
-static swapz_u32 first[SEGMENTS], last[SEGMENTS];
-static swapz_u32 previous[LOGICAL], next[LOGICAL];
-static swapz_u32 gc_bytes[SEGMENTS], gc_io[SEGMENTS];
-static swapz_u16 gc_blocks[SEGMENTS];
+static struct swapz_map maps[LARGE_LOGICAL];
+static swapz_u16 live[LARGE_SEGMENTS * SWAPZ_SEGMENT_BLOCKS];
+static swapz_u8 classes[LARGE_SEGMENTS * SWAPZ_SEGMENT_BLOCKS];
+static swapz_u8 roles[LARGE_SEGMENTS], proven[LARGE_SEGMENTS];
+static swapz_u32 mapped[LARGE_SEGMENTS], programs[LARGE_SEGMENTS];
+static swapz_u32 first[LARGE_SEGMENTS], last[LARGE_SEGMENTS];
+static swapz_u32 previous[LARGE_LOGICAL], next[LARGE_LOGICAL];
+static swapz_u32 gc_bytes[LARGE_SEGMENTS], gc_io[LARGE_SEGMENTS];
+static swapz_u16 gc_blocks[LARGE_SEGMENTS];
 static swapz_u8 page[SWAPZ_BLOCK_BYTES];
 static unsigned int recycled;
 
@@ -56,7 +63,7 @@ static int setup(void)
 	CHECK(swapz_refresh_dead_proofs(&a) == -EINVAL);
 	CHECK(swapz_enable_segment_dead_proofs(&a, proven, SEGMENTS - 1U) ==
 	      -EINVAL);
-	memset(proven, 1, sizeof(proven));
+	memset(proven, 1, SEGMENTS);
 	CHECK(swapz_enable_segment_dead_proofs(&a, proven, SEGMENTS) == 0);
 	CHECK(swapz_enable_segment_dead_proofs(&a, proven, SEGMENTS) == -EINVAL);
 	for (swapz_u32 segment = 0; segment < SEGMENTS; ++segment)
@@ -88,11 +95,11 @@ static int no_mapping(swapz_u32 segment)
 
 static int proofs_are_sound(void)
 {
-	for (swapz_u32 segment = 0; segment < SEGMENTS; ++segment)
-		if (proven[segment] &&
-		    (segment == a.open_segment || !no_mapping(segment)))
+	for (swapz_u32 logical = 0; logical < LOGICAL; ++logical)
+		if (maps[logical].valid &&
+		    proven[maps[logical].start_block / SWAPZ_SEGMENT_BLOCKS])
 			return 0;
-	return 1;
+	return !proven[a.open_segment];
 }
 
 static unsigned int claims(void)
@@ -217,33 +224,216 @@ static int test_discard_checks_the_segments_it_touches(void)
 	return 0;
 }
 
-static int test_gc_commit_proves_its_victim(void)
+/* Move every page of the segment, then exchange the roles. */
+static int clean_segment(swapz_u32 victim)
 {
-	const swapz_u32 relocated = 600U;
-	struct swapz_tx tx;
-	swapz_u32 victim, destination, saved_next, saved_open;
-	unsigned long long scans;
+	swapz_u32 logical;
+	int error = swapz_gc_begin_rotation(&a, victim);
+
+	while (!error && (logical = first[victim]) != NONE)
+		error = write_page(logical);
+	return error ? error : swapz_gc_commit_rotation(&a, victim);
+}
+
+/* The closed foreground segment with the fewest pages. */
+static swapz_u32 cheapest_victim(void)
+{
+	swapz_u32 best = NONE;
+
+	for (swapz_u32 segment = 0; segment < SEGMENTS; ++segment)
+		if (roles[segment] && segment != a.open_segment &&
+		    mapped[segment] &&
+		    (best == NONE || mapped[segment] < mapped[best]))
+			best = segment;
+	return best;
+}
+
+static swapz_u32 reserves(int only_proven)
+{
+	swapz_u32 total = 0;
+
+	for (swapz_u32 segment = 0; segment < SEGMENTS; ++segment)
+		total += !roles[segment] && (!only_proven || proven[segment]);
+	return total;
+}
+
+/* Every page written once, then the first half of each segment discarded: each
+ * closed segment is a victim, and each reserve is proven dead. */
+static int setup_for_gc(swapz_u32 *victim)
+{
+	CHECK(setup() == 0);
+	for (swapz_u32 logical = 0; logical < LOGICAL; ++logical)
+		CHECK(write_page(logical) == 0);
+	for (swapz_u32 logical = 0; logical < LOGICAL; ++logical)
+		if (logical % 256U < 128U)
+			CHECK(swapz_discard_page(&a, logical) == 0);
+	*victim = maps[200].start_block / SWAPZ_SEGMENT_BLOCKS;
+	CHECK(*victim != a.open_segment && mapped[*victim] == 128U);
+	CHECK(swapz_refresh_dead_proofs(&a) == 0);
+	CHECK(reserves(1) == reserves(0));
+	return 0;
+}
+
+/* Random overwrites on a device without a free segment, as in a full swap. */
+static int run_gc_passes(swapz_u32 passes, swapz_u32 *reserve,
+			 unsigned long long *scans)
+{
+	swapz_u32 random = 1;
 
 	CHECK(setup() == 0);
-	for (swapz_u32 logical = 0; logical < 512U; ++logical)
+	*reserve = swapz_gc_reserve_segments(&a);
+	CHECK(*reserve >= 2U && reserves(0) == *reserve);
+	for (swapz_u32 logical = 0; logical < LOGICAL; ++logical)
 		CHECK(write_page(logical) == 0);
-	victim = maps[0].start_block / SWAPZ_SEGMENT_BLOCKS;
-	for (swapz_u32 logical = 0; logical < 256U; ++logical)
-		CHECK(swapz_discard_page(&a, logical) == 0);
-	saved_next = a.next_block;
-	saved_open = a.open_segment;
-	(void)saved_next;
-	CHECK(swapz_gc_begin_rotation(&a, victim) == 0);
-	destination = a.gc_destination;
-	CHECK(!proven[destination]);
-	CHECK(swapz_stage(&a, &relocated, 1, 1, &tx) == 0);
-	CHECK(swapz_finish_raw(&a, &tx, page, 1, 0) == 0);
+	while (passes) {
+		swapz_u32 victim;
+		int error;
+
+		random ^= random << 13;
+		random ^= random >> 17;
+		random ^= random << 5;
+		error = write_page(random % LOGICAL);
+		if (!error)
+			continue;
+		CHECK(error == -ENOSPC);
+		if (*scans == ~0ULL)
+			*scans = a.full_map_proofs;
+		victim = cheapest_victim();
+		CHECK(victim != NONE && clean_segment(victim) == 0);
+		CHECK(!proven[victim] && !roles[victim]);
+		CHECK(reserves(0) == *reserve && proofs_are_sound());
+		passes--;
+	}
+	*scans = a.full_map_proofs - *scans;
+	return 0;
+}
+
+static int test_one_scan_serves_many_gc_passes(void)
+{
+	unsigned long long scans = ~0ULL;
+	swapz_u32 reserve = 0;
+
+	CHECK(run_gc_passes(64U, &reserve, &scans) == 0);
+	CHECK(reserve == 2U && scans <= 64U / reserve + 1U);
+	SEGMENTS = LARGE_SEGMENTS;
+	LOGICAL = LARGE_LOGICAL;
+	scans = ~0ULL;
+	CHECK(run_gc_passes(128U, &reserve, &scans) == 0);
+	SEGMENTS = SMALL_SEGMENTS;
+	LOGICAL = SMALL_LOGICAL;
+	printf("DEAD_PROOFS gc_passes=128 reserve=%u full_map_scans=%llu\n",
+	       reserve, scans);
+	CHECK(reserve == 32U && scans <= 128U / reserve + 1U);
+	return 0;
+}
+
+static int test_gc_exchange_leaves_its_victim_unproven(void)
+{
+	swapz_u32 victim, destination, passes = 0;
+	unsigned long long scans;
+
+	CHECK(setup_for_gc(&victim) == 0);
 	scans = a.full_map_proofs;
-	CHECK(swapz_gc_commit_rotation(&a, victim) == 0);
-	CHECK(a.full_map_proofs == scans + 1U);
-	CHECK(proven[victim] && !proven[destination]);
-	CHECK(!proven[saved_open]);
+	CHECK(clean_segment(victim) == 0);
+	destination = a.open_segment;
+	/* Setting the victim aside scans nothing and claims nothing. */
+	CHECK(a.full_map_proofs == scans);
+	CHECK(!roles[victim] && roles[destination]);
+	CHECK(!proven[victim] && !proven[destination]);
 	CHECK(proofs_are_sound());
+	/* Later passes use up the proven reserves before anything is scanned. */
+	for (; reserves(1); ++passes)
+		CHECK(clean_segment(cheapest_victim()) == 0);
+	CHECK(passes && a.full_map_proofs == scans);
+	CHECK(clean_segment(cheapest_victim()) == 0);
+	CHECK(a.full_map_proofs == scans + 1U);
+	CHECK(proofs_are_sound());
+	return 0;
+}
+
+/*
+ * Corruption that no sidecar shows. The exchange may not notice it, but the scan
+ * before the next reuse must, before a hook or a write can touch the old victim.
+ */
+static int test_gc_never_reuses_a_hidden_reference(void)
+{
+	const swapz_u32 hidden = 0, bystander = LOGICAL - 1U;
+
+	for (int kind = 0; kind < 5; ++kind) {
+		swapz_u32 victim, start, passes = 0;
+		struct swapz_map saved;
+		unsigned int before;
+		int error = 0;
+
+		CHECK(setup_for_gc(&victim) == 0);
+		saved = maps[200];
+		CHECK(saved.start_block / SWAPZ_SEGMENT_BLOCKS == victim);
+		if (!kind) /* A mapping into the victim that nobody counts. */
+			maps[hidden] = saved;
+		CHECK(clean_segment(victim) == 0);
+		start = maps[bystander].start_block;
+		if (kind == 1) /* A live extent far away from this pass. */
+			classes[start] = 0;
+		else if (kind == 2)
+			live[start] = 0;
+		else if (kind == 3) {
+			maps[hidden] = saved;
+			maps[hidden].start_block = PHYSICAL;
+		} else if (kind == 4) { /* Only the page count is wrong. */
+			maps[hidden] = saved;
+			live[saved.start_block] = 1U;
+			classes[saved.start_block] = 1U;
+		}
+		before = recycled;
+		while (!error && passes < SEGMENTS) {
+			error = clean_segment(cheapest_victim());
+			CHECK(programs[victim] == 1U);
+			passes += !error;
+		}
+		CHECK(error == -EUCLEAN && passes < reserves(0));
+		CHECK(recycled <= before + passes && !roles[victim]);
+		CHECK(!a.gc_allocation && !reserves(1));
+		CHECK(swapz_refresh_dead_proofs(&a) == -EUCLEAN);
+	}
+	return 0;
+}
+
+/* What the exchange hands to the foreground is checked by the exchange. */
+static int test_gc_exchange_authenticates_its_destination(void)
+{
+	for (int kind = 0; kind < 4; ++kind) {
+		swapz_u32 victim, logical, moved, start, saved;
+
+		CHECK(setup_for_gc(&victim) == 0);
+		CHECK(swapz_gc_begin_rotation(&a, victim) == 0);
+		while ((logical = first[victim]) != NONE)
+			CHECK(write_page(logical) == 0);
+		moved = 200U;
+		start = maps[moved].start_block;
+		CHECK(start / SWAPZ_SEGMENT_BLOCKS == a.gc_destination);
+		saved = next[moved];
+		if (kind == 0)
+			classes[start] = 2U;
+		else if (kind == 1)
+			live[start] = 0;
+		else if (kind == 2)
+			next[moved] = NONE;
+		else
+			mapped[a.gc_destination]--;
+		CHECK(swapz_gc_commit_rotation(&a, victim) == -EUCLEAN);
+		CHECK(a.gc_allocation && roles[victim] &&
+		      !roles[a.gc_destination]);
+		if (kind == 0)
+			classes[start] = 1U;
+		else if (kind == 1)
+			live[start] = 1U;
+		else if (kind == 2)
+			next[moved] = saved;
+		else
+			mapped[a.gc_destination]++;
+		CHECK(swapz_gc_commit_rotation(&a, victim) == 0);
+		CHECK(!roles[victim]);
+	}
 	return 0;
 }
 
@@ -254,7 +444,10 @@ int main(void)
 	    test_open_segment_never_stays_proven() ||
 	    test_hidden_reference_blocks_reuse() ||
 	    test_discard_checks_the_segments_it_touches() ||
-	    test_gc_commit_proves_its_victim())
+	    test_one_scan_serves_many_gc_passes() ||
+	    test_gc_exchange_leaves_its_victim_unproven() ||
+	    test_gc_never_reuses_a_hidden_reference() ||
+	    test_gc_exchange_authenticates_its_destination())
 		return 1;
 	puts("PASS: deadness proofs are shared, sound and withdrawn on open");
 	return 0;

@@ -222,8 +222,9 @@ before and after.
 - **Full device:** the largest admitted size with every page in use and incompressible,
   then five overwrites per page from 64 writers, compressible ones only in the second
   half. No WRITE may be refused, every page must read back exactly, and GC may move at
-  most 6 pages per overwrite, at least 16 per command. Smaller logical sizes on the same
-  device cannot replace this: they never run out of free segments.
+  most 6 pages per overwrite, at least 16 per command, with at least two passes per scan
+  of the map. Smaller logical sizes on the same device cannot replace this: they never run
+  out of free segments.
 - **TRIM:** nothing before the first WRITE, the free segments once after it, then exactly
   one command for a segment that upper DISCARD empties, and never more TRIMs than segment
   openings. The policy itself runs

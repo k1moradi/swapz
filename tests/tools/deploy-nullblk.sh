@@ -1255,12 +1255,18 @@ full_commands="$(status_u64 "$full_after" gc_write_reqs)" ||
     fail "full-device status lacks GC command count"
 full_reserve="$(status_u64 "$full_after" gc_reserve_segments_current)" ||
     fail "full-device status lacks reserve count"
+# One scan of the map must serve several GC passes: every reserve segment that
+# died since the last scan is proven by the next one.
+full_scans="$(status_u64 "$full_after" full_map_proofs)" ||
+    fail "full-device status lacks map scan count"
+(( full_scans * 2 <= full_victims )) ||
+    fail "full device repeated the full-map proof: victims:$full_victims scans:$full_scans reserve:$full_reserve"
 (( full_victims > 0 && full_moved <= 71680 * 6 &&
    full_commands * 16 <= full_moved && full_reserve >= 2 &&
    $(status_u64 "$full_after" upper_write_completed_err) == 0 &&
    $(status_u64 "$full_after" failed) == 0 )) ||
     fail "full device made GC too expensive: overwrites:71680 moved:$full_moved commands:$full_commands victims:$full_victims reserve:$full_reserve"
-note "LOADED_FULL_DEVICE=pages:14336 overwrites:71680 moved:$full_moved commands:$full_commands victims:$full_victims reserve:$full_reserve"
+note "LOADED_FULL_DEVICE=pages:14336 overwrites:71680 moved:$full_moved commands:$full_commands victims:$full_victims reserve:$full_reserve scans:$full_scans"
 timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" ||
     fail "cannot remove full-device mapping"
 OWN_DM=0

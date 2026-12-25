@@ -212,8 +212,8 @@ struct swapz_authority {
 	 * complete scan of maps[] found no mapping into the segment and that the
 	 * segment has not been opened since. Mappings are only ever published into
 	 * an opened segment, so the proof holds until the claim that clears it.
-	 * One scan proves every dead segment; without this array each claim and
-	 * each final release repeats the scan for a single segment.
+	 * One scan proves every dead segment; without this array each claim, each
+	 * GC role exchange and each final release repeats it for one segment.
 	 */
 	swapz_u8 *segment_proven_dead;
 	unsigned long long full_map_proofs;
@@ -334,8 +334,9 @@ int swapz_enable_segment_dead_proofs(struct swapz_authority *authority,
 				     swapz_u8 *segment_proven_dead,
 				     swapz_u32 segment_count);
 /* Prove every dead segment with one scan of maps[]. Ordered owner only. A
- * mapping into a segment whose cached count is zero is corruption: nothing is
- * proven and -EUCLEAN is returned. */
+ * mapping into a segment whose cached count is zero, or one that contradicts
+ * its physical descriptor or liveness, is corruption: nothing is proven and
+ * -EUCLEAN is returned. */
 int swapz_refresh_dead_proofs(struct swapz_authority *authority);
 int swapz_enable_segment_page_lists(struct swapz_authority *authority,
 				  swapz_u32 *segment_first_page,
@@ -369,7 +370,8 @@ int swapz_gc_roll_forward_rotation(struct swapz_authority *authority,
 int swapz_gc_advance_rotation_destination(struct swapz_authority *authority,
 					 swapz_u32 blocked_destination);
 /* Swap physical roles ONLY after the source victim is wholly dead.
- * Leaves foreground cursor inside new (formerly reserve) destination. */
+ * Leaves foreground cursor inside new (formerly reserve) destination. With
+ * lasting proofs the victim stays unproven: a scan must clear it before reuse. */
 int swapz_gc_commit_rotation(struct swapz_authority *authority, swapz_u32 victim);
 
 struct swapz_authority_geometry {

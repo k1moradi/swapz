@@ -261,12 +261,17 @@ a source of recovered metadata.
   mandatory.
 - Keep an exact mapped-page count per segment and cross-check it with live records.
   A nonzero count rejects reuse in O(1). A zero count is not permission: prove
-  against the logical map that nothing refers to the segment before reusing it,
-  exchanging GC roles or trimming it.
+  against the logical map that nothing refers to the segment before reusing or
+  trimming it.
 - One scan of the map proves every dead segment at once and records it in
-  `segment_proven_dead`. A claimed segment loses its proof, so a proof covers one
+  `segment_proven_dead`. It also authenticates the descriptor and liveness of every
+  mapped extent. A claimed segment loses its proof, so a proof covers one
   reuse. Open segments and GC destinations never hold one, and publication into a
   proven segment is `-EUCLEAN`. Never derive a proof from the counters it checks.
+- A GC role exchange only sets the victim aside, so it needs no scan. It checks the
+  victim's own counters and every map in the destination. The victim stays unproven,
+  and proven segments are reused first, so one scan serves a whole GC reserve. The
+  recovery paths, roll-forward and destination advance, still scan every time.
 - Freeing or overwriting pages must not scan the map. Check the touched segments
   through their page lists.
 - TRIM (`trim-policy.h`) is sent only when it can help the device:

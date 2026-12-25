@@ -709,8 +709,8 @@ static int swapz_map_proof_refuse(const char *transition,
  *
  * Releasing an extent never reuses or erases its blocks, so this check stays
  * proportional to one segment. A sibling hidden from every sidecar keeps its
- * valid map and its bytes: segment claim, GC role exchange and whole-segment
- * TRIM each repeat the full primary-map proof and refuse. Scanning the whole
+ * valid map and its bytes: segment claim and whole-segment TRIM each need the
+ * full primary-map proof and refuse. Scanning the whole
  * map here as well cost several milliseconds per released extent at 16GiB,
  * which reduced overwrites of compressed pages to about 2 MB/s.
  *
@@ -962,6 +962,37 @@ static int swapz_verify_segment_authoritative_maps(
 	return 0;
 }
 
+/*
+ * Authenticate one valid map: its geometry, then the physical descriptor and
+ * liveness of its extent. Both exist only at an extent START, so any nonzero
+ * interior entry contradicts this live extent and can also witness an
+ * overlapping physical start. Returns the corruption category, or NULL.
+ */
+static inline const char *swapz_map_corruption(const struct swapz_authority *a,
+					       const struct swapz_map *map)
+{
+	swapz_u8 block_offset;
+
+	if (map->start_block >= a->physical_blocks ||
+	    !swapz_legal_class(map->extent_blocks) ||
+	    (map->raw && (map->extent_blocks != 1U || map->shared_extent)) ||
+	    (!map->raw && swapz_map_record_index(map) &&
+	     !map->shared_extent) ||
+	    map->extent_blocks > a->physical_blocks - map->start_block ||
+	    map->start_block % SWAPZ_SEGMENT_BLOCKS + map->extent_blocks >
+		    SWAPZ_SEGMENT_BLOCKS)
+		return "extent_geometry";
+	if (a->extent_classes[map->start_block] != map->extent_blocks ||
+	    !a->live_records[map->start_block])
+		return "physical_start";
+	for (block_offset = 1U; block_offset < map->extent_blocks;
+	     ++block_offset)
+		if (a->extent_classes[map->start_block + block_offset] ||
+		    a->live_records[map->start_block + block_offset])
+			return "physical_interior";
+	return NULL;
+}
+
 static void swapz_withdraw_dead_proof(struct swapz_authority *a,
 				      swapz_u32 segment)
 {
@@ -970,21 +1001,21 @@ static void swapz_withdraw_dead_proof(struct swapz_authority *a,
 }
 
 /*
- * Scan maps[] once and record which segments no mapping refers to. The scan
- * stays independent of every cached count: it only compares them afterwards.
- * A segment that is referenced although its count says zero is corruption. A
- * positive count without a reference merely keeps that segment out of reuse.
+ * Scan maps[] once, authenticate every map and record which segments no mapping
+ * refers to. The scan stays independent of every cached count: it only compares
+ * them afterwards. A segment that is referenced although its count says zero is
+ * corruption. A positive count without a reference merely keeps that segment
+ * out of reuse.
  *
  * *target_dead reports the scan's own answer for one segment. The lasting
  * proofs leave out every opened segment: it can hold staged extents that no
  * mapping refers to yet, and its next publication would contradict the proof.
  */
 static int swapz_scan_dead_proofs(struct swapz_authority *a,
-				  int verify_physical_metadata,
 				  const char *transition, swapz_u32 target,
 				  int *target_dead)
 {
-	const char *category = "extent_geometry";
+	const char *category;
 	swapz_u32 logical, segment;
 
 	memset(a->segment_proven_dead, 1,
@@ -996,35 +1027,9 @@ static int swapz_scan_dead_proofs(struct swapz_authority *a,
 		swapz_map_proof_resched(logical);
 		if (!map->valid)
 			continue;
-		if (map->start_block >= a->physical_blocks ||
-		    !swapz_legal_class(map->extent_blocks) ||
-		    (map->raw &&
-		     (map->extent_blocks != 1U || map->shared_extent)) ||
-		    (!map->raw && swapz_map_record_index(map) &&
-		     !map->shared_extent) ||
-		    map->extent_blocks > a->physical_blocks - map->start_block ||
-		    map->start_block % SWAPZ_SEGMENT_BLOCKS +
-			    map->extent_blocks > SWAPZ_SEGMENT_BLOCKS)
+		category = swapz_map_corruption(a, map);
+		if (category)
 			goto corrupt;
-		if (verify_physical_metadata) {
-			swapz_u8 block_offset;
-
-			category = "physical_start";
-			if (a->extent_classes[map->start_block] !=
-				    map->extent_blocks ||
-			    !a->live_records[map->start_block])
-				goto corrupt;
-			category = "physical_interior";
-			for (block_offset = 1U;
-			     block_offset < map->extent_blocks;
-			     ++block_offset)
-				if (a->extent_classes[map->start_block +
-						     block_offset] ||
-				    a->live_records[map->start_block +
-						    block_offset])
-					goto corrupt;
-			category = "extent_geometry";
-		}
 		a->segment_proven_dead[map->start_block /
 				       SWAPZ_SEGMENT_BLOCKS] = 0;
 	}
@@ -1055,13 +1060,14 @@ int swapz_refresh_dead_proofs(struct swapz_authority *a)
 		return -EINVAL;
 	if (a->in_flight || a->batch_replaying)
 		return -EBUSY;
-	return swapz_scan_dead_proofs(a, 0, "dead_proof_refresh", 0U, NULL);
+	return swapz_scan_dead_proofs(a, "dead_proof_refresh", 0U, NULL);
 }
 
 /*
- * Require proof that no mapping refers to this segment. A caller that is about
- * to exchange GC roles also authenticates the physical metadata of every map,
- * which always takes a fresh scan.
+ * Require proof that no mapping refers to this segment. Recovery asks for a
+ * fresh scan, everyone else accepts the lasting proof. Without proofs, scan for
+ * this one segment; only then does verify_physical_metadata make a difference,
+ * because the shared scan always authenticates the metadata of every map.
  */
 static int swapz_require_dead_proof(struct swapz_authority *a,
 				    swapz_u32 segment,
@@ -1079,8 +1085,7 @@ static int swapz_require_dead_proof(struct swapz_authority *a,
 			transition, "invalid_request", -EINVAL);
 	if (!verify_physical_metadata && a->segment_proven_dead[segment])
 		return 0;
-	error = swapz_scan_dead_proofs(a, verify_physical_metadata, transition,
-				       segment, &dead);
+	error = swapz_scan_dead_proofs(a, transition, segment, &dead);
 	if (error)
 		return error;
 	if (!dead)
@@ -1090,11 +1095,35 @@ static int swapz_require_dead_proof(struct swapz_authority *a,
 }
 
 /*
+ * A GC role exchange hands the rest of the destination to the foreground, so
+ * authenticate every map that lives there. The work is bounded by one segment.
+ */
+static int swapz_verify_rotation_destination(const struct swapz_authority *a,
+					     swapz_u32 destination)
+{
+	swapz_u32 logical;
+
+	if (swapz_page_list_validate_segment_complete(a, destination))
+		return swapz_map_proof_refuse(
+			"gc_commit", "destination_page_list", -EUCLEAN);
+	for (logical = a->segment_first_page[destination];
+	     logical != ~(swapz_u32)0;
+	     logical = a->page_next_in_segment[logical]) {
+		const char *category = swapz_map_corruption(a, &a->maps[logical]);
+
+		if (category)
+			return swapz_map_proof_refuse("gc_commit", category,
+						      -EUCLEAN);
+	}
+	return 0;
+}
+
+/*
  * A publication or discard is about to remove the last expected_count mappings
- * of a closed segment. That alone reuses and erases nothing: every reuse, GC
- * role exchange and TRIM still needs swapz_require_dead_proof(). So with proofs
- * enabled the segment's own page list is enough here, and it bounds the work by
- * the pages being removed. Without proofs, keep the scan of the whole map.
+ * of a closed segment. That alone reuses and erases nothing: every reuse and
+ * TRIM still needs swapz_require_dead_proof(). So with proofs enabled the
+ * segment's own page list is enough here, and it bounds the work by the pages
+ * being removed. Without proofs, keep the scan of the whole map.
  */
 static int swapz_verify_final_segment_maps(struct swapz_authority *a,
 					   swapz_u32 segment,
@@ -1283,6 +1312,28 @@ static int swapz_dead_segment_eligible(const struct swapz_authority *a,
 }
 
 /*
+ * Start at the next segment that is already proven dead, if there is one. Every
+ * segment that died after the last scan then waits until those are used up, and
+ * the next scan proves all of them together. A GC pass would otherwise need a
+ * scan of its own as soon as the cursor met the latest victim.
+ */
+static swapz_u32 swapz_first_proven_segment(const struct swapz_authority *a,
+					    swapz_u32 segment, swapz_u32 count)
+{
+	swapz_u32 scan, candidate = segment;
+
+	if (!a->segment_proven_dead)
+		return segment;
+	for (scan = 0; scan < count; ++scan) {
+		if (a->segment_proven_dead[candidate] &&
+		    swapz_dead_segment_eligible(a, candidate))
+			return candidate;
+		candidate = candidate + 1U == count ? 0U : candidate + 1U;
+	}
+	return segment;
+}
+
+/*
  * Reuse only wholly-dead 1MiB segments. Exact mapped-page counts reject
  * known-live candidates before the 256-block fail-closed verification scan.
  * Optional logical-open balancing scans only the O(segments) sidecars and
@@ -1304,10 +1355,11 @@ static int swapz_pick_dead_segment(struct swapz_authority *a)
 		return swapz_finish_alloc_probe(a, probe_start, -ENOSPC);
 	/*
 	 * Normalize once, then advance a wrapping cursor instead of dividing
-	 * for every examined segment. The tie/claim order is unchanged.
+	 * for every examined segment.
 	 */
-	for (scan = 0, segment = a->next_segment_probe % count;
-	     scan < count;
+	segment = a->next_segment_probe % count;
+	segment = swapz_first_proven_segment(a, segment, count);
+	for (scan = 0; scan < count;
 	     ++scan, segment = segment + 1U == count ? 0U : segment + 1U) {
 		int result;
 
@@ -1775,22 +1827,33 @@ int swapz_gc_commit_rotation(struct swapz_authority *a, swapz_u32 victim)
 	if (swapz_dead_segment_sidecars_validate(a, victim))
 		return swapz_map_proof_refuse(
 			"gc_commit", "dead_segment_sidecars", -EUCLEAN);
-	/* Cached zero sidecars are not proof of zero authoritative maps.
-	 * Verify the primary mapping table before publishing a new GC role. */
-	/*
-	 * A successful role exchange can immediately expose destination data to
-	 * foreground reads. Authenticate class/liveness for EVERY surviving map
-	 * before exchanging roles, not just the old victim's deadness.
-	 */
-	error = swapz_verify_recovery_victim_dead_for_transition(
-		a, victim, 1, "gc_commit");
-	if (error) {
+	if (a->segment_proven_dead) {
+		/*
+		 * The exchange only sets the victim aside: nothing may write or
+		 * TRIM a reserve before swapz_require_dead_proof() has found no
+		 * mapping into it. The victim lost its proof when it was opened, so
+		 * the next scan proves it together with the other reserves instead
+		 * of each pass scanning the whole map for one segment.
+		 */
+		error = swapz_verify_rotation_destination(a, dest);
+		if (error)
+			return error;
+	} else {
+		/*
+		 * Cached zero sidecars are not proof of zero authoritative maps.
+		 * Without lasting proofs, verify the primary mapping table and the
+		 * class/liveness of EVERY surviving map before exchanging roles.
+		 */
+		error = swapz_verify_recovery_victim_dead_for_transition(
+			a, victim, 1, "gc_commit");
+		if (error) {
 #ifdef __KERNEL__
-		pr_err_ratelimited(
-			"swapz: GC commit victim=%u dest=%u cursor=%u map_proof=%d; roles intact\n",
-			victim, dest, a->next_block, error);
+			pr_err_ratelimited(
+				"swapz: GC commit victim=%u dest=%u cursor=%u map_proof=%d; roles intact\n",
+				victim, dest, a->next_block, error);
 #endif
-		return -EUCLEAN;
+			return -EUCLEAN;
+		}
 	}
 	/* Commit both roles without further lower I/O or fallible work. */
 	a->segment_foreground[dest] = 1;

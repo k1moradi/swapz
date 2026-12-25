@@ -5688,7 +5688,7 @@ int main(void)
             self.assertIn("swapz_require_dead_proof(",
                           source_body(owner, authority))
         # Removing mappings erases nothing. It checks the segment's own list and
-        # leaves the full-map proof to reuse, role exchange and TRIM.
+        # leaves the full-map proof to reuse and TRIM.
         for owner in ("swapz_discard_page", "swapz_finish_single",
                       "swapz_finish"):
             owner_body = source_body(owner, authority)

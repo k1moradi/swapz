@@ -10,11 +10,6 @@ What to do next, and what has already been decided. Rules for the code are in
    host. Ordinary boots are proven, twice.
 1. **Endurance:** days of normal use. The evidence is the health monitor's
    `SWAPZ_RUNTIME_TOTALS` lines; see [compile.md](compile.md#make-swapz-the-primary-swap).
-1. **A cheaper proof before a GC role exchange.** Each GC pass scans the whole logical map,
-   about 0.07 s of CPU for 3.7 million pages. On the USB stick that is a fifth of a pass or
-   less. On a fast device it alone limits a nearly full swap to about 3 MiB/s of new pages.
-   The replacement must still find a reference that the counters deny; see
-   [coding_standards.md](coding_standards.md#kernel-mapping-authority-gc-and-discard).
 1. **Frozen acceptance policy:** service, sustained and anonymous-swap cohorts, if the
    owner wants formal production sign-off.
 1. **Performance**, only after the above: SATA and NVMe mixed loads still trail raw.
@@ -69,6 +64,7 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 50 | A sampled single tail waits for the ordinary deadline |
 | 61 | Per-segment page lists for GC relocation |
 | none | The foreground uses the admission margin; GC keeps 2 to 32 segments and writes in windows |
+| none | One map scan proves the whole GC reserve before reuse, instead of one scan per GC pass |
 | 63, 75 | Coalesce 2 to 8 exactly adjacent missing READ ranges |
 | none | Read-ahead of 128 KiB chunks while measurements show a gain: ordered swap-in with USB-stick timing 18.8 s to 1.7 s (ordinary swap 9.3 s), six programs 20 s to 3.2 s (11 s) |
 | 66 | Multi-page DISCARD validation without allocation |
