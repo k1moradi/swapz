@@ -10,6 +10,9 @@ import tempfile
 import time
 import unittest
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 QUALIFIER = ROOT / "tests/tools/qualify-resource-pressure.sh"
 
@@ -138,7 +141,7 @@ rmdir() {
         )
         return subprocess.run(
             ["bash", "-c", script, "rootless-fixture", str(self.cgroup), str(self.session)],
-            capture_output=True, text=True, timeout=12, check=False,
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False,
         )
 
     def assert_retained(self, result: subprocess.CompletedProcess[str],
@@ -320,7 +323,7 @@ os._exit(0)
                 self.assertEqual(parent_lost.returncode, 4, parent_lost.stderr)
 
                 release_parent.touch()
-                self.assertEqual(parent.wait(timeout=4), 0)
+                self.assertEqual(parent.wait(timeout=HANG_GUARD_SECONDS), 0)
                 nested_stat = Path(f"/proc/{nested_pid}/stat").read_text(
                     encoding="ascii")
                 self.assertNotEqual(
@@ -381,7 +384,7 @@ os._exit(0)
                     parent.stdin.close()
                 if parent.poll() is None:
                     parent.terminate()  # exact owned Popen, not guessed PID
-                parent.wait(timeout=4)
+                parent.wait(timeout=HANG_GUARD_SECONDS)
 
     def test_zero_cgroup_swap_charge_guard_rejects_false_swap_evidence(self):
         guard = shell_function("require_zero_id36_cgroup_swap_charge")
@@ -781,7 +784,7 @@ stop_direct_owned_child() { : > "$SESSION/../unexpected-outer-stop"; return 0; }
                     printf '%s\\n' 1 > "$CGROUP/cgroup.kill"
                 fi
             ''', "former-cleanup", str(self.cgroup)],
-            capture_output=True, text=True, timeout=3, check=False)
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
         self.assertEqual(former.returncode, 0, former.stderr)
         self.assertEqual(self.cgroup_kill.read_text(encoding="ascii"), "1\n")
         self.cgroup_kill.write_text("untouched\n", encoding="ascii")
@@ -1410,7 +1413,7 @@ printf '%s\n' "$signal_status"
 '''
         result = subprocess.run(
             ["bash", "-c", "set -Eeuo pipefail\n" + script],
-            capture_output=True, text=True, timeout=8, check=False)
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "3\n")
 
@@ -1419,7 +1422,7 @@ printf '%s\n' "$signal_status"
         return subprocess.run(
             ["bash", "-c", "set -Eeuo pipefail\n" + script, "fixture",
              *map(str, arguments)],
-            capture_output=True, text=True, timeout=8, check=False,
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False,
         )
 
     @staticmethod

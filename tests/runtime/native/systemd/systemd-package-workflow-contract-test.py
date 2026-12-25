@@ -9,6 +9,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 
 WORKFLOW = (
     Path(__file__).resolve().parents[4]
@@ -147,12 +150,12 @@ class SystemdPackageWorkflowContractTest(unittest.TestCase):
             staged.write_text(passive, encoding="utf-8")
             verified = subprocess.run(
                 ["systemd-analyze", "verify", str(staged)],
-                capture_output=True, text=True, check=False, timeout=30,
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS,
             )
             self.assertEqual(verified.returncode, 0, verified.stderr)
         checked = subprocess.run(
             ["systemd-analyze", "condition", "ConditionPathExists=!/"],
-            capture_output=True, text=True, check=False, timeout=30,
+            capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS,
         )
         self.assertEqual(checked.returncode, 1, checked.stdout + checked.stderr)
 
@@ -186,7 +189,7 @@ class SystemdPackageWorkflowContractTest(unittest.TestCase):
             environment["SYSTEMD_UNIT_PATH"] = f"{normal}:{vendor}"
             unguarded = subprocess.run(
                 ["systemd-analyze", "condition", f"--unit={unit_name}"],
-                capture_output=True, text=True, check=False, timeout=30,
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS,
                 env=environment,
             )
             self.assertEqual(
@@ -214,7 +217,7 @@ class SystemdPackageWorkflowContractTest(unittest.TestCase):
             generator.chmod(0o755)
             completed = subprocess.run(
                 [str(generator), str(normal), str(early), str(late)],
-                capture_output=True, text=True, check=False, timeout=30,
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS,
             )
             self.assertEqual(completed.returncode, 0, completed.stderr)
 
@@ -227,7 +230,7 @@ class SystemdPackageWorkflowContractTest(unittest.TestCase):
             environment["SYSTEMD_UNIT_PATH"] = f"{early}:{normal}:{vendor}"
             guarded = subprocess.run(
                 ["systemd-analyze", "condition", f"--unit={unit_name}"],
-                capture_output=True, text=True, check=False, timeout=30,
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS,
                 env=environment,
             )
             self.assertEqual(guarded.returncode, 1, guarded.stdout + guarded.stderr)

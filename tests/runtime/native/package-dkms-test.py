@@ -16,6 +16,9 @@ import time
 import unittest
 from unittest import mock
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 # The fixture copies its own repository, so its location is arbitrary. The
 # system temporary directory is RAM-backed on ordinary hosts; on a USB-root
@@ -35,15 +38,15 @@ STAGES = (
 )
 # Upgrade publication can exceed the old 8-second test deadline on this host.
 # Keep crash-injection waits bounded while allowing durable filesystem work to finish.
-DURABLE_CHECKPOINT_TIMEOUT_SECONDS = 30
+DURABLE_CHECKPOINT_TIMEOUT_SECONDS = 60
 # Two different uncompressed packaging fixtures exceeded 15 seconds on
 # independent slower hosts during exact-source qualification. Bound ordinary
 # durable transactions to 60 seconds without relaxing negative checks or the
 # explicit short watchdogs used by fault-injection tests.
 # Process-group reaping after a watchdog kill remains independently bounded.
-PACKAGE_TRANSACTION_TIMEOUT_SECONDS = 60
-COMPRESSED_DKMS_TRANSACTION_TIMEOUT_SECONDS = 60
-PACKAGE_PROCESS_GROUP_REAP_TIMEOUT_SECONDS = 8
+PACKAGE_TRANSACTION_TIMEOUT_SECONDS = 180
+COMPRESSED_DKMS_TRANSACTION_TIMEOUT_SECONDS = 180
+PACKAGE_PROCESS_GROUP_REAP_TIMEOUT_SECONDS = 180
 COMPRESSED_DKMS_SUFFIXES = frozenset((".zst", ".xz", ".gz"))
 
 
@@ -2613,7 +2616,7 @@ exec "{flock_binary}" "$@"
                 transaction.symlink_to(original, target_is_directory=True)
 
             os.killpg(process.pid, signal.SIGTERM)
-            stdout, stderr = process.communicate(timeout=8)
+            stdout, stderr = process.communicate(timeout=HANG_GUARD_SECONDS)
             self.assertEqual(process.returncode, 143, stdout + "\n" + stderr)
             if collide_journal_temp:
                 self.assertIn("install rollback snapshot invalid", stderr)
@@ -2649,7 +2652,7 @@ exec "{flock_binary}" "$@"
         finally:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
-                process.communicate(timeout=8)
+                process.communicate(timeout=HANG_GUARD_SECONDS)
 
     def test_interrupted_upgrade_restores_journaled_snapshot(self):
         self.interrupt_upgrade_with_snapshot(corrupt_backup=False)
@@ -3293,7 +3296,7 @@ exec "{flock_binary}" "$@"
             process.kill()
             self.fail("mock DKMS remove did not start")
         os.killpg(process.pid, signal.SIGTERM)
-        stdout, stderr = process.communicate(timeout=8)
+        stdout, stderr = process.communicate(timeout=HANG_GUARD_SECONDS)
         self.assertEqual(process.returncode, 143, stdout + "\n" + stderr)
         self.assertIn("interruption", stderr)
         self.assert_installed_exact()
@@ -3322,7 +3325,7 @@ exec "{flock_binary}" "$@"
             self.fail("uninstall rollback DKMS build did not start")
 
         os.killpg(process.pid, signal.SIGTERM)
-        stdout, stderr = process.communicate(timeout=8)
+        stdout, stderr = process.communicate(timeout=HANG_GUARD_SECONDS)
         self.assertIn(
             process.returncode,
             (-signal.SIGTERM, 128 + signal.SIGTERM),
@@ -3524,7 +3527,7 @@ exec "{flock_binary}" "$@"
             process.kill()
             self.fail("mock DKMS build did not start")
         os.killpg(process.pid, signal.SIGTERM)
-        stdout, stderr = process.communicate(timeout=8)
+        stdout, stderr = process.communicate(timeout=HANG_GUARD_SECONDS)
         self.assertEqual(process.returncode, 143, stdout + "\n" + stderr)
         self.assertIn("interruption", stderr)
         self.assert_absent()
@@ -3562,7 +3565,7 @@ exec "{flock_binary}" "$@"
             self.assertEqual(state["phase"], "rollback-started")
 
             os.killpg(process.pid, signal.SIGTERM)
-            stdout, stderr = process.communicate(timeout=8)
+            stdout, stderr = process.communicate(timeout=HANG_GUARD_SECONDS)
             self.assertIn(
                 process.returncode,
                 (-signal.SIGTERM, 128 + signal.SIGTERM),
@@ -3580,7 +3583,7 @@ exec "{flock_binary}" "$@"
         finally:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
-                process.communicate(timeout=8)
+                process.communicate(timeout=HANG_GUARD_SECONDS)
 
     def test_durability_walk_covers_its_filesystem_and_stops_there(self):
         installer = SCRIPT.read_text()
@@ -3604,7 +3607,7 @@ exec "{flock_binary}" "$@"
                     result = subprocess.run(
                         [sys.executable, "-c", recorder, str(path)],
                         input=body, text=True, capture_output=True,
-                        timeout=30, check=True)
+                        timeout=HANG_GUARD_SECONDS, check=True)
                     ancestors = [
                         parent for parent in path.parents if parent.exists()]
                     device = ancestors[0].stat().st_dev
@@ -3667,7 +3670,7 @@ exec "{flock_binary}" "$@"
             deadline = time.monotonic() + checkpoint_timeout_seconds
             while time.monotonic() < deadline and not ready.exists():
                 if process.poll() is not None:
-                    stdout, stderr = process.communicate(timeout=8)
+                    stdout, stderr = process.communicate(timeout=HANG_GUARD_SECONDS)
                     self.fail(f"checkpoint {phase} not reached: {stdout}\n{stderr}")
                 time.sleep(0.025)
             self.assertTrue(ready.exists(), f"missing durable checkpoint {phase}")
@@ -3677,13 +3680,13 @@ exec "{flock_binary}" "$@"
             state = json.loads((transactions[0] / "state.json").read_text())
             self.assertEqual(state["phase"], phase)
             os.killpg(process.pid, signal.SIGKILL)
-            process.communicate(timeout=8)
+            process.communicate(timeout=HANG_GUARD_SECONDS)
             self.assertEqual(process.returncode, -signal.SIGKILL)
             return transactions[0]
         finally:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
-                process.communicate(timeout=8)
+                process.communicate(timeout=HANG_GUARD_SECONDS)
 
     def terminate_at_durable_phase(self, action, phase, before_signal=None):
         """SIGTERM after a durable checkpoint must preserve terminal authority."""
@@ -3699,7 +3702,7 @@ exec "{flock_binary}" "$@"
                         DURABLE_CHECKPOINT_TIMEOUT_SECONDS)
             while time.monotonic() < deadline and not ready.exists():
                 if process.poll() is not None:
-                    stdout, stderr = process.communicate(timeout=8)
+                    stdout, stderr = process.communicate(timeout=HANG_GUARD_SECONDS)
                     self.fail(f"checkpoint {phase} not reached: {stdout}\n{stderr}")
                 time.sleep(0.025)
             self.assertTrue(ready.exists(), f"missing durable checkpoint {phase}")
@@ -3711,13 +3714,13 @@ exec "{flock_binary}" "$@"
             if before_signal is not None:
                 before_signal()
             os.killpg(process.pid, signal.SIGTERM)
-            stdout, stderr = process.communicate(timeout=8)
+            stdout, stderr = process.communicate(timeout=HANG_GUARD_SECONDS)
             self.assertEqual(process.returncode, 143, stdout + "\n" + stderr)
             return transactions[0], stderr
         finally:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
-                process.communicate(timeout=8)
+                process.communicate(timeout=HANG_GUARD_SECONDS)
 
     def test_modified_committed_install_does_not_auto_rollback(self):
         transaction = self.kill_at_durable_phase("install", "committed")
@@ -3937,7 +3940,7 @@ exec "{flock_binary}" "$@"
             deadline = time.monotonic() + 8
             while time.monotonic() < deadline and not ready.exists():
                 if process.poll() is not None:
-                    stdout, stderr = process.communicate(timeout=8)
+                    stdout, stderr = process.communicate(timeout=HANG_GUARD_SECONDS)
                     self.fail(
                         "transaction cleanup checkpoint not reached: "
                         f"{stdout}\n{stderr}")
@@ -3952,12 +3955,12 @@ exec "{flock_binary}" "$@"
             self.assertEqual(len(tombstones), 1)
 
             os.killpg(process.pid, signal.SIGKILL)
-            process.communicate(timeout=8)
+            process.communicate(timeout=HANG_GUARD_SECONDS)
             self.assertEqual(process.returncode, -signal.SIGKILL)
         finally:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
-                process.communicate(timeout=8)
+                process.communicate(timeout=HANG_GUARD_SECONDS)
 
         self.assert_installed_exact()
         recovered = self.invoke("recover")

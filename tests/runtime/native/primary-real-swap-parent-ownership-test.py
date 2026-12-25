@@ -19,6 +19,9 @@ import time
 import unittest
 from unittest import mock
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 PARENT = ROOT / "tests/tools/qualify-primary-real-swap-parent.py"
 SPEC = importlib.util.spec_from_file_location("swapz_source_parent_ownership", PARENT)
@@ -487,14 +490,14 @@ class SourceAdmissionPeerOwnership(unittest.TestCase):
                 parent._owned_peer_process_lineage(child, child.pid, "initial"),
                 observed)
             child.terminate()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
             with self.assertRaisesRegex(
                     parent.Blocked, "observed=launched_child_exited"):
                 parent._owned_peer_process_lineage(child, child.pid, "initial")
         finally:
             if child.poll() is None:
                 child.kill()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
 
     @unittest.skipIf(os.geteuid() == 0, "rootless session proof requires non-root")
     @unittest.skipUnless(
@@ -549,7 +552,7 @@ class SourceAdmissionPeerOwnership(unittest.TestCase):
                     pass
             if child.poll() is None:
                 child.kill()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
             child.stdout.close()
 
     @unittest.skipIf(os.geteuid() == 0, "rootless socket proof requires non-root")
@@ -572,11 +575,11 @@ class SourceAdmissionPeerOwnership(unittest.TestCase):
             try:
                 receiver.settimeout(5)
                 self.assertEqual(receiver.recv(32), b"foreign-writer")
-                self.assertEqual(writer.wait(timeout=5), 0)
+                self.assertEqual(writer.wait(timeout=HANG_GUARD_SECONDS), 0)
             finally:
                 if writer.poll() is None:
                     writer.kill()
-                writer.wait(timeout=5)
+                writer.wait(timeout=HANG_GUARD_SECONDS)
             credentials_after = receiver.getsockopt(
                 socket.SOL_SOCKET, socket.SO_PEERCRED, credential_size)
             authenticated_pid, authenticated_uid, _gid = struct.unpack(
@@ -605,11 +608,11 @@ class SourceAdmissionPeerOwnership(unittest.TestCase):
                     self.ORACLE_DIGEST, self.source_hashes,
                     self.HELPER_DIGEST, 2)
             self.assertIsNotNone(child.poll())
-            self.assertIsInstance(child.wait(timeout=5), int)
+            self.assertIsInstance(child.wait(timeout=HANG_GUARD_SECONDS), int)
         finally:
             if child.poll() is None:
                 child.kill()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
 
     @unittest.skipIf(os.geteuid() == 0, "rootless cleanup proof requires non-root")
     def test_malformed_private_message_reaps_real_child_and_redacts_payload(self):
@@ -682,7 +685,7 @@ class SourceAdmissionPeerOwnership(unittest.TestCase):
                         raise
             if child.poll() is None:
                 child.kill()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
 
     @unittest.skipIf(os.geteuid() == 0, "rootless cleanup proof requires non-root")
     def test_bounded_kill_fallback_reaps_actual_sigterm_resistant_child(self):
@@ -739,7 +742,7 @@ class SourceAdmissionPeerOwnership(unittest.TestCase):
         finally:
             if child.poll() is None:
                 child.kill()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
 
     @unittest.skipIf(os.geteuid() == 0, "rootless cleanup proof requires non-root")
     @unittest.skipUnless(
@@ -796,7 +799,7 @@ class SourceAdmissionPeerOwnership(unittest.TestCase):
                     os.close(descendant_pidfd)
             if child.poll() is None:
                 child.kill()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
             child.stdout.close()
 
     def test_privileged_child_launch_creates_private_session(self):
@@ -910,7 +913,7 @@ finally:
     def _reap(child):
         if child.poll() is None:
             child.kill()
-        child.wait(timeout=5)
+        child.wait(timeout=HANG_GUARD_SECONDS)
         for stream in (child.stdin, child.stdout, child.stderr):
             if stream is not None:
                 stream.close()
@@ -953,7 +956,7 @@ finally:
     def _finish(child):
         assert select.select([child.stdout], [], [], 5)[0]
         line = child.stdout.readline().strip()
-        assert child.wait(timeout=5) == 0, "unexpected client process failure"
+        assert child.wait(timeout=HANG_GUARD_SECONDS) == 0, "unexpected client process failure"
         return line
 
     def _assert_refusal(self, result, phase, check, observed):
@@ -971,7 +974,7 @@ finally:
         result = subprocess.run(
             [sys.executable, "-B", os.fspath(probe_path)],
             stdin=subprocess.DEVNULL, capture_output=True,
-            text=True, timeout=30, check=False)
+            text=True, timeout=HANG_GUARD_SECONDS, check=False)
         self.assertEqual(result.returncode, 0, result.stderr[:300])
         summary = json.loads(result.stdout)
         self.assertEqual(summary["runs"], 12)
@@ -1012,7 +1015,7 @@ print(result.stdout.strip(), flush=True)
                     # The non-creator grandparent must receive no admission
                     # request, even though SO_PEERCRED lists it as an ancestor.
                     self.assertEqual(connection.recv(1), b"")
-                stdout, stderr = intermediary.communicate(timeout=8)
+                stdout, stderr = intermediary.communicate(timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(intermediary.returncode, 0, stderr[:300])
                 self._assert_refusal(
                     stdout.strip(), "connect",
@@ -1027,7 +1030,7 @@ print(result.stdout.strip(), flush=True)
             stale_start_ticks = self._process_start_ticks(stale_parent.pid)
             stale_process_id = stale_parent.pid
             stale_parent.terminate()
-            stale_parent.wait(timeout=5)
+            stale_parent.wait(timeout=HANG_GUARD_SECONDS)
 
             child = subprocess.Popen(
                 [sys.executable, "-I", "-B", "-c", self.CLIENT,
@@ -1041,14 +1044,14 @@ print(result.stdout.strip(), flush=True)
             self._assert_refusal(
                 result, "connect", "parent_ancestry",
                 "stale_or_replaced_parent")
-            self.assertEqual(child.wait(timeout=5), 0)
+            self.assertEqual(child.wait(timeout=HANG_GUARD_SECONDS), 0)
             self.server.settimeout(0.1)
             with self.assertRaises(socket.timeout):
                 self.server.accept()
         finally:
             if stale_parent.poll() is None:
                 stale_parent.kill()
-            stale_parent.wait(timeout=5)
+            stale_parent.wait(timeout=HANG_GUARD_SECONDS)
 
     def test_parent_lineage_stops_at_authorized_parent(self):
         parent_process_id = 32101
@@ -1261,7 +1264,7 @@ if sys.stdin.readline() != "ORPHAN\n":
                 self.assertEqual(before_parent_pid, intermediary.pid)
                 intermediary.stdin.write("ORPHAN\n")
                 intermediary.stdin.flush()
-                self.assertEqual(intermediary.wait(timeout=5), 0)
+                self.assertEqual(intermediary.wait(timeout=HANG_GUARD_SECONDS), 0)
 
                 deadline = time.monotonic() + 5
                 after_parent_pid, after_start_ticks = source_parent_identity()
@@ -1291,7 +1294,7 @@ if sys.stdin.readline() != "ORPHAN\n":
                 if intermediary is not None:
                     if intermediary.poll() is None:
                         intermediary.kill()
-                    intermediary.wait(timeout=5)
+                    intermediary.wait(timeout=HANG_GUARD_SECONDS)
                     for stream in (intermediary.stdin, intermediary.stdout,
                                    intermediary.stderr):
                         if stream is not None:
@@ -1423,11 +1426,11 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as source_listener:
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             try:
-                self.assertEqual(writer.wait(timeout=5), 0)
+                self.assertEqual(writer.wait(timeout=HANG_GUARD_SECONDS), 0)
             finally:
                 if writer.poll() is None:
                     writer.kill()
-                writer.wait(timeout=5)
+                writer.wait(timeout=HANG_GUARD_SECONDS)
             self.assertEqual(
                 connection.getsockopt(
                     socket.SOL_SOCKET, socket.SO_PEERCRED,
@@ -1524,7 +1527,7 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as source_listener:
             pidfd = os.pidfd_open(child.pid)
             try:
                 child.terminate()
-                child.wait(timeout=5)
+                child.wait(timeout=HANG_GUARD_SECONDS)
                 with self.assertRaises(client_helper.Blocked) as refusal:
                     client_helper._source_parent_pidfd_alive(pidfd, "initial")
                 self.assertIn("check=parent_liveness", str(refusal.exception))
@@ -1537,7 +1540,7 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as source_listener:
         finally:
             if child.poll() is None:
                 child.kill()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
 
 
 if __name__ == "__main__":

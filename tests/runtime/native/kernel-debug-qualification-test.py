@@ -17,6 +17,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 
 SCRIPT = Path(__file__).resolve().parents[2] / "tools/kernel-debug-qualify.py"
 WRAPPER = Path(__file__).resolve().parents[2] / "tools/qualify-kernel-debug-owned.sh"
@@ -533,7 +536,7 @@ exit 0
                              "STALE_BOOT_ID": other_boot},
                         cwd=directory, stdout=output_stream,
                         stderr=subprocess.STDOUT, text=True,
-                        timeout=4, check=False)
+                        timeout=HANG_GUARD_SECONDS, check=False)
                 output = output_file.read_text(encoding="utf-8")
                 retained_path = session_directory / "session.log"
                 retained = (retained_path.read_text(encoding="utf-8")
@@ -1735,7 +1738,7 @@ exit 0
                 command.append(f"SWAPZ_BUILD_INFO={generated}")
             command.append("all")
             return subprocess.run(command, capture_output=True, text=True,
-                                  check=False, timeout=20)
+                                  check=False, timeout=HANG_GUARD_SECONDS)
 
         def image(warning_level: str) -> Path:
             return (fixture / "build/kernel" / stage_names[warning_level] /
@@ -2254,7 +2257,7 @@ exit 0
                     ["bash", str(WRAPPER), "--validated-source", SOURCE_SHA,
                      "--lane", lane],
                     cwd=directory, env=environment, capture_output=True,
-                    text=True, timeout=8, check=False)
+                    text=True, timeout=HANG_GUARD_SECONDS, check=False)
                 output = completed.stdout + completed.stderr
                 self.assertEqual(completed.returncode, expected_exit, output)
                 self.assertIn(expected_message, output)

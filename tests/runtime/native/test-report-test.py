@@ -20,6 +20,8 @@ import unittest
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
+# Only against a hang: starting a program can wait 35 seconds for a slow root disk.
+HANG_GUARD_SECONDS = 180
 spec = importlib.util.spec_from_file_location("swapz_private_test_runner",
                                                ROOT / "tests/tools/run-tests.py")
 runner = importlib.util.module_from_spec(spec)
@@ -594,7 +596,7 @@ class RootlessParallelPilotContract(unittest.TestCase):
                     pass
                 if worker.poll() is None:
                     worker.kill()
-                worker.wait(timeout=5)
+                worker.wait(timeout=HANG_GUARD_SECONDS)
 
 
 class MainSynchronizationContract(unittest.TestCase):
@@ -659,7 +661,7 @@ class MainSynchronizationContract(unittest.TestCase):
                     if live(pid, start):
                         os.kill(pid, signal.SIGKILL)
                 unrelated.terminate()
-                unrelated.wait(timeout=5)
+                unrelated.wait(timeout=HANG_GUARD_SECONDS)
 
     """Exercise test-time main synchronization with isolated local Git remotes."""
 
@@ -701,7 +703,7 @@ class MainSynchronizationContract(unittest.TestCase):
     def _git(cwd, *args):
         return subprocess.run(
             ["git", *args], cwd=cwd, check=True, capture_output=True,
-            text=True, timeout=15)
+            text=True, timeout=HANG_GUARD_SECONDS)
 
     def _advance_remote(self, *, source=False, report=False, extra_file=None):
         writer = self.sandbox / "writer"
@@ -981,7 +983,7 @@ class MainSynchronizationContract(unittest.TestCase):
             completed = subprocess.run(
                 [sys.executable, str(child_path)], env=environment,
                 pass_fds=(read_fd, write_fd), capture_output=True,
-                text=True, timeout=15, check=False)
+                text=True, timeout=HANG_GUARD_SECONDS, check=False)
             self.assertEqual(completed.returncode, 0,
                              completed.stderr or completed.stdout)
             self.assertEqual(result_path.read_text(encoding="utf-8"), "pass")
@@ -1066,7 +1068,7 @@ class NativeTimingContract(unittest.TestCase):
             def git(*args):
                 return subprocess.run(
                     ["git", *args], cwd=checkout, check=True,
-                    capture_output=True, timeout=12)
+                    capture_output=True, timeout=HANG_GUARD_SECONDS)
             git("init", "--quiet", "--initial-branch=main",
                 "--object-format=sha1")
             git("config", "user.name", "test-report CI")
@@ -1627,7 +1629,7 @@ class NativeTimingContract(unittest.TestCase):
                 + '"${SWAPZ_NATIVE_CACHE_KDIR-unset}"')
             process = subprocess.run(
                 ["bash", "-eu", "-c", command], capture_output=True,
-                text=True, env=fixture_environment, timeout=5, check=False)
+                text=True, env=fixture_environment, timeout=HANG_GUARD_SECONDS, check=False)
             self.assertEqual(process.returncode, 0, process.stderr)
             self.assertEqual(process.stdout.strip(),
                              f"{expected_mode}|{expected_kdir}|unset|unset")
@@ -1960,7 +1962,7 @@ class NativeTimingContract(unittest.TestCase):
                            "printf 'RUN\\n'; else printf 'REUSED\\n'; fi\n")
                 result = subprocess.run(
                     ["bash", "-c", command], cwd=root, text=True,
-                    capture_output=True, timeout=5, check=False)
+                    capture_output=True, timeout=HANG_GUARD_SECONDS, check=False)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 return result.stdout.strip()
 
@@ -4102,7 +4104,7 @@ class InstallScopeContract(unittest.TestCase):
         for script in ("test-loaded.sh", "test-rootless.sh"):
             refused = subprocess.run(
                 ["bash", str(ROOT / "tests/tools" / script), "--unknown"],
-                capture_output=True, text=True, timeout=30, check=False)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
             self.assertEqual(refused.returncode, 2)
             self.assertIn("BLOCKED: unsupported", refused.stderr)
 
@@ -4415,7 +4417,7 @@ class ReportContract(unittest.TestCase):
             ["bash", "-c", refuse_function.group(0) +
              '\nrefuse BLOCKED physical_trial_mapper_present unavailable "$1"',
              "rootless-preflight-fixture", physical_invocation.group(1)],
-            capture_output=True, text=True, check=False, timeout=5)
+            capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
         self.assertEqual(actual_refusal.returncode, 1)
         self.assertEqual(actual_refusal.stdout, "")
         self.assertEqual(actual_refusal.stderr.strip(), marker)
@@ -4701,7 +4703,7 @@ class ReportContract(unittest.TestCase):
             script += 'wait_for_owned_pair_capture "$1"\n'
             return subprocess.run(
                 ["bash", "-c", script, "fanout-capture", str(path)],
-                text=True, capture_output=True, timeout=8)
+                text=True, capture_output=True, timeout=HANG_GUARD_SECONDS)
 
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / "run.log"
@@ -4729,7 +4731,7 @@ class ReportContract(unittest.TestCase):
                 time.sleep(0.2)
                 log.write_text(
                     "PASS: isolated pair and ordinary teardown\nEVIDENCE=private\n")
-                self.assertEqual(waiting.communicate(timeout=8)[0], b"")
+                self.assertEqual(waiting.communicate(timeout=HANG_GUARD_SECONDS)[0], b"")
                 self.assertEqual(waiting.returncode, 0)
             finally:
                 if waiting.poll() is None:
@@ -4762,7 +4764,7 @@ class ReportContract(unittest.TestCase):
                 return subprocess.run(
                     [sys.executable, "-B", "-c", validator,
                      str(entropy), str(balanced)],
-                    capture_output=True, text=True, timeout=5)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
             valid = check_balanced(transcript(off, swapz))
             self.assertEqual(valid.returncode, 0, valid.stderr)
@@ -5697,7 +5699,7 @@ class ReportContract(unittest.TestCase):
         for option in forbidden:
             with self.subTest(option=option):
                 run = subprocess.run(common + list(option), text=True,
-                                     capture_output=True, timeout=4)
+                                     capture_output=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(run.returncode, 2, run.stderr)
                 self.assertIn("BLOCKED", run.stderr)
         source = script.read_text()
@@ -9288,7 +9290,7 @@ class ReportContract(unittest.TestCase):
                  str(output / "native-compiler-configuration"),
                  f"OUT={output}"],
                 cwd=ROOT / "tests/suites", capture_output=True, text=True,
-                check=False, timeout=10)
+                check=False, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(configured.returncode, 0, configured.stderr)
             for production_source in ("codec", "authority", "engine"):
                 (output / f"production-{production_source}.o").touch()
@@ -9309,7 +9311,7 @@ class ReportContract(unittest.TestCase):
                  "-f", str(ROOT / "tests/suites/Makefile"),
                  "test-lower-io", f"OUT={output}"],
                 cwd=ROOT / "tests/suites", capture_output=True, text=True,
-                env=direct_environment, check=False, timeout=10)
+                env=direct_environment, check=False, timeout=HANG_GUARD_SECONDS)
             # Make itself exits 2, but the failure marker preserves the
             # original binary's exit 7 and prevents later programs running.
             self.assertEqual(result.returncode, 2, result.stderr)
@@ -9389,7 +9391,7 @@ class ReportContract(unittest.TestCase):
                  str(output / "native-compiler-configuration"),
                  f"OUT={output}"],
                 cwd=ROOT / "tests/suites", capture_output=True, text=True,
-                check=False, timeout=10)
+                check=False, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(configured.returncode, 0, configured.stderr)
             for program_name in test_programs:
                 executable = output / program_name
@@ -9405,7 +9407,7 @@ class ReportContract(unittest.TestCase):
                  "-f", str(ROOT / "tests/suites/Makefile"),
                  "test-userspace", f"OUT={output}"],
                 cwd=ROOT / "tests/suites", capture_output=True, text=True,
-                check=False, timeout=10)
+                check=False, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertEqual(result.stdout.splitlines(), [
                 "invoked swapzctl-status",
@@ -10989,7 +10991,7 @@ class ReportContract(unittest.TestCase):
 
         def git(*args, cwd, check=True):
             return subprocess.run(["git", *args], cwd=cwd, check=check,
-                                  capture_output=True, text=True, timeout=12)
+                                  capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
         with tempfile.TemporaryDirectory(
                 prefix="report-git-", dir=ROOT / "build/tests") as name:
@@ -11120,7 +11122,7 @@ class ReportContract(unittest.TestCase):
 
         def git(*args, cwd, check=True):
             return subprocess.run(["git", *args], cwd=cwd, check=check,
-                                  capture_output=True, text=True, timeout=12)
+                                  capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
         with tempfile.TemporaryDirectory(
                 prefix="report-chain-", dir=ROOT / "build/tests") as name:
@@ -11173,7 +11175,7 @@ class ReportContract(unittest.TestCase):
 
         def git(*args, cwd, check=True):
             return subprocess.run(["git", *args], cwd=cwd, check=check,
-                                  capture_output=True, text=True, timeout=12)
+                                  capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
         with tempfile.TemporaryDirectory(
                 prefix="report-race-", dir=ROOT / "build/tests") as name:
@@ -11280,7 +11282,7 @@ class ReportContract(unittest.TestCase):
 
         def git(*args, cwd, check=True):
             return subprocess.run(["git", *args], cwd=cwd, check=check,
-                                  capture_output=True, text=True, timeout=12)
+                                  capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
         with tempfile.TemporaryDirectory(
                 prefix="report-same-source-race-",
@@ -11489,7 +11491,7 @@ class ReportContract(unittest.TestCase):
 
         def git(*args, cwd, check=True):
             return subprocess.run(["git", *args], cwd=cwd, check=check,
-                                  capture_output=True, text=True, timeout=12)
+                                  capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
         with tempfile.TemporaryDirectory(
                 prefix="report-monotonic-", dir=ROOT / "build/tests") as name:
@@ -11582,7 +11584,7 @@ class ReportContract(unittest.TestCase):
 
         def git(*args, cwd, check=True):
             return subprocess.run(["git", *args], cwd=cwd, check=check,
-                                  capture_output=True, text=True, timeout=12)
+                                  capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
         with tempfile.TemporaryDirectory(
                 prefix="report-monotonic-error-", dir=ROOT / "build/tests") as name:
@@ -11674,7 +11676,7 @@ class ReportContract(unittest.TestCase):
 
         def git(*args, cwd, check=True):
             return subprocess.run(["git", *args], cwd=cwd, check=check,
-                                  capture_output=True, text=True, timeout=12)
+                                  capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
         with tempfile.TemporaryDirectory(
                 prefix="report-monotonic-newer-", dir=ROOT / "build/tests") as name:
@@ -11772,7 +11774,7 @@ class ReportContract(unittest.TestCase):
 
         def git(*args, cwd, check=True):
             return subprocess.run(["git", *args], cwd=cwd, check=check,
-                                  capture_output=True, text=True, timeout=12)
+                                  capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
         with tempfile.TemporaryDirectory(
                 prefix="report-retry-", dir=ROOT / "build/tests") as name:
@@ -11991,7 +11993,7 @@ class QualificationReportEvidenceBoundaryTest(unittest.TestCase):
             return subprocess.run(
                 [sys.executable, "-c", parser, str(report_path),
                  kernel_release or self.KERNEL_RELEASE],
-                capture_output=True, text=True, check=False, timeout=10)
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
 
     def test_official_stage_states_never_promote_unexecuted_work(self):
         completed = self.passing_report()["stages"]
@@ -12314,7 +12316,7 @@ class QualificationReportEvidenceBoundaryTest(unittest.TestCase):
                             ["bash", "-c", script, "bash", artifact_name,
                              expected_hash, str(artifact)],
                             env=os.environ.copy(), capture_output=True,
-                            text=True, check=False, timeout=5)
+                            text=True, check=False, timeout=HANG_GUARD_SECONDS)
 
                     accepted = check()
                     self.assertEqual(accepted.returncode, 0, accepted.stderr)
@@ -12394,7 +12396,7 @@ class QualificationReportEvidenceBoundaryTest(unittest.TestCase):
                     }
                     outcome = subprocess.run(
                         ["bash", "-c", script], env=environment,
-                        capture_output=True, text=True, check=False, timeout=5)
+                        capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
                 if expected_source is None:
                     self.assertEqual(outcome.returncode, 0, outcome.stderr)
                     self.assertEqual(outcome.stderr, "")
@@ -12463,7 +12465,7 @@ class QualificationReportEvidenceBoundaryTest(unittest.TestCase):
             root = Path(name)
             process = subprocess.run(
                 ["bash", "-c", fixture_script, "bash", str(root)],
-                capture_output=True, text=True, check=False, timeout=10)
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(process.returncode, 0, process.stderr)
             self.assertEqual(
                 process.stdout.strip(),
@@ -12500,7 +12502,7 @@ class QualificationReportEvidenceBoundaryTest(unittest.TestCase):
                         'printf "reason=%s\\n" "$rootless_capture_failure_reason"\n'),
                      "bash", name],
                     env={**os.environ, "PATH": f"{tee.parent}:{os.environ['PATH']}"},
-                    capture_output=True, text=True, check=False, timeout=30)
+                    capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(process.returncode, 0, process.stderr)
                 self.assertEqual(process.stdout.strip(), expected)
 

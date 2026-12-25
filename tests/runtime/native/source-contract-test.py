@@ -15,6 +15,9 @@ import unittest
 
 import replay_lifecycle
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 DM = (ROOT / "src/kernel/dm-target.c").read_text()
 ENGINE = (ROOT / "src/kernel/engine.c").read_text()
@@ -1665,11 +1668,11 @@ int main(void)
                 ["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
                  "-I", str(ROOT / "src/kernel"), "-x", "c", "-", "-o",
                  str(binary)], input=source, text=True,
-                capture_output=True, timeout=30)
+                capture_output=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             executed = subprocess.run([str(binary)], cwd=temp,
                                       capture_output=True, text=True,
-                                      timeout=5)
+                                      timeout=HANG_GUARD_SECONDS)
             self.assertEqual(executed.returncode, 0, executed.stderr)
 
 
@@ -1817,10 +1820,10 @@ int main(void)
             compiled = subprocess.run(
                 ["cc", "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
                  "-pthread", "-x", "c", "-", "-o", str(binary)],
-                input=source, text=True, capture_output=True, timeout=30)
+                input=source, text=True, capture_output=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             executed = subprocess.run(
-                [str(binary)], capture_output=True, text=True, timeout=10)
+                [str(binary)], capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(executed.returncode, 0, executed.stderr)
 
     def test_pressure_hand_requires_completed_representation(self):
@@ -2137,7 +2140,7 @@ dmsetup() {
                 completed = subprocess.run(
                     ("bash", "-c", mock_prefix + guard),
                     env=env, capture_output=True, text=True,
-                    check=False, timeout=4)
+                    check=False, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(calls.read_text(), "1")
                 return completed
 
@@ -3023,7 +3026,7 @@ dmsetup() {
         from unittest import mock
 
         child = subprocess.Popen(["/bin/sh", "-c", "exit 0"], start_new_session=True)
-        self.assertEqual(child.wait(timeout=2), 0)
+        self.assertEqual(child.wait(timeout=HANG_GUARD_SECONDS), 0)
         with mock.patch.object(os, "killpg") as kill_group:
             self.assertEqual(replay_lifecycle._stop_and_reap(child),
                              ("leader-ownership-lost",))
@@ -3280,9 +3283,9 @@ descendant.wait()
                     ["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
                      *["-D" + name for name in defines], "-x", "c", "-",
                      "-o", binary], input=program, text=True,
-                    capture_output=True, timeout=30)
+                    capture_output=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(compiled.returncode, 0, compiled.stderr)
-                self.assertEqual(subprocess.run([binary], timeout=10).returncode, 0)
+                self.assertEqual(subprocess.run([binary], timeout=HANG_GUARD_SECONDS).returncode, 0)
 
     def test_physical_backing_is_opt_in_and_linux_swap_header_guarded(self):
         ctr = body("swapz_ctr")
@@ -5675,10 +5678,10 @@ int main(void)
             compiled = subprocess.run(
                 ["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-x", "c",
                  "-", "-o", str(binary)], input=source, text=True,
-                capture_output=True, timeout=30)
+                capture_output=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             executed = subprocess.run([str(binary)], cwd=temp,
-                                      capture_output=True, text=True, timeout=5)
+                                      capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(executed.returncode, 0, executed.stderr)
 
     def test_authority_shared_release_cursor_avoids_kernel_current_macro(self):
@@ -7267,10 +7270,10 @@ int main(void)
             compiled = subprocess.run(
                 ["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-x", "c",
                  "-", "-o", str(binary)], input=source, text=True,
-                capture_output=True, timeout=30)
+                capture_output=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             executed = subprocess.run([str(binary)], cwd=temp,
-                                      capture_output=True, text=True, timeout=5)
+                                      capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(executed.returncode, 0, executed.stderr)
 
     def test_alpha12_retention_has_absolute_timer_and_drain(self):
@@ -8040,7 +8043,7 @@ int main(void)
                 path.write_text(contents)
                 return subprocess.run(
                     ["bash", "-c", command, "_", str(path)],
-                    capture_output=True, text=True, timeout=5)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
             result = observe(sample)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -8059,7 +8062,7 @@ int main(void)
             path.unlink()
             unavailable = subprocess.run(
                 ["bash", "-c", command, "_", str(path)],
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertNotEqual(unavailable.returncode, 0)
 
         cgroup_root_start = pressure.index("cgroup_root_exemption_proven() {")
@@ -8082,7 +8085,7 @@ int main(void)
                 return subprocess.run(
                     ["bash", "-c", cgroup_command, "_", str(root),
                      str(mountinfo)],
-                    capture_output=True, text=True, timeout=5)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
             mountinfo.write_text(
                 f"29 23 0:26 /delegated {root} rw,nosuid - cgroup2 cgroup rw\n")
@@ -8193,7 +8196,7 @@ int main(void)
             def read(kind):
                 return subprocess.run(
                     ["bash", "-c", command, "_", str(cgroup), kind],
-                    capture_output=True, text=True, timeout=5)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
             events.write_text(healthy)
             psi.write_text(cpu_healthy)
@@ -8413,7 +8416,7 @@ int main(void)
                 result = subprocess.run(
                     ["bash", "-c", script, "_", str(pressure), str(private),
                      str(failed)],
-                    capture_output=True, text=True, timeout=5)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
             invoke(1, 0)
@@ -8596,7 +8599,7 @@ int main(void)
             def evaluate():
                 return subprocess.run(
                     ["bash", "-c", shell, "bash", str(fixture)],
-                    capture_output=True, text=True, check=True, timeout=5)
+                    capture_output=True, text=True, check=True, timeout=HANG_GUARD_SECONDS)
 
             accepted = evaluate()
             self.assertEqual(accepted.stdout, "OWNED\n")
@@ -8638,7 +8641,7 @@ int main(void)
                 ))
                 output = subprocess.run(
                     ["bash", "-c", shell], check=True, capture_output=True,
-                    text=True, timeout=5).stdout.splitlines()
+                    text=True, timeout=HANG_GUARD_SECONDS).stdout.splitlines()
                 self.assertEqual(output[:10], ["0.01"] * 10)
                 self.assertEqual(output[10:], ["0.1"] * old_slow_probes)
 
@@ -8677,7 +8680,7 @@ int main(void)
         ))
         result = subprocess.run(
             ["bash", "-c", shell], check=True,
-            capture_output=True, text=True, timeout=5)
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
         output = result.stdout.splitlines()
         self.assertEqual(output[:10], ["0.01"] * 10)
         self.assertEqual(output[10:], ["0.1"] * 50)
@@ -9670,7 +9673,7 @@ int main(void)
             return subprocess.run(
                 ["bash", "-c",
                  assignments + "\n" + guard + "\necho ADMITTED\n"],
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
         accepted = check_guard(options)
         self.assertEqual(accepted.returncode, 0, accepted.stderr)
@@ -10018,9 +10021,9 @@ int main(void) {
                 subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra",
                                 "-Werror", "-I", str(ROOT / "src/kernel"),
                                 str(path / "probe.c"), "-o", str(path / "probe")],
-                               check=True, capture_output=True, text=True, timeout=15)
+                               check=True, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 result = subprocess.run([str(path / "probe")], capture_output=True,
-                                        text=True, timeout=5)
+                                        text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(result.returncode == 0, passes,
                                  result.stdout + result.stderr)
 

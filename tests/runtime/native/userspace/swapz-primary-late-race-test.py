@@ -18,6 +18,9 @@ import subprocess
 import sys
 import tempfile
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "src/userspace/swapz-primary.c"
 INCLUDE_DIR = ROOT / "src/userspace"
@@ -2291,12 +2294,12 @@ def compile_and_run_last_use(source: str, workdir: Path) -> subprocess.Completed
          "-fno-omit-frame-pointer",
          "-Wno-unused-function", "-Wno-unused-variable",
          "-I", str(INCLUDE_DIR), str(c_path), "-o", str(binary)],
-        text=True, capture_output=True, check=False, timeout=30)
+        text=True, capture_output=True, check=False, timeout=HANG_GUARD_SECONDS)
     if compilation.returncode:
         raise AssertionError(f"last-use.c compile failed:\n{compilation.stderr}")
     return subprocess.run(
         [str(binary)], text=True, capture_output=True, check=False,
-        timeout=10, env={
+        timeout=HANG_GUARD_SECONDS, env={
             **os.environ,
             "ASAN_OPTIONS": "halt_on_error=1:abort_on_error=1:detect_leaks=1",
             "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"})
@@ -2389,7 +2392,7 @@ def compile_and_run(
          "-fno-omit-frame-pointer",
          "-Wno-unused-function", "-Wno-unused-variable",
          "-Wno-unused-but-set-variable", "-I", str(INCLUDE_DIR), str(c_path),
-         "-o", str(binary)], text=True, capture_output=True, timeout=30,
+         "-o", str(binary)], text=True, capture_output=True, timeout=HANG_GUARD_SECONDS,
         check=False)
     if compilation.returncode:
         raise AssertionError(f"{c_path.name} compile failed:\n{compilation.stderr}")
@@ -2406,7 +2409,7 @@ def compile_and_run(
         arguments.append("post-target-selector-negative-control")
     return subprocess.run(
         arguments, text=True, capture_output=True, env=sanitizer_environment,
-        timeout=10, check=False)
+        timeout=HANG_GUARD_SECONDS, check=False)
 
 
 

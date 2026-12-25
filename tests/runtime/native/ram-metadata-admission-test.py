@@ -10,6 +10,9 @@ import re
 import shlex
 import subprocess
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -55,7 +58,7 @@ def project(source, kernel, guards=()):
     result = subprocess.run(
         [*shlex.split(os.environ.get("CC", "cc")), "-E", "-P", "-nostdinc",
          "-x", "c", *["-D" + name for name in macros], "-"],
-        input=source, text=True, capture_output=True, check=True, timeout=15,
+        input=source, text=True, capture_output=True, check=True, timeout=HANG_GUARD_SECONDS,
     )
     return result.stdout
 

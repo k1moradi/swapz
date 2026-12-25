@@ -15,6 +15,9 @@ import time
 import unittest
 from unittest import mock
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 HELPER = ROOT / "tests/tools/cleanup-owned-tmp.py"
 spec = importlib.util.spec_from_file_location("swapz_tmp_cleanup", HELPER)
@@ -269,7 +272,7 @@ class OwnedTemporaryCleanupTests(unittest.TestCase):
         for arguments in invocations:
             with self.subTest(arguments=arguments[3:]):
                 result = subprocess.run(
-                    arguments, capture_output=True, text=True, timeout=5)
+                    arguments, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
                 self.assertIn(
@@ -421,7 +424,7 @@ class OwnedTemporaryCleanupTests(unittest.TestCase):
             if child.poll() is None:
                 child.stdin.write("x")
                 child.stdin.flush()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
             self.visible_process_ids.discard(child.pid)
         result = self.run_cleanup()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -514,7 +517,7 @@ class OwnedTemporaryCleanupTests(unittest.TestCase):
             if child.poll() is None:
                 child.stdin.write("x")
                 child.stdin.flush()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
             self.visible_process_ids.discard(child.pid)
 
         result = self.run_cleanup()
@@ -635,7 +638,7 @@ class OwnedTemporaryCleanupTests(unittest.TestCase):
             if child.poll() is None:
                 child.stdin.write("x")
                 child.stdin.flush()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
 
         result = self.run_cleanup()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -691,7 +694,7 @@ class OwnedTemporaryCleanupTests(unittest.TestCase):
             if child.poll() is None:
                 child.stdin.write("x")
                 child.stdin.flush()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
             self.visible_process_ids.discard(child.pid)
 
         result = self.run_cleanup()
@@ -763,7 +766,7 @@ class OwnedTemporaryCleanupTests(unittest.TestCase):
             if child.poll() is None:
                 child.stdin.write("x")
                 child.stdin.flush()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_GUARD_SECONDS)
             self.visible_process_ids.discard(child.pid)
 
         result = self.run_cleanup()

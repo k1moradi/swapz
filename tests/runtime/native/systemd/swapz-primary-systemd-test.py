@@ -23,6 +23,9 @@ import time
 import unittest
 from pathlib import Path
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 REPO_ROOT = Path(__file__).resolve().parents[4]
 PRIMARY_MANAGER_SOURCE = REPO_ROOT / "src" / "userspace" / "swapz-primary.c"
 PACKAGING = REPO_ROOT / "packaging"
@@ -60,7 +63,7 @@ SOURCE_SHA = "a" * 40
 MODULE_SHA = "b" * 64
 ACTIVE_RUN_ID = "0123456789abcdef0123456789abcdef"
 TARGET_BYTES = 124_787_884_032
-FIXTURE_SUBPROCESS_TIMEOUT_SECONDS = 30
+FIXTURE_SUBPROCESS_TIMEOUT_SECONDS = 180
 # systemd stops its own swap unit for the mapper's kernel name at shutdown. The
 # mapper service must be ordered after it, so that the manager stops first.
 KERNEL_NAME_SWAP_ORDER = tuple(
@@ -2434,7 +2437,7 @@ class BootVerifierTests(unittest.TestCase):
             # supervisor; a process-group signal would also hit the journal
             # child and bypass that cleanup path.
             os.kill(verifier.pid, signal.SIGTERM)
-            stdout, stderr = verifier.communicate(timeout=4)
+            stdout, stderr = verifier.communicate(timeout=HANG_GUARD_SECONDS)
             self.assertEqual(verifier.returncode, 143, stderr)
             self.assertNotIn("COLD_BOOT_OBSERVATION=PASS", stdout)
             self.assertIn(
@@ -2468,7 +2471,7 @@ class BootVerifierTests(unittest.TestCase):
         finally:
             if verifier.poll() is None:
                 os.killpg(verifier.pid, signal.SIGKILL)
-                verifier.communicate(timeout=5)
+                verifier.communicate(timeout=HANG_GUARD_SECONDS)
 
         # A second attempt cannot accept a token consumed by an interruption.
         write_executable(self.bin / "journalctl", "#!/bin/sh\nexit 0\n")
@@ -2529,7 +2532,7 @@ class BootVerifierTests(unittest.TestCase):
             # Signal only the observer so its trap owns the timeout TERM and
             # the subsequent bounded KILL escalation for the resistant child.
             os.kill(verifier.pid, signal.SIGTERM)
-            stdout, stderr = verifier.communicate(timeout=4)
+            stdout, stderr = verifier.communicate(timeout=HANG_GUARD_SECONDS)
             self.assertEqual(verifier.returncode, 143, stderr)
             self.assertNotIn("COLD_BOOT_OBSERVATION=PASS", stdout)
             self.assertIn(
@@ -2560,7 +2563,7 @@ class BootVerifierTests(unittest.TestCase):
         finally:
             if verifier.poll() is None:
                 os.killpg(verifier.pid, signal.SIGKILL)
-                verifier.communicate(timeout=5)
+                verifier.communicate(timeout=HANG_GUARD_SECONDS)
 
         # Even a failed claimed-token unlink never restores canonical authority.
         write_executable(self.bin / "rm", '#!/bin/sh\nexec /usr/bin/rm "$@"\n')
@@ -3519,7 +3522,7 @@ class BootVerifierTests(unittest.TestCase):
                 time.sleep(0.02)
             self.assertTrue(date_started.exists(), "fixture did not enter arming")
             os.killpg(verifier.pid, signal.SIGTERM)
-            stdout, stderr = verifier.communicate(timeout=5)
+            stdout, stderr = verifier.communicate(timeout=HANG_GUARD_SECONDS)
             self.assertNotEqual(verifier.returncode, 0, stderr)
             self.assertNotIn("COLD_BOOT_HARNESS=ARMED", stdout)
             self.assertFalse((self.report / "armed.env").exists())
@@ -3527,7 +3530,7 @@ class BootVerifierTests(unittest.TestCase):
         finally:
             if verifier.poll() is None:
                 os.killpg(verifier.pid, signal.SIGKILL)
-                verifier.communicate(timeout=5)
+                verifier.communicate(timeout=HANG_GUARD_SECONDS)
 
     def test_rearming_failure_revokes_previous_arm_and_runtime_token(self) -> None:
         self.arm_then_reboot()

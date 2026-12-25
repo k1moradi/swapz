@@ -21,6 +21,9 @@ import time
 import unittest
 from unittest import mock
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools/physical-swap-probe.py"
@@ -508,7 +511,7 @@ class PhysicalSwapProbeTests(unittest.TestCase):
                    "-v"]
         completed = subprocess.run(
             command, cwd=ROOT, check=False, capture_output=True,
-            text=True, timeout=20)
+            text=True, timeout=HANG_GUARD_SECONDS)
         if completed.returncode:
             # Nested unittest stderr is private and may contain host paths.
             # Promote only an exact source-controlled test and numeric mismatch.
@@ -1594,7 +1597,7 @@ class PhysicalSwapProbeTests(unittest.TestCase):
                    "-v"]
         completed = subprocess.run(
             command, cwd=ROOT, check=False, capture_output=True,
-            text=True, timeout=20)
+            text=True, timeout=HANG_GUARD_SECONDS)
         self.assertEqual(completed.returncode, 0, completed.stderr[-2000:])
 
     def save_recovery_fixture(self, state_dir, state):
@@ -1860,7 +1863,7 @@ class PhysicalSwapProbeTests(unittest.TestCase):
             def git(*args):
                 process = subprocess.run(
                     ["git", "-C", str(repository), *args],
-                    check=False, capture_output=True, text=True, timeout=10)
+                    check=False, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(process.returncode, 0, process.stderr)
                 return process.stdout.strip()
 
@@ -1928,7 +1931,7 @@ class PhysicalSwapProbeTests(unittest.TestCase):
             def git(*arguments):
                 result = subprocess.run(
                     ["git", "-C", str(checkout), *arguments],
-                    check=False, capture_output=True, text=True, timeout=10)
+                    check=False, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 return result.stdout.strip()
 
@@ -2021,7 +2024,7 @@ class PhysicalSwapProbeTests(unittest.TestCase):
             def run_git(*arguments, cwd=checkout):
                 result = subprocess.run(
                     ["git", *map(str, arguments)], cwd=cwd, check=False,
-                    capture_output=True, text=True, timeout=15)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 return result.stdout.strip()
 
@@ -3403,7 +3406,7 @@ class PhysicalSwapProbeTests(unittest.TestCase):
             def git(*arguments):
                 result = subprocess.run(
                     ["git", "-C", str(checkout), *arguments],
-                    capture_output=True, text=True, check=False, timeout=10)
+                    capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 return result.stdout.strip()
 

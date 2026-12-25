@@ -15,6 +15,9 @@ import tempfile
 import unittest
 from unittest import mock
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 ROOTLESS_RUNNER = ROOT / "tests/tools/test-rootless.sh"
 MAKE_PHASE = "tests/Makefile native and metadata"
@@ -570,7 +573,7 @@ class RootlessAttribution(unittest.TestCase):
         )
         return subprocess.run(
             ["bash", "-c", fixture], cwd=self.root, env=environment,
-            capture_output=True, text=True, timeout=12,
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS,
         )
 
     def test_source_contract_failure_identity_is_sanitized(self):
@@ -600,7 +603,7 @@ class RootlessAttribution(unittest.TestCase):
         )
         result = subprocess.run(
             ["bash", "-c", script], cwd=self.root,
-            capture_output=True, text=True, timeout=12,
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(

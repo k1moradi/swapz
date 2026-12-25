@@ -12,6 +12,9 @@ from pathlib import Path
 import unittest
 from unittest import mock
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 SCRIPT = Path(__file__).resolve().parents[2] / "tools/algorithm-physical.py"
 spec = importlib.util.spec_from_file_location("algorithm_physical", SCRIPT)
 subject = importlib.util.module_from_spec(spec)
@@ -192,7 +195,7 @@ class AlgorithmPhysicalTest(unittest.TestCase):
                 completed = subprocess.run(
                     ["bash", "--noprofile", "--norc", "-c", mocked_shell,
                      "fixture", name, uuid],
-                    text=True, capture_output=True, check=False, timeout=10)
+                    text=True, capture_output=True, check=False, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(completed.returncode, expected_exit,
                                  completed.stderr)
                 self.assertIn(expected_message, completed.stdout)

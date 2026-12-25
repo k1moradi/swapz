@@ -12,6 +12,9 @@ import subprocess
 import unittest
 from unittest import mock
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 SCRIPT = Path(__file__).resolve().parents[2] / "tools/owned-ram-resources.py"
 SPEC = importlib.util.spec_from_file_location("owned_ram_resources", SCRIPT)
 subject = importlib.util.module_from_spec(SPEC)
@@ -214,7 +217,7 @@ cat() { printf 'Filename Type Size Used Priority\\n'; }
                 result = subprocess.run(["bash", "-c", setup + cleanup +
                                          f"\n(exit {original})\ncleanup\n"],
                                         env=dict(os.environ, SESSION=directory),
-                                        capture_output=True, text=True, timeout=10)
+                                        capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertEqual(result.returncode, expected, result.stderr)
         self.assertNotIn("fuser -k", script)
 

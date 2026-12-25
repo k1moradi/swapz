@@ -17,6 +17,9 @@ import time
 import unittest
 from pathlib import Path
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[4]
 GENERATOR = ROOT / "packaging/swapz-primary-generator"
 MAPPER_SERVICE = ROOT / "packaging/swapz-primary-mapper.service"
@@ -105,7 +108,7 @@ class GeneratorPublicationTest(unittest.TestCase):
             text=True,
             capture_output=True,
             check=False,
-            timeout=30,
+            timeout=HANG_GUARD_SECONDS,
         )
 
     def mask(self) -> Path:
@@ -168,7 +171,7 @@ class GeneratorPublicationTest(unittest.TestCase):
                     text=True,
                     capture_output=True,
                     check=False,
-                    timeout=30,
+                    timeout=HANG_GUARD_SECONDS,
                 )
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertIn("phase=arguments", result.stderr)
@@ -451,7 +454,7 @@ class GeneratorPublicationTest(unittest.TestCase):
                 result = subprocess.run(
                     [str(self.generator), str(output_dir), str(self.early), str(self.late)],
                     env=self.environment, capture_output=True, text=True,
-                    check=False, timeout=30,
+                    check=False, timeout=HANG_GUARD_SECONDS,
                 )
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertIn("validation=unsafe-output-directory", result.stderr)
@@ -865,13 +868,13 @@ class GeneratorPublicationTest(unittest.TestCase):
                             "second generator did not reach lock or cleanup")
             second_stderr = ""
             if second_cleanup.exists() and not second_lock.exists():
-                _, second_stderr = second.communicate(timeout=5)
+                _, second_stderr = second.communicate(timeout=HANG_GUARD_SECONDS)
             else:
                 self.assertIsNone(second.poll(), "second generator bypassed transaction serialization")
             allow_first_release.touch()
-            _, first_stderr = first.communicate(timeout=5)
+            _, first_stderr = first.communicate(timeout=HANG_GUARD_SECONDS)
             if second.poll() is None:
-                _, second_stderr = second.communicate(timeout=5)
+                _, second_stderr = second.communicate(timeout=HANG_GUARD_SECONDS)
             self.assertEqual(first.returncode, 0, first_stderr)
             self.assertEqual(second.returncode, 39, second_stderr)
             self.assertEqual(os.readlink(self.mask()), "/dev/null")
@@ -1415,7 +1418,7 @@ class GeneratorPublicationTest(unittest.TestCase):
             return subprocess.run(
                 [analyzer, "verify", MAPPER_SERVICE.name, PASSIVE_SWAP_UNIT],
                 env=analyzer_environment, text=True, capture_output=True,
-                check=False, timeout=30,
+                check=False, timeout=HANG_GUARD_SECONDS,
             )
 
         generated = self.run_generator()

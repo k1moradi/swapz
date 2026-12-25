@@ -10,6 +10,9 @@ from unittest import mock
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 EVALUATOR_PATH = ROOT / "tests/tools/evaluate-production-readiness.py"
 SPEC = importlib.util.spec_from_file_location("swapz_release_eval", EVALUATOR_PATH)
@@ -3143,7 +3146,7 @@ class ProductionReadinessEvaluatorTest(unittest.TestCase):
                 str(acceptance_path),
             ]
             result = subprocess.run(
-                command, cwd=ROOT, capture_output=True, text=True, timeout=10)
+                command, cwd=ROOT, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
         self.assertEqual(result.returncode, 2, result.stderr)
         payload = json.loads(result.stdout)
         self.assertEqual(payload["CODE_PRODUCTION_READY"], "BLOCKED")

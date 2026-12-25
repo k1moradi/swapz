@@ -113,7 +113,8 @@ none and passes beside other work, in 7 minutes with a load of 13 on eight cores
   while swapz stays the active swap. Such a run is a measurement, never a qualification.
 - Hang limits must allow for slow flash: this host has shown syncs of 27 seconds and file
   system checkpoints of 37. Limits of 5 seconds, on writing a log, on a `make` that only has
-  to fail and on the last lines of a child's log, stopped correct builds. Allow 180.
+  to fail and on the last lines of a child's log, stopped correct builds. So did 2 to 15
+  seconds for a helper program or thread on a busy computer. Use `HANG_GUARD_SECONDS`, 180.
   Never raise a limit that measures the product.
 
 ## Source, report and publication rules
@@ -246,6 +247,8 @@ before and after.
   fits into its copies and no read would reach the device.
 - **Map scans:** at the 16 GiB geometry each scan must serve at least eight opened
   segments.
+- A new field in the target's status changes the count in `quiet-lower-io.sh` and its
+  test. The count is exact on purpose: a truncated or reordered status must not pass.
 - Counters are read only when the target is idle. The sampler requires the complete
   INFO schema twice and names the field that shows activity.
 

@@ -7,6 +7,9 @@ import tempfile
 import textwrap
 import unittest
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github/workflows/kernel-debug.yml"
 GUARD_NAME = "Verify exact linear direct-main range"
@@ -40,7 +43,7 @@ class MainRangeTests(unittest.TestCase):
 
     def git(self, *args, cwd=None):
         result = subprocess.run(("git", *args), cwd=cwd or self.repo,
-                                capture_output=True, text=True, timeout=10)
+                                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout.strip()
 
@@ -68,7 +71,7 @@ class MainRangeTests(unittest.TestCase):
             else:
                 env[key] = value
         return subprocess.run(("bash", "-c", self.script), cwd=cwd or self.repo,
-                              env=env, capture_output=True, text=True, timeout=25)
+                              env=env, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
     def accept(self, before, source):
         result = self.guard(before, source)

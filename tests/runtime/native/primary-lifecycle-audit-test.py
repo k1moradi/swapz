@@ -21,6 +21,9 @@ import time
 import unittest
 from unittest import mock
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 PRIMARY_SOURCE = ROOT / "src/userspace/swapz-primary.c"
 SWAPZCTL_SOURCE = ROOT / "src/userspace/swapzctl.c"
@@ -1766,7 +1769,7 @@ int swapz_primary_qualification_import_serialized(const char *report_path);
         result = subprocess.run(
             [str(executable or self.executable), action],
             cwd=package.repo_root, env=environment, text=True,
-            capture_output=True, timeout=10, check=False)
+            capture_output=True, timeout=HANG_GUARD_SECONDS, check=False)
         simulation_lines = [
             line for line in result.stdout.splitlines()
             if line.startswith("SIMULATION ")]
@@ -2369,7 +2372,7 @@ int main(int argc, char **argv)
                 return subprocess.run(
                     [str(self.executable), private_directory, action],
                     env=environment, text=True, capture_output=True,
-                    timeout=10, check=False)
+                    timeout=HANG_GUARD_SECONDS, check=False)
 
             failure = invoke("release", inject_fsync_failure=True)
             observed_state_bytes = state_path.read_bytes()

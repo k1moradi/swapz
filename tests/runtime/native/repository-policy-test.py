@@ -10,6 +10,9 @@ import tempfile
 import textwrap
 import unittest
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github/workflows/project-goals.yml"
 STANDARDS = ("docs/coding_standards.md", "docs/testing_standards.md",
@@ -216,7 +219,7 @@ class SyntheticRepositoryPolicy(unittest.TestCase):
 
     def git(self, *arguments):
         result = subprocess.run(("git", *arguments), cwd=self.repository,
-                                capture_output=True, text=True, timeout=5)
+                                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout.strip()
 
@@ -237,7 +240,7 @@ class SyntheticRepositoryPolicy(unittest.TestCase):
                            SWAPZ_PUSH_BEFORE_SHA=base or self.initial)
         return subprocess.run((sys.executable, "-B", str(Path(__file__).resolve()),
                                "--enforce"), cwd=self.repository, env=environment,
-                              text=True, capture_output=True, timeout=5)
+                              text=True, capture_output=True, timeout=HANG_GUARD_SECONDS)
 
     def test_missing_replay_standard_has_bounded_causal_diagnostic(self):
         self.write("tests/runtime/benchmark/io-replay-test.py", "assert True\n")
@@ -424,11 +427,11 @@ class SyntheticRepositoryPolicy(unittest.TestCase):
                         {"SWAPZ_SKIP_CI_HEAD": "1"}):
             result = subprocess.run(("bash", "-c", script),
                                     env=environment | changes, capture_output=True,
-                                    text=True, timeout=5)
+                                    text=True, timeout=HANG_GUARD_SECONDS)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("not PASS", result.stdout + result.stderr)
         result = subprocess.run(("bash", "-c", script), env=environment,
-                                capture_output=True, text=True, timeout=5)
+                                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
         self.assertEqual(result.returncode, 0, result.stderr)
 
 

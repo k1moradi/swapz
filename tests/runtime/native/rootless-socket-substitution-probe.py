@@ -11,6 +11,9 @@ import subprocess
 import sys
 import tempfile
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 HELPER = ROOT / "tests/tools/qualify-primary-real-swap.py"
 SPEC = importlib.util.spec_from_file_location(
@@ -146,7 +149,7 @@ def probe() -> bool:
                     accepted.close()
                     raise AssertionError("original parent was contacted")
 
-                assert impostor.wait(timeout=2) == 0, (
+                assert impostor.wait(timeout=HANG_GUARD_SECONDS) == 0, (
                     impostor.stderr.read() if impostor.stderr is not None else "")
                 return True
             finally:
@@ -157,7 +160,7 @@ def probe() -> bool:
                         pass
                 if impostor.poll() is None:
                     impostor.kill()  # Exact Popen handle, never a guessed PID.
-                impostor.wait(timeout=2)
+                impostor.wait(timeout=HANG_GUARD_SECONDS)
                 if impostor.stdout is not None:
                     impostor.stdout.close()
                 if impostor.stderr is not None:

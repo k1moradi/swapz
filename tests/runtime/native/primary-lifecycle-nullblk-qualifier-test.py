@@ -17,6 +17,9 @@ import shlex
 import subprocess
 import unittest
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tests/tools/qualify-primary-lifecycle-nullblk.sh"
@@ -283,7 +286,7 @@ mapper_absence_proven() { return 0; }
                 ["bash", "-c", setup + "\n" + stubs + "\n" + helper +
                  "\nassert_repeat_recovery_is_safe regression null\n"],
                 cwd=ROOT, capture_output=True, text=True,
-                timeout=5, check=False)
+                timeout=HANG_GUARD_SECONDS, check=False)
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(result.stdout, "")
@@ -299,7 +302,7 @@ mapper_absence_proven() { return 0; }
                 ["bash", "-c", setup + "\n" + stubs + "\n" + helper +
                  "\nassert_repeat_recovery_is_safe regression null\n"],
                 cwd=ROOT, capture_output=True, text=True,
-                timeout=5, check=False)
+                timeout=HANG_GUARD_SECONDS, check=False)
             self.assertEqual(refused.returncode, 1,
                              refused.stdout + refused.stderr)
             self.assertIn("observed_diagnostic=missing observed_wrapper=present "
@@ -342,7 +345,7 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
                       " \"$output\" " + str(child_exit) + "\n")
             return subprocess.run(
                 ["bash", "-c", script], cwd=ROOT, capture_output=True,
-                text=True, timeout=5, check=False)
+                text=True, timeout=HANG_GUARD_SECONDS, check=False)
 
         accepted = verify(canonical)
         self.assertEqual(accepted.returncode, 0,
@@ -354,13 +357,13 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
             "swapoff-ebusy-noeffect\n")
         contract = subprocess.run(
             ["bash", "-c", contract_script], cwd=ROOT,
-            capture_output=True, text=True, timeout=5, check=False)
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
         self.assertEqual(contract.returncode, 0, contract.stderr)
         self.assertEqual(contract.stdout, "16\tDevice or resource busy\n")
         recovery_contract = subprocess.run(
             ["bash", "-c", helper +
              "\nprimary_recovery_refusal_contract wrong-mapper-identity\n"],
-            cwd=ROOT, capture_output=True, text=True, timeout=5, check=False)
+            cwd=ROOT, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
         self.assertEqual(recovery_contract.returncode, 0,
                          recovery_contract.stderr)
         self.assertEqual(recovery_contract.stdout, "17\tFile exists\n")
@@ -424,7 +427,7 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
             "'Operation not permitted' '' \"$output\" 2\n")
         accepted = subprocess.run(
             ["bash", "-c", script], cwd=ROOT, capture_output=True,
-            text=True, timeout=5, check=False)
+            text=True, timeout=HANG_GUARD_SECONDS, check=False)
         self.assertEqual(accepted.returncode, 0,
                          accepted.stdout + accepted.stderr)
         self.assertEqual(accepted.stdout + accepted.stderr, "")
@@ -941,7 +944,7 @@ int main(int argc, char **argv)
                             capture_output=True,
                             text=True,
                             check=False,
-                            timeout=5,
+                            timeout=HANG_GUARD_SECONDS,
                         )
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(
@@ -1020,7 +1023,7 @@ int main(int argc, char **argv)
                     str(errno.ENOSPC), "0", str(mutant_state),
                 ],
                 cwd=ROOT, capture_output=True, text=True,
-                check=False, timeout=5,
+                check=False, timeout=HANG_GUARD_SECONDS,
             )
             self.assertEqual(mutant.returncode, 0, mutant.stderr)
             self.assertNotEqual(
@@ -1179,7 +1182,7 @@ int main(int argc, char **argv)
                     state.chmod(0o600)
                     result = subprocess.run(
                         [str(binary), str(fixture), str(mode)],
-                        capture_output=True, text=True, timeout=5,
+                        capture_output=True, text=True, timeout=HANG_GUARD_SECONDS,
                         check=False, cwd=ROOT,
                     )
                     self.assertEqual(result.returncode, 0, result.stderr)
@@ -1211,7 +1214,7 @@ int main(int argc, char **argv)
             state.chmod(0o600)
             mutant = subprocess.run(
                 [str(binary), str(fixture), "2"],
-                capture_output=True, text=True, timeout=5,
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS,
                 check=False, cwd=ROOT,
             )
             self.assertEqual(mutant.returncode, 0, mutant.stderr)
@@ -1428,7 +1431,7 @@ int main(int argc, char **argv)
             subprocess.run(compiler, check=True, cwd=ROOT)
             outcome = subprocess.run(
                 [str(binary), str(fixture)], cwd=ROOT,
-                capture_output=True, text=True, check=False, timeout=5,
+                capture_output=True, text=True, check=False, timeout=HANG_GUARD_SECONDS,
             )
             self.assertEqual(outcome.returncode, 0, outcome.stderr)
             self.assertEqual(
@@ -1458,7 +1461,7 @@ int main(int argc, char **argv)
             mutant = subprocess.run(
                 [str(binary), str(mutant_fixture)],
                 cwd=ROOT, capture_output=True, text=True,
-                check=False, timeout=5,
+                check=False, timeout=HANG_GUARD_SECONDS,
             )
             self.assertEqual(mutant.returncode, 0, mutant.stderr)
             self.assertIn(
@@ -1575,7 +1578,7 @@ int main(int argc, char **argv)
                         marker.write_text("synthetic\n", encoding="ascii")
                     outcome = subprocess.run(
                         [str(binary), str(fixture), str(mode)],
-                        capture_output=True, text=True, timeout=5,
+                        capture_output=True, text=True, timeout=HANG_GUARD_SECONDS,
                         check=False, cwd=ROOT,
                     )
                     self.assertEqual(outcome.returncode, 0, outcome.stderr)
@@ -1590,7 +1593,7 @@ int main(int argc, char **argv)
             subprocess.run(compiler, check=True, cwd=ROOT)
             mutant = subprocess.run(
                 [str(binary), str(fixture), "1"],
-                capture_output=True, text=True, timeout=5, check=False,
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False,
                 cwd=ROOT,
             )
             self.assertEqual(mutant.returncode, 0, mutant.stderr)
@@ -1718,7 +1721,7 @@ int main(int argc, char **argv)
                         activate=activate, interrupted=interrupted):
                     outcome = subprocess.run(
                         [str(binary), activate, interrupted],
-                        capture_output=True, text=True, timeout=5,
+                        capture_output=True, text=True, timeout=HANG_GUARD_SECONDS,
                         check=False, cwd=ROOT)
                     self.assertEqual(outcome.returncode, 0, outcome.stderr)
                     self.assertEqual(outcome.stdout, expected)
@@ -1735,7 +1738,7 @@ int main(int argc, char **argv)
             subprocess.run(compiler, check=True, cwd=ROOT)
             outcome = subprocess.run(
                 [str(binary), "1", "0"], capture_output=True, text=True,
-                timeout=5, check=False, cwd=ROOT)
+                timeout=HANG_GUARD_SECONDS, check=False, cwd=ROOT)
             self.assertEqual(outcome.returncode, 0, outcome.stderr)
             self.assertEqual(
                 outcome.stdout,
@@ -1832,7 +1835,7 @@ int main(void) { return execute_transaction() < 0 ? 0 : 1; }
                     subprocess.run(compiler, check=True, cwd=ROOT)
                     outcome = subprocess.run(
                         [str(binary)], capture_output=True, text=True,
-                        check=False, timeout=5, cwd=ROOT,
+                        check=False, timeout=HANG_GUARD_SECONDS, cwd=ROOT,
                     )
                     self.assertEqual(outcome.returncode, 0, outcome.stderr)
                     self.assertEqual(
@@ -1851,7 +1854,7 @@ int main(void) { return execute_transaction() < 0 ? 0 : 1; }
                     subprocess.run(compiler, check=True, cwd=ROOT)
                     mutant = subprocess.run(
                         [str(binary)], capture_output=True, text=True,
-                        check=False, timeout=5, cwd=ROOT,
+                        check=False, timeout=HANG_GUARD_SECONDS, cwd=ROOT,
                     )
                     self.assertNotEqual(mutant.stdout, outcome.stdout)
                     self.assertIn("mapper=1", mutant.stdout)
@@ -2002,7 +2005,7 @@ int main(int argc, char **argv)
                                 str(remove_mode),
                             ],
                             cwd=ROOT, capture_output=True, text=True,
-                            check=False, timeout=5,
+                            check=False, timeout=HANG_GUARD_SECONDS,
                         )
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertIn(expected, result.stdout)
@@ -2028,7 +2031,7 @@ int main(int argc, char **argv)
                         mutant = subprocess.run(
                             [str(binary), "0", str(remove_mode)],
                             cwd=ROOT, capture_output=True, text=True,
-                            check=False, timeout=5,
+                            check=False, timeout=HANG_GUARD_SECONDS,
                         )
                         self.assertEqual(mutant.returncode, 0, mutant.stderr)
                         self.assertNotIn(expected, mutant.stdout)
@@ -2348,7 +2351,7 @@ int main(int argc, char **argv)
             outcome = subprocess.run(
                 [str(binary), str(fixture), run_a],
                 cwd=ROOT, capture_output=True, text=True,
-                check=False, timeout=5,
+                check=False, timeout=HANG_GUARD_SECONDS,
             )
             self.assertEqual(outcome.returncode, 0, outcome.stderr)
             self.assertIn(
@@ -2548,7 +2551,7 @@ int main(int argc, char **argv)
                     marker.chmod(0o600)
                     outcome = subprocess.run(
                         [str(binary), str(fixture), str(failure_mode), owner_run],
-                        capture_output=True, text=True, timeout=5,
+                        capture_output=True, text=True, timeout=HANG_GUARD_SECONDS,
                         check=False, cwd=ROOT,
                     )
                     self.assertEqual(outcome.returncode, 0, outcome.stderr)
@@ -2577,7 +2580,7 @@ int main(int argc, char **argv)
             marker.write_text(f"{run_a}\n", encoding="ascii")
             mutant = subprocess.run(
                 [str(binary), str(fixture), "2", run_a],
-                capture_output=True, text=True, timeout=5, check=False,
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False,
                 cwd=ROOT,
             )
             self.assertEqual(mutant.returncode, 0, mutant.stderr)
@@ -2673,7 +2676,7 @@ int main(int argc, char **argv)
         def check(output, should_pass):
             result = subprocess.run(
                 ["bash", "-c", program, "synthetic-prepare", output],
-                capture_output=True, text=True, timeout=5, check=False,
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False,
                 cwd=ROOT)
             self.assertEqual(result.returncode == 0, should_pass,
                              result.stdout + result.stderr)
@@ -3066,7 +3069,7 @@ int main(int argc, char **argv)
                 environment["HOST_ARCH"] = "x86_64"
                 return subprocess.run(
                     ["python3", "-"], input=host_source, env=environment,
-                    capture_output=True, text=True, timeout=5, check=False)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
 
             def run_host_source(machine_record, dmi_record):
                 machine_path.unlink(missing_ok=True)
@@ -3156,7 +3159,7 @@ int main(int argc, char **argv)
             })
             generated = subprocess.run(
                 ["python3", "-"], input=report_source, env=environment,
-                capture_output=True, text=True, timeout=5, check=False)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
             self.assertEqual(generated.returncode, 0, generated.stderr)
             payload = report_path.read_bytes()
             report = json.loads(payload)
@@ -3257,13 +3260,13 @@ int main(int argc, char **argv)
             correct_host = subprocess.run(
                 [str(parser_binary), str(report_path), source_sha,
                  expected_digest],
-                cwd=ROOT, capture_output=True, text=True, timeout=5,
+                cwd=ROOT, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS,
                 check=False)
             self.assertEqual(correct_host.returncode, 0, correct_host.stderr)
             self.assertEqual(correct_host.stdout, "ACCEPT\n")
             wrong_host = subprocess.run(
                 [str(parser_binary), str(report_path), source_sha, "f" * 64],
-                cwd=ROOT, capture_output=True, text=True, timeout=5,
+                cwd=ROOT, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS,
                 check=False)
             self.assertEqual(wrong_host.returncode, 1, wrong_host.stderr)
             self.assertEqual(
@@ -3312,7 +3315,7 @@ int main(int argc, char **argv)
             def run_host_source():
                 return subprocess.run(
                     ["python3", "-"], input=host_source, env=environment,
-                    capture_output=True, text=True, timeout=5, check=False)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
             accepted = run_host_source()
             self.assertEqual(accepted.returncode, 0, accepted.stderr)
             self.assertEqual(accepted.stdout, digest + "\n")
@@ -3325,7 +3328,7 @@ int main(int argc, char **argv)
             machine_path.write_bytes(machine)
             result = subprocess.run(
                 ["python3", "-"], input=report_source, env=environment,
-                capture_output=True, text=True, timeout=5, check=False)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)
             report = json.loads(report_path.read_bytes())
             self.assertEqual(report["host_identity"], {
@@ -3399,7 +3402,7 @@ CONTROL=/private-mock-only
                     ["bash", "-c",
                      fake_commands + verifier + "\n" + prepare_path],
                     env=environment, cwd=ROOT, capture_output=True,
-                    text=True, timeout=10, check=False)
+                    text=True, timeout=HANG_GUARD_SECONDS, check=False)
                 self.assertEqual(result.returncode, expected_status,
                                  result.stdout + result.stderr)
                 self.assertIn(diagnostic, result.stderr)
@@ -3434,7 +3437,7 @@ CONTROL=/private-mock-only
                     f"TOKEN={token}\n" + creation)
                 return subprocess.run(
                     ["bash", "-c", program], capture_output=True,
-                    text=True, timeout=5, check=False)
+                    text=True, timeout=HANG_GUARD_SECONDS, check=False)
 
             fresh = attempt_create("a" * 16)
             self.assertEqual(fresh.returncode, 0, fresh.stderr)
@@ -3475,7 +3478,7 @@ CONTROL=/private-mock-only
                 "UDEV_DEVPATH=/mock-only\n" + alias_check)
             denied = subprocess.run(
                 ["bash", "-c", program], capture_output=True,
-                text=True, timeout=5, check=False)
+                text=True, timeout=HANG_GUARD_SECONDS, check=False)
             self.assertEqual(denied.returncode, 2, denied.stderr)
             self.assertIn("BLOCKED_PRIMARY_NULLBLK_LIFECYCLE:", denied.stderr)
             self.assertIn("phase=udev-alias-publication", denied.stderr)
@@ -3528,7 +3531,7 @@ CONTROL=/private-mock-only
             )
             result = subprocess.run(
                 ["bash", "-c", shell], capture_output=True,
-                text=True, timeout=5, check=False)
+                text=True, timeout=HANG_GUARD_SECONDS, check=False)
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertIn(
                 "phase=partition-table-write original_errno=unavailable "
@@ -3677,7 +3680,7 @@ rmdir() {
                 "\ntrap cleanup EXIT\nexit 73\n")
             result = subprocess.run(
                 ["bash", "-c", program], cwd=ROOT,
-                capture_output=True, text=True, timeout=10, check=False)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
 
             self.assertEqual(result.returncode, 73,
                              result.stdout + result.stderr)
@@ -3796,7 +3799,7 @@ rmdir() {
                 )
                 return subprocess.run(
                     ["bash", "-c", program], cwd=ROOT,
-                    capture_output=True, text=True, timeout=5, check=False)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
 
             exact = run_helper()
             self.assertEqual(exact.returncode, 0, exact.stderr)
@@ -3989,7 +3992,7 @@ rmdir() {
                     fixture_step + "\n}\nrun_power_step\n")
                 result = subprocess.run(
                     ["bash", "-c", program], cwd=ROOT,
-                    capture_output=True, text=True, timeout=10, check=False)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
                 self.assertEqual(result.returncode, 0,
                                  result.stdout + result.stderr)
                 self.assertNotIn(name, result.stdout + result.stderr)
@@ -4253,7 +4256,7 @@ rmdir() {
                         "\ntrap cleanup EXIT\nexit " + str(original_status) + "\n")
                 result = subprocess.run(
                     ["bash", "-c", program], cwd=ROOT,
-                    capture_output=True, text=True, timeout=10, check=False)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False)
                 changed_power = ((config / "power").read_text(
                     encoding="ascii").strip() if config.exists() else None)
                 action_lines = (
@@ -4410,7 +4413,7 @@ rmdir() {
                 input=verifier,
                 capture_output=True,
                 text=True,
-                timeout=5,
+                timeout=HANG_GUARD_SECONDS,
                 check=False,
             )
             self.assertEqual(result.returncode, 1,
@@ -4504,7 +4507,7 @@ rmdir() {
                     result = subprocess.run(
                         [str(binary), fault], cwd=ROOT,
                         capture_output=True, text=True, check=False,
-                        timeout=15)
+                        timeout=HANG_GUARD_SECONDS)
                     self.assertEqual(result.returncode, 0,
                                      result.stdout + result.stderr)
                     expected_marker = (

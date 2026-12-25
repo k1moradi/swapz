@@ -26,6 +26,8 @@ import private_memory
 PAGE = 4096
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = Path(__file__).with_name("io-replay.py")
+# Only against a hang: a thread or program can start late on a busy computer.
+HANG_GUARD_SECONDS = 180
 
 
 class PairReplayContract(unittest.TestCase):
@@ -2197,14 +2199,14 @@ class PairReplayContract(unittest.TestCase):
                 ]
                 failed = subprocess.run(
                     command, pass_fds=(readonly.fileno(), source.fileno()),
-                    capture_output=True, text=True, timeout=10)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertNotEqual(failed.returncode, 0)
                 self.assertIn("short prefill WRITE", failed.stderr)
                 self.assertNotIn("PREFILL_VERIFIED", failed.stdout)
                 bad_geometry = subprocess.run(
                     command[:-2] + ["0", "0"],
                     pass_fds=(readonly.fileno(), source.fileno()),
-                    capture_output=True, text=True, timeout=10)
+                    capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertNotEqual(bad_geometry.returncode, 0)
                 self.assertNotIn("PREFILL_VERIFIED", bad_geometry.stdout)
 
@@ -3402,7 +3404,7 @@ class PairReplayContract(unittest.TestCase):
                         ]
                         result = subprocess.run(
                             command, input="GO\n", capture_output=True,
-                            text=True, timeout=5,
+                            text=True, timeout=HANG_GUARD_SECONDS,
                             pass_fds=(device_fd.fileno(), fixture_fd.fileno(),
                                       plan_fd.fileno(), result_fd.fileno()))
                         if expected_success:
@@ -4255,14 +4257,14 @@ class PairReplayContract(unittest.TestCase):
 
             def blocking_read_fd(fd):
                 read_entered.set()
-                block_read.wait(timeout=5.0)
+                block_read.wait(timeout=HANG_GUARD_SECONDS)
                 return (0, 0)
 
             orig_read_fd = mod.LowerInflightSampler._read_fd
             mod.LowerInflightSampler._read_fd = staticmethod(blocking_read_fd)
             try:
                 sampler.start()
-                self.assertTrue(read_entered.wait(timeout=2.0))
+                self.assertTrue(read_entered.wait(timeout=HANG_GUARD_SECONDS))
                 with sampler._lock:
                     diagnostic = sampler._format_timeout_diagnostic(action="test")
                     self.assertIn("state=READING", diagnostic)
@@ -4460,7 +4462,7 @@ class PairReplayContract(unittest.TestCase):
                 "--warmup-operations", "32", "--measure-operations", "256",
                 "--cold-read-pages", "8", "--regular-file-test",
             ]
-            run = subprocess.run(command, capture_output=True, text=True, timeout=30)
+            run = subprocess.run(command, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(run.returncode, 0, run.stderr)
             report = json.loads(result.read_text())
             self.assertEqual(report["verdict"], "PASS")
@@ -4568,7 +4570,7 @@ class PairReplayContract(unittest.TestCase):
             bad = command.copy()
             bad[bad.index(str(result))] = str(failed)
             bad[bad.index("75")] = "101"
-            run = subprocess.run(bad, capture_output=True, text=True, timeout=30)
+            run = subprocess.run(bad, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertNotEqual(run.returncode, 0)
             failure = json.loads(failed.read_text())
             self.assertEqual(failure["verdict"], "FAIL")
@@ -4593,7 +4595,7 @@ class PairReplayContract(unittest.TestCase):
                     text=True) as process:
                 try:
                     proc = Path("/proc") / str(process.pid)
-                    deadline = time.monotonic() + 6
+                    deadline = time.monotonic() + HANG_GUARD_SECONDS
                     caught = 1 << (signal.SIGTERM - 1)
                     while process.poll() is None and time.monotonic() < deadline:
                         try:
@@ -4617,13 +4619,13 @@ class PairReplayContract(unittest.TestCase):
                         time.sleep(.01)
                     else:
                         self.fail("phase=sustained-interrupt invariant=child-readiness "
-                                  "reason=handler and test target not observed within 6s")
+                                  "reason=handler and test target not observed")
                     process.terminate()
-                    stdout, stderr = process.communicate(timeout=6)
+                    stdout, stderr = process.communicate(timeout=HANG_GUARD_SECONDS)
                 finally:
                     if process.poll() is None:
                         process.kill()
-                        process.communicate(timeout=6)
+                        process.communicate(timeout=HANG_GUARD_SECONDS)
             interrupted_diagnostic = (
                 f"phase=sustained-interrupt exit={process.returncode} "
                 f"stdout={stdout!r} stderr={stderr!r}")
@@ -4659,7 +4661,7 @@ def controlled_pwrite(fd, payload, offset):
     if not worker_entered.is_set():
         with memoryview(payload) as held:
             worker_entered.set()
-            if not release_worker.wait(6):
+            if not release_worker.wait(180):
                 raise RuntimeError("controlled worker release timeout")
             return original_pwrite(fd, held, offset)
     return original_pwrite(fd, payload, offset)
@@ -4671,7 +4673,7 @@ def controlled_start(thread):
         worker_starts += 1
     if first_worker is None and thread.name.startswith("ThreadPoolExecutor-"):
         first_worker = thread
-        if not worker_entered.wait(6):
+        if not worker_entered.wait(180):
             raise RuntimeError("controlled worker did not enter pwrite")
         signal.raise_signal(signal.SIGTERM)
         release_worker.set()
@@ -4687,11 +4689,11 @@ finally:
           file=sys.stderr, flush=True)
     release_worker.set()
     if first_worker is not None:
-        first_worker.join(timeout=6)
+        first_worker.join(timeout=180)
 """
             controlled = subprocess.run(
                 [sys.executable, "-B", "-c", registration_hook, *registration[1:]],
-                capture_output=True, text=True, timeout=30)
+                capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             controlled_diagnostic = (
                 f"phase=sustained-registration exit={controlled.returncode} "
                 f"stdout={controlled.stdout!r} stderr={controlled.stderr!r}")
@@ -4711,7 +4713,7 @@ finally:
             repeated = bad.copy()
             repeated[repeated.index(str(failed))] = str(interrupted_result)
             rerun = subprocess.run(
-                repeated, capture_output=True, text=True, timeout=30)
+                repeated, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertNotEqual(rerun.returncode, 0)
             self.assertEqual(interrupted_result.read_bytes(), preserved)
 
@@ -6207,12 +6209,12 @@ finally:
                 str(pair_path),
             ]
             cli_run = subprocess.run(
-                cli_command, capture_output=True, text=True, timeout=20)
+                cli_command, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(cli_run.returncode, 0, cli_run.stderr)
             self.assertEqual(json.loads(cli_summary_path.read_text()), summary)
             cli_summary_bytes = cli_summary_path.read_bytes()
             cli_rerun = subprocess.run(
-                cli_command, capture_output=True, text=True, timeout=20)
+                cli_command, capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertNotEqual(cli_rerun.returncode, 0)
             self.assertIn(
                 "refusing to overwrite qualification summary",

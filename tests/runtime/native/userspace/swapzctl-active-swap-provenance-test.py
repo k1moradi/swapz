@@ -26,6 +26,9 @@ import sys
 import tempfile
 import unittest
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 
 MS_BIND = 4096
 MS_REC = 16384
@@ -246,7 +249,7 @@ class ActiveSwapProvenanceModel(unittest.TestCase):
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             check=False,
-            timeout=10,
+            timeout=HANG_GUARD_SECONDS,
             env={**os.environ, "LC_ALL": "C"},
         )
         child_started = CHILD_MARKER in result.stderr

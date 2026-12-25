@@ -12,6 +12,9 @@ import tempfile
 import unittest
 from unittest import mock
 
+# Only against a hang: on a busy computer a helper program can start very late.
+HANG_GUARD_SECONDS = 180
+
 ROOT = Path(__file__).resolve().parents[3]
 QUALIFIER = ROOT / "tests/tools/qualify-resource-pressure.sh"
 PREFLIGHT = ROOT / "tests/tools/loaded-preflight.sh"
@@ -61,7 +64,7 @@ class ResourceAdmissionFixtures(unittest.TestCase):
     def run_shell(self, script: str, *arguments: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["bash", "-c", "set -Eeuo pipefail\n" + script, "fixture", *map(str, arguments)],
-            capture_output=True, text=True, timeout=8, check=False,
+            capture_output=True, text=True, timeout=HANG_GUARD_SECONDS, check=False,
         )
 
     def host_samples(self, samples: list[str]) -> subprocess.CompletedProcess[str]:
@@ -1543,7 +1546,7 @@ wait "$parent"
                     helper_path.write_text(helper_source, encoding="ascii")
                 result = subprocess.run(
                     ["bash", str(bootstrap_path)], capture_output=True,
-                    text=True, timeout=8, check=False)
+                    text=True, timeout=HANG_GUARD_SECONDS, check=False)
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn(
                     "BLOCKED: LOADED_PREFLIGHT=BLOCKED "
