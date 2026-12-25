@@ -317,7 +317,9 @@ wait_for_owned_pair_capture() {
     local captured_log=$1 attempt
     # The child's Bash process substitution can outlive the shell's successful
     # exit. The final EVIDENCE line follows the teardown PASS in the same pipe.
-    for (( attempt=0; attempt<50; ++attempt )); do
+    # This only guards against a hang: the log goes to a file on the root disk,
+    # and a USB stick can stall for 35 seconds. 5 seconds refused a good run.
+    for (( attempt=0; attempt<1800; ++attempt )); do
         if [[ -f $captured_log && ! -L $captured_log ]] &&
            LC_ALL=C grep -Fxq 'PASS: isolated pair and ordinary teardown' "$captured_log" &&
            LC_ALL=C grep -q '^EVIDENCE=' "$captured_log"; then

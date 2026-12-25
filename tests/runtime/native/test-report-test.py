@@ -4692,9 +4692,12 @@ class ReportContract(unittest.TestCase):
         self.assertIn('if (( ! retain_raw_read_fanout_logs )); then', loaded)
         self.assertIn('retain_raw_read_fanout_failure', loaded)
 
+        self.assertEqual(function.count("attempt<1800"), 1)
+
         def invoke(path, *, instant=False):
-            # Override only the observational poll sleep for negative cases.
-            script = function + ("sleep() { :; }\n" if instant else "")
+            # Override only the observational poll for negative cases.
+            script = (function.replace("attempt<1800", "attempt<50") +
+                      "sleep() { :; }\n" if instant else function)
             script += 'wait_for_owned_pair_capture "$1"\n'
             return subprocess.run(
                 ["bash", "-c", script, "fanout-capture", str(path)],
@@ -4709,6 +4712,14 @@ class ReportContract(unittest.TestCase):
             log.write_text(
                 "PASS: isolated pair and ordinary teardown\nEVIDENCE=private\n")
             self.assertEqual(invoke(log, instant=True).returncode, 0)
+            # A stalled disk delivers the last line long after the first polls.
+            log.write_text("PASS: isolated pair and ordinary teardown\n")
+            late = subprocess.run(
+                ["bash", "-c", function + 'n=0; log=$1\n'
+                 'sleep() { n=$((n + 1)); [ "$n" != 300 ] || echo EVIDENCE=late >> "$log"; }\n'
+                 'wait_for_owned_pair_capture "$1"\n', "fanout-capture", str(log)],
+                text=True, capture_output=True, timeout=180)
+            self.assertEqual(late.returncode, 0, late.stderr)
             log.write_text("PASS: isolated pair and ordinary teardown\n")
             script = function + 'wait_for_owned_pair_capture "$1"\n'
             waiting = subprocess.Popen(

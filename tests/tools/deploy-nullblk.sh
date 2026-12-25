@@ -1413,7 +1413,9 @@ writer_pid=$!
     exit 1
 ) &
 probe_pid=$!
-probe_ready="$(timeout --signal=TERM --kill-after=1s 5s cat "$lifecycle_ready")" || {
+# Both limits only guard against a hang. Starting a program can wait for a slow
+# root disk.
+probe_ready="$(timeout --signal=TERM --kill-after=1s 180s cat "$lifecycle_ready")" || {
     kill "$probe_pid" "$writer_pid" 2>/dev/null || true
     wait "$probe_pid" "$writer_pid" 2>/dev/null || true
     fail "retained lifecycle sampler did not become ready"
@@ -1425,7 +1427,7 @@ if [[ "$probe_ready" != READY ]] ||
     wait "$probe_pid" "$writer_pid" 2>/dev/null || true
     fail "retained lifecycle synchronization failed before writer release"
 fi
-if ! timeout --signal=TERM --kill-after=1s 5s sh -c \
+if ! timeout --signal=TERM --kill-after=1s 180s sh -c \
     'printf "START\\n" >"$1"' sh "$lifecycle_start"; then
     kill "$probe_pid" "$writer_pid" 2>/dev/null || true
     wait "$probe_pid" "$writer_pid" 2>/dev/null || true
