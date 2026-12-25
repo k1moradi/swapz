@@ -10,7 +10,7 @@ Last updated 2026-12-24.
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
 - **Active:** swapz is the default swap, 14.2 GiB, priority -1, on 7.0.0-56-generic. Package
-  `d68971f7` was installed and started without a reboot (`start-now`) on 2026-12-24 12:55, so
+  `444744c0` was installed and started without a reboot (`start-now`) on 2026-12-24 23:14, so
   its first boot is still to come. `b432e3ee` started by itself in two boots, both reports
   PASS. The module for 7.0.0-48-generic is built from the same source.
 - **zswap in front of it uses zstd**, set in `/etc/tmpfiles.d/zswap-compressor.conf`. It was
@@ -19,18 +19,19 @@ Last updated 2026-12-24.
 - **Full device:** with incompressible pages on a completely full device no WRITE is refused.
   On a full 768 MiB RAM device in 25 s, versions before `dfd2093d` refused 2,515, and about
   240 times fewer pages were overwritten. With USB-stick timing one GC pass takes 0.08 s
-  instead of 0.8 s. `d68971f7` has the same kernel source.
+  instead of 0.8 s. Since `444744c0` one scan of the map serves up to 32 GC passes instead of
+  one; on a nearly full 4 GiB RAM device overwrites ran 12% faster than before.
 - **Nearly full real partition:** `d68971f7` as the active default swap, 2026-12-24, 13:54 to
   20:35. 14,200 MiB of incompressible pages filled it to 94%, then one million pages were
   overwritten at random. GC ran for an hour at 94%, 6,592 passes in total. All 3,635,200
   pages read back correct, no refused WRITE, no kernel error, first 4096 bytes unchanged,
-  always 32 reserve segments. Numbers: [context.md](context.md#8-a-nearly-full-swap).
-- **Proven:** the complete `make test_full` for `dfd2093d` and the install scope for
-  `d68971f7`. On the active default swap, 98,304 pages behind zswap, none wrong (`dfd2093d`).
-  systemd stopped `d68971f7`, in the order a shutdown uses, with 605 MiB in use: 4.8 s,
-  `PRIMARY_STOP=COMPLETE`, nothing left over, every byte intact, and the health monitor
-  logged its last totals. The build and RAM self-test for a new kernel passed here and
-  refused a module that returns one wrong bit.
+  always 32 reserve segments. Not repeated since. Numbers:
+  [context.md](context.md#8-a-nearly-full-swap).
+- **Proven:** the complete `make test_full` for `444744c0`. On the active default swap,
+  98,304 pages behind zswap, none wrong. systemd stopped it, in the order a shutdown uses,
+  with 605 MiB in use: 3.6 s, `PRIMARY_STOP=COMPLETE`, nothing left over, every byte intact.
+  The build and RAM self-test for a new kernel passed here and refused a module that returns
+  one wrong bit.
 - **This stick limits writes.** swapz writes of about 70 KiB took 37 to 53 ms on average, reads
   2 to 7 ms. A plain file showed the same: 64 KiB took 2 ms or more than a second, depending on
   the stick's own housekeeping. On a RAM model without that, ordered swap-in is 10 times faster

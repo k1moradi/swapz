@@ -203,6 +203,11 @@ Reading, checking and overwriting one page took at most 8 ms in half of the case
 and 17 s in 99.9%. The slowest case is unknown, because it fell into a pause for another
 build. The root filesystem on the same stick froze for up to 35 s at a time.
 
+`d68971f7` scanned the whole map once per GC pass, about 0.07 s of 0.38 s. `444744c0` scans
+once per 32 passes. On a nearly full 4 GiB RAM device, two runs of 40 s each, that gave 19.1
+and 19.4 MiB/s of random overwrites instead of 16.8 and 17.7, with 64 and 66 scans instead of
+1,520 and 1,728, and no wrong page.
+
 While swap is more than half full, Linux frees the slot of a page as soon as it is read back,
 so even a program that only reads writes its pages out again. For the last part of the check
 the limit was therefore raised to 5 GiB and pages that had passed were released.
