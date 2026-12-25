@@ -790,6 +790,7 @@ struct swapz_dm {
 	swapz_u8 *segment_trimmed; /* successful whole-segment DISCARD since write */
 	swapz_u8 *segment_proven_dead; /* no mapping, by a full map scan */
 	swapz_u32 segment_trims_pending; /* freed or reused since the last pass */
+	swapz_u32 segment_trims_proven; /* of these, covered by the pass that runs */
 	swapz_u32 segment_trim_failures; /* consecutive device errors */
 	u64 segment_trim_next_ns; /* no pass before this time */
 	swapz_u8 *segment_roles; /* 1=foreground, 0=free GC reserve */
@@ -3338,9 +3339,17 @@ static int swapz_trim_pass(struct swapz_dm *ctx, u64 start_ns, bool *finished)
 	*finished = false;
 	unit = max(bdev_discard_granularity(bdev) >> SECTOR_SHIFT, 1U);
 	phase = (bdev_discard_alignment(bdev) >> SECTOR_SHIFT) % unit;
-	error = swapz_refresh_dead_proofs(&ctx->authority);
-	if (error)
-		return error;
+	/*
+	 * A pass is interrupted for every accepted I/O and may take many steps.
+	 * Its proofs last until a segment is opened again, so one scan is enough.
+	 * What dies in the meantime has no proof and waits for the next pass.
+	 */
+	if (!ctx->segment_trims_proven) {
+		error = swapz_refresh_dead_proofs(&ctx->authority);
+		if (error)
+			return error;
+		ctx->segment_trims_proven = ctx->segment_trims_pending;
+	}
 	for (run_first = 0; run_first < ctx->segment_count;
 	     run_first = run_end) {
 		sector_t run_start = swapz_backing_data_sector(
@@ -3410,8 +3419,12 @@ static void swapz_trim_when_quiet(struct swapz_dm *ctx)
 		end_ns = ktime_get_ns();
 		ctx->segment_trim_next_ns = end_ns +
 			SWAPZ_TRIM_TIME_SHARE * swapz_elapsed_ns(start_ns, end_ns);
-		if (finished)
-			WRITE_ONCE(ctx->segment_trims_pending, 0);
+		if (finished) {
+			WRITE_ONCE(ctx->segment_trims_pending,
+				   ctx->segment_trims_pending -
+					   ctx->segment_trims_proven);
+			ctx->segment_trims_proven = 0;
+		}
 		if (error)
 			swapz_fail(ctx, error);
 	}

@@ -297,7 +297,8 @@ a source of recovered metadata.
   - for all proven dead segments. After its first WRITE, a new mapping makes one pass over
     everything that an earlier boot left behind; before that it must not touch the device.
 
-  One map scan proves a whole batch. Everything goes through `swapz_trim_when_quiet()`.
+  One map scan proves a whole batch, however many steps the pass needs: the proofs last
+  until a segment is opened. Everything goes through `swapz_trim_when_quiet()`.
 - Releasing a shared extent must be bounded by the segment, never by
   `logical_pages`.
 - GC selects victims by scanning segments and relocates through the per-segment

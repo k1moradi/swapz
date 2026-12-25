@@ -239,7 +239,8 @@ before and after.
   one command for a segment that upper DISCARD empties, and never more TRIMs than segment
   openings. The policy itself runs
   natively against a device model with several unit sizes, offsets and bad-page gaps,
-  which checks that every command covers only dead data and only whole units.
+  which checks that every command covers only dead data and only whole units, and that a
+  pass of many steps scans the map once.
 - **Read-ahead:** reading 4096 pages back in order needs at most one device command per 16
   pages. Natively, the real cache runs against a device whose content keeps changing, with
   WRITEs in flight, failures and a moving write cursor, and must never return an old block.

@@ -411,7 +411,7 @@ struct swapz_dm {
 	struct list_head incoming, preparation_incoming;
 	struct { int active; } gc_recovery;
 	swapz_u32 segment_count, logical_pages, batch_count;
-	swapz_u32 segment_trims_pending, segment_trim_failures;
+	swapz_u32 segment_trims_pending, segment_trims_proven, segment_trim_failures;
 	swapz_u32 *segment_backing_pages;
 	uint16_t *live_records;
 	swapz_u8 *segment_trimmed;
@@ -424,7 +424,7 @@ struct swapz_dm {
 static struct swapz_dm ctx;
 static struct block_device bdev;
 static u64 now = 1, command_ns = 1000, fatal;
-static unsigned commands, busy_after, fail_with, unit, phase;
+static unsigned commands, busy_after, fail_with, unit, phase, scans;
 static uint16_t live[SEGMENTS * SWAPZ_SEGMENT_BLOCKS];
 static swapz_u32 mapped[SEGMENTS], backing[SEGMENTS];
 static swapz_u8 proven[SEGMENTS], trimmed[SEGMENTS];
@@ -456,7 +456,7 @@ static sector_t swapz_backing_data_sector(const struct swapz_dm *c, swapz_u32 bl
 static int swapz_refresh_dead_proofs(struct swapz_authority *a)
 {
 	assert(ctx.ordered_owner == 1 && !a->in_flight && !a->batch_replaying);
-	now += 100;
+	now += 100; scans++;
 	for (unsigned s = 0; s < SEGMENTS; ++s)
 		proven[s] = dead[s] && (prove_open || s != a->open_segment);
 	return 0;
@@ -514,7 +514,7 @@ static void setup(unsigned unit_sectors, unsigned phase_sectors, bool holes)
 	ctx.backing = &device; ctx.segment_count = SEGMENTS; ctx.logical_pages = 4096;
 	ctx.segment_backing_pages = backing; ctx.live_records = live;
 	ctx.segment_trimmed = trimmed; ctx.accepting = true; ctx.segment_trims_pending = 1;
-	commands = busy_after = fail_with = 0; fatal = 0; command_ns = 1000;
+	commands = busy_after = fail_with = scans = 0; fatal = 0; command_ns = 1000;
 }
 static void write_segment(unsigned s)
 {
@@ -642,6 +642,19 @@ int main(void)
 	swapz_trim_when_quiet(&ctx); assert(commands == 1);
 	now = finished + 19 * command_ns; swapz_trim_when_quiet(&ctx); assert(commands == 1);
 	now = finished + 21 * command_ns; swapz_trim_when_quiet(&ctx); assert(commands == 2);
+
+	/* All these steps are one pass with one scan. What dies in between waits for
+	 * the next pass, what is reused in between is left alone. */
+	assert(scans == 1);
+	write_segment(40); write_segment(SEGMENTS - 1U); empty_segment(40);
+	command_ns = 1000;
+	for (unsigned n = 0; n < 1000 && scans == 1; ++n) {
+		now += 1000000000ULL; swapz_trim_when_quiet(&ctx);
+		if (ctx.segment_trims_pending && !ctx.segment_trims_proven) break;
+	}
+	assert(scans == 1 && ctx.segment_trims_pending == 3 && !trimmed[SEGMENTS - 1U]);
+	settle(); assert(scans == 2 && trimmed[40] && !ctx.segment_trims_pending);
+	{ static bool none[SEGMENTS * SEG]; memset(none, 0, sizeof(none)); mark_slivers(none, 40); mark_slivers(none, SEGMENTS - 1U); check_complete(none); }
 
 	/* Three failures in a row end TRIM. One success in between resets them. */
 	setup(8, 0, false); fail_with = EIO;
