@@ -6,8 +6,8 @@ What to do next, and what has already been decided. Rules for the code are in
 
 ## Next work
 
-1. **Observe a boot into another kernel and a real shutdown with swapz active** on the Lubuntu
-   host. Ordinary boots are proven, twice.
+1. **Observe a real shutdown that ends in `PRIMARY_STOP=COMPLETE`** on the Lubuntu host. The
+   first one failed; see [AGENT_CONTEXT.md](AGENT_CONTEXT.md#current-state).
 1. **Endurance:** days of normal use. The evidence is the health monitor's
    `SWAPZ_RUNTIME_TOTALS` lines; see [compile.md](compile.md#make-swapz-the-primary-swap).
 1. **Frozen acceptance policy:** service, sustained and anonymous-swap cohorts, if the

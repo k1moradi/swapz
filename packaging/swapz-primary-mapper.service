@@ -11,6 +11,12 @@ RequiresMountsFor=/var/lib/swapz/physical-recovery
 # test needs no dependency here: the preflight then finds no admission record.
 Wants=swapz-primary-kernel.service
 After=-.mount systemd-modules-load.service dev-mapper-swapz\x2dprimary.swap swapz-primary-kernel.service
+# systemd adds a second swap unit under the kernel name of the mapper, and its
+# umount.target stops that one at shutdown. Without an order both turn swap off
+# at once, and "primary stop" fails with EINVAL. Stopping runs in reverse, so
+# this line lets the manager finish first. The number is unknown until the start.
+After=dev-dm\x2d0.swap dev-dm\x2d1.swap dev-dm\x2d2.swap dev-dm\x2d3.swap dev-dm\x2d4.swap dev-dm\x2d5.swap dev-dm\x2d6.swap dev-dm\x2d7.swap
+After=dev-dm\x2d8.swap dev-dm\x2d9.swap dev-dm\x2d10.swap dev-dm\x2d11.swap dev-dm\x2d12.swap dev-dm\x2d13.swap dev-dm\x2d14.swap dev-dm\x2d15.swap
 Before=swap.target shutdown.target
 Conflicts=shutdown.target
 # swapzctl primary start performs swapon; primary stop performs swapoff.

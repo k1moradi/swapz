@@ -5,7 +5,7 @@ Read this file after every fetch of `main` and before any action on a real devic
 
 ## Current state
 
-Last updated 2026-12-24.
+Last updated 2026-12-25.
 
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
@@ -36,8 +36,14 @@ Last updated 2026-12-24.
   2 to 7 ms. A plain file showed the same: 64 KiB took 2 ms or more than a second, depending on
   the stick's own housekeeping. On a RAM model without that, ordered swap-in is 10 times faster
   than before.
-- **Not proven:** a boot into a kernel that swapz was not qualified on, a real shutdown with
-  swapz active, TRIM on a real device, endurance, and the frozen acceptance policy.
+- **Another kernel:** on 2026-12-24 23:50 `444744c0` started by itself on 7.0.0-48-generic, for
+  which it was only rebuilt: `KERNEL_CHECK=PASS`, boot report PASS, zswap on zstd.
+- **Real shutdown:** the one before that boot stopped swap without losing data, but
+  `444744c0` reported `PRIMARY_STOP=FAILED phase=swapoff errno=22` and left its mapper,
+  because systemd turned the same swap off at the same moment. The service file now makes
+  the manager stop first. With 605 MiB in use the old order fails and the new one completes.
+- **Not proven:** a real shutdown with the new order, TRIM on a real device, endurance, and
+  the frozen acceptance policy.
 
 ## Authorized storage
 

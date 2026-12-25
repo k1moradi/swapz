@@ -61,6 +61,11 @@ MODULE_SHA = "b" * 64
 ACTIVE_RUN_ID = "0123456789abcdef0123456789abcdef"
 TARGET_BYTES = 124_787_884_032
 FIXTURE_SUBPROCESS_TIMEOUT_SECONDS = 30
+# systemd stops its own swap unit for the mapper's kernel name at shutdown. The
+# mapper service must be ordered after it, so that the manager stops first.
+KERNEL_NAME_SWAP_ORDER = tuple(
+    " ".join(f"dev-dm\\x2d{number}.swap" for number in numbers)
+    for numbers in (range(8), range(8, 16)))
 # Each of these gives a service its own mount namespace (systemd.exec(5)).
 MOUNT_NAMESPACE_DIRECTIVES = (
     "BindPaths", "BindReadOnlyPaths", "DynamicUser", "ExecPaths",
@@ -542,10 +547,10 @@ class UnitSandboxContractTests(unittest.TestCase):
             "passive_swap": self.directives(passive_swap),
         }
 
-        def require(unit: str, section: str, directive: str, value: str) -> None:
+        def require(unit: str, section: str, directive: str, *values: str) -> None:
             self.assertEqual(
                 files[unit].get((section, directive)),
-                (value,),
+                values,
                 f"{unit}: {section}.{directive}",
             )
 
@@ -556,6 +561,7 @@ class UnitSandboxContractTests(unittest.TestCase):
             "mapper", "Unit", "After",
             r"-.mount systemd-modules-load.service dev-mapper-swapz\x2dprimary.swap "
             "swapz-primary-kernel.service",
+            *KERNEL_NAME_SWAP_ORDER,
         )
         # Wanted, never required: a failed kernel test must reach the preflight,
         # which reports why there is no swap.
@@ -721,6 +727,8 @@ class UnitSandboxContractTests(unittest.TestCase):
             ("missing recovery mount", "mapper", "RequiresMountsFor=/var/lib/swapz/physical-recovery", "RequiresMountsFor="),
             ("lost root ordering", "mapper", "After=-.mount", "After=systemd-modules-load.service"),
             ("lost stop ordering", "mapper", "Before=swap.target shutdown.target", "Before=shutdown.target"),
+            ("systemd turns swap off first", "mapper", r"After=dev-dm\x2d0.swap ", "After="),
+            ("systemd swap unit started", "mapper", r"After=dev-dm\x2d0.swap ", "Wants=dev-dm\\x2d0.swap\nAfter=dev-dm\\x2d0.swap "),
             ("unbounded startup", "mapper", "TimeoutStartSec=120s", "TimeoutStartSec=infinity"),
             ("unbounded stop", "mapper", "TimeoutStopSec=120s", "TimeoutStopSec=infinity"),
             ("privilege escalation", "mapper", "NoNewPrivileges=yes", "NoNewPrivileges=no"),
@@ -1113,7 +1121,8 @@ class EffectiveUnitContractTests(unittest.TestCase):
             mapper[("Unit", "After")],
             ("-.mount", "systemd-modules-load.service",
              r"dev-mapper-swapz\x2dprimary.swap",
-             "swapz-primary-kernel.service", device),
+             "swapz-primary-kernel.service",
+             *" ".join(KERNEL_NAME_SWAP_ORDER).split(), device),
         )
         self.assertEqual(
             mapper[("Unit", "Before")],

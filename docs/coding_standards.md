@@ -433,6 +433,10 @@ UUID is compiled in.
   in a message; `start-now` asks systemd to start the service that owns swap.
 - The mapper service is the only owner of `swapon` and `swapoff`. The `.swap` unit
   is a passive, static view with `DefaultDependencies=no`; never enable or start it.
+- systemd makes a second swap unit under the mapper's kernel name, `dev-dm\x2dN.swap`, and
+  stops it at shutdown. The mapper service is `After=` those names, so it stops first. If
+  both turn swap off at once, `primary stop` fails with `EINVAL` and leaves the mapper. A
+  rehearsal must therefore stop that unit too.
 - The mapper service runs in the host's mount namespace. `swapon` pins the device path
   of its namespace, and once a private one ends, `/proc/swaps` shows `/dm-0`, which
   nothing can resolve. So no `ProtectSystem=`, `ProtectHome=`, `PrivateTmp=` or similar
