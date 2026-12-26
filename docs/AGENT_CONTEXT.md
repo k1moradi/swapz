@@ -5,7 +5,7 @@ Read this file after every fetch of `main` and before any action on a real devic
 
 ## Current state
 
-Last updated 2026-12-25.
+Last updated 2026-12-26.
 
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
@@ -16,9 +16,10 @@ Last updated 2026-12-25.
 - **Memory:** 18.2 MB of tables while empty instead of 122 MB, because the logical map exists
   only for pages that zswap has handed over, and 3.4 MB of payload caches. Reading 370 MB back
   raised the caches to 10.7 MB; 50 seconds later they were at 3.4 MB again.
-- **Normal use:** `dff8a272` was the only swap for 16 hours beside large builds: 8.6 GB in swap
-  at most, 4.0 GB from zswap, 1.6 GB written, no failed request, no GC. 2,011 times no memory
-  was free for a map chunk; the reserve served each, and no WRITE waited.
+- **Normal use:** `dff8a272` was the only swap for 16 hours beside large builds: 8.2 GiB in
+  swap at most, 4.2 GB from zswap, 1.7 GB written, no failed request, no GC. In the first 15
+  hours no memory was free for a map chunk 2,011 times; the reserve served each, and no WRITE
+  waited.
 - **zswap in front of it uses zstd**, set in `/etc/tmpfiles.d/zswap-compressor.conf`. It was
   still set after a reboot. Behind it swapz writes 61% to 73% less to the partition than
   ordinary swap. Numbers: [context.md](context.md#5-zswap-in-front-of-swapz).
