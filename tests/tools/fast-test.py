@@ -446,7 +446,7 @@ def _native_artifact_paths():
     names = (
         "io-replay-native", "flush-ordering", "lower-write-aggregation",
         "window-policy", "preparation-slots", "preparation-codec-result",
-        "preparation-publication-lifetime", "lane-gap",
+        "preparation-publication-lifetime",
     )
     paths = [ROOT / "build/tests/native" / name for name in names]
     paths.append(ROOT / "build/tests/native/predictor-core.o")
@@ -651,8 +651,6 @@ def summarize(name, arms, seconds):
         "block_service_us":
             (kernel.get("lower_write_block_service_ewma_ns") or 0) / 1e3,
         "lw_busy_ms": (kernel.get("lower_write_wall_ns") or 0) / 1e6,
-        "admit_samples": kernel.get("write_admit_worker_samples") or 0,
-        "admit_ms": (kernel.get("write_admit_worker_wall_ns") or 0) / 1e6,
         "worker_wall_ms": (kernel.get("ordered_worker_wall_ns") or 0) / 1e6,
         "worker_cpu_ms": (kernel.get("ordered_worker_cpu_ns") or 0) / 1e6,
         "prepare_copy_ms": sum((kernel.get(key) or 0) for key in (
@@ -664,118 +662,13 @@ def summarize(name, arms, seconds):
             "engine_pack_wall_ns", "ordered_crc_wall_ns", "prep_crc_wall_ns")) / 1e6,
         "publish_ms": (kernel.get("engine_publish_wall_ns") or 0) / 1e6,
         "post_lower_ms": (kernel.get("pipeline_post_lower_wall_ns") or 0) / 1e6,
-        "sync4_windows": kernel.get("sync4_windows") or 0,
-        "sync4_wall_ms": (kernel.get("sync4_wall_ns") or 0) / 1e6,
-        "sync4_lower_ms": (kernel.get("sync4_lower_write_ns") or 0) / 1e6,
-        "sync4_nonio_ms": (kernel.get("sync4_nonio_ns") or 0) / 1e6,
-        "sync4_reissue_samples": kernel.get("sync4_reissue_samples") or 0,
-        "sync4_reissue_ms": (kernel.get("sync4_reissue_gap_ns") or 0) / 1e6,
         "wall_s": swapz.get("seconds") or 0.0,
         "pair_s": seconds,
-        "lane_gap": (
-            {key: kernel[key] for key in HOST_CPU["LANE_GAP_COUNTER_FIELDS"]}
-            if all(key in kernel for key in HOST_CPU["LANE_GAP_COUNTER_FIELDS"])
-            else None),
         "host_busy_pct": (
             swapz.get("host_cpu", {}).get("busy_fraction", 0) * 100
             if isinstance(swapz.get("host_cpu", {}).get("busy_fraction"), (int, float))
             else None),
     }
-
-
-def lane_gap_table_rows(rows):
-    """Same ID178 descriptive attribution as make test; skip unmeasured rows."""
-    phase_fields = HOST_CPU["LANE_GAP_PART_FIELDS"]
-    successor_bins = HOST_CPU["LANE_SUCCESSOR_BIN_NAMES"]
-    suffixes = HOST_CPU["LANE_DWELL_BIN_NAMES"]
-    bounds = ("<=1us", "<=4us", "<=16us", "<=64us",
-              "<=256us", "<=1ms", ">1ms")
-    selected = ("sata-mixed", "nvme4-mixed", "nvme5-mixed", "fast-mixed")
-    result = []
-    for row in rows:
-        if base_scenario(row.get("scenario", "")) not in selected:
-            continue
-        kernel = row.get("lane_gap")
-        if not kernel:
-            continue
-        runs, total = kernel["lane_gap_runs"], kernel["lane_gap_wall_ns"]
-        count = kernel["ack_dwell_deferred_count"]
-        rank, cumulative, bound = (count * 99 + 99) // 100, 0, "n/a"
-        for suffix, upper in zip(suffixes, bounds):
-            cumulative += kernel[f"ack_dwell_deferred_{suffix}"]
-            if count and cumulative >= rank:
-                bound = upper
-                break
-        result.append({
-            "scenario": row["scenario"],
-            "runs": runs,
-            "foreign_runs": kernel["lane_gap_foreign_runs"],
-            "foreign_gap_ms": kernel["lane_gap_foreign_ns"] / 1e6,
-            "unpaired_runs": kernel["lane_gap_unpaired_runs"],
-            "gap_per_run_us": total / runs / 1000 if runs else None,
-            "part_shares": {
-                key: kernel[key] * 100 / total if total else None
-                for key in phase_fields},
-            "successor_admitted_distribution": [
-                kernel[f"lane_successor_admitted_by_completion_{suffix}"]
-                for suffix in successor_bins],
-            "successor_owned_distribution": [
-                kernel[f"lane_successor_owned_by_completion_{suffix}"]
-                for suffix in successor_bins],
-            "owner_read_ms": kernel["lane_gap_owner_read_ns"] / 1e6,
-            "owner_reads": kernel["lane_gap_owner_reads"],
-            "deferred_ack_p99_bin_bound": bound,
-            "host_busy_pct": row.get("host_busy_pct"),
-        })
-    return result
-
-
-def print_lane_gap_table(rows):
-    """Single diagnostic table; never used for exclusion or selection."""
-    if not rows:
-        return
-    phases = HOST_CPU["LANE_GAP_PART_FIELDS"]
-
-    def fmt(value):
-        return "n/a" if value is None else f"{value:.1f}"
-
-    def distribution(values):
-        return "/".join(str(value) for value in values)
-
-    headers = ("scenario", "paired", "foreign", "unpaired", "gap/run us",
-               "foreign ms", "wake", "publish", "no work", "unowned",
-               "staged", "seal", "succ admit", "succ owned", "READ ms/#",
-               "ACK p99 bin", "host busy")
-    records = []
-    for row in rows:
-        records.append((
-            row["scenario"], row["runs"], row["foreign_runs"],
-            row["unpaired_runs"], fmt(row["gap_per_run_us"]),
-            fmt(row["foreign_gap_ms"]),
-            *(fmt(row["part_shares"][key]) + "%" if
-              row["part_shares"][key] is not None else "n/a"
-              for key in phases),
-            distribution(row["successor_admitted_distribution"]),
-            distribution(row["successor_owned_distribution"]),
-            f"{row['owner_read_ms']:.3f}/{row['owner_reads']}",
-            row["deferred_ack_p99_bin_bound"],
-            "n/a" if row["host_busy_pct"] is None else
-            fmt(row["host_busy_pct"]) + "%",
-        ))
-    widths = [max(len(headers[index]),
-                  *(len(str(row[index])) for row in records))
-              for index in range(len(headers))]
-    print("\nSSD lower-lane gap attribution")
-    print("  " + " | ".join(f"{name:<{widths[i]}}"
-                           for i, name in enumerate(headers)))
-    print("  " + "-+-".join("-" * widths[i] for i in range(len(headers))))
-    for row in records:
-        print("  " + " | ".join(f"{str(value):<{widths[i]}}"
-                               for i, value in enumerate(row)))
-    print("  Six phases are % of paired gaps; successor bins are "
-          "0/1/2-3/4-7/8-15/16+; foreign gaps are whole-gap exclusions; "
-          "READ ms/# overlaps the partition; ACK p99 is an inclusive bin "
-          "bound (>1ms open-ended). Descriptive, not a gate.")
 
 
 def pct(candidate, baseline):
@@ -835,8 +728,8 @@ def print_profile(rows):
             continue
         groups.setdefault(row["scenario"].split("#", 1)[0], []).append(row)
 
-    print("\nK=1 critical-path profile (SCREENED repeats only)")
-    header = (f"{'scenario':<12} {'n':>3} {'admit us':>9} {'sched diag':>10} "
+    print("\nWrite-path profile in ms (SCREENED repeats only)")
+    header = (f"{'scenario':<12} {'n':>3} {'sched diag':>10} "
               f"{'prep/copy':>10} {'ord/plan':>9} "
               f"{'pack/crc':>9} {'lower':>9} {'publish':>9} {'post':>8}")
     print(header)
@@ -851,45 +744,15 @@ def print_profile(rows):
         def mean(field):
             return statistics.mean(row[field] for row in usable)
 
-        admit_samples = sum(row["admit_samples"] for row in usable)
-        admit_ms = sum(row["admit_ms"] for row in usable)
-        admit_us = admit_ms * 1000.0 / admit_samples if admit_samples else 0.0
-        print(f"{name:<12} {len(usable):3d} {admit_us:9.2f} "
+        print(f"{name:<12} {len(usable):3d} "
               f"{mean('worker_cpu_ms'):10.2f} "
               f"{mean('prepare_copy_ms'):10.2f} {mean('order_plan_ms'):9.2f} "
               f"{mean('pack_crc_ms'):9.2f} {mean('lw_busy_ms'):9.2f} "
               f"{mean('publish_ms'):9.2f} {mean('post_lower_ms'):8.2f}")
-    print("  admit us = accepted WRITE -> first ordered-worker ownership.")
     print("  sched diag = scheduler-updated runtime deltas; pending execution may be "
           "missed or earlier execution charged at callback boundaries.")
     print("  ACK helper has no dedicated CPU measurement. Phase rows are partial wall time, can overlap and include preemption; "
           "neither these rows nor sched diag establishes total worker CPU.")
-
-    sync_groups = []
-    for name, group in groups.items():
-        usable = [row for row in group
-                  if row["performance_validity"]["performance_usable"]]
-        windows = sum(row["sync4_windows"] for row in usable)
-        if windows:
-            sync_groups.append((name, usable, windows))
-    if sync_groups:
-        print("\nSynchronous four-record cycle")
-        header = (f"{'scenario':<12} {'win':>6} {'cycle us':>10} "
-                  f"{'lower us':>10} {'nonio us':>10} {'reissue us':>11}")
-        print(header)
-        print("-" * len(header))
-        for name, usable, windows in sync_groups:
-            wall = sum(row["sync4_wall_ms"] for row in usable)
-            lower = sum(row["sync4_lower_ms"] for row in usable)
-            nonio = sum(row["sync4_nonio_ms"] for row in usable)
-            samples = sum(row["sync4_reissue_samples"] for row in usable)
-            gaps = sum(row["sync4_reissue_ms"] for row in usable)
-            print(f"{name:<12} {windows:6d} {wall * 1000.0 / windows:10.2f} "
-                  f"{lower * 1000.0 / windows:10.2f} "
-                  f"{nonio * 1000.0 / windows:10.2f} "
-                  f"{(gaps * 1000.0 / samples if samples else 0.0):11.2f}")
-        print("  reissue = previous successful synchronous four-record completion "
-              "to the next successful four-record commit start.")
 
 
 def main():
@@ -1112,8 +975,6 @@ def main():
     finally:
         shutil.rmtree(plan, ignore_errors=True)
     reject_raw_drift(rows)
-    # Derived summaries are identical in the JSON and console paths.
-    lane_gap_rows = lane_gap_table_rows(rows)
     result_name = "latest-calibration.json" if calibration else "latest.json"
     (OUT_DIR / result_name).write_text(
         json.dumps({"head": head, "dirty": bool(dirty),
@@ -1132,7 +993,6 @@ def main():
                     "mixed_measure_ops": args.mixed_ops,
                     "host_load_profile": args.host_load_profile,
                     "content_profile": args.content, "fixture": fixture, "rows": rows,
-                    "lane_gap_attribution": lane_gap_rows,
                     "reports": raw_reports}, sort_keys=True) + "\n")
     print()
     if calibration:
@@ -1142,7 +1002,6 @@ def main():
             print(json.dumps(row, sort_keys=True))
     else:
         print_table(rows)
-        print_lane_gap_table(lane_gap_rows)
         print_profile(rows)
     print(f"\n  Detailed telemetry: {(OUT_DIR / result_name).relative_to(ROOT)} "
           f"(total {time.monotonic() - started:.0f}s)")

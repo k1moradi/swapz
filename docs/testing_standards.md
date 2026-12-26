@@ -204,8 +204,7 @@ These run in the native target (`tests/suites/Makefile`).
   occupancy, forbidden victims and recovery policy. Failed and short relocations must leave
   every counter unchanged.
 - **I/O:** window policy, preparation slots and their lifetime,
-  flush ordering, lower-write aggregation, lane-gap arithmetic and codec errors that
-  race a RAW selection.
+  flush ordering, lower-write aggregation and codec errors that race a RAW selection.
 - **Userspace:** `swapzctl` status parsing and views, primary policy, the mount
   namespace scanner and the late-race start transition. The start transition must
   include an active partition with nonzero `Used`.

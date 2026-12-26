@@ -341,8 +341,6 @@ a source of recovered metadata.
   the module.
 - Wall time in a worker is not CPU time. `sum_exec_runtime` samples are incomplete
   diagnostics. Never add overlapping timers together.
-- The lower-lane gap splits into six phases that sum exactly to the gap. Samples
-  from different profile epochs, failed runs or foreign WRITEs do not pair.
 - INFO output is a stable `key=value` stream. Build large snapshots in bounded
   `GFP_NOIO` memory and report allocation failure instead of inventing values.
 - A Device Mapper message handler returns 1 after filling its reply.

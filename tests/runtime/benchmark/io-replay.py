@@ -1306,7 +1306,6 @@ def run_native_replay(fd, fixture_fd, trace, manifest, path, identity,
                     (stderr or ready or "no READY marker"))
             sampler.start()
             sampler_active = True
-            kernel_write_profile_epoch(path, identity)
             before = lower_stat(identity.get("owned_disk"))
             kernel_write_before = kernel_write_snapshot(path, identity)
             kernel_read_before = kernel_read_snapshot(path, identity)
@@ -1562,10 +1561,6 @@ ONE_PAGE_CLOSE_FIELDS = (
     "win1_read_conflict", "win1_read_unrelated", "win1_discard",
     "win1_preflush", "win1_quantum", "win1_idle", "win1_shutdown",
     "win1_other")
-K1_READY_WAIT_FIELDS = (
-    "k1_ready_wait_windows", "k1_ready_wait_records",
-    "k1_ready_wait_wall_ns", "k1_ready_wait_max_records",
-    "k1_ready_wait_full", "k1_ready_wait_fence", "k1_ready_wait_other")
 PREPARATION_FIELDS = (
     "prep_lower_write_overlap_starts", "prep_wave_kicks",
     "prep_producer_head_claims", "prep_producer_tail_claims",
@@ -1574,7 +1569,7 @@ PREPARATION_FIELDS = (
 WINDOW_INTERVAL_FIELDS = (
     "windows", "one_page_windows", "win1", "win2", "win3_4", "win5_8",
     "win9_16", "win17_64", "gc_victims"
-) + CLOSE_REASON_FIELDS + ONE_PAGE_CLOSE_FIELDS + K1_READY_WAIT_FIELDS
+) + CLOSE_REASON_FIELDS + ONE_PAGE_CLOSE_FIELDS
 DELTA64_FIELDS = (
     "delta64_eligible", "delta64_classifier_pass", "delta64_attempts",
     "delta64_adopted", "delta64_direct_adopted",
@@ -1588,77 +1583,6 @@ DELTA64_FIELDS = (
     "delta64_lz4_payload_bytes_saved", "delta64_transform_calls",
     "delta64_transform_wall_ns", "delta64_wall_ns",
 )
-
-# ID178: passive lower-lane partition, successor and acknowledgement dwell.
-LANE_GAP_PART_FIELDS = (
-    "lane_gap_completion_wake_ns", "lane_gap_publication_ns",
-    "lane_gap_no_work_ns", "lane_gap_admitted_unowned_ns",
-    "lane_gap_staged_held_ns", "lane_gap_seal_ns",
-)
-LANE_SUCCESSOR_BIN_NAMES = ("0", "1", "2_3", "4_7", "8_15", "16_plus")
-LANE_DWELL_BIN_NAMES = (
-    "le_1us", "le_4us", "le_16us", "le_64us",
-    "le_256us", "le_1ms", "gt_1ms",
-)
-LANE_GAP_COUNTER_FIELDS = (
-    "lane_runs_submitted", "lane_gap_runs", "lane_gap_wall_ns",
-    *LANE_GAP_PART_FIELDS, "lane_gap_foreign_runs",
-    "lane_gap_foreign_ns", "lane_gap_unpaired_runs", "lane_gap_invalid",
-    "lane_gap_owner_read_ns", "lane_gap_owner_reads",
-    *(f"lane_successor_{kind}_by_completion_{name}"
-      for kind in ("admitted", "owned") for name in LANE_SUCCESSOR_BIN_NAMES),
-    *(f"ack_dwell_{kind}_{field}"
-      for kind in ("deferred", "immediate")
-      for field in ("count", "ns", *LANE_DWELL_BIN_NAMES)),
-    "upper_write_completed_ok",
-)
-
-
-def validate_lane_gap_counters(counters):
-    """Fail closed on missing/misaligned observational accounting tokens."""
-    required = ("deferred_upper_completion_bios", *LANE_GAP_COUNTER_FIELDS)
-    if any(key not in counters or type(counters[key]) is not int or
-           counters[key] < 0 for key in required):
-        raise ValueError("missing or invalid ID178 lower-lane accounting")
-    if counters["lane_gap_invalid"]:
-        raise ValueError("invalid ID178 gap timestamps")
-    if (counters["lane_gap_wall_ns"] !=
-            sum(counters[key] for key in LANE_GAP_PART_FIELDS)):
-        raise ValueError("inconsistent ID178 six-part conservation")
-    if ((not counters["lane_gap_runs"] and counters["lane_gap_wall_ns"]) or
-            (not counters["lane_gap_foreign_runs"] and
-             counters["lane_gap_foreign_ns"])):
-        raise ValueError("inconsistent ID178 empty gap bucket")
-    measured_gap_ns = (counters["lane_gap_wall_ns"] +
-                       counters["lane_gap_foreign_ns"])
-    if counters["lane_gap_owner_read_ns"] > measured_gap_ns:
-        raise ValueError("ID178 READ overlap exceeds measured gaps")
-    if (counters["lane_gap_runs"] + counters["lane_gap_foreign_runs"] +
-            counters["lane_gap_unpaired_runs"] +
-            counters["lane_gap_invalid"] != counters["lane_runs_submitted"]):
-        raise ValueError("inconsistent ID178 submission accounting")
-    expected = counters["lane_gap_runs"] + counters["lane_gap_foreign_runs"]
-    families = [
-        [counters[f"lane_successor_{kind}_by_completion_{suffix}"]
-         for suffix in LANE_SUCCESSOR_BIN_NAMES]
-        for kind in ("admitted", "owned")
-    ]
-    if any(sum(family) != expected for family in families):
-        raise ValueError("inconsistent ID178 successor histogram")
-    for threshold in range(1, len(LANE_SUCCESSOR_BIN_NAMES)):
-        if sum(families[1][threshold:]) > sum(families[0][threshold:]):
-            raise ValueError("ID178 ordered successor exceeds admission")
-    for kind in ("deferred", "immediate"):
-        count = counters[f"ack_dwell_{kind}_count"]
-        if (sum(counters[f"ack_dwell_{kind}_{suffix}"]
-                for suffix in LANE_DWELL_BIN_NAMES) != count):
-            raise ValueError("inconsistent ID178 acknowledgement dwell histogram")
-    if (counters["ack_dwell_deferred_count"] >
-            counters["deferred_upper_completion_bios"] or
-            counters["ack_dwell_deferred_count"] +
-            counters["ack_dwell_immediate_count"] >
-            counters["upper_write_completed_ok"]):
-        raise ValueError("inconsistent ID178 acknowledgement ownership")
 
 KERNEL_WRITE_COUNTER_FIELDS = (
     "physical_write_reqs", "lz4_wall_ns",
@@ -1680,9 +1604,6 @@ KERNEL_WRITE_COUNTER_FIELDS = (
     "prep_lower_write_end_queued", "prep_lower_write_end_nonempty",
     "pipeline_async_runs", "pipeline_active_wall_ns", "pipeline_finalize_wait_wall_ns",
     "pipeline_post_lower_wall_ns",
-    "write_admit_worker_samples", "write_admit_worker_wall_ns",
-    "sync4_windows", "sync4_wall_ns", "sync4_lower_write_ns",
-    "sync4_nonio_ns", "sync4_reissue_samples", "sync4_reissue_gap_ns",
     "write_wait_le1ms", "write_wait_1to4ms", "write_wait_gt4ms",
     "delta64_prepare_pages", "work_conserving_hand_closes",
     "work_conserving_raw_not_ready", "work_conserving_compressed_ready",
@@ -1695,7 +1616,7 @@ KERNEL_WRITE_COUNTER_FIELDS = (
     "submitter_prepare_cpu_ns", "submitter_lz4_wall_ns",
     "submitter_copy_wall_ns", "submitter_copy_bytes",
     "submitter_crc_wall_ns"
-) + WINDOW_INTERVAL_FIELDS + PREPARATION_FIELDS + DELTA64_FIELDS + LANE_GAP_COUNTER_FIELDS
+) + WINDOW_INTERVAL_FIELDS + PREPARATION_FIELDS + DELTA64_FIELDS
 KERNEL_WRITE_GAUGE_FIELDS = (
     "delta64_rescue", "delta64_prepare_workers",
     "delta64_prepare_active_max", "read_coalesce_max_blocks",
@@ -1709,19 +1630,6 @@ KERNEL_WRITE_FIELDS = KERNEL_WRITE_COUNTER_FIELDS + KERNEL_WRITE_GAUGE_FIELDS
 KERNEL_WRITE_FIELD_NAMES = frozenset(KERNEL_WRITE_FIELDS)
 WRITE_WAIT_BINS = ("write_wait_le1ms", "write_wait_1to4ms",
                    "write_wait_gt4ms")
-
-
-def kernel_write_profile_epoch(path, identity):
-    """Break passive sync4 predecessor linkage at a measurement boundary."""
-    if not identity.get("dm_uuid") or identity.get("dm_target") == "linear":
-        return
-    reset = subprocess.run(
-        ["dmsetup", "message", str(path), "0", "profile_epoch"],
-        text=True, capture_output=True, check=False, timeout=8)
-    if reset.returncode:
-        raise ValueError("owned swapz profiling epoch reset failed")
-    if "profile_epoch=1" not in reset.stdout:
-        raise ValueError("owned swapz profiling epoch reset not acknowledged")
 
 
 def kernel_write_snapshot(path, identity):
@@ -1744,12 +1652,6 @@ def kernel_write_delta(before, after):
                 for key in KERNEL_WRITE_COUNTER_FIELDS}
     if any(value < 0 for value in counters.values()):
         raise ValueError("swapz write telemetry reset during measurement")
-    validate_lane_gap_counters(counters)
-    if counters["sync4_lower_write_ns"] + counters["sync4_nonio_ns"] != \
-            counters["sync4_wall_ns"]:
-        raise ValueError("inconsistent synchronous four-record attribution")
-    if counters["sync4_reissue_samples"] > counters["sync4_windows"]:
-        raise ValueError("invalid synchronous four-record reissue samples")
     if (before["delta64_rescue"] != after["delta64_rescue"] or
             after["delta64_rescue"] not in (0, 1)):
         raise ValueError("invalid or changed swapz delta64 policy")
@@ -1869,18 +1771,9 @@ def kernel_write_delta(before, after):
         raise ValueError("inconsistent swapz timed close-reason accounting")
     if sum(counters[field] for field in ONE_PAGE_CLOSE_FIELDS) != counters["one_page_windows"]:
         raise ValueError("inconsistent swapz timed one-page accounting")
-    k1_reasons = sum(counters[field] for field in (
-        "k1_ready_wait_full", "k1_ready_wait_fence", "k1_ready_wait_other"))
-    if (k1_reasons != counters["k1_ready_wait_windows"] or
-            counters["k1_ready_wait_records"] < counters["k1_ready_wait_windows"] or
-            counters["k1_ready_wait_max_records"] > 64 or
-            (counters["k1_ready_wait_windows"] == 0 and
-             counters["k1_ready_wait_max_records"] != 0) or
-            counters["k1_ready_wait_wall_ns"] >
-            counters["pipeline_finalize_wait_wall_ns"] or
-            counters["pipeline_post_lower_wall_ns"] >
+    if (counters["pipeline_post_lower_wall_ns"] >
             counters["pipeline_active_wall_ns"]):
-        raise ValueError("inconsistent swapz K=1/post-lower attribution")
+        raise ValueError("inconsistent swapz post-lower attribution")
     if (counters["batch_pause_crc_wall_ns"] +
             counters["batch_resume_crc_wall_ns"] !=
             counters["batch_snapshot_crc_wall_ns"]):
@@ -2308,7 +2201,6 @@ def replay(args):
                                         "persistent workers failed before measurement"
                                     ) from exc
                                 lower_inflight_sampler.start()
-                                kernel_write_profile_epoch(path, identity)
                                 before = lower_stat(identity.get("owned_disk"))
                                 kernel_write_before = kernel_write_snapshot(path, identity)
                                 kernel_read_before = kernel_read_snapshot(path, identity)
@@ -2328,7 +2220,6 @@ def replay(args):
                                 for wave in replay_waves:
                                     if wave[0]["phase"] == "measure" and measured_start_ns is None:
                                         lower_inflight_sampler.start()
-                                        kernel_write_profile_epoch(path, identity)
                                         before = lower_stat(identity.get("owned_disk"))
                                         kernel_write_before = kernel_write_snapshot(path, identity)
                                         kernel_read_before = kernel_read_snapshot(path, identity)

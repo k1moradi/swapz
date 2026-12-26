@@ -85,7 +85,6 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 150, 169 | Submitter preparation, bypassed while a lower WRITE is active |
 | 173 | Reacquire READY after losing the RAW race |
 | 174 | Goals per device class |
-| 178 | Passive lower-lane gap attribution |
 | 182 | Btrfs identity by FSID in the private lifecycle test |
 | 183 | ARM64 partition support |
 | none | Tests run with the settings of production. Until 2026-12-26 most loaded safety and speed tests used a retention time that the installed swapz never had |
@@ -141,5 +140,5 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 88 to 92 | Injected write errors are proven by a direct system call on the authenticated mapper |
 | 105, 111, 170 | `make fast_test`, host-noise screen, longer traces |
 | 112, 160 | History plots and independent striped targets: removed, nothing used them |
-| 114, 124, 133, 136, 140 to 142, 144, 146, 151, 154, 155, 157 | Critical-path, wake-up and lock profiling: passive evidence |
+| 114, 124, 133, 136, 140 to 142, 144, 146, 151, 154, 155, 157, 178 | Critical-path, wake-up, lock and lane-gap profiling: questions answered. The probes cost clock reads and locks for each page and were removed |
 | 139, 158 | `null_blk` allocates memory on first write; treat both arms alike |

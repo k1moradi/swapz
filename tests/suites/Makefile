@@ -20,7 +20,7 @@ endif
 CPPFLAGS += -I$(KERNEL)
 
 .PHONY: test-all test-codec test-mapping test-gc test-lower-io test-concurrency test-predictor test-userspace test-replay-helper clean
-PROGRAMS := io-replay-native codec-roundtrip ram-extent zero-write-elision mapping-authority authority-throughput transaction-publication write-verification dead-segment-reclamation dead-proofs map-chunks raw-discard online-packing randomized-authority gc-forbidden-victim gc-cost-accounting gc-recovery-policy gc-rotation gc-engine-rotation gc-high-occupancy flush-ordering lower-write-aggregation window-policy preparation-slots preparation-codec-result preparation-publication-lifetime lane-gap superblock swapzctl-status swapz-primary-policy swapz-primary-mount-namespace
+PROGRAMS := io-replay-native codec-roundtrip ram-extent zero-write-elision mapping-authority authority-throughput transaction-publication write-verification dead-segment-reclamation dead-proofs map-chunks raw-discard online-packing randomized-authority gc-forbidden-victim gc-cost-accounting gc-recovery-policy gc-rotation gc-engine-rotation gc-high-occupancy flush-ordering lower-write-aggregation window-policy preparation-slots preparation-codec-result preparation-publication-lifetime superblock swapzctl-status swapz-primary-policy swapz-primary-mount-namespace
 
 io-replay-native_SRC := $(BENCHMARK)/io-replay-native.c
 io-replay-native_LDLIBS := -pthread
@@ -70,8 +70,6 @@ preparation-codec-result_LDLIBS := -pthread
 preparation-publication-lifetime_SRC := $(NATIVE)/io/preparation-publication-lifetime.c
 preparation-publication-lifetime_HDR := $(KERNEL)/preparation-slots.h $(KERNEL)/codec.h
 preparation-publication-lifetime_LDLIBS := -pthread
-lane-gap_SRC := $(NATIVE)/io/lane-gap.c
-lane-gap_HDR := $(KERNEL)/lane-gap.h $(KERNEL)/codec.h
 superblock_SRC := $(NATIVE)/codec/superblock.c
 superblock_HDR := $(KERNEL)/superblock.h
 swapzctl-status_SRC := $(NATIVE)/userspace/swapzctl-status.c $(USERSPACE)/swapz-primary.c
@@ -186,16 +184,16 @@ test-gc: $(OUT)/gc-forbidden-victim $(OUT)/gc-cost-accounting $(OUT)/gc-recovery
 # Keep the original failed executable's status, not a later Make exit.
 # Direct/sanitizer CI retains the original recipe; only official algorithm
 # qualification supplies the selector for the private development checkpoint.
-test-lower-io: $(OUT)/flush-ordering $(OUT)/lower-write-aggregation $(OUT)/window-policy $(OUT)/preparation-slots $(OUT)/preparation-codec-result $(OUT)/preparation-publication-lifetime $(OUT)/lane-gap
+test-lower-io: $(OUT)/flush-ordering $(OUT)/lower-write-aggregation $(OUT)/window-policy $(OUT)/preparation-slots $(OUT)/preparation-codec-result $(OUT)/preparation-publication-lifetime
 	@if [ "$${SWAPZ_NATIVE_CACHE_MODE:-}" = record ] || \
 	    [ "$${SWAPZ_NATIVE_CACHE_MODE:-}" = resume ]; then \
 	  python3 -B "$(ROOT)/tests/tools/native-resume.py" lower-io \
 	    $(OUT)/flush-ordering $(OUT)/lower-write-aggregation $(OUT)/window-policy \
 	    $(OUT)/preparation-slots $(OUT)/preparation-codec-result \
-	    $(OUT)/preparation-publication-lifetime $(OUT)/lane-gap; \
+	    $(OUT)/preparation-publication-lifetime; \
 	else \
 	  set -e; \
-	  for native_test in flush-ordering lower-write-aggregation window-policy preparation-slots preparation-codec-result preparation-publication-lifetime lane-gap; do \
+	  for native_test in flush-ordering lower-write-aggregation window-policy preparation-slots preparation-codec-result preparation-publication-lifetime; do \
 	    if "$(OUT)/$$native_test"; then :; else \
 	      native_exit_status=$$?; \
 	      printf 'FAIL: native test-lower-io binary=%s exit=%s\n' "$$native_test" "$$native_exit_status" >&2; \

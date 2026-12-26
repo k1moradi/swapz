@@ -521,10 +521,6 @@ ONE_PAGE_CLOSE_LABELS = (
     ("win1_shutdown", "shutdown"), ("win1_other", "other"),
 )
 ONE_PAGE_CLOSE_FIELDS = tuple(field for field, _ in ONE_PAGE_CLOSE_LABELS)
-K1_READY_WAIT_FIELDS = (
-    "k1_ready_wait_windows", "k1_ready_wait_records",
-    "k1_ready_wait_wall_ns", "k1_ready_wait_max_records",
-    "k1_ready_wait_full", "k1_ready_wait_fence", "k1_ready_wait_other")
 KERNEL_READ_FIELDS = ("read_meta_reqs", "read_payload_reqs",
                       "read_payload_blocks", "lower_read_wall_ns",
                       "decode_wall_ns", "read_copy_wall_ns",
@@ -584,7 +580,7 @@ WINDOW_SIZE_FIELDS = (
 # cannot silently drop new telemetry.
 TIMED_WINDOW_COUNTER_FIELDS = (
     WINDOW_SIZE_FIELDS + CLOSE_REASON_FIELDS + ONE_PAGE_CLOSE_FIELDS +
-    K1_READY_WAIT_FIELDS + ("gc_victims",))
+    ("gc_victims",))
 SATURATION_WINDOW_FIELDS = WINDOW_SIZE_FIELDS + ("close_idle",)
 # Product requirement: every emulated-device performance session runs with
 # delta64 rescue + DELTA64_SHUF8 + LZ4 fixed on.
@@ -602,151 +598,6 @@ DELTA64_FIELDS = (
     "delta64_lz4_payload_bytes_saved", "delta64_transform_calls",
     "delta64_transform_wall_ns", "delta64_wall_ns",
 )
-
-# The ID178 field schema matches the actual dmsetup status token names.
-LANE_GAP_PARTS = (
-    "lane_gap_completion_wake_ns", "lane_gap_publication_ns",
-    "lane_gap_no_work_ns", "lane_gap_admitted_unowned_ns",
-    "lane_gap_staged_held_ns", "lane_gap_seal_ns",
-)
-LANE_SUCCESSOR_BINS = ("0", "1", "2_3", "4_7", "8_15", "16_plus")
-LANE_DWELL_BINS = (
-    "le_1us", "le_4us", "le_16us", "le_64us",
-    "le_256us", "le_1ms", "gt_1ms",
-)
-LANE_GAP_FIELDS = (
-    "lane_runs_submitted", "lane_gap_runs", "lane_gap_wall_ns",
-    *LANE_GAP_PARTS, "lane_gap_foreign_runs", "lane_gap_foreign_ns",
-    "lane_gap_unpaired_runs", "lane_gap_invalid",
-    "lane_gap_owner_read_ns", "lane_gap_owner_reads",
-    *(f"lane_successor_{kind}_by_completion_{suffix}"
-      for kind in ("admitted", "owned") for suffix in LANE_SUCCESSOR_BINS),
-    *(f"ack_dwell_{kind}_{field}"
-      for kind in ("deferred", "immediate")
-      for field in ("count", "ns", *LANE_DWELL_BINS)),
-    "upper_write_completed_ok",
-)
-
-
-def lane_gap_record(kernel):
-    """Return a descriptive timed snapshot, or None when unavailable.
-
-    io-replay already fails a session closed on missing or inconsistent ID178
-    tokens, and the timed-telemetry gates require every KERNEL_WRITE_FIELDS
-    entry. A descriptive copy must never abort report generation itself.
-    """
-    if not isinstance(kernel, dict) or any(
-            type(kernel.get(key)) is not int for key in LANE_GAP_FIELDS):
-        return None
-    return {key: kernel[key] for key in LANE_GAP_FIELDS}
-
-
-def lane_gap_dwell_p99_bound(kernel):
-    if not kernel:
-        return "n/a"
-    total = kernel["ack_dwell_deferred_count"]
-    if not total:
-        return "n/a"
-    rank = (total * 99 + 99) // 100
-    running = 0
-    for suffix, bound in zip(
-            LANE_DWELL_BINS,
-            ("<=1us", "<=4us", "<=16us", "<=64us",
-             "<=256us", "<=1ms", ">1ms")):
-        running += kernel[f"ack_dwell_deferred_{suffix}"]
-        if running >= rank:
-            return bound
-    return "INVALID"
-
-
-def lane_gap_attribution_rows(benchmarks):
-    """One descriptive row per requested storage/fast-mixed swapz arm."""
-    selected = []
-    envelope_sessions = benchmarks.get("storage_envelope_sessions", [])
-    for name, key in (("SATA", "sata_ssd"), ("NVMe4", "nvme_gen4"),
-                      ("NVMe5", "nvme_gen5")):
-        session = next((row for row in envelope_sessions
-                        if row.get("envelope") == key and
-                        row.get("status") == "PASS"), None)
-        arm = (session or {}).get("arms", {}).get("swapz", {})
-        selected.append((name, arm))
-    fast = next((row for row in benchmarks.get("sessions", [])
-                 if row.get("regime") == "ssd_emulated" and
-                 row.get("async_prepare") == 1 and
-                 row.get("status") == "PASS"), None)
-    selected.append(("fast mixed", (fast or {}).get("arms", {}).get("swapz", {})))
-    rows = []
-    for name, arm in selected:
-        counters = arm.get("lane_gap")
-        if not counters:
-            continue
-        runs = counters["lane_gap_runs"]
-        total_gap = counters["lane_gap_wall_ns"]
-        host = (arm.get("host_cpu") or {}).get("busy_fraction")
-        rows.append({
-            "envelope": name,
-            "runs": runs,
-            "foreign_runs": counters["lane_gap_foreign_runs"],
-            "foreign_gap_ms": counters["lane_gap_foreign_ns"] / 1e6,
-            "unpaired_runs": counters["lane_gap_unpaired_runs"],
-            "gap_per_run_us": total_gap / runs / 1000 if runs else None,
-            "part_shares": {
-                key: counters[key] / total_gap * 100 if total_gap else None
-                for key in LANE_GAP_PARTS
-            },
-            "successor_admitted_distribution": [
-                counters[f"lane_successor_admitted_by_completion_{suffix}"]
-                for suffix in LANE_SUCCESSOR_BINS
-            ],
-            "successor_owned_distribution": [
-                counters[f"lane_successor_owned_by_completion_{suffix}"]
-                for suffix in LANE_SUCCESSOR_BINS
-            ],
-            "owner_read_ms": counters["lane_gap_owner_read_ns"] / 1e6,
-            "owner_reads": counters["lane_gap_owner_reads"],
-            "deferred_ack_p99_bin_bound": lane_gap_dwell_p99_bound(counters),
-            "host_busy_pct": host * 100 if type(host) in (float, int) else None,
-        })
-    return rows
-
-
-def print_lane_gap_attribution(rows):
-    """Descriptive only: no goal, policy or qualification verdict."""
-    if not rows:
-        return
-
-    def number(value, suffix=""):
-        return "n/a" if value is None else f"{value:.1f}{suffix}"
-
-    def distribution(values):
-        return "/".join(str(value) for value in values)
-
-    table_rows = []
-    for row in rows:
-        shares = row["part_shares"]
-        table_rows.append((
-            row["envelope"], row["runs"], row["foreign_runs"],
-            row["unpaired_runs"], number(row["gap_per_run_us"]),
-            number(row["foreign_gap_ms"]),
-            *[number(shares[key], "%") for key in LANE_GAP_PARTS],
-            distribution(row["successor_admitted_distribution"]),
-            distribution(row["successor_owned_distribution"]),
-            f"{row['owner_read_ms']:.3f}/{row['owner_reads']}",
-            row["deferred_ack_p99_bin_bound"],
-            number(row["host_busy_pct"], "%"),
-        ))
-    print_table(
-        "SSD lower-lane gap attribution",
-        ("envelope", "paired", "foreign", "unpaired", "gap/run us",
-         "foreign ms", "wake", "publish", "no work", "unowned", "staged",
-         "seal", "succ admit", "succ owned", "READ ms/#", "ACK p99 bin",
-         "host busy"),
-        table_rows)
-    print("  Six phases are % of paired gaps. Successor bins are "
-          "0/1/2-3/4-7/8-15/16+ at prior t0; foreign gaps are whole-gap "
-          "exclusions. READ ms/# overlaps the gap partition. ACK p99 is an "
-          "inclusive bin upper bound (>1ms is open-ended). Descriptive only.")
-
 
 KERNEL_WRITE_FIELDS = (
     "physical_write_reqs", "lz4_wall_ns",
@@ -770,9 +621,6 @@ KERNEL_WRITE_FIELDS = (
     "prep_lower_write_end_nonempty", "pipeline_async_runs",
     "pipeline_active_wall_ns", "pipeline_finalize_wait_wall_ns",
     "pipeline_post_lower_wall_ns",
-    "write_admit_worker_samples", "write_admit_worker_wall_ns",
-    "sync4_windows", "sync4_wall_ns", "sync4_lower_write_ns",
-    "sync4_nonio_ns", "sync4_reissue_samples", "sync4_reissue_gap_ns",
     "write_wait_le1ms", "write_wait_1to4ms",
     "write_wait_gt4ms", "delta64_prepare_pages",
     "delta64_rescue", "delta64_prepare_workers",
@@ -787,7 +635,7 @@ KERNEL_WRITE_FIELDS = (
     "submitter_prepare_cpu_ns", "submitter_lz4_wall_ns",
     "submitter_copy_wall_ns", "submitter_copy_bytes",
     "submitter_crc_wall_ns"
-) + TIMED_WINDOW_COUNTER_FIELDS + PREPARATION_FIELDS + DELTA64_FIELDS + LANE_GAP_FIELDS + (
+) + TIMED_WINDOW_COUNTER_FIELDS + PREPARATION_FIELDS + DELTA64_FIELDS + (
     "work_conserving_hand_closes",
     "work_conserving_raw_not_ready", "work_conserving_compressed_ready",
     "work_conserving_raw_ready", "prep_late_results_discarded")
@@ -1215,16 +1063,9 @@ def timed_window_error(record):
         return "timed window close-reason accounting is inconsistent"
     if sum(record[field] for field in ONE_PAGE_CLOSE_FIELDS) != record["one_page_windows"]:
         return "timed one-page close-reason accounting is inconsistent"
-    if (sum(record[field] for field in (
-            "k1_ready_wait_full", "k1_ready_wait_fence",
-            "k1_ready_wait_other")) != record["k1_ready_wait_windows"] or
-            record["k1_ready_wait_records"] < record["k1_ready_wait_windows"] or
-            record["k1_ready_wait_max_records"] > 64 or
-            record["k1_ready_wait_wall_ns"] >
-            record["pipeline_finalize_wait_wall_ns"] or
-            record["pipeline_post_lower_wall_ns"] >
+    if (record["pipeline_post_lower_wall_ns"] >
             record["pipeline_active_wall_ns"]):
-        return "timed K=1/post-lower attribution is inconsistent"
+        return "timed post-lower attribution is inconsistent"
     if (record["batch_pause_crc_wall_ns"] +
             record["batch_resume_crc_wall_ns"] !=
             record["batch_snapshot_crc_wall_ns"]):
@@ -5713,7 +5554,6 @@ def parse_sessions(output):
                     "host_cpu": host_cpu_record(obj),
                     "workload_opportunity": workload_opportunity_record(obj),
                     "kernel_write_path": obj.get("kernel_write_path"),
-                    "lane_gap": lane_gap_record(obj.get("kernel_write_path")),
                     "kernel_read_path": obj.get("kernel_read_path"),
                     "packed_read": None,
                 }
@@ -5834,7 +5674,6 @@ def parse_storage_envelope_sessions(output):
             "lower_inflight": lower_inflight_record(obj),
             "host_cpu": host_cpu_record(obj),
             "kernel_write_path": obj.get("kernel_write_path"),
-            "lane_gap": lane_gap_record(obj.get("kernel_write_path")),
         }
     return sessions
 
@@ -5927,9 +5766,6 @@ def storage_envelope_verdict(sessions):
             "bandwidth_opportunity_capture_fraction": capture,
             "swapz_write_depth_peak": inflight.get("write_peak"),
             "swapz_write_depth_mean": inflight.get("write_time_weighted"),
-            "k1_ready_wait_windows": kernel.get("k1_ready_wait_windows"),
-            "k1_ready_wait_max_records": kernel.get("k1_ready_wait_max_records"),
-            "k1_ready_wait_fraction": wall_fraction("k1_ready_wait_wall_ns"),
             "run_slot_active_fraction": wall_fraction("pipeline_active_wall_ns"),
             "post_lower_hold_fraction": wall_fraction("pipeline_post_lower_wall_ns"),
             "preparation_wait_fraction": wall_fraction("prep_wait_wall_ns"),
@@ -6515,7 +6351,6 @@ def parse_write_saturation(output):
                 "lower_inflight": lower_inflight_record(obj),
                 "host_cpu": host_cpu_record(obj),
                 "kernel_write_path": obj.get("kernel_write_path"),
-                "lane_gap": lane_gap_record(obj.get("kernel_write_path")),
             }
             for field in ("source_sha", "fixture_sha256", "trace_sha256"):
                 if obj.get(field):
@@ -6900,11 +6735,6 @@ def benchmark_verdicts(sessions):
                        record["engine_publish_crc_wall_ns"] +
                            record["engine_publish_auth_wall_ns"] !=
                            record["engine_publish_wall_ns"] or
-                       record["sync4_lower_write_ns"] +
-                           record["sync4_nonio_ns"] !=
-                           record["sync4_wall_ns"] or
-                       record["sync4_reissue_samples"] >
-                           record["sync4_windows"] or
                        timed_window_error(record) is not None or
                        record["prep_lower_write_start_nonempty"] >
                            record["prep_lower_write_samples"] or
@@ -7085,8 +6915,7 @@ def benchmark_verdicts(sessions):
                 key: statistics.mean(row["kernel_counter_delta"][key]
                                      for row in rows)
                 for key in (("windows", "one_page_windows", "gc_victims") +
-                            K1_READY_WAIT_FIELDS + CLOSE_REASON_FIELDS +
-                            ONE_PAGE_CLOSE_FIELDS)
+                            CLOSE_REASON_FIELDS + ONE_PAGE_CLOSE_FIELDS)
             },
             "preparation_counters": {
                 key: statistics.mean(row["kernel_counter_delta"][key]
@@ -7482,13 +7311,6 @@ def print_bench(result):
                              raw["swap_in_read_p99_ms"]), True),
         ))
         print(f"  {label} vs raw: {direction} mean directions; not a paired confidence verdict.")
-        counters = data["kernel_counters"]
-        def counter_ms(field):
-            value = counters.get(field)
-            return (f"{value / 1_000_000:.1f}"
-                    if isinstance(value, (int, float)) else "N/A")
-        print(f"  {label} K=1 ready-run wait: "
-              f"{counter_ms('k1_ready_wait_wall_ns')} ms")
         if regime == "ssd_emulated":
             interval = data["criteria"]["async_vs_sync"]["paired_95pct_ci"]
             status = ("overlaps zero" if interval["low"] <= 0 <= interval["high"]
@@ -7550,9 +7372,6 @@ def print_bench(result):
     print("  Resource, lifecycle, GC, lower READ and full telemetry: test_results.json.")
     if result.get("overall") not in (None, "PASS"):
         print(f"  Overall gate remains {result['overall']}; partial performance is not promotion.")
-    # ID178 attribution is required in the normal operator output too.
-    print_lane_gap_attribution(
-        result["benchmarks"].get("lane_gap_attribution", []))
 
 
 def git_result(command, *, data=None, timeout=15, env=None):
@@ -9440,8 +9259,7 @@ def _run_qualification(args, sync_result):
                        "write_saturation_sessions": [],
                        "write_saturation": {"overall": "NOT_RUN"},
                        "storage_envelope_sessions": [],
-                       "storage_envelopes": {"overall": "NOT_RUN"},
-                       "lane_gap_attribution": []},
+                       "storage_envelopes": {"overall": "NOT_RUN"}},
         "overall": "INCOMPLETE"
     }
     make_cmd, parallelism = make_invocation()
@@ -10055,8 +9873,6 @@ def _run_qualification(args, sync_result):
               "INCOMPLETE / not a fresh qualification", flush=True)
     print_rootless_timing_summary(result["stages"])
     print_owned_pair_phase_time_summary(result["benchmarks"])
-    result["benchmarks"]["lane_gap_attribution"] = lane_gap_attribution_rows(
-        result["benchmarks"])
     result["benchmarks"]["goal_scorecard"] = goal_scorecard(result)
     report_error = None
     try:

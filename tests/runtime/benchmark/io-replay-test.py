@@ -520,141 +520,6 @@ class PairReplayContract(unittest.TestCase):
             libc.prctl.assert_called_once_with(4, 0, 0, 0, 0)
             libc.mlockall.assert_called_once_with(3)
 
-    def test_id178_replay_conservation_and_fail_closed_fields(self):
-        import runpy
-        replay = runpy.run_path(str(SCRIPT))
-        check = replay["validate_lane_gap_counters"]
-        values = {field: 0 for field in replay["LANE_GAP_COUNTER_FIELDS"]}
-        values["deferred_upper_completion_bios"] = 1
-        values["upper_write_completed_ok"] = 1
-        values["lane_runs_submitted"] = 1
-        values["lane_gap_runs"] = 1
-        values["lane_gap_wall_ns"] = 60
-        values["lane_gap_owner_read_ns"] = 20
-        values["lane_gap_owner_reads"] = 2
-        for field in replay["LANE_GAP_PART_FIELDS"]:
-            values[field] = 10
-        values["lane_successor_admitted_by_completion_1"] = 1
-        values["lane_successor_owned_by_completion_0"] = 1
-        values["ack_dwell_deferred_count"] = 1
-        values["ack_dwell_deferred_ns"] = 1001
-        values["ack_dwell_deferred_le_4us"] = 1
-        check(values)
-        for key, bad in (
-                ("lane_gap_wall_ns", 61),
-                ("lane_gap_owner_read_ns", 61),
-                ("lane_gap_invalid", 1),
-                ("lane_runs_submitted", 2),
-                ("lane_successor_owned_by_completion_16_plus", 1),
-                ("ack_dwell_deferred_count", 2),
-                ("ack_dwell_deferred_le_4us", 0),
-                ("ack_dwell_immediate_count", 1)):
-            trial = {**values, key: bad}
-            with self.subTest(key=key), self.assertRaises(ValueError):
-                check(trial)
-        for key in replay["LANE_GAP_COUNTER_FIELDS"]:
-            trial = values.copy()
-            del trial[key]
-            with self.subTest(missing=key), self.assertRaises(ValueError):
-                check(trial)
-        for trial in (
-                {**values, "lane_gap_runs": 0},
-                {**values, "lane_gap_foreign_ns": 1}):
-            with self.assertRaises(ValueError):
-                check(trial)
-        # Foreign gaps have successor bins but no six-part contribution.
-        foreign = values.copy()
-        foreign.update(lane_gap_runs=0, lane_gap_wall_ns=0,
-                       lane_gap_foreign_runs=1, lane_gap_foreign_ns=70)
-        for key in replay["LANE_GAP_PART_FIELDS"]:
-            foreign[key] = 0
-        check(foreign)
-
-    def test_id178_report_table_bins_and_host_cpu(self):
-        import contextlib
-        import importlib.util
-        import io
-        spec = importlib.util.spec_from_file_location(
-            "swapz_lane_gap_reporter", SCRIPT.parents[2] / "tools/run-tests.py")
-        reporter = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(reporter)
-        values = {field: 0 for field in reporter.LANE_GAP_FIELDS}
-        values.update(lane_gap_runs=2, lane_gap_wall_ns=20000,
-                      lane_gap_completion_wake_ns=2000,
-                      lane_gap_publication_ns=2000,
-                      lane_gap_no_work_ns=4000,
-                      lane_gap_admitted_unowned_ns=4000,
-                      lane_gap_staged_held_ns=4000,
-                      lane_gap_seal_ns=4000,
-                      lane_gap_foreign_runs=1, lane_gap_foreign_ns=5000,
-                      lane_gap_unpaired_runs=1,
-                      lane_gap_owner_read_ns=3000, lane_gap_owner_reads=2,
-                      lane_successor_admitted_by_completion_0=1,
-                      lane_successor_admitted_by_completion_1=1,
-                      lane_successor_admitted_by_completion_2_3=1,
-                      lane_successor_owned_by_completion_0=2,
-                      lane_successor_owned_by_completion_1=1,
-                      ack_dwell_deferred_count=2,
-                      ack_dwell_deferred_le_16us=1,
-                      ack_dwell_deferred_le_64us=1)
-        arm = {"lane_gap": values, "host_cpu": {"busy_fraction": .45}}
-        failed = {"lane_gap": {**values, "lane_gap_runs": 99},
-                  "host_cpu": {"busy_fraction": .9}}
-        benchmarks = {
-            # A failed session never supplies a descriptive row.
-            "storage_envelope_sessions": [
-                {"envelope": "sata_ssd", "status": "FAIL",
-                 "arms": {"swapz": failed}},
-                {"envelope": "sata_ssd", "status": "PASS",
-                 "arms": {"swapz": arm}},
-                {"envelope": "nvme_gen4", "status": "PASS",
-                 "arms": {"swapz": arm}},
-                {"envelope": "nvme_gen5", "status": "PASS",
-                 "arms": {"swapz": arm}}],
-            "sessions": [{"regime": "ssd_emulated", "async_prepare": 1,
-                          "status": "PASS", "arms": {"swapz": arm}}],
-        }
-        rows = reporter.lane_gap_attribution_rows(benchmarks)
-        self.assertEqual(len(rows), 4)
-        self.assertEqual(rows[0]["runs"], 2)
-        # Descriptive parsing is UNAVAILABLE on a missing token, never fatal;
-        # io-replay and the timed-telemetry gates fail such sessions closed.
-        incomplete = dict(values)
-        del incomplete["lane_gap_seal_ns"]
-        self.assertIsNone(reporter.lane_gap_record(incomplete))
-        self.assertIsNone(reporter.lane_gap_record(None))
-        self.assertEqual(reporter.lane_gap_record(values)["lane_gap_runs"], 2)
-        self.assertEqual(rows[0]["gap_per_run_us"], 10)
-        self.assertEqual(rows[0]["foreign_runs"], 1)
-        self.assertEqual(rows[0]["foreign_gap_ms"], .005)
-        self.assertEqual(rows[0]["unpaired_runs"], 1)
-        self.assertEqual(rows[0]["successor_admitted_distribution"],
-                         [1, 1, 1, 0, 0, 0])
-        self.assertEqual(rows[0]["successor_owned_distribution"],
-                         [2, 1, 0, 0, 0, 0])
-        self.assertEqual(rows[0]["owner_read_ms"], .003)
-        self.assertEqual(rows[0]["owner_reads"], 2)
-        self.assertEqual(rows[0]["deferred_ack_p99_bin_bound"], "<=64us")
-        self.assertEqual(rows[0]["host_busy_pct"], 45)
-        stream = io.StringIO()
-        with contextlib.redirect_stdout(stream):
-            reporter.print_lane_gap_attribution(rows)
-        self.assertIn("SSD lower-lane gap attribution", stream.getvalue())
-        self.assertIn("1/1/1/0/0/0", stream.getvalue())
-        self.assertIn("0.003/2", stream.getvalue())
-        self.assertIn("<=64us", stream.getvalue())
-
-        fast_spec = importlib.util.spec_from_file_location(
-            "swapz_lane_gap_fast", SCRIPT.parents[2] / "tools/fast-test.py")
-        fast = importlib.util.module_from_spec(fast_spec)
-        fast_spec.loader.exec_module(fast)
-        fast_rows = fast.lane_gap_table_rows([{
-            "scenario": "nvme5-mixed", "lane_gap": values,
-            "host_busy_pct": 45.0}])
-        self.assertEqual(fast_rows[0]["successor_owned_distribution"],
-                         [2, 1, 0, 0, 0, 0])
-        self.assertEqual(fast_rows[0]["owner_reads"], 2)
-
 
     def test_linear_calibration_rejects_foreign_or_offset_backing(self):
         import runpy
@@ -1578,11 +1443,6 @@ class PairReplayContract(unittest.TestCase):
             "prep_wait_wall_ns": 510,
             "prep_lower_write_overlap_ns": 5020,
             "pipeline_finalize_wait_wall_ns": 9000,
-            "k1_ready_wait_windows": 1,
-            "k1_ready_wait_records": 8,
-            "k1_ready_wait_wall_ns": 7000,
-            "k1_ready_wait_max_records": 8,
-            "k1_ready_wait_full": 1,
             "windows": 4,
             "close_idle": 4,
             "prep_lower_write_samples": 7,
@@ -1745,10 +1605,6 @@ class PairReplayContract(unittest.TestCase):
         self.assertEqual(delta["prep_wait_wall_ns"], 500)
         self.assertEqual(delta["prep_lower_write_overlap_ns"], 5000)
         self.assertEqual(delta["pipeline_finalize_wait_wall_ns"], 9000)
-        self.assertEqual(delta["k1_ready_wait_windows"], 1)
-        self.assertEqual(delta["k1_ready_wait_records"], 8)
-        self.assertEqual(delta["k1_ready_wait_wall_ns"], 7000)
-        self.assertEqual(delta["k1_ready_wait_full"], 1)
 
         with self.assertRaisesRegex(ValueError, "reset"):
             module.kernel_write_delta(after, before)
@@ -1770,9 +1626,9 @@ class PairReplayContract(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "queue attribution"):
             module.kernel_write_delta(
                 before, dict(after, prep_lower_write_start_nonempty=8))
-        with self.assertRaisesRegex(ValueError, "K=1/post-lower"):
+        with self.assertRaisesRegex(ValueError, "post-lower"):
             module.kernel_write_delta(
-                before, dict(after, k1_ready_wait_full=2))
+                before, dict(after, pipeline_post_lower_wall_ns=10**12))
         with self.assertRaisesRegex(ValueError, "READ coalescing cap"):
             module.kernel_write_delta(
                 before, dict(after, read_coalesce_max_blocks=4))

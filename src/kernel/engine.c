@@ -25,6 +25,29 @@ static unsigned long long swapz_engine_elapsed_ns(unsigned long long start,
 	return end >= start ? end - start : 0;
 }
 
+/* The native tests watch the order of sealing, lower WRITE and publication. */
+static void swapz_observe_sealed(struct swapz_engine *engine, swapz_u8 pages)
+{
+#ifndef __KERNEL__
+	if (engine->io.write_sealed)
+		engine->io.write_sealed(engine->io.opaque, pages);
+#else
+	(void)engine;
+	(void)pages;
+#endif
+}
+
+static void swapz_observe_published(struct swapz_engine *engine, swapz_u8 pages)
+{
+#ifndef __KERNEL__
+	if (engine->io.write_published)
+		engine->io.write_published(engine->io.opaque, pages);
+#else
+	(void)engine;
+	(void)pages;
+#endif
+}
+
 static int swapz_page_valid(const struct swapz_compressed_page *page);
 
 static int swapz_bind_appended_record(struct swapz_engine *engine,
@@ -1366,8 +1389,7 @@ static int swapz_engine_write_window_planned(struct swapz_engine *engine,
 		 * mappings unless ALL blocks completed.
 		 */
 		engine->submitted_blocks += blocks;
-		if (engine->io.write_sealed)
-			engine->io.write_sealed(engine->io.opaque, take);
+		swapz_observe_sealed(engine, take);
 		error = engine->io.write_extent(engine->io.opaque,
 						tx->start_block, blocks,
 						engine->write_scratch, &completed);
@@ -1397,8 +1419,7 @@ static int swapz_engine_write_window_planned(struct swapz_engine *engine,
 			phase_start, swapz_engine_now_ns());
 		if (error)
 			return error;
-		if (engine->io.write_published)
-			engine->io.write_published(engine->io.opaque, take);
+		swapz_observe_published(engine, take);
 		entry += take;
 		*committed_pages = entry;
 		continue;
@@ -1899,8 +1920,7 @@ int swapz_engine_write_window_batched(struct swapz_engine *e,
 			return -EUCLEAN;
 
 		e->submitted_blocks += run.blocks;
-		if (e->io.write_sealed)
-			e->io.write_sealed(e->io.opaque, prepared);
+		swapz_observe_sealed(e, prepared);
 		error = e->io.write_run(e->io.opaque, run.start_block, run.blocks,
 					run.bytes, &completed);
 		if (completed > run.blocks) {
@@ -1929,8 +1949,7 @@ int swapz_engine_write_window_batched(struct swapz_engine *e,
 		}
 		if (published != prepared)
 			return -EUCLEAN;
-		if (e->io.write_published)
-			e->io.write_published(e->io.opaque, published);
+		swapz_observe_published(e, published);
 	}
 	return 0;
 }

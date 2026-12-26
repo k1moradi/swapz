@@ -1122,8 +1122,6 @@ def run(args):
                     warmup_phase_start_ns + warmup_wall_ns)
 
                 pre_quiet = quiet_window()
-                if identity.get("dm_uuid"):
-                    REPLAY["kernel_write_profile_epoch"](target, identity)
 
                 # Warmup is complete before any qualification boundary.
                 # Start the observer first, then take worker/lower/target

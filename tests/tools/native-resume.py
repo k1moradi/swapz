@@ -25,7 +25,7 @@ SUITES = {
     "lower-io": (
         "flush-ordering", "lower-write-aggregation", "window-policy",
         "preparation-slots", "preparation-codec-result",
-        "preparation-publication-lifetime", "lane-gap"),
+        "preparation-publication-lifetime"),
 }
 MAX_NATIVE_FILE_BYTES = 512 * 1024 * 1024
 

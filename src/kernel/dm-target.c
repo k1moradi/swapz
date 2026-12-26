@@ -42,7 +42,6 @@
 #include "gc-recovery-policy.h"
 #include "flush-qual.h"
 #include "window-policy.h"
-#include "lane-gap.h"
 #include "trim-policy.h"
 #include "readahead-policy.h"
 #include "preparation-slots.h"
@@ -294,8 +293,6 @@ struct swapz_inflight_write {
 	u64 lower_start_ns;
 	u64 lower_end_ns;
 	u64 commit_start_ns;
-	/* ID178 profiling generation captured around lower_start_ns (t4). */
-	u64 lane_epoch;
 	u64 prepare_nonio_ns;
 };
 
@@ -390,19 +387,6 @@ struct swapz_read_slot {
 	u64 decode_wall_ns;
 };
 
-/*
- * Owner-local ID178 ACK histogram collection. A pointer to this stack record
- * is attached only while its completed BIO is exclusively owned by one ACK
- * delivery loop; it is never consulted after bio_endio() frees that BIO.
- * One cohort timestamp avoids a hot per-BIO clock read on delivery.
- */
-struct swapz_ack_dwell_batch {
-	u64 delivered_ns;
-	u64 count[2];
-	u64 duration_ns[2];
-	u64 bins[2][SWAPZ_LANE_DWELL_BINS];
-};
-
 struct swapz_bio_ref {
 	struct list_head list;
 	struct bio *bio;
@@ -419,14 +403,6 @@ struct swapz_bio_ref {
 	 */
 	atomic_t preparation_submitter_active;
 	struct swapz_dm *preparation_ctx;
-	/* Passive profiling: accepted WRITE -> first ordered-worker ownership. */
-	u64 admitted_ns;
-	/* ID178 independent admission/ownership marks. Do not alter ID114. */
-	u64 lane_admitted_ns;
-	u64 lane_owned_ns;
-	u64 published_ns;
-	bool published_deferred;
-	struct swapz_ack_dwell_batch *ack_batch;
 	int preparation_error;
 };
 
@@ -575,55 +551,6 @@ struct swapz_dm {
 	u64 work_conserving_raw_not_ready;
 	u64 work_conserving_compressed_ready;
 	u64 work_conserving_raw_ready;
-	/*
-	 * ID178 chronology and gap partitions: solely ordered_owner owned,
-	 * except profile_epoch may WRITE_ONCE(lane_prev_valid, false).
-	 * The asynchronous callback only publishes inflight->lower_end_ns.
-	 */
-	atomic64_t lane_profile_epoch;
-	u64 lane_prev_epoch;
-	u64 lane_prev_done_ns;
-	u64 lane_prev_owner_ns;
-	u64 lane_prev_published_ns;
-	bool lane_prev_valid;
-	/* End of the latest non-run lower WRITE (GC, single-page RAW, other). */
-	u64 lane_foreign_write_end_ns;
-	/* A foreground window flush is driving the synchronous engine. */
-	bool lane_sync_window;
-	/* The engine sealed lane_sync_run_pages; the next lower WRITE is it. */
-	bool lane_sync_run_pending;
-	u64 lane_sync_epoch;
-	/* t3: when sealing of the next synchronous run started. */
-	u64 lane_sync_seal_ns;
-	u64 lane_sync_done_ns;
-	swapz_u8 lane_sync_published_pages;
-	swapz_u8 lane_sync_run_pages;
-	u64 lane_gap_pending_owner_read_ns;
-	u64 lane_gap_pending_owner_reads;
-	u64 lane_runs_submitted;
-	u64 lane_gap_runs;
-	u64 lane_gap_wall_ns;
-	u64 lane_gap_completion_wake_ns;
-	u64 lane_gap_publication_ns;
-	u64 lane_gap_no_work_ns;
-	u64 lane_gap_admitted_unowned_ns;
-	u64 lane_gap_staged_held_ns;
-	u64 lane_gap_seal_ns;
-	u64 lane_gap_foreign_runs;
-	u64 lane_gap_foreign_ns;
-	u64 lane_gap_unpaired_runs;
-	u64 lane_gap_invalid;
-	u64 lane_gap_successor_admitted_by_completion[SWAPZ_LANE_SUCCESSOR_BINS];
-	u64 lane_gap_successor_owned_by_completion[SWAPZ_LANE_SUCCESSOR_BINS];
-	u64 lane_gap_owner_read_ns;
-	u64 lane_gap_owner_reads;
-	/* Completion may run on completion_work concurrently with the worker. */
-	atomic64_t ack_dwell_deferred_count;
-	atomic64_t ack_dwell_deferred_ns;
-	atomic64_t ack_dwell_deferred_bins[SWAPZ_LANE_DWELL_BINS];
-	atomic64_t ack_dwell_immediate_count;
-	atomic64_t ack_dwell_immediate_ns;
-	atomic64_t ack_dwell_immediate_bins[SWAPZ_LANE_DWELL_BINS];
 	/* Ordered-worker-owned EWMA of successful lower-WRITE service time. */
 	u64 lower_write_service_ewma_ns;
 	/* Per-block lower-WRITE service and per-page ordered LZ4 EWMAs. */
@@ -762,15 +689,6 @@ struct swapz_dm {
 	/* Time after an asynchronous lower WRITE callback until the ordered owner
 	 * finishes publication/abort and releases the immutable run slot. */
 	u64 pipeline_post_lower_wall_ns;
-	/* ID38 passive evidence: a nonempty ready window reached flush while
-	 * the sole immutable lower run was genuinely unfinished. */
-	u64 k1_ready_wait_windows;
-	u64 k1_ready_wait_records;
-	u64 k1_ready_wait_wall_ns;
-	u64 k1_ready_wait_max_records;
-	u64 k1_ready_wait_full;
-	u64 k1_ready_wait_fence;
-	u64 k1_ready_wait_other;
 	/* From lower submission to the end of publication. */
 	u64 pipeline_active_wall_ns;
 	u64 window_records_total;
@@ -896,22 +814,6 @@ struct swapz_dm {
 	 */
 	u64 ordered_worker_wall_ns;
 	u64 ordered_worker_cpu_ns;
-	/*
-	 * ID114 passive K=1 profiling. These counters never participate in
-	 * scheduling or representation choice. Admission timing ends when the
-	 * ordered worker first owns the WRITE descriptor. sync4 timing covers
-	 * only a successful four-record synchronous window; the reissue gap is
-	 * previous successful sync4 completion -> next successful sync4 start.
-	 */
-	u64 write_admit_worker_samples;
-	u64 write_admit_worker_wall_ns;
-	u64 sync4_windows;
-	u64 sync4_wall_ns;
-	u64 sync4_lower_write_ns;
-	u64 sync4_nonio_ns;
-	u64 sync4_reissue_samples;
-	u64 sync4_reissue_gap_ns;
-	u64 sync4_last_done_ns;
 	u64 ordered_crc_wall_ns;
 	/* Completed synchronous lower WRITE callbacks by wall-wait duration;
 	 * nested in lower_write_wall_ns, not hardware command latency. */
@@ -1119,336 +1021,6 @@ static int swapz_wait_raw_selected_preparation(struct bio *bio)
 	return error < 0 ? error : 0;
 }
 
-/*
- * ID178: only the ordered worker, holding ordered_owner, calls these
- * chronology helpers. The callback sets lower_end_ns, never the
- * predecessor or any partition counter. There are no new waits or locks.
- */
-/*
- * A lower WRITE that is not a K=1 window run (GC relocation, the single-page
- * RAW fallback) occupies the lane. Record when it ended: a gap whose
- * predecessor completed before that end is foreign as a whole. A timestamp,
- * unlike a flag, also covers a foreign WRITE issued after a predecessor's
- * lower completion but before its publication, while no predecessor is valid.
- */
-static void swapz_lane_gap_note_foreign_write(struct swapz_dm *ctx,
-					      u64 end_ns)
-{
-	ctx->lane_foreign_write_end_ns = end_ns;
-}
-
-static void swapz_lane_gap_publish(struct swapz_dm *ctx, u64 epoch,
-				  u64 done_ns, u64 observed_ns, u64 published_ns,
-				  bool success)
-{
-	/*
-	 * The epoch is captured before t4. A concurrent profile_epoch may race
-	 * this finalizer, but a run from the old epoch can never become a
-	 * predecessor for the new one because both publication and t4 compare
-	 * the atomic generation.
-	 */
-	{
-		u64 current_epoch =
-			(u64)atomic64_read(&ctx->lane_profile_epoch);
-
-		/* A stale epoch is inert: never clear a newer predecessor. */
-		if (!epoch || epoch != current_epoch)
-			return;
-		if (!success || !done_ns || !observed_ns || !published_ns) {
-			WRITE_ONCE(ctx->lane_prev_valid, false);
-			return;
-		}
-	}
-	ctx->lane_prev_epoch = epoch;
-	ctx->lane_prev_done_ns = done_ns;
-	ctx->lane_prev_owner_ns = observed_ns;
-	ctx->lane_prev_published_ns = published_ns;
-	ctx->lane_gap_pending_owner_read_ns = 0;
-	ctx->lane_gap_pending_owner_reads = 0;
-	WRITE_ONCE(ctx->lane_prev_valid, true);
-}
-
-/* All BIOs of the current window remain pinned under ordered_owner. */
-static void swapz_lane_gap_submit(struct swapz_dm *ctx, u64 epoch,
-				  swapz_u8 first_page, swapz_u8 page_count,
-				  u64 seal_ns, u64 submit_ns)
-{
-	struct swapz_lane_gap_parts parts;
-	u64 admitted_ns = U64_MAX, owned_ns = U64_MAX, previous_done_ns;
-	u64 current_epoch = (u64)atomic64_read(&ctx->lane_profile_epoch);
-	unsigned int admitted_by_completion = 0, owned_by_completion = 0;
-	unsigned int index;
-	bool measured_gap = false;
-	bool predecessor_valid = epoch && epoch == current_epoch &&
-		READ_ONCE(ctx->lane_prev_valid) &&
-		READ_ONCE(ctx->lane_prev_epoch) == epoch;
-
-	ctx->lane_runs_submitted++;
-	/*
-	 * Every outcome below ends by invalidating the predecessor: whatever was
-	 * published before this submission is older than this run, so it can
-	 * never pair with a later run, even if this run itself is unpaired
-	 * (unsampled generation) or invalid.
-	 */
-	if (!page_count || first_page > ctx->batch_count ||
-	    page_count > ctx->batch_count - first_page ||
-	    !seal_ns || !submit_ns) {
-		ctx->lane_gap_invalid++;
-		goto invalidate_predecessor;
-	}
-	if (!predecessor_valid) {
-		/* Includes an unsampled (0) or superseded generation. */
-		ctx->lane_gap_unpaired_runs++;
-		goto invalidate_predecessor;
-	}
-	previous_done_ns = ctx->lane_prev_done_ns;
-	for (index = 0; index < page_count; ++index) {
-		swapz_u8 planned_index = first_page + index;
-		struct swapz_bio_ref *entry = dm_per_bio_data(
-			ctx->batch[ctx->planned_to_batch[planned_index]].bio,
-			sizeof(*entry));
-
-		if (entry->lane_admitted_ns &&
-		    entry->lane_admitted_ns < admitted_ns)
-			admitted_ns = entry->lane_admitted_ns;
-		if (entry->lane_owned_ns && entry->lane_owned_ns < owned_ns)
-			owned_ns = entry->lane_owned_ns;
-		if (entry->lane_admitted_ns &&
-		    entry->lane_admitted_ns <= previous_done_ns)
-			admitted_by_completion++;
-		if (entry->lane_owned_ns && entry->lane_admitted_ns &&
-		    entry->lane_owned_ns <= previous_done_ns &&
-		    entry->lane_admitted_ns <= previous_done_ns)
-			owned_by_completion++;
-	}
-	ctx->lane_gap_successor_admitted_by_completion[
-		swapz_lane_gap_successor_bin(admitted_by_completion)]++;
-	ctx->lane_gap_successor_owned_by_completion[
-		swapz_lane_gap_successor_bin(owned_by_completion)]++;
-	if (ctx->lane_foreign_write_end_ns > previous_done_ns) {
-		if (submit_ns >= previous_done_ns) {
-			ctx->lane_gap_foreign_runs++;
-			ctx->lane_gap_foreign_ns += submit_ns - previous_done_ns;
-			measured_gap = true;
-		} else {
-			ctx->lane_gap_invalid++;
-		}
-	} else if (swapz_lane_gap_partition(
-			   previous_done_ns, ctx->lane_prev_owner_ns,
-			   ctx->lane_prev_published_ns,
-			   admitted_ns == U64_MAX ? 0 : admitted_ns,
-			   owned_ns == U64_MAX ? 0 : owned_ns,
-			   seal_ns, submit_ns, &parts)) {
-		ctx->lane_gap_runs++;
-		ctx->lane_gap_wall_ns += submit_ns - previous_done_ns;
-		ctx->lane_gap_completion_wake_ns += parts.completion_wake_ns;
-		ctx->lane_gap_publication_ns += parts.publication_ns;
-		ctx->lane_gap_no_work_ns += parts.no_work_ns;
-		ctx->lane_gap_admitted_unowned_ns += parts.admitted_unowned_ns;
-		ctx->lane_gap_staged_held_ns += parts.staged_held_ns;
-		ctx->lane_gap_seal_ns += parts.seal_ns;
-		measured_gap = true;
-	} else {
-		ctx->lane_gap_invalid++;
-	}
-	if (measured_gap) {
-		ctx->lane_gap_owner_read_ns += ctx->lane_gap_pending_owner_read_ns;
-		ctx->lane_gap_owner_reads += ctx->lane_gap_pending_owner_reads;
-	}
-invalidate_predecessor:
-	/*
-	 * In-flight data is not the next predecessor until publication. Since
-	 * every submission clears the predecessor and only publication sets it,
-	 * a valid predecessor proves that no run was submitted in between: the
-	 * measured interval is an idle-lane gap of the K=1 pipeline.
-	 */
-	WRITE_ONCE(ctx->lane_prev_valid, false);
-}
-
-/* A READ annotation overlaps the parts; it must never become a seventh part. */
-static void swapz_lane_gap_note_owner_read(struct swapz_dm *ctx,
-					   u64 start_ns, u64 end_ns,
-					   unsigned int reads)
-{
-	u64 epoch = (u64)atomic64_read(&ctx->lane_profile_epoch);
-
-	if (!READ_ONCE(ctx->lane_prev_valid) ||
-	    READ_ONCE(ctx->lane_prev_epoch) != epoch ||
-	    end_ns <= ctx->lane_prev_published_ns || end_ns <= start_ns)
-		return;
-	if (start_ns < ctx->lane_prev_published_ns)
-		start_ns = ctx->lane_prev_published_ns;
-	ctx->lane_gap_pending_owner_read_ns += end_ns - start_ns;
-	ctx->lane_gap_pending_owner_reads += reads;
-}
-
-/*
- * Engine observation hook: the synchronous engine has made one exact logical
- * run immutable and is about to submit it; the next lower WRITE is that run.
- * Only foreground window flushes (lane_sync_window) are K=1 runs. GC
- * compaction drives the same engine with no window open; its WRITEs are
- * foreign (see swapz_lower()), so the hook ignores them. t3 is not sampled
- * here: sealing started at the window flush or at the previous publication.
- */
-static void swapz_lane_gap_sync_sealed(void *opaque, swapz_u8 sealed_pages)
-{
-	struct swapz_dm *ctx = opaque;
-
-	if (!ctx->lane_sync_window)
-		return;
-	if (!sealed_pages || ctx->lane_sync_run_pending ||
-	    ctx->lane_sync_published_pages > ctx->batch_count ||
-	    sealed_pages > ctx->batch_count - ctx->lane_sync_published_pages) {
-		ctx->lane_gap_invalid++;
-		ctx->lane_sync_run_pending = false;
-		ctx->lane_sync_run_pages = 0;
-		return;
-	}
-	ctx->lane_sync_run_pages = sealed_pages;
-	ctx->lane_sync_run_pending = true;
-}
-
-/*
- * Synchronous engine paths publish inside engine.c after their lower callback
- * returns. This observation hook is invoked at that exact publication boundary
- * so multi-run windows produce one predecessor per real lower WRITE.
- */
-static void swapz_lane_gap_sync_published(void *opaque,
-					  swapz_u8 published_pages)
-{
-	struct swapz_dm *ctx = opaque;
-	u64 published_ns;
-	swapz_u8 first, index;
-
-	if (!ctx->lane_sync_window)
-		return;
-	published_ns = ktime_get_ns();
-	first = ctx->lane_sync_published_pages;
-	if (ctx->lane_sync_run_pending || !ctx->lane_sync_done_ns ||
-	    !published_pages || published_pages != ctx->lane_sync_run_pages ||
-	    first > ctx->batch_count ||
-	    published_pages > ctx->batch_count - first) {
-		ctx->lane_gap_invalid++;
-		WRITE_ONCE(ctx->lane_prev_valid, false);
-		ctx->lane_sync_run_pending = false;
-		ctx->lane_sync_epoch = 0;
-		ctx->lane_sync_done_ns = 0;
-		ctx->lane_sync_run_pages = 0;
-		return;
-	}
-	/* An unsampled generation (0, profile_epoch race) is inert there. */
-	swapz_lane_gap_publish(ctx, ctx->lane_sync_epoch,
-			       ctx->lane_sync_done_ns, ctx->lane_sync_done_ns,
-			       published_ns, true);
-	for (index = 0; index < published_pages; ++index) {
-		struct bio *bio =
-			ctx->batch[ctx->planned_to_batch[first + index]].bio;
-		struct swapz_bio_ref *entry =
-			dm_per_bio_data(bio, sizeof(*entry));
-
-		entry->published_ns = published_ns;
-		entry->published_deferred = false;
-	}
-	ctx->lane_sync_published_pages = first + published_pages;
-	/* The engine starts sealing the window's next run right away. */
-	ctx->lane_sync_seal_ns = published_ns;
-	ctx->lane_sync_epoch = 0;
-	ctx->lane_sync_done_ns = 0;
-	ctx->lane_sync_run_pages = 0;
-}
-
-/* Open one synchronous window observation; t3 of its first run is seal_ns. */
-static void swapz_lane_gap_sync_window_begin(struct swapz_dm *ctx,
-					     swapz_u8 committed, u64 seal_ns)
-{
-	ctx->lane_sync_window = true;
-	ctx->lane_sync_run_pending = false;
-	ctx->lane_sync_epoch = 0;
-	ctx->lane_sync_seal_ns = seal_ns;
-	ctx->lane_sync_done_ns = 0;
-	ctx->lane_sync_published_pages = committed;
-	ctx->lane_sync_run_pages = 0;
-}
-
-/*
- * Close the observation. A run sealed but never submitted, or submitted but
- * never published, can never become a predecessor. Without an engine error
- * that state means a missing observer, so it is also an accounting anomaly.
- */
-static void swapz_lane_gap_sync_window_end(struct swapz_dm *ctx, int error)
-{
-	if (ctx->lane_sync_run_pending || ctx->lane_sync_done_ns) {
-		if (!error)
-			ctx->lane_gap_invalid++;
-		WRITE_ONCE(ctx->lane_prev_valid, false);
-	}
-	ctx->lane_sync_window = false;
-	ctx->lane_sync_run_pending = false;
-	ctx->lane_sync_epoch = 0;
-	ctx->lane_sync_seal_ns = 0;
-	ctx->lane_sync_done_ns = 0;
-	ctx->lane_sync_run_pages = 0;
-}
-
-/* Completion work can run independently: every update is atomic64_t. */
-static void swapz_lane_gap_ack(struct swapz_dm *ctx,
-			       const struct swapz_bio_ref *entry)
-{
-	atomic64_t *count, *duration, *histogram;
-	u64 now_ns = entry->ack_batch ?
-		entry->ack_batch->delivered_ns : ktime_get_ns();
-	unsigned int bin;
-
-	if (!entry->published_ns || !now_ns || now_ns < entry->published_ns)
-		return;
-	if (entry->published_deferred) {
-		count = &ctx->ack_dwell_deferred_count;
-		duration = &ctx->ack_dwell_deferred_ns;
-		histogram = ctx->ack_dwell_deferred_bins;
-	} else {
-		count = &ctx->ack_dwell_immediate_count;
-		duration = &ctx->ack_dwell_immediate_ns;
-		histogram = ctx->ack_dwell_immediate_bins;
-	}
-	bin = swapz_lane_gap_dwell_bin(now_ns - entry->published_ns);
-	if (entry->ack_batch) {
-		/* No other thread may touch this BIO or the delivery stack slot. */
-		unsigned int mode = entry->published_deferred ? 1U : 0U;
-
-		entry->ack_batch->count[mode]++;
-		entry->ack_batch->duration_ns[mode] += now_ns - entry->published_ns;
-		entry->ack_batch->bins[mode][bin]++;
-		return;
-	}
-	atomic64_inc(count);
-	atomic64_add(now_ns - entry->published_ns, duration);
-	atomic64_inc(&histogram[bin]);
-}
-
-/* Publish each completed cohort once after its shared delivery timestamp. */
-static void swapz_lane_gap_ack_flush(struct swapz_dm *ctx,
-				    const struct swapz_ack_dwell_batch *batch)
-{
-	unsigned int mode, bin;
-
-	for (mode = 0; mode < 2U; ++mode) {
-		atomic64_t *count = mode ? &ctx->ack_dwell_deferred_count :
-			&ctx->ack_dwell_immediate_count;
-		atomic64_t *duration = mode ? &ctx->ack_dwell_deferred_ns :
-			&ctx->ack_dwell_immediate_ns;
-		atomic64_t *histogram = mode ? ctx->ack_dwell_deferred_bins :
-			ctx->ack_dwell_immediate_bins;
-
-		if (!batch->count[mode])
-			continue;
-		atomic64_add(batch->count[mode], count);
-		atomic64_add(batch->duration_ns[mode], duration);
-		for (bin = 0; bin < SWAPZ_LANE_DWELL_BINS; ++bin)
-			if (batch->bins[mode][bin])
-				atomic64_add(batch->bins[mode][bin], &histogram[bin]);
-	}
-}
-
 static void swapz_complete(struct bio *bio, int error)
 {
 	struct swapz_bio_ref *entry = dm_per_bio_data(bio, sizeof(*entry));
@@ -1480,11 +1052,8 @@ static void swapz_complete(struct bio *bio, int error)
 	if (ctx && bio_op(bio) == REQ_OP_WRITE && bio_sectors(bio)) {
 		if (bio->bi_status)
 			atomic64_inc(&ctx->upper_write_completed_err);
-		else {
+		else
 			atomic64_inc(&ctx->upper_write_completed_ok);
-			/* Published WRITE dwell ends before bio_endio(). */
-			swapz_lane_gap_ack(ctx, entry);
-		}
 	}
 	bio_endio(bio);
 }
@@ -1509,18 +1078,11 @@ static void swapz_defer_upper_completion(struct swapz_dm *ctx, struct bio *bio)
 static void swapz_completion_work(struct work_struct *work)
 {
 	struct swapz_dm *ctx = container_of(work, struct swapz_dm, completion_work);
-	struct swapz_ack_dwell_batch acknowledgements = {};
 	struct bio *bio;
 
 	preempt_disable();
-	acknowledgements.delivered_ns = ktime_get_ns();
-	while ((bio = bio_list_pop(&ctx->completion_bios))) {
-		struct swapz_bio_ref *entry = dm_per_bio_data(bio, sizeof(*entry));
-
-		entry->ack_batch = &acknowledgements;
+	while ((bio = bio_list_pop(&ctx->completion_bios)))
 		swapz_complete(bio, 0);
-	}
-	swapz_lane_gap_ack_flush(ctx, &acknowledgements);
 	/* No slot/list access after release. The same work item may be requeued
 	 * during its return; one workqueue never runs that item concurrently. */
 	atomic_set_release(&ctx->completion_active, 0);
@@ -1564,27 +1126,20 @@ static bool swapz_try_completion_handoff(struct swapz_dm *ctx)
  */
 static void swapz_deliver_bio_list(struct swapz_dm *ctx, struct bio_list *bios)
 {
-	struct swapz_ack_dwell_batch acknowledgements = {};
 	struct bio *bio;
 	u64 start_ns;
 
 	if (bio_list_empty(bios))
 		return;
 	start_ns = ktime_get_ns();
-	acknowledgements.delivered_ns = start_ns;
 	/*
 	 * bio_endio() is IRQ-safe. Without this, each woken writer sharing the
 	 * worker's CPU preempts it mid-batch, turning one wakeup loop into a
 	 * context switch per BIO; the writers run once the batch is delivered.
 	 */
 	preempt_disable();
-	while ((bio = bio_list_pop(bios))) {
-		struct swapz_bio_ref *entry = dm_per_bio_data(bio, sizeof(*entry));
-
-		entry->ack_batch = &acknowledgements;
+	while ((bio = bio_list_pop(bios)))
 		swapz_complete(bio, 0);
-	}
-	swapz_lane_gap_ack_flush(ctx, &acknowledgements);
 	preempt_enable();
 	ctx->deferred_upper_completion_wall_ns +=
 		swapz_elapsed_ns(start_ns, ktime_get_ns());
@@ -2208,15 +1763,7 @@ static int swapz_submit_inflight_write(struct swapz_dm *ctx,
 	region.count = (sector_t)inflight->run.blocks * SWAPZ_SECTORS;
 	reinit_completion(&inflight->lower_done);
 	inflight->lower_error = 0;
-	/*
-	 * Bracket t4 with the atomic generation. If profile_epoch lands across
-	 * the timestamp, classify this run as unpaired instead of guessing.
-	 */
-	inflight->lane_epoch = (u64)atomic64_read(&ctx->lane_profile_epoch);
 	inflight->lower_start_ns = ktime_get_ns();
-	if (inflight->lane_epoch !=
-	    (u64)atomic64_read(&ctx->lane_profile_epoch))
-		inflight->lane_epoch = 0;
 	inflight->lower_end_ns = 0;
 	WRITE_ONCE(inflight->active, true);
 	ctx->inflight_count++;
@@ -2246,22 +1793,12 @@ static int swapz_submit_inflight_write(struct swapz_dm *ctx,
 		return error;
 	}
 	ctx->pipeline_async_runs++;
-	/*
-	 * ID178 accounting runs only for a submitted run and after the lower
-	 * WRITE left, so it adds nothing before submission. The callback never
-	 * touches the window, so its BIOs stay readable under ordered_owner.
-	 * t3 is the seal start: plan, stage, pack and CRC belong to "seal".
-	 */
-	swapz_lane_gap_submit(ctx, inflight->lane_epoch, 0, inflight->count,
-			      inflight->commit_start_ns, inflight->lower_start_ns);
 	return 0;
 }
 
 static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
 {
 	struct swapz_inflight_write *inflight = swapz_inflight_head_slot(ctx);
-	struct swapz_ack_dwell_batch acknowledgements = {};
-	u64 lane_observed_ns;
 	u64 publish_before, publish_crc_before, complete_start, complete_elapsed;
 	u64 lower_end, lower_elapsed, commit_elapsed, finalize_end;
 	swapz_u8 committed = 0, index;
@@ -2286,7 +1823,6 @@ static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
 				swapz_elapsed_ns(wait_start_ns, ktime_get_ns());
 		}
 	}
-	lane_observed_ns = ktime_get_ns();
 	lower_end = READ_ONCE(inflight->lower_end_ns);
 	lower_error = READ_ONCE(inflight->lower_error);
 	lower_elapsed = swapz_elapsed_ns(inflight->lower_start_ns, lower_end);
@@ -2386,10 +1922,6 @@ static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
 
 		error = failure ? failure : -EIO;
 	}
-	/* No successor may treat this run as complete before publication. */
-	swapz_lane_gap_publish(ctx, inflight->lane_epoch, lower_end,
-			       lane_observed_ns, finalize_end,
-			       !error && committed == inflight->count);
 	WRITE_ONCE(inflight->active, false);
 	ctx->inflight_count--;
 	if (error || committed != inflight->count) {
@@ -2410,14 +1942,7 @@ static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
 	 */
 	defer = ctx->defer_upper_completions &&
 		(ctx->batch_count || !list_empty(&ctx->incoming));
-	if (!defer)
-		acknowledgements.delivered_ns = ktime_get_ns();
 	for (index = 0; index < inflight->count; ++index) {
-		struct swapz_bio_ref *entry =
-			dm_per_bio_data(inflight->bios[index], sizeof(*entry));
-
-		entry->published_ns = finalize_end;
-		entry->published_deferred = defer;
 		ctx->logical_write_bytes += SWAPZ_BLOCK_BYTES;
 		if (inflight->raw[index])
 			ctx->raw_pages++;
@@ -2426,13 +1951,9 @@ static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
 		if (defer)
 			swapz_defer_upper_completion(ctx,
 						     inflight->bios[index]);
-		else {
-			entry->ack_batch = &acknowledgements;
+		else
 			swapz_complete(inflight->bios[index], 0);
-		}
 	}
-	if (!defer)
-		swapz_lane_gap_ack_flush(ctx, &acknowledgements);
 	ctx->pipeline_completed_runs++;
 	inflight->count = 0;
 	return 0;
@@ -2484,8 +2005,6 @@ static noinline int swapz_lower(struct swapz_dm *ctx, enum req_op op,
 	};
 	unsigned long bitmap = 0;
 	u64 section_start, section_end, elapsed_ns;
-	u64 lane_epoch = 0, lane_epoch_before = 0, lane_seal_ns = 0;
-	bool lane_run = false;
 	int error;
 
 	if (!swapz_backing_range_valid(ctx, block, blocks)) {
@@ -2537,20 +2056,7 @@ static noinline int swapz_lower(struct swapz_dm *ctx, enum req_op op,
 			(u64)blocks * SWAPZ_BLOCK_BYTES;
 		ctx->lower_write_submitted_reqs++;
 	}
-	if (op == REQ_OP_WRITE && ctx->lane_sync_window &&
-	    ctx->lane_sync_run_pending) {
-		/* Exactly the run the engine just sealed; consume it once. */
-		lane_run = true;
-		ctx->lane_sync_run_pending = false;
-		lane_seal_ns = ctx->lane_sync_seal_ns;
-		lane_epoch_before = (u64)atomic64_read(&ctx->lane_profile_epoch);
-	}
 	section_start = ktime_get_ns();
-	if (lane_run) {
-		lane_epoch = (u64)atomic64_read(&ctx->lane_profile_epoch);
-		if (lane_epoch != lane_epoch_before)
-			lane_epoch = 0;
-	}
 	/* The producer observes only this atomic diagnostic; lower I/O
 	 * completion and mapping publication remain owned by this caller.
 	 * If an inline-steal head left preparation work queued, a real lower
@@ -2585,22 +2091,6 @@ static noinline int swapz_lower(struct swapz_dm *ctx, enum req_op op,
 		spin_unlock_irqrestore(&ctx->queue_lock, irq_flags);
 	}
 	section_end = ktime_get_ns();
-	/*
-	 * ID178 accounting after the synchronous WRITE returns, so it never
-	 * delays submission. A sealed run becomes t0 for its own publication;
-	 * any other lower WRITE makes overlapping gaps foreign.
-	 */
-	if (lane_run) {
-		ctx->lane_sync_epoch = lane_epoch;
-		ctx->lane_sync_done_ns = section_end;
-		swapz_lane_gap_submit(ctx, lane_epoch,
-				      ctx->lane_sync_published_pages,
-				      ctx->lane_sync_run_pages,
-				      lane_seal_ns ? lane_seal_ns : section_start,
-				      section_start);
-	} else if (op == REQ_OP_WRITE) {
-		swapz_lane_gap_note_foreign_write(ctx, section_end);
-	}
 	elapsed_ns = swapz_elapsed_ns(section_start, section_end);
 	if (op == REQ_OP_READ)
 		ctx->lower_read_wall_ns += elapsed_ns;
@@ -4974,7 +4464,6 @@ static void swapz_window_admit_clock(struct swapz_dm *ctx)
 
 static int swapz_flush_window(struct swapz_dm *ctx)
 {
-	struct swapz_ack_dwell_batch acknowledgements = {};
 	swapz_u8 committed = 0, index, count = ctx->batch_count;
 	swapz_u8 gc_attempts = 0;
 	bool needs_fua = false;
@@ -5055,34 +4544,7 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 		 close_reason == SWAPZ_CLOSE_IDLE);
 
 	if (swapz_has_inflight(ctx)) {
-		struct swapz_inflight_write *head = swapz_inflight_head_slot(ctx);
-		bool k1_ready_wait = head && !completion_done(&head->lower_done);
-		u64 wait_before = ctx->pipeline_finalize_wait_wall_ns;
-
 		error = swapz_finalize_all_inflight(ctx, true);
-		if (k1_ready_wait) {
-			u64 waited = ctx->pipeline_finalize_wait_wall_ns - wait_before;
-
-			ctx->k1_ready_wait_windows++;
-			ctx->k1_ready_wait_records += count;
-			ctx->k1_ready_wait_wall_ns += waited;
-			ctx->k1_ready_wait_max_records =
-				max_t(u64, ctx->k1_ready_wait_max_records, count);
-			switch (close_reason) {
-			case SWAPZ_CLOSE_FULL:
-				ctx->k1_ready_wait_full++;
-				break;
-			case SWAPZ_CLOSE_FUA:
-			case SWAPZ_CLOSE_PREFLUSH:
-			case SWAPZ_CLOSE_DISCARD:
-			case SWAPZ_CLOSE_SHUTDOWN:
-				ctx->k1_ready_wait_fence++;
-				break;
-			default:
-				ctx->k1_ready_wait_other++;
-				break;
-			}
-		}
 		if (error)
 			goto commit_done;
 	}
@@ -5145,11 +4607,6 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 			int io_error;
 
 			ctx->engine.submitted_blocks += inflight->run.blocks;
-			/* ID178: a successful prepared prefix is a foreground run,
-			 * not a GC/metadata foreign WRITE; it began sealing at
-			 * prepare_start and covers planned pages [0, prepared). */
-			swapz_lane_gap_sync_window_begin(ctx, 0, prepare_start);
-			swapz_lane_gap_sync_sealed(ctx, prepared);
 			io_error = swapz_lower_write_run(
 				ctx, inflight->run.start_block,
 				inflight->run.blocks, inflight->run.bytes,
@@ -5158,11 +4615,6 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 			error = swapz_engine_complete_batched_run(
 				&ctx->engine, &inflight->run, completed_blocks,
 				io_error, &published);
-			if (!error && published == prepared)
-				swapz_lane_gap_sync_published(ctx, published);
-			swapz_lane_gap_sync_window_end(
-				ctx, error ? error : (published == prepared ?
-						      0 : -EIO));
 			ctx->window_commit_nonio_wall_ns +=
 				prepare_elapsed +
 				swapz_elapsed_ns(complete_start, ktime_get_ns());
@@ -5177,14 +4629,8 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 		if (error == -ENOSPC)
 			error = 0; /* existing loop/GC path retries unchanged */
 	}
-	if (async_submitted || count != 4U || committed)
-		WRITE_ONCE(ctx->sync4_last_done_ns, 0);
 	while (!async_submitted && committed < count) {
 		swapz_u8 succeeded = 0;
-		bool sync4_candidate = count == 4U && committed == 0U;
-		u64 sync4_previous_done_ns =
-			sync4_candidate ? READ_ONCE(ctx->sync4_last_done_ns) : 0;
-
 		u64 lower_write_before = ctx->lower_write_wall_ns;
 		u64 plan_before = ctx->engine.plan_wall_ns;
 		u64 pack_before = ctx->engine.pack_wall_ns;
@@ -5195,8 +4641,6 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 		u64 lower_write_elapsed;
 
 		section_start = ktime_get_ns();
-		/* Sealing of the window's first run starts with this flush. */
-		swapz_lane_gap_sync_window_begin(ctx, committed, section_start);
 		/*
 		 * Scope FUA to this foreground engine call only. If planning reports
 		 * ENOSPC, clear the flag before GC relocation: those copies preserve
@@ -5208,12 +4652,6 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 				count - committed, &succeeded);
 		ctx->prepublication_fua = false;
 		commit_end = ktime_get_ns();
-		/*
-		 * A successful synchronous publication consumes each run through
-		 * the engine observer; any residue is a failure or missing observer
-		 * and must not become a predecessor.
-		 */
-		swapz_lane_gap_sync_window_end(ctx, error);
 		commit_elapsed = swapz_elapsed_ns(section_start, commit_end);
 		lower_write_elapsed = ctx->lower_write_wall_ns - lower_write_before;
 		ctx->window_commit_wall_ns += commit_elapsed;
@@ -5229,28 +4667,6 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 		if (ctx->authority.publish_crc_wall_ns >= publish_crc_before)
 			ctx->engine_publish_crc_wall_ns +=
 				ctx->authority.publish_crc_wall_ns - publish_crc_before;
-		if (sync4_candidate) {
-			if (!error && succeeded == 4U) {
-				u64 done_ns = commit_end;
-
-				ctx->sync4_windows++;
-				ctx->sync4_wall_ns += commit_elapsed;
-				ctx->sync4_lower_write_ns += lower_write_elapsed;
-				if (commit_elapsed >= lower_write_elapsed)
-					ctx->sync4_nonio_ns +=
-						commit_elapsed - lower_write_elapsed;
-				if (sync4_previous_done_ns &&
-				    section_start >= sync4_previous_done_ns) {
-					ctx->sync4_reissue_samples++;
-					ctx->sync4_reissue_gap_ns +=
-						swapz_elapsed_ns(sync4_previous_done_ns,
-								 section_start);
-				}
-				WRITE_ONCE(ctx->sync4_last_done_ns, done_ns);
-			} else {
-				WRITE_ONCE(ctx->sync4_last_done_ns, 0);
-			}
-		}
 		committed += succeeded;
 		if (succeeded)
 			gc_attempts = 0; /* bounds GC without progress only */
@@ -5320,14 +4736,6 @@ commit_done:
 
 		error = failure ? failure : -EIO;
 	}
-	/*
-	 * Successful synchronous records are one terminal ACK cohort. The engine
-	 * normally stamps publication; if an exceptional successful mapping lacks
-	 * that observer mark, reuse this delivery mark as a conservative zero-dwell
-	 * fallback instead of taking another clock reading for each BIO.
-	 */
-	if (!async_submitted && committed && !READ_ONCE(ctx->failed))
-		acknowledgements.delivered_ns = ktime_get_ns();
 	for (index = 0; index < count; ++index) {
 		struct bio *bio = ctx->batch[ctx->planned_to_batch[index]].bio;
 
@@ -5335,18 +4743,6 @@ commit_done:
 			detached_inflight->bios[index] = bio;
 			detached_inflight->raw[index] = ctx->planned[index].raw;
 		} else if (index < committed && !READ_ONCE(ctx->failed)) {
-			struct swapz_bio_ref *entry =
-				dm_per_bio_data(bio, sizeof(*entry));
-
-			/*
-			 * Synchronous lower-backed records were stamped by the engine
-			 * publication observer. Keep a fallback for successful mappings
-			 * that complete without a lower-WRITE publication callback.
-			 */
-			if (!entry->published_ns)
-				entry->published_ns = acknowledgements.delivered_ns;
-			entry->published_deferred = false;
-			entry->ack_batch = &acknowledgements;
 			ctx->logical_write_bytes += SWAPZ_BLOCK_BYTES;
 			if (ctx->planned[index].raw)
 				ctx->raw_pages++;
@@ -5357,8 +4753,6 @@ commit_done:
 			swapz_complete(bio, error ? error : -EIO);
 		}
 	}
-	if (acknowledgements.delivered_ns)
-		swapz_lane_gap_ack_flush(ctx, &acknowledgements);
 accounted:
 	/* Defensive invariant: every foreground lower-write scope clears this
 	 * before error recovery, completion, or release of ordered_owner. */
@@ -6983,22 +6377,12 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 			if (remaining > 1U &&
 			    bio_op(list_first_entry(&local, struct swapz_bio_ref,
 						   list)->bio) == REQ_OP_READ) {
-				u64 read_start_ns = ktime_get_ns();
-
 				if (swapz_try_parallel_read_batch(ctx, &local, remaining,
-								 &processed_bios)) {
-					swapz_lane_gap_note_owner_read(
-						ctx, read_start_ns, ktime_get_ns(),
-						processed_bios);
+								 &processed_bios))
 					goto processed_bio;
-				}
 				if (swapz_try_concurrent_read_slots(ctx, &local, remaining,
-								  &processed_bios)) {
-					swapz_lane_gap_note_owner_read(
-						ctx, read_start_ns, ktime_get_ns(),
-						processed_bios);
+								  &processed_bios))
 					goto processed_bio;
-				}
 			}
 			/*
 			 * Rejected batch probes may clear their speculative count.
@@ -7018,17 +6402,6 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 					&ctx->ordered_worker_cpu_ns,
 					cpu_start_ns);
 				return;
-			}
-			if (entry->admitted_ns &&
-			    bio_op(entry->bio) == REQ_OP_WRITE &&
-			    bio_sectors(entry->bio)) {
-				u64 owned_ns = ktime_get_ns();
-
-				ctx->write_admit_worker_samples++;
-				ctx->write_admit_worker_wall_ns +=
-					swapz_elapsed_ns(entry->admitted_ns, owned_ns);
-				entry->lane_owned_ns = owned_ns;
-				entry->admitted_ns = 0;
 			}
 			/*
 			 * The two queues share queue_lock. If the bounded producer has
@@ -7139,15 +6512,7 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 				atomic_set(&ctx->preparation_tail_credit, 0);
 			}
 			list_del_init(&entry->list);
-			{
-				bool read = bio_op(entry->bio) == REQ_OP_READ;
-				u64 read_start_ns = read ? ktime_get_ns() : 0;
-
-				swapz_process(ctx, entry->bio);
-				if (read)
-					swapz_lane_gap_note_owner_read(
-						ctx, read_start_ns, ktime_get_ns(), 1);
-			}
+			swapz_process(ctx, entry->bio);
 		processed_bio:
 			if (swapz_has_inflight(ctx) &&
 			    !swapz_inflight_lower_pending(ctx)) {
@@ -7274,13 +6639,9 @@ static void swapz_worker(struct work_struct *work)
 
 	/* Contended only by the release of idle read-ahead copies. */
 	mutex_lock(&ctx->ordered_owner);
-	if (!READ_ONCE(ctx->accepting) || READ_ONCE(ctx->failed))
-		WRITE_ONCE(ctx->lane_prev_valid, false);
 	ctx->defer_upper_completions = true;
 	swapz_worker_pass(ctx);
 	ctx->defer_upper_completions = false;
-	if (!READ_ONCE(ctx->accepting) || READ_ONCE(ctx->failed))
-		WRITE_ONCE(ctx->lane_prev_valid, false);
 	/*
 	 * Published successes are acknowledged after the ordered domain is free,
 	 * so a woken closed-loop writer finds an idle owner for its next WRITE.
@@ -7337,12 +6698,6 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
 	entry->preparation_force_raw = false;
 	atomic_set(&entry->preparation_submitter_active, 0);
 	entry->preparation_ctx = ctx;
-	entry->admitted_ns = 0;
-	entry->lane_admitted_ns = 0;
-	entry->lane_owned_ns = 0;
-	entry->published_ns = 0;
-	entry->published_deferred = false;
-	entry->ack_batch = NULL;
 	entry->preparation_error = 0;
 	if (ctx->async_prepare && bio_op(bio) == REQ_OP_WRITE && count)
 		init_completion(&entry->preparation_snapshot_ready);
@@ -7400,10 +6755,6 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
 			if (bio_compound)
 				ctx->bio_compound_folio_pages++;
 		}
-	}
-	if (bio_op(bio) == REQ_OP_WRITE && count) {
-		entry->admitted_ns = ktime_get_ns();
-		entry->lane_admitted_ns = entry->admitted_ns;
 	}
 	list_add_tail(&entry->list, &ctx->incoming);
 	if (ctx->async_prepare && bio_op(bio) == REQ_OP_WRITE && count) {
@@ -7565,8 +6916,6 @@ static void swapz_resume(struct dm_target *ti)
 	struct swapz_dm *ctx = ti->private;
 	unsigned long flags;
 
-	/* ID178: a predecessor from before suspend is a stale generation. */
-	atomic64_inc(&ctx->lane_profile_epoch);
 	spin_lock_irqsave(&ctx->queue_lock, flags);
 	if (!READ_ONCE(ctx->failed))
 		WRITE_ONCE(ctx->accepting, true);
@@ -7855,14 +7204,6 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	atomic_set(&ctx->completion_active, 0);
 	atomic64_set(&ctx->upper_write_completed_ok, 0);
 	atomic64_set(&ctx->upper_write_completed_err, 0);
-	atomic64_set(&ctx->ack_dwell_deferred_count, 0);
-	atomic64_set(&ctx->ack_dwell_deferred_ns, 0);
-	atomic64_set(&ctx->ack_dwell_immediate_count, 0);
-	atomic64_set(&ctx->ack_dwell_immediate_ns, 0);
-	for (read_slot = 0; read_slot < SWAPZ_LANE_DWELL_BINS; ++read_slot) {
-		atomic64_set(&ctx->ack_dwell_deferred_bins[read_slot], 0);
-		atomic64_set(&ctx->ack_dwell_immediate_bins[read_slot], 0);
-	}
 	atomic64_set(&ctx->endio_write_seen_ok, 0);
 	atomic64_set(&ctx->endio_write_seen_err, 0);
 	atomic64_set(&ctx->endio_write_forced_err, 0);
@@ -7877,7 +7218,6 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	atomic_set(&ctx->submitter_preparation_active, 0);
 	atomic_set(&ctx->submitter_preparation_active_max, 0);
 	/* Epoch zero is reserved as "not sampled"; first measurement epoch is 1. */
-	atomic64_set(&ctx->lane_profile_epoch, 1);
 	atomic_set(&ctx->lower_write_active, 0);
 	atomic64_set(&ctx->sync_lower_write_started_ns, 0);
 	atomic_set(&ctx->preparation_workers_active, 0);
@@ -8306,8 +7646,6 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	ctx->engine.io.opaque = ctx;
 	ctx->engine.io.write_extent = swapz_lower_write;
 	ctx->engine.io.write_run = swapz_lower_write_run;
-	ctx->engine.io.write_sealed = swapz_lane_gap_sync_sealed;
-	ctx->engine.io.write_published = swapz_lane_gap_sync_published;
 	ctx->engine.io.read_blocks = swapz_lower_read;
 	for (read_slot = 0; read_slot < SWAPZ_PARALLEL_READ_SLOTS; ++read_slot) {
 		struct swapz_read_slot *slot = &ctx->read_slots[read_slot];
@@ -8874,8 +8212,7 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       "pipeline_async_runs=%llu pipeline_completed_runs=%llu "
 		       "pipeline_collected_pages=%llu "
 		       "pipeline_finalize_waits=%llu "
-		       "pipeline_finalize_wait_wall_ns=%llu "
-		       "k1_ready_wait_windows=%llu k1_ready_wait_records=%llu",
+		       "pipeline_finalize_wait_wall_ns=%llu",
 		       (unsigned int)atomic_read(&ctx->preparation_workers_active_max),
 		       prep->prepared_pages,
 		       prep->prepared_during_lower_write,
@@ -8890,13 +8227,8 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->pipeline_completed_runs,
 		       ctx->pipeline_collected_pages,
 		       ctx->pipeline_finalize_waits,
-		       ctx->pipeline_finalize_wait_wall_ns,
-		       ctx->k1_ready_wait_windows,
-		       ctx->k1_ready_wait_records);
-		DMEMIT(" k1_ready_wait_wall_ns=%llu "
-		       "k1_ready_wait_max_records=%llu k1_ready_wait_full=%llu "
-		       "k1_ready_wait_fence=%llu k1_ready_wait_other=%llu "
-		       "pipeline_active_wall_ns=%llu "
+		       ctx->pipeline_finalize_wait_wall_ns);
+		DMEMIT(" pipeline_active_wall_ns=%llu "
 		       "pipeline_post_lower_wall_ns=%llu "
 		       "prep_producer_head_claims=%llu "
 		       "prep_producer_tail_claims=%llu "
@@ -8908,11 +8240,6 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       "ordered_write_copy_wall_ns=%llu "
 		       "prep_write_copy_wall_ns=%llu "
 		       "direct_lz4_input_pages=%llu",
-		       ctx->k1_ready_wait_wall_ns,
-		       ctx->k1_ready_wait_max_records,
-		       ctx->k1_ready_wait_full,
-		       ctx->k1_ready_wait_fence,
-		       ctx->k1_ready_wait_other,
 		       ctx->pipeline_active_wall_ns,
 		       ctx->pipeline_post_lower_wall_ns,
 		       ctx->preparation_producer_head_claims,
@@ -9082,90 +8409,6 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->ordered_lz4_page_ewma_ns,
 		       ctx->deferred_upper_completion_bios,
 		       ctx->deferred_upper_completion_wall_ns);
-		/* ID178: raw cumulative diagnostics, never read by policy. */
-		DMEMIT(" lane_runs_submitted=%llu lane_gap_runs=%llu "
-		       "lane_gap_wall_ns=%llu lane_gap_completion_wake_ns=%llu "
-		       "lane_gap_publication_ns=%llu lane_gap_no_work_ns=%llu "
-		       "lane_gap_admitted_unowned_ns=%llu "
-		       "lane_gap_staged_held_ns=%llu lane_gap_seal_ns=%llu "
-		       "lane_gap_foreign_runs=%llu lane_gap_foreign_ns=%llu "
-		       "lane_gap_unpaired_runs=%llu lane_gap_invalid=%llu "
-		       "lane_gap_owner_read_ns=%llu lane_gap_owner_reads=%llu "
-		       "lane_successor_admitted_by_completion_0=%llu "
-		       "lane_successor_admitted_by_completion_1=%llu "
-		       "lane_successor_admitted_by_completion_2_3=%llu "
-		       "lane_successor_admitted_by_completion_4_7=%llu "
-		       "lane_successor_admitted_by_completion_8_15=%llu "
-		       "lane_successor_admitted_by_completion_16_plus=%llu "
-		       "lane_successor_owned_by_completion_0=%llu "
-		       "lane_successor_owned_by_completion_1=%llu "
-		       "lane_successor_owned_by_completion_2_3=%llu "
-		       "lane_successor_owned_by_completion_4_7=%llu "
-		       "lane_successor_owned_by_completion_8_15=%llu "
-		       "lane_successor_owned_by_completion_16_plus=%llu "
-		       "ack_dwell_deferred_count=%llu "
-		       "ack_dwell_deferred_ns=%llu "
-		       "ack_dwell_deferred_le_1us=%llu "
-		       "ack_dwell_deferred_le_4us=%llu "
-		       "ack_dwell_deferred_le_16us=%llu "
-		       "ack_dwell_deferred_le_64us=%llu "
-		       "ack_dwell_deferred_le_256us=%llu "
-		       "ack_dwell_deferred_le_1ms=%llu "
-		       "ack_dwell_deferred_gt_1ms=%llu "
-		       "ack_dwell_immediate_count=%llu "
-		       "ack_dwell_immediate_ns=%llu "
-		       "ack_dwell_immediate_le_1us=%llu "
-		       "ack_dwell_immediate_le_4us=%llu "
-		       "ack_dwell_immediate_le_16us=%llu "
-		       "ack_dwell_immediate_le_64us=%llu "
-		       "ack_dwell_immediate_le_256us=%llu "
-		       "ack_dwell_immediate_le_1ms=%llu "
-		       "ack_dwell_immediate_gt_1ms=%llu",
-		       ctx->lane_runs_submitted,
-		       ctx->lane_gap_runs,
-		       ctx->lane_gap_wall_ns,
-		       ctx->lane_gap_completion_wake_ns,
-		       ctx->lane_gap_publication_ns,
-		       ctx->lane_gap_no_work_ns,
-		       ctx->lane_gap_admitted_unowned_ns,
-		       ctx->lane_gap_staged_held_ns,
-		       ctx->lane_gap_seal_ns,
-		       ctx->lane_gap_foreign_runs,
-		       ctx->lane_gap_foreign_ns,
-		       ctx->lane_gap_unpaired_runs,
-		       ctx->lane_gap_invalid,
-		       ctx->lane_gap_owner_read_ns,
-		       ctx->lane_gap_owner_reads,
-		       ctx->lane_gap_successor_admitted_by_completion[0],
-		       ctx->lane_gap_successor_admitted_by_completion[1],
-		       ctx->lane_gap_successor_admitted_by_completion[2],
-		       ctx->lane_gap_successor_admitted_by_completion[3],
-		       ctx->lane_gap_successor_admitted_by_completion[4],
-		       ctx->lane_gap_successor_admitted_by_completion[5],
-		       ctx->lane_gap_successor_owned_by_completion[0],
-		       ctx->lane_gap_successor_owned_by_completion[1],
-		       ctx->lane_gap_successor_owned_by_completion[2],
-		       ctx->lane_gap_successor_owned_by_completion[3],
-		       ctx->lane_gap_successor_owned_by_completion[4],
-		       ctx->lane_gap_successor_owned_by_completion[5],
-		       (u64)atomic64_read(&ctx->ack_dwell_deferred_count),
-		       (u64)atomic64_read(&ctx->ack_dwell_deferred_ns),
-		       (u64)atomic64_read(&ctx->ack_dwell_deferred_bins[0]),
-		       (u64)atomic64_read(&ctx->ack_dwell_deferred_bins[1]),
-		       (u64)atomic64_read(&ctx->ack_dwell_deferred_bins[2]),
-		       (u64)atomic64_read(&ctx->ack_dwell_deferred_bins[3]),
-		       (u64)atomic64_read(&ctx->ack_dwell_deferred_bins[4]),
-		       (u64)atomic64_read(&ctx->ack_dwell_deferred_bins[5]),
-		       (u64)atomic64_read(&ctx->ack_dwell_deferred_bins[6]),
-		       (u64)atomic64_read(&ctx->ack_dwell_immediate_count),
-		       (u64)atomic64_read(&ctx->ack_dwell_immediate_ns),
-		       (u64)atomic64_read(&ctx->ack_dwell_immediate_bins[0]),
-		       (u64)atomic64_read(&ctx->ack_dwell_immediate_bins[1]),
-		       (u64)atomic64_read(&ctx->ack_dwell_immediate_bins[2]),
-		       (u64)atomic64_read(&ctx->ack_dwell_immediate_bins[3]),
-		       (u64)atomic64_read(&ctx->ack_dwell_immediate_bins[4]),
-		       (u64)atomic64_read(&ctx->ack_dwell_immediate_bins[5]),
-		       (u64)atomic64_read(&ctx->ack_dwell_immediate_bins[6]));
 		DMEMIT(" submitter_prepare=%u submitter_prepare_lanes=%u "
 		       "submitter_prepare_claims=%llu "
 		       "submitter_prepare_lane_misses=%llu "
@@ -9193,19 +8436,6 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       submitter->copy_wall_ns,
 		       submitter->copy_bytes,
 		       submitter->crc_wall_ns);
-		DMEMIT(" write_admit_worker_samples=%llu "
-		       "write_admit_worker_wall_ns=%llu sync4_windows=%llu "
-		       "sync4_wall_ns=%llu sync4_lower_write_ns=%llu "
-		       "sync4_nonio_ns=%llu sync4_reissue_samples=%llu "
-		       "sync4_reissue_gap_ns=%llu",
-		       ctx->write_admit_worker_samples,
-		       ctx->write_admit_worker_wall_ns,
-		       ctx->sync4_windows,
-		       ctx->sync4_wall_ns,
-		       ctx->sync4_lower_write_ns,
-		       ctx->sync4_nonio_ns,
-		       ctx->sync4_reissue_samples,
-		       ctx->sync4_reissue_gap_ns);
 		/* These independent single-writer values are diagnostic while busy;
 		 * qualification snapshots only at drained measurement boundaries. */
 		DMEMIT(" delta64_rescue=%u delta64_eligible=%llu "
@@ -9296,33 +8526,6 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 	}
 }
 
-static int swapz_message(struct dm_target *ti, unsigned int argc, char **argv,
-			 char *result, unsigned int maxlen)
-{
-	struct swapz_dm *ctx = ti->private;
-	unsigned int sz = 0;
-
-	/*
-	 * Measurement-only epoch boundary. This changes no scheduling, mapping,
-	 * representation or cumulative counter. It only prevents a completed
-	 * warmup sync4 window from becoming the predecessor of the first timed
-	 * sync4 sample. A concurrent caller can at worst suppress one passive
-	 * reissue sample; correctness state is untouched.
-	 */
-	if (argc != 1U || strcmp(argv[0], "profile_epoch"))
-		return -EINVAL;
-	WRITE_ONCE(ctx->sync4_last_done_ns, 0);
-	/*
-	 * Increment first: stale finalizers retain their captured generation and
-	 * cannot republish an old predecessor into the new measurement epoch.
-	 */
-	atomic64_inc(&ctx->lane_profile_epoch);
-	WRITE_ONCE(ctx->lane_prev_valid, false);
-	DMEMIT("profile_epoch=1");
-	/* DM core exports the reply buffer only for message return value 1. */
-	return 1;
-}
-
 static struct target_type swapz_target = {
 	.name = "swapz",
 	.version = {3, 0, 0},
@@ -9342,7 +8545,6 @@ static struct target_type swapz_target = {
 	.iterate_devices = swapz_iterate_devices,
 	.io_hints = swapz_io_hints,
 	.status = swapz_status,
-	.message = swapz_message,
 };
 
 static int __init swapz_dm_init(void)

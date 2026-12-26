@@ -22,7 +22,7 @@ import sys
 
 source = open(sys.argv[1], encoding="utf-8").read()
 start = source.index("static void swapz_status(")
-end = source.index("static int swapz_message", start)
+end = source.index("static struct target_type swapz_target", start)
 status_source = source[start:end]
 fields = re.findall(r"([A-Za-z0-9_]+)=%(?:[0-9.*]*)(?:[A-Za-z]+)", status_source)
 fields = [field for field in fields if field != "status_snapshot_error"]
@@ -41,7 +41,7 @@ print("0 32768 swapz " + " ".join(tokens))
 PY
 )" || fail 'cannot construct production status fixture'
 LONG_FIELD="$(printf '%065d' 0 | tr '0' 'a')"
-[[ $(wc -w <<< "$EXPECTED_STATUS") == 378 &&
+[[ $(wc -w <<< "$EXPECTED_STATUS") == 318 &&
    $EXPECTED_STATUS == *' lower_write_inflight=0 '* &&
    $EXPECTED_STATUS == *' lower_write_age_ms=0 '* &&
    $EXPECTED_STATUS == *' ordered_worker_running=0 '* &&
@@ -301,11 +301,11 @@ expect_unavailable final-lower lower-counter-width-changed initial+final
 reset_case width_change_later
 expect_unavailable initial-lower lower-counter-width-changed initial
 reset_case missing_status_field
-expect_unavailable initial-status incomplete-status none 3 'field-count:expected=378:actual=377'
+expect_unavailable initial-status incomplete-status none 3 'field-count:expected=318:actual=317'
 reset_case truncated_status
-expect_unavailable initial-status incomplete-status none 3 'field-count:expected=378:actual=377'
+expect_unavailable initial-status incomplete-status none 3 'field-count:expected=318:actual=317'
 reset_case partial_status
-expect_unavailable initial-status incomplete-status none 3 'field-count:expected=378:actual=6'
+expect_unavailable initial-status incomplete-status none 3 'field-count:expected=318:actual=6'
 reset_case internal_truncated_status
 expect_unavailable initial-status incomplete-status none
 reset_case duplicate_status

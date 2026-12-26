@@ -1184,9 +1184,6 @@ class NativeTimingContract(unittest.TestCase):
                             runner, "official_pass_binding_refusal",
                             return_value=None), \
                         mock.patch.object(
-                            runner, "lane_gap_attribution_rows",
-                            return_value=[]), \
-                        mock.patch.object(
                             runner, "goal_scorecard",
                             return_value={"overall": "UNAVAILABLE"}), \
                         mock.patch.object(
@@ -2063,7 +2060,6 @@ class NativeTimingContract(unittest.TestCase):
                      lambda _result, _kdir: checkpoint_context),
                     ("run_stage", interrupted_stage),
                     ("qualification_artifact_digests", lambda: available),
-                    ("lane_gap_attribution_rows", lambda *_args: []),
                     ("goal_scorecard", lambda *_args: {}),
                     ("write_report", lambda report: captured_reports.append(
                         json.loads(json.dumps(report)))),
@@ -2206,8 +2202,6 @@ class NativeTimingContract(unittest.TestCase):
                         mock.patch.object(
                             runner, "qualification_artifact_digests",
                             return_value=available), \
-                        mock.patch.object(runner, "lane_gap_attribution_rows",
-                                          return_value=[]), \
                         mock.patch.object(runner, "goal_scorecard",
                                           return_value={}), \
                         mock.patch.object(runner, "write_report",
@@ -3131,11 +3125,6 @@ def timed_kernel_write(*, mode):
         "pipeline_active_wall_ns": 800000000 if mode else 0,
         "pipeline_post_lower_wall_ns": 8000000 if mode else 0,
         "pipeline_finalize_wait_wall_ns": 5000000 if mode else 0,
-        "k1_ready_wait_windows": 2 if mode else 0,
-        "k1_ready_wait_records": 12 if mode else 0,
-        "k1_ready_wait_wall_ns": 4000000 if mode else 0,
-        "k1_ready_wait_max_records": 8 if mode else 0,
-        "k1_ready_wait_full": 2 if mode else 0,
         "write_wait_le1ms": 2,
         "write_wait_1to4ms": 2,
         "write_wait_gt4ms": 1,
@@ -3433,10 +3422,6 @@ def storage_envelope_arm(candidate, *, envelope):
             "prep_lower_write_end_queued": 2,
             "prep_lower_write_start_nonempty": 3,
             "prep_lower_write_end_nonempty": 3,
-            "k1_ready_wait_windows": 1,
-            "k1_ready_wait_records": 1,
-            "k1_ready_wait_max_records": 1,
-            "k1_ready_wait_wall_ns": 1000,
             "pipeline_finalize_wait_wall_ns": 2000,
             "pipeline_active_wall_ns": 5000,
             "pipeline_post_lower_wall_ns": 1000,
@@ -5483,8 +5468,6 @@ class ReportContract(unittest.TestCase):
                     mock.patch.object(
                         runner, "required_benchmark_gates_pass",
                         return_value=True),
-                    mock.patch.object(runner, "lane_gap_attribution_rows",
-                                      return_value=[]),
                     mock.patch.object(
                         runner, "goal_scorecard",
                         return_value={"overall": "UNAVAILABLE"}),
@@ -5602,8 +5585,6 @@ class ReportContract(unittest.TestCase):
                     stack.enter_context(mock.patch.object(
                         runner, "required_benchmark_gates_pass",
                         return_value=True))
-                    stack.enter_context(mock.patch.object(
-                        runner, "lane_gap_attribution_rows", return_value=[]))
                     stack.enter_context(mock.patch.object(
                         runner, "goal_scorecard",
                         return_value={"overall": "UNAVAILABLE"}))
@@ -5835,8 +5816,6 @@ class ReportContract(unittest.TestCase):
                                return_value=True), \
              mock.patch.object(runner, "official_pass_binding_refusal",
                                return_value=None), \
-             mock.patch.object(runner, "lane_gap_attribution_rows",
-                               return_value=[]), \
              mock.patch.object(runner, "goal_scorecard",
                                return_value={"overall": "UNAVAILABLE"}), \
              mock.patch.object(runner, "write_algorithm_ram_development_evidence",
@@ -6019,8 +5998,6 @@ class ReportContract(unittest.TestCase):
                               return_value=True),
             mock.patch.object(runner, "required_benchmark_gates_pass",
                               return_value=True),
-            mock.patch.object(runner, "lane_gap_attribution_rows",
-                              return_value=[]),
             mock.patch.object(runner, "goal_scorecard",
                               return_value={"overall": "UNAVAILABLE"}),
             mock.patch.object(runner, "write_algorithm_ram_development_evidence",
@@ -7025,9 +7002,6 @@ class ReportContract(unittest.TestCase):
             slow["columns"]["async"]["mixed_prep_lower_write_overlap_ns"], 5000000)
         self.assertEqual(slow["preparation_counters"]["prep_wave_kicks"], 5)
         self.assertEqual(slow["kernel_counters"]["windows"], 20)
-        self.assertEqual(slow["kernel_counters"]["k1_ready_wait_windows"], 1)
-        self.assertEqual(slow["kernel_counters"]["k1_ready_wait_records"], 6)
-        self.assertEqual(slow["kernel_counters"]["k1_ready_wait_full"], 1)
         self.assertEqual(slow["kernel_counters"]["close_idle"], 14)
         self.assertEqual(slow["kernel_counters"]["win1_idle"], 4)
         self.assertEqual(data["gc"], "SEPARATE_LOADED_EVIDENCE_REQUIRED")
@@ -7208,7 +7182,6 @@ class ReportContract(unittest.TestCase):
         operator = summary.getvalue()
         self.assertIn("Product decision snapshot", operator)
         self.assertIn("Sustained lane-owned WRITE", operator)
-        self.assertIn("K=1 ready-run wait", operator)
         self.assertIn("A/raw", operator)
         self.assertIn("Directional performance view vs raw", operator)
         self.assertLess(len(operator.splitlines()), 160)
@@ -7325,7 +7298,7 @@ class ReportContract(unittest.TestCase):
                          "INCOMPLETE")
         sessions = runner.parse_sessions(synthetic_log())
         sessions[1]["arms"]["swapz"]["kernel_write_path"][
-            "k1_ready_wait_full"] = 1
+            "pipeline_post_lower_wall_ns"] = 10**15
         self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
                          "INCOMPLETE")
 
@@ -7502,8 +7475,6 @@ class ReportContract(unittest.TestCase):
                      mock.patch.object(
                          runner, "official_pass_binding_refusal",
                          return_value=None), \
-                     mock.patch.object(runner, "lane_gap_attribution_rows",
-                                       return_value=[]), \
                      mock.patch.object(
                          runner, "goal_scorecard",
                          return_value={"overall": "UNAVAILABLE", "rows": []}), \
@@ -8105,7 +8076,7 @@ class ReportContract(unittest.TestCase):
         test_programs = (
             "flush-ordering", "lower-write-aggregation", "window-policy",
             "preparation-slots", "preparation-codec-result",
-            "preparation-publication-lifetime", "lane-gap",
+            "preparation-publication-lifetime",
         )
         with tempfile.TemporaryDirectory() as temporary_directory:
             output = Path(temporary_directory)
@@ -12006,7 +11977,6 @@ class AlgorithmLocalOnlyQualificationContract(unittest.TestCase):
                     args, 0, stdout=(source + "\n").encode())),
                 ("owner_qualification_artifacts_available", lambda value: True),
                 ("required_benchmark_gates_pass", lambda value, tier: True),
-                ("lane_gap_attribution_rows", lambda value: []),
                 ("goal_scorecard",
                  lambda value: {"overall": "UNAVAILABLE"}),
                 ("write_algorithm_ram_development_evidence",
@@ -12057,7 +12027,6 @@ class AlgorithmLocalOnlyQualificationContract(unittest.TestCase):
                     ("qualification_artifact_digests",
                      lambda: {"status": "UNAVAILABLE"}),
                     ("goal_scorecard", lambda result: {"overall": "UNAVAILABLE"}),
-                    ("lane_gap_attribution_rows", lambda value: []),
                     ("write_report", lambda result: reports.append(result)),
                     ("print_bench", lambda result: None),
                     ("write_failure_diagnostic", lambda *args: None),
