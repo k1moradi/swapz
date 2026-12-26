@@ -10,9 +10,9 @@ Last updated 2026-12-26.
 - **Goal:** swapz is the default swap on the Lubuntu host, behind zswap, on the stock
   kernel.
 - **Active:** swapz is the default swap, 14.2 GiB, priority -1, on 7.0.0-56-generic. Package
-  `e6a3a68f` was installed and started without a reboot (`start-now`) on 2026-12-26 11:11, so its
+  `32a50bce` was installed and started without a reboot (`start-now`) on 2026-12-26 13:35, so its
   first boot is still to come. The module for 7.0.0-48-generic is built from the same source.
-- **Boot and shutdown:** the restart of 2026-12-26 with the package before, `d8bd3e53`. The
+- **Boot and shutdown:** the restart of 2026-12-26 08:52 with `d8bd3e53`. The
   shutdown ended in `PRIMARY_STOP=COMPLETE`, the first one with the new stop order. swapz then
   started by itself on a kernel for which it was only rebuilt: `KERNEL_CHECK=PASS`, boot
   report PASS, HEALTHY, zswap on zstd.
@@ -39,16 +39,15 @@ Last updated 2026-12-26.
   pages read back correct, no refused WRITE, no kernel error, first 4096 bytes unchanged,
   always 32 reserve segments. Not repeated since. Numbers:
   [context.md](context.md#8-a-nearly-full-swap).
-- **Proven:** the install scope for `e6a3a68f`, run beside other builds, and the complete
-  `make test_full` for `444744c0`. Since then these changed: the map in chunks, one scan per
-  TRIM pass, 64 read-ahead copies that go back when idle, the stop order in the service file,
-  the health monitor's timeouts, test limits, and the removal of every option and probe that
-  production does not use. Speed comparisons were not run for `e6a3a68f`.
-  On the active default swap, 98,304 pages behind zswap, none wrong. Stopped with every unit
-  that a shutdown stops and 605 MiB in use: 4 s, `PRIMARY_STOP=COMPLETE`, nothing left over,
-  every byte intact. Beside `d8bd3e53` on a RAM disk, three rounds each, 512 MiB, 88%
-  compressible: 7% fewer kernel instructions per page with 32 writers; no difference
-  outside the spread with 4 writers or for reads.
+- **Proven:** the complete `make test_full` for `32a50bce`, speed comparisons included. On the
+  active default swap, 98,304 pages behind zswap, none wrong. Stopped with every unit that a
+  shutdown stops and 605 MiB in use: `PRIMARY_STOP=COMPLETE`, nothing left over, every byte
+  intact.
+- **Speed against raw access** on RAM models, useful WRITEs with mixed traffic at queue depth
+  32, from that run: serial +438%, fast +108%, SD card +200%, with 89% fewer write commands.
+  SATA -39%, NVMe -48% to -56%, and four parallel writers on the fast model -39% are slower
+  than raw. 10 of 14 class goals are met. Reports before `1a7a9150` do not show production:
+  they were made with a 2 ms retention time that the installed swapz never had.
 - **This stick limits writes.** swapz writes of about 70 KiB took 37 to 53 ms on average, reads
   2 to 7 ms. A plain file showed the same: 64 KiB took 2 ms or more than a second, depending on
   the stick's own housekeeping. On a RAM model without that, ordered swap-in is 10 times faster

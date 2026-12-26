@@ -10,7 +10,8 @@ What to do next, and what has already been decided. Rules for the code are in
    `SWAPZ_RUNTIME_TOTALS` lines; see [compile.md](compile.md#make-swapz-the-primary-swap).
 1. **Frozen acceptance policy:** service, sustained and anonymous-swap cohorts, if the
    owner wants formal production sign-off.
-1. **Performance**, only after the above: SATA and NVMe mixed loads still trail raw.
+1. **Performance**, only after the above: SATA and NVMe mixed loads, and four parallel writers
+   on a fast device, still trail raw. The one lower WRITE at a time (K=1) is the limit there.
 
 Each new swapz version needs `make test_full SCOPE=install`, install and arming; see
 [Make swapz the primary swap](compile.md#make-swapz-the-primary-swap). Kernel updates do
