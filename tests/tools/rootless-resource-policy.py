@@ -93,7 +93,7 @@ SERIAL_PHASES = {
     "tests/runtime/native/make-interface-test.py":
         ("build-fixtures", "Runs Make and synthetic repository/build fixtures"),
     "tests/runtime/native/test-report-test.py":
-        ("report-fixtures", "Runs reporter/history and private diagnostic filesystem tests"),
+        ("report-fixtures", "Runs reporter and private diagnostic filesystem tests"),
     "tests/runtime/native/rootless-attribution-test.py":
         ("harness-diagnostics", "Extracts real relay and cancellation traps into test subprocesses"),
     "tests/runtime/native/ci-failure-diagnostics-test.py":
@@ -116,7 +116,6 @@ SYNTAX_SCRIPTS = (
     "tests/tools/test-rootless.sh",
     "tests/tools/test-loaded.sh",
     "tests/tools/qualify-resource-pressure.sh",
-    "tests/tools/qualify-logical-open-balance.sh",
     "packaging/package-dkms.sh",
     "packaging/swapz-primary-boot-verify",
     "packaging/sign-module.sh",
@@ -127,7 +126,6 @@ SYNTAX_SCRIPTS = (
     "tests/tools/swap-inventory.sh",
     "tests/tools/quiet-lower-io.sh",
     "tests/tools/benchmark-owned-pair.sh",
-    "tests/tools/benchmark-striped-owned.sh",
     "tests/tools/nullblk-identity.sh",
     "tests/runtime/native/nullblk-identity-test.sh",
     "tests/runtime/native/quiet-lower-io-test.sh",

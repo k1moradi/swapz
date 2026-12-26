@@ -111,15 +111,8 @@ def nonzero_same_filled_page(page):
     return word != b"\x00" * 8 and word * (PAGE // 8) == page
 
 
-def workload_opportunity(events, pages, logical_pages, prefill_indices=None):
+def workload_opportunity(events, pages, logical_pages):
     """Offline payload opportunity only; never a kernel performance claim."""
-    if prefill_indices is None:
-        prefill_indices = [i % len(pages) for i in range(logical_pages)]
-    if (len(prefill_indices) != logical_pages or
-            any(type(index) is not int or not 0 <= index < len(pages)
-                for index in prefill_indices)):
-        raise ValueError("invalid opportunity prefill map")
-
     # Resolve fixture slots lazily to canonical content IDs. Equal 4KiB bytes
     # in different slots share one ID. Repeated trace events then update only
     # integer-indexed residency state, never rehash the payload on each WRITE.
@@ -144,7 +137,7 @@ def workload_opportunity(events, pages, logical_pages, prefill_indices=None):
             content_id_by_fixture_index[fixture_index] = content_id
         return content_id
 
-    live = [content_id_for_fixture(index) for index in prefill_indices]
+    live = [content_id_for_fixture(page % len(pages)) for page in range(logical_pages)]
     for content_id in live:
         resident_counts[content_id] += 1
 
@@ -239,16 +232,6 @@ def decode_trace_rows(data):
     return [json.loads(line) for line in data.splitlines()]
 
 
-def prefill_fixture_index(manifest, page, fixture_pages):
-    """Resolve the deterministic initial fixture page for one logical page."""
-    stride = manifest.get("prefill_fixture_stride", 1)
-    offset = manifest.get("prefill_fixture_offset", 0)
-    if (type(stride) is not int or stride < 1 or
-            type(offset) is not int or not 0 <= offset < stride):
-        raise ValueError("invalid striped prefill mapping")
-    return (page * stride + offset) % fixture_pages
-
-
 def prepare(args):
     pages, fixture_hash = read_preparation_fixture_pages(args.fixture)
     fixture_pages = len(pages)
@@ -281,11 +264,6 @@ def prepare(args):
                             args.writer_pages % args.qd):
         raise ValueError("mixed lanes require unpaced disjoint input, striped writers, "
                          "and no sustained-write flag")
-    if args.stripe_partitionable and (
-            not (args.sustained_write or args.mixed_lanes == "persistent") or
-            args.reader_start % args.qd or args.reader_pages % args.qd):
-        raise ValueError("stripe-partitionable input requires persistent lane-owned "
-                         "writes or mixed lanes and a reader region divisible by QD")
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     if list(out.iterdir()):
@@ -302,9 +280,8 @@ def prepare(args):
     # barriers differ. Each lane owns a WRITE stripe; READs use an immutable,
     # disjoint region, so cross-lane progress cannot alter any byte oracle.
     # These geometry divisions are invariant across all QD waves. Every
-    # writer/reader stripe uses the same validated number of page choices.
+    # writer stripe uses the same validated number of page choices.
     writer_lane_choices = args.writer_pages // args.qd
-    reader_lane_choices = args.reader_pages // args.qd
     # Reuse the per-wave page membership buffer instead of allocating a
     # fresh set on every QD batch. clear() retains no prior-wave authority.
     used = set()
@@ -326,11 +303,8 @@ def prepare(args):
                     fi = rng.randrange(fixture_pages)
                     kind = "W"
                 else:
-                    if args.stripe_partitionable:
-                        slot = (args.reader_start + pos + args.qd * rng.randrange(reader_lane_choices))
-                    else:
-                        slot = choose_slot(rng, args.reader_start,
-                                           args.reader_pages, used)
+                    slot = choose_slot(rng, args.reader_start,
+                                       args.reader_pages, used)
                     fi = latest[slot]
                     kind = "R"
             used.add(slot)
@@ -377,7 +351,6 @@ def prepare(args):
                 "warmup_ops": args.warmup_ops, "measure_ops": args.measure_ops,
                 "read_pct": args.read_pct, "qd": args.qd, "iops": args.iops,
                 "replay_mode": replay_mode,
-                "stripe_partitionable": bool(args.stripe_partitionable),
                 "seed": args.seed, "prefill_sha256": prefill_hash,
                 "expected_post_sha256": post_hash,
                 "write_payload_stream_sha256": h.hexdigest(),
@@ -415,8 +388,7 @@ def prepare_write_qd_variants(args):
     separately hashed trace and manifest. No replay or device state is shared.
     """
     if (not args.sustained_write or args.read_pct != 0 or args.iops != 0 or
-            args.mixed_lanes or args.stripe_partitionable or
-            args.layout != "disjoint" or args.qd != 8):
+            args.mixed_lanes or args.layout != "disjoint" or args.qd != 8):
         raise ValueError("write-QD batch requires the fixed unpaced sustained-write inputs")
     # QD32 is the strictest geometry in the group. Reject it before creating
     # any output rather than leaving a partly generated cohort behind.
@@ -452,7 +424,7 @@ def prepare_loaded_plan_variants(args):
     Neither replay arm, device admission nor watchdog shares process state.
     """
     if (args.write_qd_variants or args.sustained_write or args.mixed_lanes or
-            args.stripe_partitionable or args.layout != "disjoint" or
+            args.layout != "disjoint" or
             args.qd != 32 or args.read_pct != 25 or args.iops != 0 or
             args.logical_pages != 1024 or args.writer_pages != 256 or
             args.reader_start != 512 or args.reader_pages != 256 or
@@ -488,12 +460,6 @@ def check_plan(trace_path, manifest, fixture_pages):
         raise ValueError("missing/extra logical operations")
     replay_mode = manifest.get("replay_mode", "qd-waves")
     lane_mixed = replay_mode in ("persistent-mixed", "lane-mixed-waves")
-    stripe_partitionable = manifest.get("stripe_partitionable", False)
-    if type(stripe_partitionable) is not bool:
-        raise ValueError("invalid stripe-partitionable manifest flag")
-    if stripe_partitionable and replay_mode not in (
-            "persistent-mixed", "persistent-write"):
-        raise ValueError("stripe-partitionable manifest must be persistent lane-owned")
     if replay_mode not in ("qd-waves", "persistent-write") and not lane_mixed:
         raise ValueError("unsupported replay mode")
     if lane_mixed and (manifest["iops"] != 0 or
@@ -505,8 +471,7 @@ def check_plan(trace_path, manifest, fixture_pages):
             manifest["read_pct"] != 0 or manifest["iops"] != 0 or
             manifest["writer_pages"] % manifest["qd"]):
         raise ValueError("invalid persistent-write manifest")
-    latest = [prefill_fixture_index(manifest, i, fixture_pages)
-              for i in range(manifest["logical_pages"])]
+    latest = [i % fixture_pages for i in range(manifest["logical_pages"])]
     queue_depth = manifest["qd"]
     warmup_operations = manifest["warmup_ops"]
     writer_pages = manifest["writer_pages"]
@@ -542,8 +507,6 @@ def check_plan(trace_path, manifest, fixture_pages):
             if lane_mixed and (row.get("lane") != position or
                                (row["op"] == "W" and page % queue_depth != position)):
                 raise ValueError("mixed-lane ownership/order mismatch")
-            if stripe_partitionable and page % queue_depth != position:
-                raise ValueError("stripe-partitionable page escaped its lane")
             if row["op"] == "W":
                 if page >= writer_pages:
                     raise ValueError("write escaped allowed logical region")
@@ -614,13 +577,13 @@ def validate_swapz_table(table, logical_pages, lower_dev, disk_name):
 
     The target emits the original backing token in STATUSTYPE_TABLE,
     which may be either a major:minor or the exact owned /dev/<disk>.
-    Reject unexpected layouts and active diagnostic fault-injection.
+    A target with fault injection prints more fields and is refused.
     """
     rows = table.strip().splitlines()
     if len(rows) != 1:
         raise ValueError("expected exactly one swapz DM table extent")
     fields = rows[0].split()
-    if len(fields) != 12 or fields[:3] != [
+    if len(fields) != 4 or fields[:3] != [
         "0", str(logical_pages * PAGE // 512), "swapz"
     ]:
         raise ValueError("unexpected swapz DM table geometry or arguments")
@@ -632,19 +595,6 @@ def validate_swapz_table(table, logical_pages, lower_dev, disk_name):
             f"{os.major(backing.st_rdev)}:{os.minor(backing.st_rdev)}" != lower_dev
         ):
             raise ValueError("swapz DM table backing block identity changed")
-    if any(re.fullmatch(r"[0-9]+", value) is None for value in fields[4:]):
-        raise ValueError("non-numeric swapz configuration")
-    (read_budget, window, verify, gc_policy, flush_fault,
-     lower_bulk, write_fault, retain_ms) = map(int, fields[4:12])
-    if not (0 <= read_budget <= 3 and 1 <= window <= 64 and
-            0 <= verify <= 1 and 0 <= gc_policy <= 2 and
-            0 <= lower_bulk <= 2 and 0 <= retain_ms <= 4):
-        raise ValueError("out-of-policy swapz benchmark geometry")
-    if flush_fault or write_fault:
-        raise ValueError("fault-injected swapz target is not a performance arm")
-    return {"read_budget": read_budget, "window": window,
-            "verify": verify, "gc_policy": gc_policy,
-            "lower_bulk": lower_bulk, "retain_ms": retain_ms}
 
 
 def validate_linear_table(table, logical_pages, lower_dev):
@@ -692,9 +642,7 @@ def check_owned_block(path, st, candidate, args, logical_pages):
         if candidate == "linear":
             validate_linear_table(table, logical_pages, null_dev)
         else:
-            swapz_config = validate_swapz_table(
-                table, logical_pages, null_dev, disk_name
-            )
+            validate_swapz_table(table, logical_pages, null_dev, disk_name)
     for line in Path("/proc/swaps").read_text().splitlines()[1:]:
         item = line.split()[0]
         try:
@@ -713,7 +661,6 @@ def check_owned_block(path, st, candidate, args, logical_pages):
     return {"device": actual, "owned_nullblk": args.owned_nullblk_name,
             "owned_disk": disk_name, "lower_major_minor": null_dev,
             "dm_uuid": args.expected_dm_uuid if candidate != "off" else None,
-            "swapz_config": swapz_config if candidate == "swapz" else None,
             "dm_target": "linear" if candidate == "linear" else None}
 
 
@@ -1141,8 +1088,7 @@ def full_read(fd, page, buf, expected, read_iov):
         raise OSError("short or mismatched logical page read")
 
 
-def run_native_prefill(device_fd, fixture_fd, logical_pages,
-                       fixture_stride, fixture_offset):
+def run_native_prefill(device_fd, fixture_fd, logical_pages):
     """Opt-in untimed 4KiB native prefill and independent byte oracle.
 
     The parent already authenticated the canonical trace, fixture and opened
@@ -1155,8 +1101,7 @@ def run_native_prefill(device_fd, fixture_fd, logical_pages,
     try:
         completed = subprocess.run(
             [str(NATIVE_REPLAY_HELPER), "prefill", str(device_fd),
-             str(fixture_fd), str(logical_pages),
-             str(fixture_stride), str(fixture_offset)],
+             str(fixture_fd), str(logical_pages)],
             pass_fds=(device_fd, fixture_fd),
             capture_output=True, text=True, check=False, timeout=600)
     except subprocess.TimeoutExpired as error:
@@ -1181,43 +1126,6 @@ def process_cpu():
     """Replay process+threads CPU, excluding dm kernel worker threads."""
     ru = resource.getrusage(resource.RUSAGE_SELF)
     return (ru.ru_utime, ru.ru_stime, ru.ru_maxrss)
-
-
-
-def wait_for_external_start_gate(ready_file, start_file):
-    """Synchronize private multi-target development replays outside timed work."""
-    if ready_file is None and start_file is None:
-        return
-    if not ready_file or not start_file:
-        raise ValueError("external start gate requires both ready and start paths")
-    ready = Path(ready_file)
-    start = Path(start_file)
-    ready_parent = ready.parent.resolve(strict=True)
-    start_parent = start.parent.resolve(strict=True)
-    if ready_parent != start_parent:
-        raise ValueError("external start gate files must share one private directory")
-    parent_stat = ready_parent.stat()
-    if parent_stat.st_uid != os.geteuid() or parent_stat.st_mode & 0o077:
-        raise ValueError("external start gate directory must be private and owned")
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC
-    if hasattr(os, "O_NOFOLLOW"):
-        flags |= os.O_NOFOLLOW
-    gate_fd = os.open(ready, flags, 0o600)
-    try:
-        os.write(gate_fd, b"READY\n")
-    finally:
-        os.close(gate_fd)
-    deadline = time.monotonic() + 60.0
-    while time.monotonic() < deadline:
-        try:
-            state = os.lstat(start)
-        except FileNotFoundError:
-            time.sleep(0.0005)
-            continue
-        if not stat.S_ISREG(state.st_mode):
-            raise ValueError("external start gate is not a regular file")
-        return
-    raise ValueError("external start gate timed out")
 
 
 def latency_percentiles(values):
@@ -1340,7 +1248,7 @@ def open_verified_native_plan(trace_path, manifest, trace):
 
 
 def run_native_replay(fd, fixture_fd, trace, manifest, path, identity,
-                      ready_file=None, start_file=None, trace_path=None):
+                      trace_path=None):
     """Run the exact validated trace through pre-created native worker lanes.
 
     Python keeps ownership/safety checks, provenance, counters and the final
@@ -1403,10 +1311,6 @@ def run_native_replay(fd, fixture_fd, trace, manifest, path, identity,
             kernel_write_before = kernel_write_snapshot(path, identity)
             kernel_read_before = kernel_read_snapshot(path, identity)
             host_before = host_cpu_snapshot()
-            # Striped development runs release all targets together only after
-            # every replay has finished its pre-measurement dmsetup snapshots;
-            # otherwise swapz-only subprocess latency staggers stripe starts.
-            wait_for_external_start_gate(ready_file, start_file)
             measured_start_ns = sampler.begin()
             proc.stdin.write("GO\n")
             proc.stdin.flush()
@@ -1463,17 +1367,20 @@ def run_native_replay(fd, fixture_fd, trace, manifest, path, identity,
                     proc.wait()
 
 
-def packed_closes(path, identity):
+def packed_saved_blocks(path, identity):
+    """4 KiB blocks that packing has saved on the device since mapper creation."""
     if not identity.get("dm_uuid") or identity.get("dm_target") == "linear":
         return None
     out = subprocess.run(["dmsetup", "status", str(path)], text=True,
                          capture_output=True, check=False, timeout=8)
     if out.returncode:
         raise ValueError("owned mapper status unavailable for packed read")
-    match = re.search(r"(?:^|\s)close_pack_ready=(\d+)(?:\s|$)", out.stdout)
-    if not match:
-        raise ValueError("owned mapper lacks packed close counter")
-    return int(match.group(1))
+    fields = ("compressed", "raw", "physical_write", "gc_write")
+    counters = parse_kernel_status_counters(
+        out.stdout, fields, frozenset(fields), "packing")
+    return (counters["compressed"] + counters["raw"] -
+            (counters["physical_write"] - counters["gc_write"]) // PAGE)
+
 
 # C READ callback diagnostics: capture outside the READ stopwatch.
 KERNEL_READ_COUNTER_FIELDS = ("read_meta_reqs", "read_payload_reqs",
@@ -1501,8 +1408,7 @@ KERNEL_READ_COUNTER_FIELDS = ("read_meta_reqs", "read_payload_reqs",
                       "parallel_read_coalesce_skip_cached",
                       "parallel_read_coalesce_skip_noncontig_slot",
                       "parallel_read_coalesce_skip_gap",
-                      "parallel_read_coalesce_skip_other",
-                      "read_worker_cpu_ns")
+                      "parallel_read_coalesce_skip_other")
 KERNEL_READ_GAUGE_FIELDS = (
     "parallel_read_adjacent_chain_extent_max",
     "parallel_read_adjacent_chain_blocks_max",
@@ -1645,97 +1551,30 @@ def kernel_read_delta(before, after):
 
 
 # Timed workload diagnosis; dmsetup is sampled immediately around measure.
-# Monotonic counters are differenced. retained_burst_target is an end-of-
-# interval policy gauge and is never subtracted.
+# Monotonic counters are differenced; gauges are read once, at the end.
 CLOSE_REASON_FIELDS = (
-    "close_unknown", "close_full", "close_duplicate", "close_zero",
-    "close_fua", "close_raw", "close_read_conflict", "close_read_unrelated",
-    "close_discard", "close_preflush", "close_quantum", "close_idle",
-    "close_shutdown", "close_other", "close_deadline", "close_pack_ready")
+    "close_full", "close_duplicate", "close_zero", "close_fua",
+    "close_read_conflict", "close_read_unrelated", "close_discard",
+    "close_preflush", "close_quantum", "close_idle", "close_shutdown",
+    "close_other")
 ONE_PAGE_CLOSE_FIELDS = (
-    "win1_unknown", "win1_full", "win1_duplicate", "win1_zero",
-    "win1_fua", "win1_raw", "win1_read_conflict", "win1_read_unrelated",
-    "win1_discard", "win1_preflush", "win1_quantum", "win1_idle",
-    "win1_shutdown", "win1_other", "win1_deadline", "win1_pack_ready")
-WIN1_PACK_CAUSE_FIELDS = (
-    "win1_pack_tail_target", "win1_pack_read_bypass",
-    "win1_pack_wave_interrupted")
-SINGLE_TAIL_FIELDS = (
-    "single_tail_deferrals", "single_tail_companions",
-    "win1_deadline_deferred_tail", "win1_idle_deferred_tail",
-    "single_tail_other_clears")
-SINGLE_TAIL_TIMING_FIELDS = (
-    "single_tail_comp_age_le250us", "single_tail_comp_age_251_500us",
-    "single_tail_comp_age_501_1000us", "single_tail_comp_age_gt1000us",
-    "single_tail_deadline_age_le250us", "single_tail_deadline_age_251_500us",
-    "single_tail_deadline_age_501_1000us", "single_tail_deadline_age_gt1000us")
-SINGLE_TAIL_COMP_UPPER_FIELDS = (
-    "single_tail_comp_age_1001_1250us",
-    "single_tail_comp_age_1251_1500us",
-    "single_tail_comp_age_1501_1750us",
-    "single_tail_comp_age_gt1750us")
-SINGLE_TAIL_SERVICE_FIELDS = (
-    "single_tail_comp_after_lower_done", "single_tail_comp_after_read_bypass",
-    "single_tail_comp_after_both", "single_tail_deadline_after_lower_done",
-    "single_tail_deadline_after_read_bypass", "single_tail_deadline_after_both")
-ID52_FIELDS = (
-    SINGLE_TAIL_TIMING_FIELDS + SINGLE_TAIL_COMP_UPPER_FIELDS +
-    SINGLE_TAIL_SERVICE_FIELDS)
-PACK_CLOSE_FIELDS = (
-    "pack_close_tail_target", "pack_close_tail_target_le4",
-    "pack_close_burst_target", "pack_close_service_dry")
-SMALL_TAIL_CLOSE_FIELDS = (
-    "pack_close_tail_target_2", "pack_close_tail_target_3",
-    "pack_close_tail_target_4")
-BURST_CLOSE_DETAIL_FIELDS = (
-    "pack_close_burst_admission", "pack_close_burst_worker",
-    "pack_close_burst_target_le4", "pack_close_burst_target_5_8",
-    "pack_close_burst_target_9_16", "pack_close_burst_target_17_64",
-    "pack_close_burst_count_le4", "pack_close_burst_count_5_8",
-    "pack_close_burst_count_9_16", "pack_close_burst_count_17_64",
-    "pack_close_burst_overshoot")
-TAIL_SAMPLE_FIELDS = (
-    "pack_tail_samples", "pack_tail_zero_inflight", "pack_tail_zero_idle",
-    "pack_tail_one_inflight", "pack_tail_one_idle",
-    "pack_tail_many_inflight", "pack_tail_many_idle",
-    "burst_target_grows", "burst_target_shrinks",
-    "burst_shrink_inflight_zero_skips",
-    "burst_shrink_after_inflight_zero", "burst_shrink_after_read_bypass",
-    "burst_shrink_other", "burst_shrink_target_le8",
-    "burst_shrink_target_9_32", "burst_shrink_target_gt32")
+    "win1_full", "win1_duplicate", "win1_zero", "win1_fua",
+    "win1_read_conflict", "win1_read_unrelated", "win1_discard",
+    "win1_preflush", "win1_quantum", "win1_idle", "win1_shutdown",
+    "win1_other")
 K1_READY_WAIT_FIELDS = (
     "k1_ready_wait_windows", "k1_ready_wait_records",
     "k1_ready_wait_wall_ns", "k1_ready_wait_max_records",
-    "k1_ready_wait_pack_ready", "k1_ready_wait_full",
-    "k1_ready_wait_deadline", "k1_ready_wait_fence",
-    "k1_ready_wait_other")
-PACK_CLOSE_PRIMARY_FIELDS = (
-    "pack_close_tail_target", "pack_close_burst_target",
-    "pack_close_service_dry")
-DEADLINE_CONTEXT_FIELDS = (
-    "deadline_before_bio", "deadline_after_read",
-    "deadline_worker_with_local", "deadline_worker_empty")
+    "k1_ready_wait_full", "k1_ready_wait_fence", "k1_ready_wait_other")
 PREPARATION_FIELDS = (
-    "prep_lower_write_overlap_starts", "prep_lower_read_overlap_starts",
-    "prep_wave_kicks",
+    "prep_lower_write_overlap_starts", "prep_wave_kicks",
     "prep_producer_head_claims", "prep_producer_tail_claims",
     "prep_ordered_inline", "prep_ordered_handoffs", "prep_ordered_waits",
     "prep_ordered_raw")
 WINDOW_INTERVAL_FIELDS = (
     "windows", "one_page_windows", "win1", "win2", "win3_4", "win5_8",
-    "win9_16", "win17_64", "packed_early_commits",
-    "single_pack_deferrals", "accepted_burst_extensions",
-    "accepted_burst_tail_flushes", "accepted_burst_read_caps", "gc_victims",
-    "accepted_work_lower_idle_events", "accepted_work_lower_idle_ns",
-    "accepted_work_lower_idle_undersized_batch_ns",
-    "accepted_work_lower_idle_worker_unscheduled_ns",
-    "accepted_work_lower_idle_preparing_head_ns",
-    "accepted_work_lower_idle_no_ready_work_ns",
-    "accepted_work_lower_idle_post_lower_ns"
-) + CLOSE_REASON_FIELDS + ONE_PAGE_CLOSE_FIELDS + WIN1_PACK_CAUSE_FIELDS + \
-    SINGLE_TAIL_FIELDS + ID52_FIELDS + PACK_CLOSE_FIELDS + \
-    SMALL_TAIL_CLOSE_FIELDS + BURST_CLOSE_DETAIL_FIELDS + \
-    TAIL_SAMPLE_FIELDS + K1_READY_WAIT_FIELDS + DEADLINE_CONTEXT_FIELDS
+    "win9_16", "win17_64", "gc_victims"
+) + CLOSE_REASON_FIELDS + ONE_PAGE_CLOSE_FIELDS + K1_READY_WAIT_FIELDS
 DELTA64_FIELDS = (
     "delta64_eligible", "delta64_classifier_pass", "delta64_attempts",
     "delta64_adopted", "delta64_direct_adopted",
@@ -1835,40 +1674,32 @@ KERNEL_WRITE_COUNTER_FIELDS = (
     "batch_pause_crc_wall_ns", "batch_resume_crc_wall_ns",
     "prep_crc_wall_ns", "ordered_crc_wall_ns", "lower_write_wall_ns",
     "ordered_worker_wall_ns", "prep_worker_wall_ns",
-    "ordered_worker_cpu_ns", "prep_worker_cpu_ns", "read_worker_cpu_ns",
-    "prep_wait_wall_ns",
-    "prep_lower_write_overlap_ns", "prep_lower_read_overlap_ns",
-    "prep_lower_write_samples",
+    "ordered_worker_cpu_ns", "prep_worker_cpu_ns", "prep_wait_wall_ns",
+    "prep_lower_write_overlap_ns", "prep_lower_write_samples",
     "prep_lower_write_start_queued", "prep_lower_write_start_nonempty",
     "prep_lower_write_end_queued", "prep_lower_write_end_nonempty",
-    "pipeline_async_runs", "pipeline_read_bypass_skips",
-    "pipeline_active_wall_ns", "pipeline_finalize_wait_wall_ns",
+    "pipeline_async_runs", "pipeline_active_wall_ns", "pipeline_finalize_wait_wall_ns",
     "pipeline_post_lower_wall_ns",
     "write_admit_worker_samples", "write_admit_worker_wall_ns",
     "sync4_windows", "sync4_wall_ns", "sync4_lower_write_ns",
     "sync4_nonio_ns", "sync4_reissue_samples", "sync4_reissue_gap_ns",
     "write_wait_le1ms", "write_wait_1to4ms", "write_wait_gt4ms",
-    "delta64_prepare_pages", "delta64_prepare_parallel_starts",
-    "work_conserving_hand_closes", "work_conserving_dry_closes",
+    "delta64_prepare_pages", "work_conserving_hand_closes",
     "work_conserving_raw_not_ready", "work_conserving_compressed_ready",
     "work_conserving_raw_ready", "prep_late_results_discarded",
-    "idle_bound_closes", "deferred_upper_completion_bios",
+    "deferred_upper_completion_bios",
     "deferred_upper_completion_wall_ns",
     "submitter_prepare_claims", "submitter_prepare_lane_misses",
     "submitter_prepare_page_misses", "submitter_owner_deferrals",
     "submitter_prepare_pages", "submitter_prepare_wall_ns",
     "submitter_prepare_cpu_ns", "submitter_lz4_wall_ns",
     "submitter_copy_wall_ns", "submitter_copy_bytes",
-    "submitter_crc_wall_ns", "submitter_dispatches",
-    "submitter_dispatch_declines"
+    "submitter_crc_wall_ns"
 ) + WINDOW_INTERVAL_FIELDS + PREPARATION_FIELDS + DELTA64_FIELDS + LANE_GAP_COUNTER_FIELDS
 KERNEL_WRITE_GAUGE_FIELDS = (
-    "retained_burst_target", "delta64_rescue", "delta64_prepare_workers",
-    "delta64_prepare_active_max", "lz4_acceleration",
-    "delta64_lz4_acceleration", "write_pipeline_depth",
-    "pipeline_active_max", "k1_allow_after_read_bypass",
-    "read_coalesce_max_blocks", "invalidate_cache_on_write_admit",
-    "work_conserving_hand_records", "prep_ready_current", "prep_ready_max",
+    "delta64_rescue", "delta64_prepare_workers",
+    "delta64_prepare_active_max", "read_coalesce_max_blocks",
+    "prep_ready_current", "prep_ready_max",
     "prep_slots_in_use", "prep_slots_in_use_max",
     "submitter_prepare", "submitter_prepare_lanes",
     "submitter_prepare_active", "submitter_prepare_active_max",
@@ -1914,15 +1745,6 @@ def kernel_write_delta(before, after):
     if any(value < 0 for value in counters.values()):
         raise ValueError("swapz write telemetry reset during measurement")
     validate_lane_gap_counters(counters)
-    idle_parts = (
-        "accepted_work_lower_idle_undersized_batch_ns",
-        "accepted_work_lower_idle_worker_unscheduled_ns",
-        "accepted_work_lower_idle_preparing_head_ns",
-        "accepted_work_lower_idle_no_ready_work_ns",
-    )
-    if sum(counters[field] for field in idle_parts) != \
-            counters["accepted_work_lower_idle_ns"]:
-        raise ValueError("inconsistent accepted lower-idle attribution")
     if counters["sync4_lower_write_ns"] + counters["sync4_nonio_ns"] != \
             counters["sync4_wall_ns"]:
         raise ValueError("inconsistent synchronous four-record attribution")
@@ -1931,24 +1753,9 @@ def kernel_write_delta(before, after):
     if (before["delta64_rescue"] != after["delta64_rescue"] or
             after["delta64_rescue"] not in (0, 1)):
         raise ValueError("invalid or changed swapz delta64 policy")
-    if (before["lz4_acceleration"] != after["lz4_acceleration"] or
-            not 1 <= after["lz4_acceleration"] <= 4):
-        raise ValueError("invalid or changed swapz LZ4 acceleration policy")
-    if (before["delta64_lz4_acceleration"] !=
-            after["delta64_lz4_acceleration"] or
-            not 1 <= after["delta64_lz4_acceleration"] <= 4):
-        raise ValueError("invalid or changed swapz delta64 LZ4 acceleration")
-    if (before["write_pipeline_depth"] != after["write_pipeline_depth"] or
-            after["write_pipeline_depth"] not in (1, 2)):
-        raise ValueError("invalid or changed swapz WRITE pipeline depth")
-    if not 0 <= after["pipeline_active_max"] <= after["write_pipeline_depth"]:
-        raise ValueError("invalid swapz WRITE pipeline activity")
     if (before["delta64_prepare_workers"] != after["delta64_prepare_workers"] or
             not 0 <= after["delta64_prepare_workers"] <= 4):
         raise ValueError("invalid or changed swapz delta64 preparation width")
-    if (before["work_conserving_hand_records"] != after["work_conserving_hand_records"] or
-            after["work_conserving_hand_records"] not in (8, 16, 64)):
-        raise ValueError("invalid or changed swapz work-conserving hand threshold")
     if (before["submitter_prepare"] != after["submitter_prepare"] or
             after["submitter_prepare"] not in (0, 1)):
         raise ValueError("invalid or changed swapz submitter preparation policy")
@@ -1965,10 +1772,6 @@ def kernel_write_delta(before, after):
             after["submitter_prepare_active_max"] <=
             after["submitter_prepare_lanes"]):
         raise ValueError("invalid swapz submitter preparation concurrency")
-    for field in ("k1_allow_after_read_bypass",
-                  "invalidate_cache_on_write_admit"):
-        if before[field] != after[field] or after[field] not in (0, 1):
-            raise ValueError("invalid or changed swapz " + field + " policy")
     if (before["read_coalesce_max_blocks"] != after["read_coalesce_max_blocks"] or
             not 2 <= after["read_coalesce_max_blocks"] <= 8):
         raise ValueError("invalid or changed swapz READ coalescing cap")
@@ -1983,19 +1786,13 @@ def kernel_write_delta(before, after):
         "submitter_prepare_pages", "submitter_prepare_wall_ns",
         "submitter_prepare_cpu_ns", "submitter_lz4_wall_ns",
         "submitter_copy_wall_ns", "submitter_copy_bytes",
-        "submitter_crc_wall_ns", "submitter_dispatches",
-        "submitter_dispatch_declines",
+        "submitter_crc_wall_ns",
     )
     if not after["submitter_prepare"] and any(
             counters[field] for field in submitter_activity):
         raise ValueError("disabled swapz submitter preparation recorded activity")
     if counters["submitter_prepare_pages"] > counters["submitter_prepare_claims"]:
         raise ValueError("inconsistent swapz submitter preparation claims")
-    # ID175: every idle-lane dispatch attempt first claimed a submitter lane.
-    if (counters["submitter_dispatches"] +
-            counters["submitter_dispatch_declines"] >
-            counters["submitter_prepare_claims"]):
-        raise ValueError("inconsistent swapz submitter dispatch claims")
     if (counters["submitter_copy_bytes"] !=
             counters["submitter_prepare_pages"] * 4096):
         raise ValueError("inconsistent swapz submitter preparation copy bytes")
@@ -2055,8 +1852,6 @@ def kernel_write_delta(before, after):
             raise ValueError("inconsistent swapz delta64 payload accounting")
     for key in KERNEL_WRITE_GAUGE_FIELDS:
         counters[key] = after[key]
-    if not 1 <= counters["retained_burst_target"] <= 64:
-        raise ValueError("invalid swapz retained burst target")
     if sum(counters[key] for key in WRITE_WAIT_BINS) != counters["physical_write_reqs"]:
         raise ValueError("inconsistent swapz lower write wait histogram")
     if counters["window_commit_nonio_wall_ns"] > counters["window_commit_wall_ns"]:
@@ -2074,60 +1869,8 @@ def kernel_write_delta(before, after):
         raise ValueError("inconsistent swapz timed close-reason accounting")
     if sum(counters[field] for field in ONE_PAGE_CLOSE_FIELDS) != counters["one_page_windows"]:
         raise ValueError("inconsistent swapz timed one-page accounting")
-    if sum(counters[field] for field in WIN1_PACK_CAUSE_FIELDS) != counters["win1_pack_ready"]:
-        raise ValueError("inconsistent swapz timed one-page PACK_READY attribution")
-    if (counters["single_tail_deferrals"] !=
-            counters["single_tail_companions"] +
-            counters["win1_deadline_deferred_tail"] +
-            counters["win1_idle_deferred_tail"] +
-            counters["single_tail_other_clears"] or
-            counters["win1_deadline_deferred_tail"] > counters["win1_deadline"] or
-            counters["win1_idle_deferred_tail"] > counters["win1_idle"]):
-        raise ValueError("inconsistent swapz deferred singleton accounting")
-    if sum(counters[field] for field in SINGLE_TAIL_TIMING_FIELDS[:4]) != counters["single_tail_companions"]:
-        raise ValueError("inconsistent swapz deferred companion age accounting")
-    if sum(counters[field] for field in SINGLE_TAIL_TIMING_FIELDS[4:]) != counters["win1_deadline_deferred_tail"]:
-        raise ValueError("inconsistent swapz deferred deadline age accounting")
-    if (sum(counters[field] for field in SINGLE_TAIL_COMP_UPPER_FIELDS) !=
-            counters["single_tail_comp_age_gt1000us"]):
-        raise ValueError("inconsistent swapz deferred companion upper-tail accounting")
-    if (sum(counters[field] for field in PACK_CLOSE_PRIMARY_FIELDS) !=
-            counters["close_pack_ready"] or
-            counters["pack_close_tail_target_le4"] >
-            counters["pack_close_tail_target"]):
-        raise ValueError("inconsistent swapz PACK_READY close attribution")
-    burst = counters["pack_close_burst_target"]
-    if (counters["pack_close_burst_admission"] +
-            counters["pack_close_burst_worker"] != burst or
-            sum(counters[field] for field in (
-                "pack_close_burst_target_le4", "pack_close_burst_target_5_8",
-                "pack_close_burst_target_9_16",
-                "pack_close_burst_target_17_64")) != burst or
-            sum(counters[field] for field in (
-                "pack_close_burst_count_le4", "pack_close_burst_count_5_8",
-                "pack_close_burst_count_9_16",
-                "pack_close_burst_count_17_64")) != burst or
-            counters["pack_close_burst_overshoot"] > burst):
-        raise ValueError("inconsistent swapz burst-target close attribution")
-    if (sum(counters[field] for field in (
-                "pack_tail_zero_inflight", "pack_tail_zero_idle",
-                "pack_tail_one_inflight", "pack_tail_one_idle",
-                "pack_tail_many_inflight", "pack_tail_many_idle")) !=
-            counters["pack_tail_samples"]):
-        raise ValueError("inconsistent swapz post-pack tail-sample attribution")
-    if (sum(counters[field] for field in (
-                "burst_shrink_after_inflight_zero",
-                "burst_shrink_after_read_bypass",
-                "burst_shrink_other")) != counters["burst_target_shrinks"] or
-            sum(counters[field] for field in (
-                "burst_shrink_target_le8",
-                "burst_shrink_target_9_32",
-                "burst_shrink_target_gt32")) != counters["burst_target_shrinks"]):
-        raise ValueError("inconsistent swapz burst-shrink attribution")
     k1_reasons = sum(counters[field] for field in (
-        "k1_ready_wait_pack_ready", "k1_ready_wait_full",
-        "k1_ready_wait_deadline", "k1_ready_wait_fence",
-        "k1_ready_wait_other"))
+        "k1_ready_wait_full", "k1_ready_wait_fence", "k1_ready_wait_other"))
     if (k1_reasons != counters["k1_ready_wait_windows"] or
             counters["k1_ready_wait_records"] < counters["k1_ready_wait_windows"] or
             counters["k1_ready_wait_max_records"] > 64 or
@@ -2138,25 +1881,10 @@ def kernel_write_delta(before, after):
             counters["pipeline_post_lower_wall_ns"] >
             counters["pipeline_active_wall_ns"]):
         raise ValueError("inconsistent swapz K=1/post-lower attribution")
-    for total, lower, read, both in (
-            ("single_tail_companions", "single_tail_comp_after_lower_done",
-             "single_tail_comp_after_read_bypass", "single_tail_comp_after_both"),
-            ("win1_deadline_deferred_tail", "single_tail_deadline_after_lower_done",
-             "single_tail_deadline_after_read_bypass", "single_tail_deadline_after_both")):
-        if (counters[lower] > counters[total] or counters[read] > counters[total] or
-                counters[both] > counters[lower] or counters[both] > counters[read]):
-            raise ValueError("inconsistent swapz deferred singleton service attribution")
     if (counters["batch_pause_crc_wall_ns"] +
             counters["batch_resume_crc_wall_ns"] !=
             counters["batch_snapshot_crc_wall_ns"]):
         raise ValueError("inconsistent swapz batch snapshot CRC attribution")
-    if sum(counters[field] for field in DEADLINE_CONTEXT_FIELDS) != counters["close_deadline"]:
-        raise ValueError("inconsistent swapz timed deadline accounting")
-    if (counters["accepted_burst_tail_flushes"] >
-            counters["accepted_burst_extensions"] or
-            counters["accepted_burst_read_caps"] >
-            counters["accepted_burst_extensions"]):
-        raise ValueError("inconsistent swapz timed burst accounting")
     samples = counters["prep_lower_write_samples"]
     if (counters["prep_lower_write_start_nonempty"] > samples or
             counters["prep_lower_write_end_nonempty"] > samples or
@@ -2246,16 +1974,16 @@ def measure_packed_swapin(fd, path, identity, chunks, logical_pages, qd,
                 pool.submit(persistent_lane_worker, lane) for lane in range(qd)
             ]
 
-        before = packed_closes(path, identity)
+        before = packed_saved_blocks(path, identity)
         if allocation_bounded:
             for base in range(0, logical_pages, qd):
                 run_persistent_wave(PACKED_WRITE, None, base)
             os.fsync(fd)
         else:
             # The ID63 sequential-read A/B needs reproducible packed placement.
-            # Six ascending medium pages fit the existing four-block pack-ready
-            # geometry. Sync each group outside the timed read scope so the
-            # mapper commits it before the next logical group is admitted.
+            # Six ascending medium pages fit into one four-block extent. Sync
+            # each group outside the timed read scope so the mapper commits it
+            # before the next logical group is admitted.
             # ID36 keeps its allocation-bounded persistent write/read lanes.
             write_group_pages = 6
             for base in range(0, logical_pages, write_group_pages):
@@ -2266,10 +1994,10 @@ def measure_packed_swapin(fd, path, identity, chunks, logical_pages, qd,
                 if written != (page_end - base) * PAGE:
                     raise OSError("short packed read-set write group")
                 os.fsync(fd)
-        after = packed_closes(path, identity)
+        after = packed_saved_blocks(path, identity)
         packed_delta = after - before if before is not None else None
         if packed_delta is not None and packed_delta <= 0:
-            raise ValueError("no packed close during read-set population")
+            raise ValueError("no packed extent during read-set population")
 
         # Do not construct a temporary 4MiB bytes object while ID36 is above
         # memory.high. Streaming produces the identical oracle digest.
@@ -2350,11 +2078,11 @@ def measure_packed_swapin(fd, path, identity, chunks, logical_pages, qd,
                 if own_pool:
                     pool.shutdown(wait=True)
     return {
-        "qualification": ("OWNED_PACK_READY_AND_VERIFIED_4MIB_READ"
+        "qualification": ("OWNED_PACKED_AND_VERIFIED_4MIB_READ"
                           if packed_delta is not None else
                           "ROOTLESS_NO_PACK_PROOF"),
         "logical_bytes": logical_pages * PAGE, "logical_pages": logical_pages,
-        "logical_image_sha256": image_sha, "packed_close_delta": packed_delta,
+        "logical_image_sha256": image_sha, "packed_saved_blocks": packed_delta,
         "first_pass_is_cold": False, "passes": measured,
     }
 
@@ -2362,10 +2090,6 @@ def measure_packed_swapin(fd, path, identity, chunks, logical_pages, qd,
 def replay(args):
     if args.native_prefill and not args.native_replay:
         raise ValueError("native prefill requires native replay")
-    if bool(args.stripe_ready_file) != bool(args.stripe_start_file):
-        raise ValueError("incomplete private striped start gate")
-    if args.stripe_ready_file and not args.native_replay:
-        raise ValueError("private striped start gate requires native replay")
     if args.candidate == "linear" and args.packed_read:
         raise ValueError("linear calibration cannot qualify swapz packed reads")
     mf = safe_load(args.manifest)
@@ -2416,28 +2140,23 @@ def replay(args):
             # Canonical validation completed before opening the target.
             # Both paths retain the same ordered page writes, fsync, full
             # readback byte oracle, and prefill digest admission.
-            prefill_stride = mf.get("prefill_fixture_stride", 1)
-            prefill_offset = mf.get("prefill_fixture_offset", 0)
             logical_pages = mf["logical_pages"]
             prefill_digest = hashlib.sha256()
             if args.native_prefill:
-                run_native_prefill(
-                    fd, source.fileno(), logical_pages,
-                    prefill_stride, prefill_offset)
+                run_native_prefill(fd, source.fileno(), logical_pages)
                 for page in range(logical_pages):
-                    fixture_index = (page * prefill_stride + prefill_offset) % count
-                    prefill_digest.update(chunks[fixture_index])
+                    prefill_digest.update(chunks[page % count])
             else:
                 bufmap = mmap.mmap(-1, PAGE)
                 scratch = memoryview(bufmap)
                 try:
                     read_iov = [scratch]
                     for page in range(logical_pages):
-                        fixture_index = (page * prefill_stride + prefill_offset) % count
+                        fixture_index = page % count
                         full_write(fd, page, chunks[fixture_index])
                     os.fsync(fd)
                     for page in range(logical_pages):
-                        fixture_index = (page * prefill_stride + prefill_offset) % count
+                        fixture_index = page % count
                         full_read(fd, page, scratch, chunks[fixture_index], read_iov)
                         # Hash each proven-equal expected page while the
                         # readback buffer is live. No full read is skipped.
@@ -2470,7 +2189,6 @@ def replay(args):
                 if args.native_replay:
                     native = run_native_replay(
                         fd, source.fileno(), trace, mf, path, identity,
-                        args.stripe_ready_file, args.stripe_start_file,
                         args.trace)
                     samples = native["samples"]
                     measured_start_ns = native["measured_start_ns"]
@@ -2832,8 +2550,8 @@ def compare(args):
                    phase.get("verified_image_sha256") != packed[0]["logical_image_sha256"]
                    for phase in phases):
                 raise ValueError("INVALID COMPARISON: packed READ byte oracle mismatch")
-        if packed[1].get("packed_close_delta") is not None and (
-                packed[1]["packed_close_delta"] <= 0):
+        if packed[1].get("packed_saved_blocks") is not None and (
+                packed[1]["packed_saved_blocks"] <= 0):
             raise ValueError("INVALID COMPARISON: swapz packed write not proven")
     normalized = sorted(entries, key=lambda entry: expected.index(entry["candidate"]))
     first, second = normalized
@@ -2989,8 +2707,6 @@ def main():
                       help=argparse.SUPPRESS)
     prep.add_argument("--mixed-lanes", choices=("waves", "persistent"),
                       help="private matched mixed traces with lane-owned writes and disjoint reads")
-    prep.add_argument("--stripe-partitionable", action="store_true",
-                      help=argparse.SUPPRESS)
     run = sub.add_parser("run", help="replay one candidate and verify full image")
     run.add_argument("--fixture", required=True)
     run.add_argument("--trace", required=True)
@@ -3011,8 +2727,6 @@ def main():
     run.add_argument("--expected-dev")
     run.add_argument("--expected-lower-dev")
     run.add_argument("--expected-dm-uuid")
-    run.add_argument("--stripe-ready-file", help=argparse.SUPPRESS)
-    run.add_argument("--stripe-start-file", help=argparse.SUPPRESS)
     cmp = sub.add_parser("compare", help="fail closed unless all logical inputs match")
     cmp.add_argument("--reports", nargs=2, required=True)
     cmp.add_argument("--linear-calibration", action="store_true", help=argparse.SUPPRESS)

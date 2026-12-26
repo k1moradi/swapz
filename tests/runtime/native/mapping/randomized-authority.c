@@ -10,7 +10,8 @@
 
 #define LOGICAL_PAGES 128U
 #define PHYSICAL_BLOCKS 4096U
-#define ITERATIONS_PER_CAP 100U
+#define ROUNDS 4U
+#define ITERATIONS_PER_ROUND 100U
 /* Four segments: two foreground, two independently claimed GC reserves. */
 #define MIXED_PHYSICAL_BLOCKS (4U * SWAPZ_SEGMENT_BLOCKS)
 #define MIXED_SEGMENTS 4U
@@ -210,7 +211,7 @@ static int lower_read(void *opaque, swapz_u32 start, swapz_u8 blocks,
 	return 0;
 }
 
-static int initialize_engine(unsigned read_cap)
+static int initialize_engine(void)
 {
 	memset(reference_length, 0, sizeof(reference_length));
 	memset(reference_generation, 0, sizeof(reference_generation));
@@ -234,7 +235,6 @@ static int initialize_engine(unsigned read_cap)
 	engine.io.read_blocks = lower_read;
 	engine.write_scratch = write_scratch;
 	engine.read_scratch = read_scratch;
-	engine.max_read_blocks_per_record = (swapz_u8)read_cap;
 	return 0;
 }
 
@@ -394,7 +394,6 @@ static int mixed_setup(uint32_t seed, int with_proofs)
 	engine.io.read_blocks = lower_read;
 	engine.write_scratch = write_scratch;
 	engine.read_scratch = read_scratch;
-	engine.bulk_enabled = 1;
 	engine.bulk_scratch = mixed_bulk_scratch;
 	engine.bulk_txs = mixed_bulk_transactions;
 	mixed_active = 1;
@@ -815,20 +814,17 @@ int main(void)
 		26, 257, 512, 1048, 1055, 1590, 1600, 2072, 2082, 2200,
 		2224, 3000, 3500, 3568
 	};
-	static const unsigned read_caps[] = {0, 1, 2, 3};
 	unsigned total_records = 0;
 
 	disk.bytes = calloc(PHYSICAL_BLOCKS, SWAPZ_BLOCK_BYTES);
 	CHECK(disk.bytes != NULL);
 
-	for (unsigned cap_index = 0;
-	     cap_index < sizeof(read_caps) / sizeof(read_caps[0]); cap_index++) {
-		unsigned read_cap = read_caps[cap_index];
+	for (unsigned round = 0; round < ROUNDS; round++) {
 		unsigned generated_records = 0;
 
-		CHECK(initialize_engine(read_cap) == 0);
+		CHECK(initialize_engine() == 0);
 		for (unsigned iteration = 0;
-		     iteration < ITERATIONS_PER_CAP; iteration++) {
+		     iteration < ITERATIONS_PER_ROUND; iteration++) {
 			unsigned count = 1U + next_random() % SWAPZ_MAX_RECORDS;
 			swapz_u8 order[LOGICAL_PAGES];
 			swapz_u8 committed = 0;
@@ -911,8 +907,7 @@ int main(void)
 			};
 			memset(data_store[0], 0x31, pages[0].length);
 			memset(data_store[1], 0xa7, pages[1].length);
-			CHECK(swapz_engine_plan_bounded(pages, 2, (swapz_u8)read_cap,
-						      plan, takes, &groups) == 0);
+			CHECK(swapz_engine_plan(pages, 2, plan, takes, &groups) == 0);
 			CHECK(groups == 2 && takes[0] == 1);
 			CHECK(swapz_engine_write_window_batched(&engine, pages, 2,
 						      &committed) == 0);
@@ -940,9 +935,8 @@ int main(void)
 				};
 				memset(data_store[i], (int)(0x40 + i), 2072);
 			}
-			CHECK(swapz_engine_plan_bounded(pages, 16,
-						      (swapz_u8)read_cap, plan,
-						      takes, &groups) == 0);
+			CHECK(swapz_engine_plan(pages, 16, plan, takes,
+						&groups) == 0);
 			CHECK(groups > 1);
 			prefix = takes[0];
 			disk.fail_on = disk.write_calls + 2;
@@ -962,9 +956,9 @@ int main(void)
 			disk.fail_on = 0;
 		}
 
-		printf("RANDOM_ENGINE_PASS cap=%u windows=%u generated_records=%u "
+		printf("RANDOM_ENGINE_PASS round=%u windows=%u generated_records=%u "
 		       "writes=%u blocks=%u reads=%u next_block=%u\n",
-		       read_cap, ITERATIONS_PER_CAP, generated_records,
+		       round, ITERATIONS_PER_ROUND, generated_records,
 		       disk.write_calls, disk.write_blocks, disk.read_blocks,
 		       authority.next_block);
 	}
@@ -1002,7 +996,7 @@ int main(void)
 		}
 	}
 	free(disk.bytes);
-	printf("RANDOM_ENGINE_ALL_CAPS_PASS iterations=400 "
+	printf("RANDOM_ENGINE_ALL_ROUNDS_PASS iterations=400 "
 	       "generated_records=%u plus duplicate/fault cases records=pass\n",
 	       total_records);
 	return 0;

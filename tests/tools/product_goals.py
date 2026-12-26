@@ -1,9 +1,8 @@
 """Per-device-class product goals and comparable report points (ROADMAP ID174).
 
-Shared by the private make-test reporter and the private history plotter so the
-console scorecard, the saved report and the plots classify every row exactly
-once. Descriptive only: no qualification gate reads these results. Imports no
-third-party modules; matplotlib stays inside the plotter's renderer.
+Used by the private make-test reporter, so that the console scorecard and the
+saved report classify every row once. Descriptive only: no qualification gate
+reads these results.
 """
 import hashlib
 import json
@@ -93,23 +92,9 @@ def paired_inputs_match(session, source):
             for key in ("fixture_sha256", "trace_sha256"))
 
 
-def ram_stages_pass(report):
-    """Prove all five RAM stages passed without requiring physical admission."""
-    stages = report.get("stages")
-    return isinstance(stages, list) and len(stages) == 5 and all(
-        isinstance(stage, dict) and stage.get("status") == "PASS"
-        for stage in stages)
-
-
-def report_points(report, *, include_incomplete_ram=False):
-    """Keep comparable production-on async mixed and persistent WRITE QDs.
-
-    The history plotter may include overall INCOMPLETE after all RAM stages
-    pass. Normal report qualification decisions remain unchanged.
-    """
-    if report.get("overall") != "PASS" and not (
-            include_incomplete_ram and report.get("overall") == "INCOMPLETE"
-            and ram_stages_pass(report)):
+def report_points(report):
+    """Comparable mixed and persistent WRITE points of one PASS report."""
+    if report.get("overall") != "PASS":
         return []
     benchmarks = report.get("benchmarks", {})
     groups, metadata = defaultdict(list), {}
@@ -123,13 +108,10 @@ def report_points(report, *, include_incomplete_ram=False):
             continue
         arms = session.get("arms", {})
         raw, swapz = arms.get("off", {}), arms.get("swapz", {})
-        # Current history intentionally excludes historical delta64-off runs.
+        # Only the production codec stack is comparable.
         if (swapz.get("kernel_write_path") or {}).get("delta64_rescue") != 1:
             continue
-        # Historical envelope rescue-on rows replayed the write-only
-        # delta64-positive fixture, not the mixed workload; their arms carry
-        # no replay_mode. A mixed QD32 point must show READ service on both
-        # arms, so never draw a write-only row on the mixed panels.
+        # A mixed QD32 point must show READ service on both arms.
         if envelope and not all(
                 isinstance(arm.get("input_read_mbps"), (int, float)) and
                 arm["input_read_mbps"] > 0 for arm in (raw, swapz)):

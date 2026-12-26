@@ -26,10 +26,9 @@ static inline int swapz_preserve_first_error(int first_error, int later_error)
 }
 
 /*
- * Experimental synchronous lower-I/O boundary for an ORDERED worker.
- * It is NOT a Device Mapper callback yet. All memory is preallocated by
- * the caller. Every write callback MUST return only after full lower I/O
- * completion, never after mere submission.
+ * Synchronous lower-I/O boundary of the ordered worker. All memory is
+ * preallocated by the caller. Every write callback MUST return only after
+ * full lower I/O completion, never after mere submission.
  */
 struct swapz_io {
 	void *opaque;
@@ -99,29 +98,16 @@ struct swapz_engine {
 	struct swapz_io io;
 	swapz_u8 *write_scratch; /* at least 16384 bytes */
 	swapz_u8 *read_scratch;  /* at least 16384 bytes */
-	/*
-	 * Optional, preallocated batch path. 64 lower blocks = 256KiB.
-	 * When absent (or write verification enabled), use the original
-	 * exact per-extent synchronous implementation unchanged.
-	 */
+	/* Preallocated batch path. 64 lower blocks = 256KiB. Without it every
+	 * extent is written by itself. */
 	swapz_u8 *bulk_scratch; /* at least 64*4096 bytes */
 	struct swapz_tx *bulk_txs; /* at least SWAPZ_MAX_RECORDS transactions */
 	swapz_u16 bulk_offsets[SWAPZ_MAX_RECORDS];
 	swapz_u8 bulk_takes[SWAPZ_MAX_RECORDS];
 	/* Snapshot publication is type-specific: compressed or raw CRC. */
 	swapz_u8 bulk_raw[SWAPZ_MAX_RECORDS];
-	/* 0=per-extent; 1=adjacent only, no added bytes (default);
-	 * 2=also coalesce aligned padding gaps, count extra write bytes. */
-	swapz_u8 bulk_enabled;
 	swapz_u32 bulk_writes;
 	swapz_u32 bulk_extents;
-	/*
-	 * Lifetime 4KiB blocks of padding STAGED by the serialized write owner,
-	 * including prepared runs later aborted or failed. This is not committed
-	 * foreground/GC accounting. Saturates at UINT32_MAX: zero means padding
-	 * has never been staged; a saturated nonzero value never wraps to zero.
-	 */
-	swapz_u32 bulk_padding_blocks;
 	/* Adjacent-only runs closed because extent alignment inserted a gap. */
 	swapz_u32 run_splits_by_hole;
 	/* Successful fully published runs by media composition, not a claim
@@ -143,20 +129,6 @@ struct swapz_engine {
 	swapz_u32 logical_scratch[SWAPZ_MAX_RECORDS];
 	swapz_u8 plan_classes[SWAPZ_MAX_RECORDS];
 	swapz_u8 plan_takes[SWAPZ_MAX_RECORDS];
-	/*
-	 * Optional diagnostic: read back each whole completed extent and
-	 * byte-compare it BEFORE publishing mappings. Expensive; OFF by default.
-	 * This tests immediate write/read consistency, not power-loss durability.
-	 */
-	int verify_after_write;
-	/*
-	 * 0 = byte-minimal planner; 1..3 = physical 4KiB payload blocks per
-	 * compressed record, including an uncached first extent-data block when
-	 * the selected payload overlaps it. This is a planning policy, not a
-	 * hardware latency guarantee.
-	 */
-	swapz_u8 max_read_blocks_per_record;
-	swapz_u32 write_verify_read_blocks;
 	swapz_u32 submitted_blocks;
 	/* Credible lower-completed blocks, even on a failed/short WRITE run;
 	 * NOT a published-map count. Impossible lower reports count as zero;
@@ -234,24 +206,10 @@ struct swapz_engine {
 	swapz_u32 read_two_block_skips;
 };
 
-/* Owner-serialized, allocation-free saturation of staged 4KiB padding blocks.
- * The INFO consumer uses the zero/nonzero distinction, not the exact count. */
-static inline void swapz_engine_account_staged_padding(
-				       struct swapz_engine *engine,
-				       swapz_u16 padding_blocks)
-{
-	swapz_u32 remaining_blocks = ~(swapz_u32)0 -
-		engine->bulk_padding_blocks;
-
-	engine->bulk_padding_blocks += padding_blocks < remaining_blocks ?
-		padding_blocks : remaining_blocks;
-}
-
 /* CPU-only finite-window selection, 4/8/16KiB; output classes 1/2/4. */
-int swapz_engine_plan_bounded(const struct swapz_compressed_page *pages,
-			     swapz_u8 count, swapz_u8 max_read_blocks,
-			     swapz_u8 *classes, swapz_u8 *records_per_extent,
-			     swapz_u8 *extent_count);
+int swapz_engine_plan(const struct swapz_compressed_page *pages,
+		      swapz_u8 count, swapz_u8 *classes,
+		      swapz_u8 *records_per_extent, swapz_u8 *extent_count);
 /* Largest lower uniform-payload threshold that can add one more record to a
  * 4/8/16KiB payload-only extent. Zero means no useful lower cliff within 64 records. */
 swapz_u16 swapz_engine_next_uniform_pack_limit(swapz_u16 length);
@@ -260,11 +218,6 @@ swapz_u16 swapz_engine_next_uniform_pack_limit(swapz_u16 length);
  * logically independent records but publishes no mapping until ONE
  * confirmed lower write completes. Respects 1MiB segment boundary,
  * a 256KiB memory/I/O cap, and the prior committed-page-prefix ABI.
- */
-/*
- * Explicit planning-only cold-read cap for an otherwise identical batched
- * write. This selects a less read-amplifying 4/8/16KiB layout without
- * changing the target's runtime read policy or lower publication contract.
  */
 /*
  * Split batched write ownership for asynchronous lower-I/O callers.
@@ -276,25 +229,13 @@ int swapz_engine_prepare_batched_run(
 				    struct swapz_engine *engine,
 				    const struct swapz_compressed_page *pages,
 				    swapz_u8 count, struct swapz_io_run *run,
-				    swapz_u8 *prepared_pages,
-				    swapz_u8 plan_read_blocks);
+				    swapz_u8 *prepared_pages);
 int swapz_engine_complete_batched_run(
 				    struct swapz_engine *engine,
 				    const struct swapz_io_run *run,
 				    swapz_u16 completed_blocks, int io_error,
 				    swapz_u8 *committed_pages);
-/*
- * Cancel a prepared run that is still the newest paused authority tail.
- * Used only when a second lower-run submission fails before dm_io owns it.
- */
-int swapz_engine_abort_batched_run_tail(struct swapz_engine *engine,
-				      const struct swapz_io_run *run);
 
-int swapz_engine_write_window_batched_read_cap(
-				    struct swapz_engine *engine,
-				    const struct swapz_compressed_page *pages,
-				    swapz_u8 count, swapz_u8 *committed_pages,
-				    swapz_u8 plan_read_blocks);
 int swapz_engine_write_window_batched(struct swapz_engine *engine,
 				    const struct swapz_compressed_page *pages,
 				    swapz_u8 count, swapz_u8 *committed_pages);

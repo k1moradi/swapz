@@ -30,6 +30,7 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Extent sequence numbers that can wrap | A device that writes 16 TiB or more between two starts of swapz. The number has 32 bits and never wraps: after 2^32 extents swapz refuses every WRITE until it is started again. At 10,000 extents per second that takes five days; the USB stick is far slower |
 | Learning about freed swap pages sooner | `gc_victims` that grow in the `SWAPZ_RUNTIME_TOTALS` lines of normal use. Linux reports freed pages only as whole free clusters of 2 MiB, so GC moves dead pages until then; see [context.md](context.md#8-a-nearly-full-swap). Needs an idea that works on the stock kernel |
 | Choose GC victims by cost per freed block | A mix where the cheapest victim frees little. Today the choice counts only the cost of the move |
+| A single READ that does not wait for the WRITE in flight | Swap-in delay beside heavy swap-out. Two or more READs already overlap it; one alone waits for up to one command |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
 | Exact-content deduplication (59) | Measured overlap in real content. Needs full byte comparison, reference counts and copy-on-write |
@@ -61,8 +62,6 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 39, 65, 129 | Independent READ fan-out over eight slots, RAW included; no helper workqueue |
 | 43 | Compound and huge pages as input, in 4 KiB slices |
 | 45, 49, 79 | Partial-extent and 16-entry extent caches; exact range invalidation |
-| 47 | Fences reset learned singleton state |
-| 50 | A sampled single tail waits for the ordinary deadline |
 | 61 | Per-segment page lists for GC relocation |
 | none | The foreground uses the admission margin; GC keeps 2 to 32 segments and writes in windows |
 | none | One map scan proves the whole GC reserve before reuse, instead of one scan per GC pass |
@@ -74,11 +73,9 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 66 | Multi-page DISCARD validation without allocation |
 | 67, 115, 117 | delta64, `DELTA64_SHUF8` byte shuffle and LZ4 rescue, on by default |
 | 69, 73 | Extents of 1, 2 and 4 blocks, packed back to back |
-| 77, 78 | The worker owns PACK_READY and re-evaluates after K=1 completion |
 | 80, 163 | Detach above four records or with queued preparation |
+| none | No waiting for later WRITEs. The run in flight fills the next window: on the real partition 57 of at most 64 pages on average over 15 hours |
 | 96 | Drain in `->postsuspend` |
-| 101 | Idle bound of half a lower-WRITE service time |
-| 102 | Pure-WRITE half bursts wait for the learned width |
 | 103, 172 | RAW for speed only by measured LZ4 cost, including asynchronous owners |
 | 107 | READs stay independent of a run in flight |
 | 108, 143 | Batched acknowledgement after the next window; one hand-off batch of 4 to 64 |
@@ -88,10 +85,10 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 150, 169 | Submitter preparation, bypassed while a lower WRITE is active |
 | 173 | Reacquire READY after losing the RAW race |
 | 174 | Goals per device class |
-| 175 | Idle-lane submitter dispatch |
 | 178 | Passive lower-lane gap attribution |
 | 182 | Btrfs identity by FSID in the private lifecycle test |
 | 183 | ARM64 partition support |
+| none | Tests run with the settings of production. Until 2026-12-26 most loaded safety and speed tests used a retention time that the installed swapz never had |
 | 184 | Automatic cleanup of proven abandoned RAM resources |
 | 185 | Shared-extent release bounded by the segment |
 
@@ -102,6 +99,9 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 6, 24, 131 | Callback CPU time from scheduler counters: unreliable for short callbacks |
 | 8 | Maximizing LZ4 and I/O overlap: no useful gain |
 | 14, 16, 31, 32 | More preparation credits or workers, pinned workers: no backlog to work on |
+| 47, 50, 77, 78, 85 to 87, 94, 95, 101, 102 | Holding a window open for later WRITEs, up to 4 ms, with learned burst widths. Never used in production, which had it at 0. On a RAM device with 20 us per command it needed fewer commands per 1,000 pages: 1,023 and 1,023 with one writer, 616 and 401 with four, 675 and 281 with eight, 310 and 223 with 32 (without and with). A real partition is slow enough to fill windows by itself, and the code was the most complex part of the write path. Reopen only for a fast NVMe with 4 to 8 writers |
+| 175 | A submitter that sends its own WRITE from `->map` on an idle device: worked only together with retention |
+| none | Verifying each WRITE by reading it back, larger write commands with padding, other GC policies, other LZ4 accelerations: options that production never turned on |
 | 17, 18, 21, 22 | Removing copies, rewriting the planner, decoding into the BIO, DMA copies: not the bottleneck |
 | 19, 20 | Dropping the final payload CRC or the transaction CRC: integrity boundary |
 | 23, 41 | Several authorities or accumulators on one device: breaks packing and order |
@@ -118,7 +118,7 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 137, 138, 145 | Spin waits, wake after unlock, padded completion counters |
 | 147, 149, 152, 153, 156 | READ hand-off, direct lower BIO, LZ4 state reuse, targeted completion CPU, notify outside the lock |
 | 159, 161 | Depth-one control on both arms, RAW for isolated singles |
-| 162 | Wider early hand: kept only as a development parameter |
+| 162 | Wider early hand than eight records: no gain |
 | 164 | Early acknowledgement: removes the kernel's recovery from failed swap writes |
 | 165 to 168, 171 | Ready-prefix dispatch, wake suppression, submitter placement, early snapshot release |
 | 179 to 181 | Seal-ahead, append to an active window, successor-first dispatch |
@@ -138,9 +138,8 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 62 | Physical work follows [AGENT_CONTEXT](AGENT_CONTEXT.md#authorized-storage) |
 | 68 | Placement and reclaim counters stay as invariants |
 | 74, 76 | Modern device envelopes with a native replay engine |
-| 85 to 87, 94, 95 | READ-transparent tail sampling and head and tail rules: part of the current policy, never separately qualified |
 | 88 to 92 | Injected write errors are proven by a direct system call on the authenticated mapper |
-| 105, 111, 112, 170 | `make fast_test`, host-noise screen, history plots, longer traces |
+| 105, 111, 170 | `make fast_test`, host-noise screen, longer traces |
+| 112, 160 | History plots and independent striped targets: removed, nothing used them |
 | 114, 124, 133, 136, 140 to 142, 144, 146, 151, 154, 155, 157 | Critical-path, wake-up and lock profiling: passive evidence |
 | 139, 158 | `null_blk` allocates memory on first write; treat both arms alike |
-| 160 | Independent striped targets: a development experiment |

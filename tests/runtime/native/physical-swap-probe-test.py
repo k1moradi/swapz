@@ -7353,7 +7353,7 @@ class PhysicalSwapProbeTests(unittest.TestCase):
             "matching_line_count": 1,
         }
         self.assertIsNone(probe._kernel_diagnostics_error(
-            {**base, "messages": "device-mapper: swapz alpha loaded"}))
+            {**base, "messages": "device-mapper: swapz 1 loaded"}))
         for changed, expected in (
                 ({**base, "messages":
                   "device-mapper: swapz: terminal failure errno=-5"},

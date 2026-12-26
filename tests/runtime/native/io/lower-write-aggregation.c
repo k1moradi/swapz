@@ -238,7 +238,6 @@ static int setup(void)
 	e.read_scratch = reader;
 	e.bulk_scratch = bulk;
 	e.bulk_txs = bulk_txs;
-	e.bulk_enabled = 1;
 	extent_calls = run_calls = read_calls = 0;
 	fail_on_run = partial_fail_on_run = overcomplete_fail_on_run = 0;
 	overcomplete_fail_on_extent = 0;
@@ -299,7 +298,6 @@ static int test_real_aggregation_and_readback(void)
 	CHECK(run_calls < 20);
 	CHECK(extent_calls == 0);
 	CHECK(e.bulk_writes == run_calls);
-	CHECK(e.bulk_padding_blocks == 0); /* default never pads IO */
 	CHECK(validate_prefix(64) == 0);
 	return 0;
 }
@@ -316,7 +314,7 @@ static int test_per_extent_overcomplete_failure_preserves_errno(void)
 	int error;
 
 	CHECK(setup() == 0);
-	e.bulk_enabled = 0;
+	e.bulk_scratch = NULL;
 	overcomplete_fail_on_extent = 1;
 	error = swapz_engine_write_window_batched(&e, pages, 1, &committed);
 	if (error != original_lower_errno || committed ||
@@ -393,7 +391,7 @@ static int test_per_extent_lower_failure_before_stale_finish(void)
 	int error;
 
 	CHECK(setup() == 0);
-	e.bulk_enabled = 0;
+	e.bulk_scratch = NULL;
 	corrupt_active_on_extent_error = 1;
 	error = swapz_engine_write_window_batched(&e, pages, 1, &committed);
 	if (error != original_lower_error || committed ||
@@ -437,7 +435,7 @@ static int test_replay_error_survives_secondary_cleanup_failure(void)
 
 	CHECK(setup() == 0);
 	CHECK(swapz_engine_prepare_batched_run(&e, pages, 16, &run,
-					       &prepared, 0) == 0);
+					       &prepared) == 0);
 	CHECK(prepared == 16 && run.extent_count >= 2);
 	pending_before = a.batch_pending;
 	write_sealed(NULL, prepared);
@@ -542,7 +540,7 @@ static int test_publication_observer_follows_authority_publish(void)
 	swapz_u8 committed = 0;
 
 	CHECK(setup() == 0);
-	e.bulk_enabled = 0;
+	e.bulk_scratch = NULL;
 	CHECK(swapz_engine_write_window_batched(&e, pages, 4, &committed) == 0);
 	CHECK(committed == 4 && published_pages == 4 && published_calls > 0);
 	CHECK(sealed_pages == 4 && sealed_calls == published_calls);
@@ -662,13 +660,11 @@ static int test_duplicate_slots_use_original_sequential_path(void)
 	return 0;
 }
 
-static int test_padding_option_measures_exact_request_byte_tradeoff(void)
+static int test_equal_plans_make_one_lower_write(void)
 {
 	const swapz_u16 uniform[4] = { 2073, 2073, 2073, 2073 };
 	const swapz_u16 lengths[4] = { 2000, 2073, 2073, 2000 };
 	swapz_u8 committed = 0;
-	unsigned int canonical_calls;
-	unsigned long long canonical_bytes;
 	unsigned int i;
 
 	/*
@@ -684,7 +680,7 @@ static int test_padding_option_measures_exact_request_byte_tradeoff(void)
 					     &committed) == 0);
 	CHECK(committed == 4 && run_calls == 1);
 	CHECK(lower_written_bytes == 3U * SWAPZ_BLOCK_BYTES);
-	CHECK(e.bulk_padding_blocks == 0 && validate_prefix(4) == 0);
+	CHECK(validate_prefix(4) == 0);
 
 	/*
 	 * With serialized lower metadata retired, the four payloads total
@@ -702,30 +698,11 @@ static int test_padding_option_measures_exact_request_byte_tradeoff(void)
 	CHECK(swapz_engine_write_window_batched(&e, pages, 4,
 					     &committed) == 0);
 	CHECK(committed == 4 && validate_prefix(4) == 0);
-	canonical_calls = run_calls;
-	canonical_bytes = lower_written_bytes;
-	CHECK(canonical_calls == 1 &&
-	      canonical_bytes == 2U * SWAPZ_BLOCK_BYTES);
+	CHECK(run_calls == 1 && lower_written_bytes == 2U * SWAPZ_BLOCK_BYTES);
 	CHECK(e.bulk_extents == 2);
-	CHECK(e.bulk_padding_blocks == 0);
 	CHECK(a.alignment_hole_blocks_foreground == 0);
 	CHECK(e.run_splits_by_hole == 0);
 
-	CHECK(setup() == 0);
-	for (i = 0; i < 4; ++i) {
-		memset(payloads[i], (int)i + 1, lengths[i]);
-		pages[i].length = lengths[i];
-	}
-	e.bulk_enabled = 2;
-	committed = 0;
-	CHECK(swapz_engine_write_window_batched(&e, pages, 4,
-					     &committed) == 0);
-	CHECK(committed == 4 && validate_prefix(4) == 0);
-	CHECK(run_calls == canonical_calls);
-	CHECK(lower_written_bytes == canonical_bytes);
-	CHECK(e.bulk_padding_blocks == 0);
-	CHECK(a.alignment_hole_blocks_foreground == 0);
-	CHECK(e.run_splits_by_hole == 0);
 	return 0;
 }
 
@@ -809,7 +786,6 @@ static int test_packed_tie_uses_larger_extent_without_padding(void)
 	CHECK(swapz_engine_write_window_batched(&e, pages, 4, &committed) == 0);
 	CHECK(committed == 4 && run_calls == 1 && extent_calls == 0);
 	CHECK(lower_written_bytes == 3U * SWAPZ_BLOCK_BYTES);
-	CHECK(e.bulk_padding_blocks == 0);
 	CHECK(a.next_block == 4);
 	CHECK(maps[0].valid && maps[0].start_block == 1 &&
 	      maps[0].extent_blocks == 2 && maps[0].record_index == 0);
@@ -832,34 +808,19 @@ static int test_same_input_no_padding_writes_identical_bytes(void)
 	unsigned int combined_calls;
 
 	CHECK(setup() == 0);
-	e.bulk_enabled = 1;
 	CHECK(swapz_engine_write_window_batched(&e, pages, 64,
 					     &committed) == 0);
-	CHECK(committed == 64 && !e.bulk_padding_blocks);
+	CHECK(committed == 64);
 	combined_bytes = lower_written_bytes;
 	combined_calls = run_calls;
 	CHECK(setup() == 0);
-	e.bulk_enabled = 0;
+	e.bulk_scratch = NULL;
 	committed = 0;
 	CHECK(swapz_engine_write_window_batched(&e, pages, 64,
 					     &committed) == 0);
 	CHECK(committed == 64);
 	CHECK(lower_written_bytes == combined_bytes);
 	CHECK(extent_calls > combined_calls);
-	CHECK(validate_prefix(64) == 0);
-	return 0;
-}
-
-static int test_explicit_padding_mode_preserves_crc_and_authority(void)
-{
-	swapz_u8 committed = 0;
-
-	CHECK(setup() == 0);
-	e.bulk_enabled = 2;
-	CHECK(swapz_engine_write_window_batched(&e, pages, 64,
-					     &committed) == 0);
-	CHECK(committed == 64 && run_calls && !maps_visible_during_run);
-	CHECK(!ownership_violation && run_calls < e.bulk_extents);
 	CHECK(validate_prefix(64) == 0);
 	return 0;
 }
@@ -895,7 +856,7 @@ static int test_randomized_same_binary_authority_equivalence(void)
 			memset(payloads[i], (int)(i + iteration + 9U),
 			       sizes[i]);
 		}
-		e.bulk_enabled = 0;
+		e.bulk_scratch = NULL;
 		CHECK(swapz_engine_write_window_batched(&e, pages, 64,
 						     &committed) == 0);
 		CHECK(committed == 64);
@@ -911,11 +872,10 @@ static int test_randomized_same_binary_authority_equivalence(void)
 			memset(payloads[i], (int)(i + iteration + 9U),
 			       sizes[i]);
 		}
-		e.bulk_enabled = 1;
 		CHECK(swapz_engine_write_window_batched(&e, pages, 64,
 						     &committed) == 0);
 		CHECK(committed == 64);
-		CHECK(!e.bulk_padding_blocks && !ownership_violation);
+		CHECK(!ownership_violation);
 		CHECK(!maps_visible_during_run);
 		CHECK(lower_written_bytes == old_bytes);
 		CHECK(run_calls <= old_calls);
@@ -934,26 +894,12 @@ static int test_bulk_control_uses_original_lower_requests(void)
 	swapz_u8 committed = 0;
 
 	CHECK(setup() == 0);
-	e.bulk_enabled = 0;
+	e.bulk_scratch = NULL;
 	CHECK(swapz_engine_write_window_batched(&e, pages, 64,
 					     &committed) == 0);
 	CHECK(committed == 64 && run_calls == 0);
 	CHECK(extent_calls > 3 && e.bulk_extents == 0);
 	CHECK(validate_prefix(64) == 0);
-	return 0;
-}
-
-static int test_write_verify_stays_serialized(void)
-{
-	swapz_u8 committed = 0;
-
-	CHECK(setup() == 0);
-	e.verify_after_write = 1;
-	CHECK(swapz_engine_write_window_batched(&e, pages, 3,
-					     &committed) == 0);
-	CHECK(committed == 3);
-	CHECK(run_calls == 0 && extent_calls);
-	CHECK(!a.batch_pending);
 	return 0;
 }
 
@@ -1072,7 +1018,6 @@ static int test_mixed_and_raw_only_share_lower_runs(void)
 	CHECK(e.bulk_raw_entries == 16);
 	CHECK(e.bulk_mixed_runs + e.bulk_raw_only_runs > 0);
 	CHECK(!maps_visible_during_run && !ownership_violation);
-	CHECK(e.bulk_padding_blocks == 0);
 	CHECK(validate_mixed_prefix(64, 64) == 0);
 
 	CHECK(setup() == 0);
@@ -1102,7 +1047,7 @@ static int test_mixed_default_equal_bytes_vs_serial_raw_control(void)
 	prepare_raw_tail(24, 40);
 	CHECK(swapz_engine_write_window_batched(&e, pages, 40,
 					     &committed) == 0);
-	CHECK(committed == 40 && e.bulk_padding_blocks == 0);
+	CHECK(committed == 40);
 	CHECK(validate_mixed_prefix(40, 40) == 0);
 	memcpy(combined, maps, sizeof(combined));
 	combined_calls = run_calls;
@@ -1110,7 +1055,7 @@ static int test_mixed_default_equal_bytes_vs_serial_raw_control(void)
 
 	CHECK(setup() == 0);
 	prepare_raw_tail(24, 40);
-	e.bulk_enabled = 0;
+	e.bulk_scratch = NULL;
 	committed = 0;
 	CHECK(swapz_engine_write_window_batched(&e, pages, 24,
 					     &committed) == 0);
@@ -1331,7 +1276,7 @@ static int test_mixed_819_205_distribution_economy(void)
 		CHECK(committed == 64);
 		CHECK(e.bulk_raw_entries == 64 - compressed_count);
 		CHECK(validate_mixed_prefix(64, 64) == 0);
-		CHECK(!e.bulk_padding_blocks && !maps_visible_during_run);
+		CHECK(!maps_visible_during_run);
 		combined_bytes = lower_written_bytes;
 		combined_calls += run_calls;
 		total_compressed += compressed_count;
@@ -1339,7 +1284,7 @@ static int test_mixed_819_205_distribution_economy(void)
 
 		CHECK(setup() == 0);
 		prepare_raw_tail(compressed_count, 64);
-		e.bulk_enabled = 0;
+		e.bulk_scratch = NULL;
 		committed = 0;
 		CHECK(swapz_engine_write_window_batched(&e, pages,
 						     compressed_count, &committed) == 0);
@@ -1388,7 +1333,7 @@ static int test_mixed_realistic_payloads_keep_zero_padding(void)
 	}
 	CHECK(swapz_engine_write_window_batched(&e, pages, total,
 					     &committed) == 0);
-	CHECK(committed == total && e.bulk_padding_blocks == 0);
+	CHECK(committed == total);
 	CHECK(e.bulk_raw_entries == total - compressed);
 	CHECK(!maps_visible_during_run && !ownership_violation);
 	CHECK(validate_mixed_prefix(total, total) == 0);
@@ -1396,8 +1341,7 @@ static int test_mixed_realistic_payloads_keep_zero_padding(void)
 	combined_bytes = lower_written_bytes;
 
 	/* Exact same source pages with compressed-only planner plus raw
-	 * serialized control must transfer identical bytes, even with
-	 * alignment gaps. Bulk mode 1 cannot secretly write padding. */
+	 * serialized control must transfer identical bytes. */
 	CHECK(setup() == 0);
 	prepare_raw_tail(compressed, total);
 	for (i = 0; i < compressed; ++i) {
@@ -1406,7 +1350,7 @@ static int test_mixed_realistic_payloads_keep_zero_padding(void)
 		memset(payloads[i], (int)(i + 1U), bytes);
 		pages[i].length = bytes;
 	}
-	e.bulk_enabled = 0;
+	e.bulk_scratch = NULL;
 	committed = 0;
 	CHECK(swapz_engine_write_window_batched(&e, pages, compressed,
 					     &committed) == 0);
@@ -1424,64 +1368,6 @@ static int test_mixed_realistic_payloads_keep_zero_padding(void)
 	CHECK(lower_written_bytes == combined_bytes);
 	CHECK(extent_calls > combined_calls);
 	CHECK(validate_mixed_prefix(total, total) == 0);
-	return 0;
-}
-
-static int test_explicit_read_cap_keeps_bulk_run_and_avoids_4block_extents(void)
-{
-	unsigned long long unbounded_bytes;
-	unsigned int i, unbounded_calls;
-	swapz_u8 committed = 0;
-	int saw_four = 0;
-
-	CHECK(setup() == 0);
-	for (i = 0; i < 16; ++i) {
-		pages[i].length = 2072;
-		memset(payloads[i], (int)i + 31, pages[i].length);
-	}
-	CHECK(swapz_engine_write_window_batched(&e, pages, 16, &committed) == 0);
-	CHECK(committed == 16);
-	for (i = 0; i < 16; ++i)
-		if (maps[i].extent_blocks == 4)
-			saw_four = 1;
-	CHECK(saw_four);
-	unbounded_bytes = lower_written_bytes;
-	unbounded_calls = run_calls;
-	CHECK(unbounded_bytes == 10ULL * SWAPZ_BLOCK_BYTES);
-	CHECK(validate_prefix(16) == 0);
-
-	CHECK(setup() == 0);
-	for (i = 0; i < 16; ++i) {
-		pages[i].length = 2072;
-		memset(payloads[i], (int)i + 31, pages[i].length);
-	}
-	committed = 0;
-	/* With mapping metadata resident in RAM, one 2072-byte payload
-	 * fits in a 4KiB extent, but TWO need 4144 bytes. Under a one-block
-	 * cold-read budget, a larger extent cannot pack two records without
-	 * crossing a 4KiB payload boundary. The planner must therefore use
-	 * sixteen independent 4KiB extents, even though the adjacent lower
-	 * writer can combine them into a single multi-block request. */
-	CHECK(swapz_engine_write_window_batched_read_cap(&e, pages, 16,
-						      &committed, 1) == 0);
-	CHECK(committed == 16);
-	CHECK((swapz_u32)pages[0].length + pages[1].length >
-	      SWAPZ_BLOCK_BYTES);
-	for (i = 0; i < 16; ++i)
-		CHECK(maps[i].extent_blocks == 1);
-	CHECK(e.bulk_extents == 16);
-	CHECK(lower_written_bytes == 16ULL * SWAPZ_BLOCK_BYTES);
-	CHECK(!e.bulk_padding_blocks);
-	CHECK(run_calls < e.bulk_extents);
-	CHECK(run_calls <= unbounded_calls + 1);
-	CHECK(validate_prefix(16) == 0);
-
-	CHECK(setup() == 0);
-	committed = 55;
-	CHECK(swapz_engine_write_window_batched_read_cap(&e, pages, 16,
-						      &committed, 4) == -EINVAL);
-	CHECK(committed == 55);
-	CHECK(!run_calls && !extent_calls && !a.in_flight && !a.batch_pending);
 	return 0;
 }
 
@@ -1506,7 +1392,7 @@ static int test_malformed_mixed_input_fails_before_staging(void)
 	CHECK(!run_calls && !extent_calls);
 	CHECK(setup() == 0);
 	prepare_raw_tail(0, 2);
-	e.bulk_enabled = 0;
+	e.bulk_scratch = NULL;
 	CHECK(swapz_engine_write_window_batched(&e, pages, 2,
 					     &committed) == -EOPNOTSUPP);
 	CHECK(!run_calls && !extent_calls);
@@ -1559,7 +1445,7 @@ static int test_immutable_run_prepare_then_complete(void)
 
 		CHECK(swapz_engine_prepare_batched_run(&e, pages + total,
 						       16 - total, &run,
-						       &prepared, 0) == 0);
+						       &prepared) == 0);
 		CHECK(prepared > 0 && prepared <= 16 - total);
 		CHECK(run.page_count == prepared && run.extent_count > 0 &&
 		      run.blocks > 0 && run.blocks <= SWAPZ_BULK_BLOCKS);
@@ -1597,7 +1483,7 @@ static int test_immutable_run_failure_quarantines_all(void)
 
 	CHECK(setup() == 0);
 	CHECK(swapz_engine_prepare_batched_run(&e, pages, 16, &run,
-					       &prepared, 0) == 0);
+					       &prepared) == 0);
 	CHECK(prepared > 0 && prepared <= 16 && a.batch_pending);
 	CHECK(swapz_engine_complete_batched_run(&e, &run, 0, -EIO,
 						 &committed) == -EIO);
@@ -1697,7 +1583,7 @@ static int test_duplicate_lower_completion_accounted_once(void)
 				error == 0, &owner, 0, 0, 0, 0, 0, 0))
 			return 1;
 		error = swapz_engine_prepare_batched_run(&e, pages, 16, &run,
-							 &prepared, 0);
+							 &prepared);
 		owner.accepted_writes = prepared;
 		/* Ordered owner, lower request and test-only lifetime pin. */
 		owner.references = 3;
@@ -1854,7 +1740,7 @@ static int test_stale_lower_completion_keeps_successor_reserved(void)
 			error == 0, &owner, 0, 0, 0, 0, 0, 0))
 		return 1;
 	error = swapz_engine_prepare_batched_run(&e, pages, 8, &first,
-						 &first_prepared, 0);
+						 &first_prepared);
 	owner.accepted_writes = first_prepared;
 	owner.references = 3;
 	if (check_lower_completion_phase("stale-predecessor", "first-prepared",
@@ -1887,7 +1773,7 @@ static int test_stale_lower_completion_keeps_successor_reserved(void)
 
 	/* The next immutable run uses disjoint, still-live backing buffers. */
 	error = swapz_engine_prepare_batched_run(&e, pages + 8, 8, &second,
-						 &second_prepared, 0);
+						 &second_prepared);
 	successor_pending = a.batch_pending;
 	previous_next = a.next_block;
 	previous_abandoned = a.abandoned_blocks;
@@ -1909,11 +1795,12 @@ static int test_stale_lower_completion_keeps_successor_reserved(void)
 			successor_pending, first_prepared))
 		return 1;
 
-	/* The successor was never submitted: tail cancellation owns its cleanup. */
-	error = swapz_engine_abort_batched_run_tail(&e, &second);
+	/* The successor was never submitted: a failed completion cleans it up. */
+	error = swapz_engine_complete_batched_run(&e, &second, 0, -EIO,
+						  &duplicate_published);
 	owner.references--;
-	if (check_lower_completion_phase("stale-predecessor", "tail-cancelled",
-			error == 0 && a.abandoned_blocks > previous_abandoned,
+	if (check_lower_completion_phase("stale-predecessor", "successor-cancelled",
+			error == -EIO && a.abandoned_blocks > previous_abandoned,
 			&owner, 0, first_prepared, 1, first_lower_bytes,
 			0, first_prepared))
 		return 1;
@@ -2014,7 +1901,7 @@ static int test_damaged_nonoldest_snapshot_preserves_lower_ownership(void)
 		return 1;
 	}
 	error = swapz_engine_prepare_batched_run(
-		&e, pages, 16, &predecessor, &predecessor_prepared, 0);
+		&e, pages, 16, &predecessor, &predecessor_prepared);
 	owner.accepted_writes = predecessor_prepared;
 	owner.references = 3; /* Upper owner, lower notification, test-only pin. */
 	first_sequence = predecessor.txs[0].sequence;
@@ -2047,7 +1934,7 @@ static int test_damaged_nonoldest_snapshot_preserves_lower_ownership(void)
 	/* The lower result is pending ordered publication, not buffer reuse.
 	 * A successor stages disjoint bytes while sharing paused authority. */
 	error = swapz_engine_prepare_batched_run(
-		&e, pages + 16, 8, &successor, &successor_prepared, 0);
+		&e, pages + 16, 8, &successor, &successor_prepared);
 	owner.accepted_writes += successor_prepared;
 	owner.references++; /* Unsubmitted successor's accepted upper owner. */
 	saved_next_block = a.next_block;
@@ -2193,7 +2080,7 @@ static int test_full_lower_success_authenticates_entire_run_before_publish(void)
 		physical_before = lower_written_bytes;
 		publications_before = published_calls;
 		CHECK(swapz_engine_prepare_batched_run(
-			&e, pages, 16, &run, &prepared, 0) == 0);
+			&e, pages, 16, &run, &prepared) == 0);
 		CHECK(prepared == 16 && run.extent_count >= 2);
 		owner.accepted_writes = prepared;
 		owner.references = 3; /* Accepted upper, lower request, test pin. */
@@ -2318,7 +2205,7 @@ static int test_full_lower_success_rejects_representation_substitution(void)
 	CHECK(maps[0].valid && !maps[0].raw && maps[0].generation == 1);
 	CHECK(maps[1].valid && maps[1].raw && maps[1].generation == 1);
 	CHECK(swapz_engine_prepare_batched_run(
-		&e, pages, 2, &run, &prepared, 0) == 0);
+		&e, pages, 2, &run, &prepared) == 0);
 	CHECK(prepared == 2 && run.extent_count == 2);
 	CHECK(run.txs[0].count == 1 && run.txs[0].extent_blocks == 1);
 	CHECK(!run.raw[0] && run.raw[1]);
@@ -2376,12 +2263,10 @@ int main(void)
 	CHECK(test_short_run_acks_nothing() == 0); passed++;
 	CHECK(test_corrupted_completed_run_detected_on_read() == 0); passed++;
 	CHECK(test_duplicate_slots_use_original_sequential_path() == 0); passed++;
-	CHECK(test_write_verify_stays_serialized() == 0); passed++;
 	CHECK(test_bulk_control_uses_original_lower_requests() == 0); passed++;
-	CHECK(test_explicit_padding_mode_preserves_crc_and_authority() == 0); passed++;
 	CHECK(test_same_input_no_padding_writes_identical_bytes() == 0); passed++;
 	CHECK(test_randomized_same_binary_authority_equivalence() == 0); passed++;
-	CHECK(test_padding_option_measures_exact_request_byte_tradeoff() == 0); passed++;
+	CHECK(test_equal_plans_make_one_lower_write() == 0); passed++;
 	CHECK(test_packed_placement_removes_internal_hole() == 0); passed++;
 	CHECK(test_segment_tail_waste_is_accounted_before_rotation() == 0); passed++;
 	CHECK(test_packed_tie_uses_larger_extent_without_padding() == 0); passed++;
@@ -2395,7 +2280,6 @@ int main(void)
 	CHECK(test_mixed_successful_cross_format_overwrite() == 0); passed++;
 	CHECK(test_mixed_819_205_distribution_economy() == 0); passed++;
 	CHECK(test_mixed_realistic_payloads_keep_zero_padding() == 0); passed++;
-	CHECK(test_explicit_read_cap_keeps_bulk_run_and_avoids_4block_extents() == 0); passed++;
 	CHECK(test_malformed_mixed_input_fails_before_staging() == 0); passed++;
 	printf("SWAPZ_BULK_IO_TESTS_PASS=%d\n", passed);
 	return 0;

@@ -73,8 +73,8 @@ class RootlessResourceInventoryContract(unittest.TestCase):
             "bash syntax " + Path(path).name
             for path in resource_policy.SYNTAX_SCRIPTS
         }
-        self.assertEqual(len(claims), 56)
-        self.assertEqual(len(claims) - len(resource_policy.FULL_ONLY_PHASES), 53)
+        self.assertEqual(len(claims), 54)
+        self.assertEqual(len(claims) - len(resource_policy.FULL_ONLY_PHASES), 51)
         self.assertTrue(all(
             claims[phase].classification == "serial"
             for phase in resource_policy.FULL_ONLY_PHASES))
@@ -186,7 +186,7 @@ class RootlessParallelPilotContract(unittest.TestCase):
         source = (ROOT / "tests/tools/test-rootless.sh").read_text(
             encoding="utf-8")
         for group, expected_count in (("initial", 5), ("resources", 2),
-                                      ("readiness", 2), ("syntax", 19),
+                                      ("readiness", 2), ("syntax", 17),
                                       ("identity", 3)):
             tasks = parallel_runner.validated_group(group, source)
             self.assertEqual(len(tasks), expected_count)
@@ -1121,8 +1121,6 @@ class NativeTimingContract(unittest.TestCase):
                                return_value="SKIPPED_GIT_SYNC: tracked source/index is not clean"), \
              mock.patch.object(runner, "write_failure_diagnostic",
                                return_value=None), \
-             mock.patch.object(runner, "refresh_history",
-                               return_value="NOT UPDATED: fixture"), \
              contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertEqual(runner.main(), 2)
         run_stage.assert_not_called()
@@ -1198,9 +1196,6 @@ class NativeTimingContract(unittest.TestCase):
                         mock.patch.object(runner, "print_bench"), \
                         mock.patch.object(
                             runner, "publish", return_value="fixture"), \
-                        mock.patch.object(
-                            runner, "refresh_history",
-                            return_value="NOT UPDATED: fixture"), \
                         contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(runner.main(), expected_exit)
 
@@ -1295,10 +1290,6 @@ class NativeTimingContract(unittest.TestCase):
                     return_value=frozenset({"rootless initialization"})), \
                 mock.patch.object(
                     runner, "parse_predictor_evidence", return_value={}), \
-                mock.patch.object(
-                    runner, "parse_gc_scan_scale_evidence", return_value={}), \
-                mock.patch.object(
-                    runner, "parse_extent_geometry_evidence", return_value={}), \
                 contextlib.redirect_stdout(captured):
             progress_table = runner.QualificationProgressTable()
             self.assertEqual(runner.run_stage(
@@ -1368,12 +1359,6 @@ class NativeTimingContract(unittest.TestCase):
                                 later_phase})), \
                         mock.patch.object(
                             runner, "parse_predictor_evidence",
-                            return_value={}), \
-                        mock.patch.object(
-                            runner, "parse_gc_scan_scale_evidence",
-                            return_value={}), \
-                        mock.patch.object(
-                            runner, "parse_extent_geometry_evidence",
                             return_value={}), \
                         contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(
@@ -2087,7 +2072,6 @@ class NativeTimingContract(unittest.TestCase):
                     ("sync_main_after_test",
                      lambda: {"status": "PASS"}),
                     ("write_failure_diagnostic", lambda *_args: None),
-                    ("refresh_history", lambda *_args: "NOT UPDATED"),
                 )
                 with contextlib.ExitStack() as patches:
                     for name, replacement in substitutions:
@@ -2236,9 +2220,7 @@ class NativeTimingContract(unittest.TestCase):
                             return_value={"status": "PASS"}), \
                         mock.patch.object(
                             runner, "write_failure_diagnostic",
-                            return_value=None), \
-                        mock.patch.object(runner, "refresh_history",
-                                          return_value="NOT UPDATED"):
+                            return_value=None):
                     with mock.patch.dict(os.environ, {"RESUME": ""}), \
                             contextlib.redirect_stdout(io.StringIO()):
                         self.assertEqual(
@@ -3065,79 +3047,6 @@ def predictor_evidence():
     }
 
 
-def gc_scan_scale_evidence():
-    return {
-        "scope": "OFFLINE_NATIVE_GC_SCALE_ONLY",
-        "rows": [
-            {
-                "logical_pages": 262144, "segments": 1024,
-                "legacy_score_scan_ns": 2000000,
-                "incremental_select_ns": 20000,
-                "relocation_scan_ns": 800000,
-                "relocation_list_ns": 4000,
-                "legacy_dead_probe_ns": 700000,
-                "mapped_dead_probe_ns": 12000,
-                "victim_records": 256,
-            },
-            {
-                "logical_pages": 1048576, "segments": 4096,
-                "legacy_score_scan_ns": 8000000,
-                "incremental_select_ns": 80000,
-                "relocation_scan_ns": 3200000,
-                "relocation_list_ns": 4500,
-                "legacy_dead_probe_ns": 2800000,
-                "mapped_dead_probe_ns": 15000,
-                "victim_records": 256,
-            },
-            {
-                "logical_pages": 4194304, "segments": 16384,
-                "legacy_score_scan_ns": 32000000,
-                "incremental_select_ns": 320000,
-                "relocation_scan_ns": 12800000,
-                "relocation_list_ns": 4600,
-                "legacy_dead_probe_ns": 11200000,
-                "mapped_dead_probe_ns": 60000,
-                "victim_records": 256,
-            },
-            {
-                "logical_pages": 27080192, "segments": 105782,
-                "legacy_score_scan_ns": 200000000,
-                "incremental_select_ns": 2000000,
-                "relocation_scan_ns": 80000000,
-                "relocation_list_ns": 5000,
-                "legacy_dead_probe_ns": 70000000,
-                "mapped_dead_probe_ns": 100000,
-                "victim_records": 256,
-            },
-        ],
-    }
-
-
-def extent_geometry_evidence():
-    return {
-        "scope": "OFFLINE_NATIVE_GEOMETRY_ONLY_NOT_FORMAT_POLICY",
-        "logical_pages": 1024,
-        "normal_windows": 64,
-        "rows": [
-            {"name": "aligned_1_2_4", "physical_blocks": 320,
-             "waste_blocks": 24, "write_runs": 80,
-             "cold_read_blocks_x1000": 1800, "seq_4m_requests": 1500},
-            {"name": "packed_1_2_4", "physical_blocks": 320,
-             "waste_blocks": 4, "write_runs": 60,
-             "cold_read_blocks_x1000": 1800, "seq_4m_requests": 1500},
-            {"name": "packed_1_2_3_4", "physical_blocks": 300,
-             "waste_blocks": 3, "write_runs": 55,
-             "cold_read_blocks_x1000": 1750, "seq_4m_requests": 1450},
-            {"name": "packed_1_2_4_8", "physical_blocks": 292,
-             "waste_blocks": 2, "write_runs": 48,
-             "cold_read_blocks_x1000": 1900, "seq_4m_requests": 1300},
-            {"name": "packed_1_2_4_8_16", "physical_blocks": 288,
-             "waste_blocks": 1, "write_runs": 44,
-             "cold_read_blocks_x1000": 2150, "seq_4m_requests": 1200},
-        ],
-    }
-
-
 def lower_inflight(*, has_reads):
     read_peak = 1 if has_reads else 0
     read_mean = 0.25 if has_reads else 0.0
@@ -3158,20 +3067,12 @@ def lower_inflight(*, has_reads):
     }
 
 
-def timed_kernel_write(*, mode, target=8):
+def timed_kernel_write(*, mode):
     record = {field: 0 for field in runner.KERNEL_WRITE_FIELDS}
     record.update({
         "physical_write_reqs": 5,
-        "lz4_acceleration": 1,
-        "delta64_lz4_acceleration": runner.PRODUCTION_DELTA64_LZ4_ACCELERATION,
         "delta64_prepare_workers": 1,
-        "write_pipeline_depth": 1,
-        "pipeline_active_max": 1 if mode else 0,
-        "k1_allow_after_read_bypass": 0,
         "read_coalesce_max_blocks": 8,
-        "invalidate_cache_on_write_admit": 0,
-        "work_conserving_hand_records":
-            runner.PRODUCTION_WORK_CONSERVING_HAND_RECORDS,
         "delta64_rescue": 1,
         "delta64_eligible": 10,
         "delta64_classifier_pass": 5,
@@ -3219,17 +3120,14 @@ def timed_kernel_write(*, mode, target=8):
         "prep_worker_wall_ns": 5000000,
         "ordered_worker_cpu_ns": 16000000,
         "prep_worker_cpu_ns": 3000000,
-        "read_worker_cpu_ns": 1000000,
         "prep_wait_wall_ns": 500000,
         "prep_lower_write_overlap_ns": 5000000,
-        "prep_lower_read_overlap_ns": 0,
         "prep_lower_write_samples": 5,
         "prep_lower_write_start_queued": 4,
         "prep_lower_write_start_nonempty": 3,
         "prep_lower_write_end_queued": 1,
         "prep_lower_write_end_nonempty": 1,
         "pipeline_async_runs": 4 if mode else 0,
-        "pipeline_read_bypass_skips": 3 if mode else 0,
         "pipeline_active_wall_ns": 800000000 if mode else 0,
         "pipeline_post_lower_wall_ns": 8000000 if mode else 0,
         "pipeline_finalize_wait_wall_ns": 5000000 if mode else 0,
@@ -3237,61 +3135,19 @@ def timed_kernel_write(*, mode, target=8):
         "k1_ready_wait_records": 12 if mode else 0,
         "k1_ready_wait_wall_ns": 4000000 if mode else 0,
         "k1_ready_wait_max_records": 8 if mode else 0,
-        "k1_ready_wait_pack_ready": 2 if mode else 0,
+        "k1_ready_wait_full": 2 if mode else 0,
         "write_wait_le1ms": 2,
         "write_wait_1to4ms": 2,
         "write_wait_gt4ms": 1,
-        "retained_burst_target": target,
         "windows": 20,
         "one_page_windows": 4,
         "win1": 4,
         "win3_4": 8,
         "win5_8": 8,
-        "close_idle": 4,
-        "close_deadline": 2,
-        "close_pack_ready": 14,
-        "pack_close_tail_target": 5,
-        "pack_close_tail_target_le4": 4,
-        "pack_close_burst_target": 6,
-        "pack_close_service_dry": 3,
-        "pack_close_burst_admission": 4,
-        "pack_close_burst_worker": 2,
-        "pack_close_burst_target_le4": 2,
-        "pack_close_burst_target_5_8": 4,
-        "pack_close_burst_count_le4": 1,
-        "pack_close_burst_count_5_8": 5,
-        "pack_close_burst_overshoot": 1,
-        "pack_tail_samples": 6,
-        "pack_tail_zero_inflight": 2 if mode else 0,
-        "pack_tail_zero_idle": 1 if mode else 2,
-        "pack_tail_one_inflight": 1 if mode else 0,
-        "pack_tail_one_idle": 0 if mode else 1,
-        "pack_tail_many_inflight": 1 if mode else 0,
-        "pack_tail_many_idle": 1 if mode else 3,
-        "burst_target_grows": 3 if mode else 2,
-        "burst_target_shrinks": 2 if mode else 1,
-        "burst_shrink_inflight_zero_skips": 2 if mode else 0,
-        "burst_shrink_after_inflight_zero": 0,
-        "burst_shrink_after_read_bypass": 0,
-        "burst_shrink_other": 2 if mode else 1,
-        "burst_shrink_target_le8": 1 if mode else 0,
-        "burst_shrink_target_9_32": 1,
-        "burst_shrink_target_gt32": 0,
-        "win1_idle": 1,
-        "win1_deadline": 2,
-        "win1_pack_ready": 1,
-        "win1_pack_tail_target": 1,
-        "win1_pack_read_bypass": 0,
-        "win1_pack_wave_interrupted": 0,
-        "deadline_before_bio": 1,
-        "deadline_worker_empty": 1,
-        "packed_early_commits": 8,
-        "single_pack_deferrals": 24,
-        "accepted_burst_extensions": 6,
-        "accepted_burst_tail_flushes": 5,
-        "accepted_burst_read_caps": 4,
+        "close_full": 6,
+        "close_idle": 14,
+        "win1_idle": 4,
         "prep_lower_write_overlap_starts": 42 if mode else 0,
-        "prep_lower_read_overlap_starts": 0,
         "prep_wave_kicks": 5 if mode else 0,
         "prep_producer_head_claims": 2 if mode else 0,
         "prep_producer_tail_claims": 3 if mode else 0,
@@ -3302,9 +3158,9 @@ def timed_kernel_write(*, mode, target=8):
     return record
 
 
-def standard_kernel_write(*, mode, target=8):
-    """Standard loaded benchmark policy: LZ4 accel 1, production delta64 default."""
-    record = timed_kernel_write(mode=mode, target=target)
+def standard_kernel_write(*, mode):
+    """Standard loaded benchmark policy with the production delta64 default."""
+    record = timed_kernel_write(mode=mode)
     record["delta64_rescue"] = runner.PRODUCTION_DELTA64_RESCUE
     for field in runner.DELTA64_FIELDS:
         record[field] = 0
@@ -3320,8 +3176,8 @@ def arm(candidate, *, mode, regime):
     packed = {
         "logical_bytes": 4194304,
         "logical_image_sha256": "d" * 64,
-        "packed_close_delta": 4 if swapz else None,
-        "qualification": ("OWNED_PACK_READY_AND_VERIFIED_4MIB_READ" if swapz
+        "packed_saved_blocks": 4 if swapz else None,
+        "qualification": ("OWNED_PACKED_AND_VERIFIED_4MIB_READ" if swapz
                           else "ROOTLESS_NO_PACK_PROOF"),
         "passes": {
             key: {
@@ -3374,7 +3230,6 @@ def arm(candidate, *, mode, regime):
                     "parallel_read_coalesce_skip_noncontig_slot": 2,
                     "parallel_read_coalesce_skip_gap": 1,
                     "parallel_read_coalesce_skip_other": 0,
-                    "read_worker_cpu_ns": 1000000,
                     "read_coalesce_max_blocks": 8,
                 } if swapz else None),
                 "replay_cpu_user_s": .15,
@@ -3427,7 +3282,7 @@ def arm(candidate, *, mode, regime):
             "final_live_nonzero_same_filled_pages": 3,
         },
         "packed_read": packed,
-        "kernel_write_path": (standard_kernel_write(mode=mode, target=8)
+        "kernel_write_path": (standard_kernel_write(mode=mode)
                               if swapz else None),
         "kernel_read_path": (
             dict(packed["passes"]["sequential"]["kernel_read_path"])
@@ -3440,8 +3295,6 @@ def parallel_arm(enabled, regime="ssd_emulated"):
     record = arm("swapz", mode=0, regime=regime)
     for phase in record["packed_read"]["passes"].values():
         kernel = phase["kernel_read_path"]
-        if regime == "sd_emulated":
-            kernel["read_worker_cpu_ns"] = 0
         if not enabled:
             for field in (
                     "parallel_read_pairs", "parallel_read_same_extent_pairs",
@@ -3468,60 +3321,6 @@ def parallel_arm(enabled, regime="ssd_emulated"):
     return record
 
 
-def fanout_arm(enabled):
-    record = parallel_arm(enabled, regime="ssd_emulated")
-    mixed_kernel = record["kernel_read_path"]
-    source_kernel = record["packed_read"]["passes"]["sequential"]["kernel_read_path"]
-    mixed_kernel.clear()
-    mixed_kernel.update(source_kernel)
-
-    # This final decision forces ID63 off. Preserve independent fan-out only.
-    coalesce_fields = (
-        "parallel_read_adjacent_extent_pairs",
-        "parallel_read_adjacent_extent_blocks",
-        "parallel_read_adjacent_chain_3plus",
-        "parallel_read_adjacent_chain_extent_max",
-        "parallel_read_adjacent_chain_blocks_max",
-        "parallel_read_coalesced_pairs",
-        "parallel_read_coalesced_reqs_saved",
-        "parallel_read_coalesced_blocks",
-        "parallel_read_coalesce_extra_blocks",
-        "parallel_read_coalesce_skip_cached",
-        "parallel_read_coalesce_skip_noncontig_slot",
-        "parallel_read_coalesce_skip_gap",
-        "parallel_read_coalesce_skip_other",
-    )
-    for kernel in [mixed_kernel] + [
-            phase["kernel_read_path"]
-            for phase in record["packed_read"]["passes"].values()]:
-        for field in coalesce_fields:
-            kernel[field] = 0
-
-    if enabled:
-        mixed_kernel["parallel_read_pairs"] = 96
-        mixed_kernel["parallel_read_same_extent_pairs"] = 0
-        mixed_kernel["parallel_read_async_batches"] = 48
-        mixed_kernel["parallel_read_async_slots"] = 144
-        mixed_kernel["parallel_read_distinct_extent_pairs"] = 96
-        record["throughput_mbps"]["logical_write_mbps"] = 25.0
-        record["throughput_mbps"]["logical_read_mbps"] = 7.8
-        record["read_p99_ns"] = 4_000_000
-        record["lower_io"]["lower_read_requests"] = 3
-        for phase in record["packed_read"]["passes"].values():
-            phase["useful_read_mbps"] *= 1.05
-            phase["read_p99_ms"] *= .95
-    else:
-        for field in ("parallel_read_pairs", "parallel_read_same_extent_pairs",
-                      "parallel_read_async_batches", "parallel_read_async_slots",
-                      "parallel_read_distinct_extent_pairs"):
-            mixed_kernel[field] = 0
-        record["throughput_mbps"]["logical_write_mbps"] = 24.0
-        record["throughput_mbps"]["logical_read_mbps"] = 7.0
-        record["read_p99_ns"] = 5_000_000
-        record["lower_io"]["lower_read_requests"] = 4
-    return record
-
-
 def coalesce_arm(enabled, regime="ssd_emulated"):
     record = parallel_arm(enabled, regime=regime)
     for mode, phase in record["packed_read"]["passes"].items():
@@ -3544,27 +3343,6 @@ def coalesce_arm(enabled, regime="ssd_emulated"):
             phase["lower_io"]["lower_read_requests"] -= (
                 kernel["parallel_read_coalesced_reqs_saved"])
             phase["read_p99_ms"] *= .95
-    return record
-
-
-def k1_read_bypass_arm(allow, regime):
-    record = arm("swapz", mode=1, regime=regime)
-    kernel = record["kernel_write_path"]
-    kernel["k1_allow_after_read_bypass"] = allow
-    kernel["read_coalesce_max_blocks"] = 8
-    kernel["invalidate_cache_on_write_admit"] = 0
-    kernel["pipeline_read_bypass_skips"] = 3 if not allow else 0
-    record["fixture_sha256"] = "1" * 64
-    record["trace_sha256"] = "2" * 64
-    return record
-
-
-def read_coalesce_cap_arm(cap, regime):
-    record = coalesce_arm(True, regime=regime)
-    for phase in record["packed_read"]["passes"].values():
-        phase["kernel_read_path"]["read_coalesce_max_blocks"] = cap
-    record["fixture_sha256"] = "3" * 64
-    record["trace_sha256"] = "4" * 64
     return record
 
 
@@ -3606,58 +3384,8 @@ def write_arm(candidate, *, qd, regime, mode):
         },
         "lower_inflight": lower_inflight(has_reads=False),
         "kernel_write_path": (standard_kernel_write(
-            mode=mode, target=max(4, qd)) if swapz else None),
+            mode=mode) if swapz else None),
     }
-
-def delta64_prepare_arm(workers):
-    record = write_arm("swapz", qd=32, regime="ssd_emulated", mode=1)
-    kernel = record["kernel_write_path"]
-    kernel.update({
-        "delta64_rescue": 1,
-        "delta64_prepare_workers": workers,
-        "delta64_prepare_active_max": workers,
-        "delta64_prepare_pages": 100,
-        "delta64_prepare_parallel_starts": 0 if workers == 1 else 20,
-        "delta64_eligible": 100,
-        "delta64_classifier_pass": 100,
-        "delta64_attempts": 100,
-        "delta64_adopted": 100,
-        "delta64_raw_rescues": 0,
-        "delta64_lz4_rescues": 100,
-        "delta64_pack_eligible": 0,
-        "delta64_pack_attempts": 0,
-        "delta64_pack_cliff_crossings": 0,
-        "delta64_pack_adopted": 0,
-        "delta64_score_0_7": 0,
-        "delta64_score_8_15": 0,
-        "delta64_score_16_23": 0,
-        "delta64_score_ge24": 100,
-        "delta64_payload_bytes_saved": 100000,
-        "delta64_raw_payload_bytes_saved": 0,
-        "delta64_lz4_payload_bytes_saved": 100000,
-        "delta64_transform_calls": 100,
-        "delta64_transform_wall_ns": 100000,
-        "delta64_wall_ns": 1500000,
-    })
-    record["throughput_mbps"]["logical_write_mbps"] = 18 + workers
-    record["fixture_sha256"] = "e" * 64
-    record["trace_sha256"] = "f" * 64
-    return record
-
-
-def write_pipeline_arm(depth):
-    record = write_arm("swapz", qd=32, regime="ssd_emulated", mode=1)
-    kernel = record["kernel_write_path"]
-    kernel["delta64_rescue"] = runner.PRODUCTION_DELTA64_RESCUE
-    kernel["write_pipeline_depth"] = depth
-    kernel["pipeline_active_max"] = depth
-    if depth == 2:
-        record["throughput_mbps"]["logical_write_mbps"] *= 1.10
-        record["write_p99_ns"] = int(record["write_p99_ns"] * .90)
-        record["lower_io"]["lower_write_requests"] = 1500
-    record["fixture_sha256"] = "7" * 64
-    record["trace_sha256"] = "8" * 64
-    return record
 
 
 def storage_envelope_arm(candidate, *, envelope):
@@ -3700,11 +3428,6 @@ def storage_envelope_arm(candidate, *, envelope):
         }
         record["kernel_write_path"].update({
             "delta64_rescue": runner.PRODUCTION_DELTA64_RESCUE,
-            "delta64_lz4_acceleration":
-                runner.PRODUCTION_DELTA64_LZ4_ACCELERATION,
-            "lz4_acceleration": 1,
-            "work_conserving_hand_records":
-                runner.PRODUCTION_WORK_CONSERVING_HAND_RECORDS,
             "prep_lower_write_samples": 10,
             "prep_lower_write_start_queued": 2,
             "prep_lower_write_end_queued": 2,
@@ -3727,39 +3450,6 @@ def storage_envelope_arm(candidate, *, envelope):
     return record
 
 
-def lz4_acceleration_log():
-    out = []
-    spec = runner.MODEL_SPECS["ssd_emulated"]
-    sequence = [4 if bit else 1 for bit in runner.CONFIRMATION_SEQUENCE]
-    for index, acceleration in enumerate(sequence):
-        out.append(f"START_LZ4_ACCELERATION={acceleration}")
-        out.append("REPLAY_ORDER=swapz-first" if index % 2 else
-                   "REPLAY_ORDER=off-first")
-        out.append(
-            "PASS_RAM_MODEL_LOWER_MBPS={cap_mib_s} "
-            "COMPLETION_NSEC={completion_nsec} IRQMODE={irqmode} "
-            "QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} "
-            "HW_QUEUE_DEPTH={hw_queue_depth}".format(**spec))
-        off = arm("off", mode=1, regime="ssd_emulated")
-        swapz = arm("swapz", mode=1, regime="ssd_emulated")
-        off["throughput_mbps"]["logical_write_mbps"] = 28.0
-        swapz["throughput_mbps"]["logical_write_mbps"] = (
-            26.0 if acceleration == 1 else 27.0)
-        swapz["write_p99_ns"] = 4_000_000 if acceleration == 1 else 3_800_000
-        kernel = swapz["kernel_write_path"]
-        kernel["delta64_rescue"] = runner.PRODUCTION_DELTA64_RESCUE
-        kernel["lz4_acceleration"] = acceleration
-        kernel["lz4_wall_ns"] = 1_000_000 if acceleration == 1 else 800_000
-        kernel["ordered_lz4_wall_ns"] = (
-            700_000 if acceleration == 1 else 560_000)
-        kernel["prep_lz4_wall_ns"] = (
-            300_000 if acceleration == 1 else 240_000)
-        for record in ((swapz, off) if index % 2 else (off, swapz)):
-            out.append(json.dumps(record))
-        out.append(f"PASS_LZ4_ACCELERATION={acceleration}")
-    return out
-
-
 def synthetic_log():
     out = ["HOST_SWAPS_BEFORE:", "/private/system/swapfile",
            "SOURCE_HEAD=a" + "a" * 39,
@@ -3767,19 +3457,19 @@ def synthetic_log():
            "KERNEL_DEBUG_OBSERVATION=checked:1 baseline_stable:1 reports:0 swapz_reports:0",
            "PASS_LOADED_CONSTRUCTOR_FAILURE_CLEANUP=stages:8 lower_io_delta:0",
            "PASS_LOADED_MAXIMUM_CAPACITY=logical_pages:3727616 logical_bytes:15268315136 lower_bytes:17178820608 physical_blocks:4194048 segments:16383 initial_mapper_read_bytes:4096 constructor_lower_io_delta:0 boundary_pages:2 boundary_page_bytes:4096 boundary_lower_read_bytes:8192 boundary_lower_write_bytes:8192",
-           "PASS_LOADED_GC_ROLL_FORWARD_RECOVERY=foreground_writes:768 fault_nth:769 injected:1 retry_attempts:2 roll_forwards:1 destination_advances:0 reserve_initial:2 reserve_current:2 relocated_pages:510 verified_pages:512",
+           "PASS_LOADED_GC_ROLL_FORWARD_RECOVERY=foreground_writes:768 fault_nth:769 injected:1 retry_attempts:2 roll_forwards:0 destination_advances:1 reserve_initial:2 reserve_current:2 relocated_pages:255 verified_pages:512",
            "PASS_LOADED_RAW_READ_FANOUT=profiles:2 verified_pages:2048 async_batches:64 lower_read_reqs:512",
                 "PASS_LOADED_ORACLE_PROFILE=raw_pages:64 zero_pages:9 flush_calls:2",
                 "PASS_LOADED_DELTA64_POSITIVE=pages:128 classifier_pass:128 adopted:128",
            "PASS_LOADED_LIVE_GC=victims:12 rotations:12 pages:12 read_bytes:49152 write_bytes:49152 read_reqs:12 write_reqs:12 distinct:6 victim_min:1 victim_max:3 last:11->29 discards:12 discard_sectors:24576 discard_unsupported:0 discard_failed:0 verified_pages:4096",
-           "PASS_LOADED_GC_PRESSURE=rounds:5 write_wall_ns:1000000000 baseline_p99_ns:1000000 pressure_p99_ns:5000000 gc_wall_ns:200000000 gc_fraction_ppm:200000 choose_wall_ns:20000000 choose_calls:12 choose_map_entries:0 choose_segment_entries:768 relocation_map_entries:12 no_headroom_skips:3 alignment_hole_fg:4 alignment_hole_gc:1 tail_waste_fg:4 tail_waste_gc:1 run_splits_by_hole:0 alloc_probe_segments:1024 alloc_probe_full_scans:16 alloc_probe_wall_ns:50000 trim_skipped:6 segment_program_min:0 segment_program_sum:80 segment_program_max:4 segment_program_segments:32",
+           "PASS_LOADED_GC_PRESSURE=rounds:5 write_wall_ns:1000000000 baseline_p99_ns:1000000 pressure_p99_ns:5000000 gc_wall_ns:200000000 gc_fraction_ppm:200000 choose_wall_ns:20000000 choose_calls:12 choose_segment_entries:768 relocation_map_entries:12 no_headroom_skips:3 alignment_hole_fg:4 alignment_hole_gc:1 tail_waste_fg:4 tail_waste_gc:1 run_splits_by_hole:0 alloc_probe_segments:1024 alloc_probe_full_scans:16 alloc_probe_wall_ns:50000 trim_skipped:6 segment_program_min:0 segment_program_sum:80 segment_program_max:4 segment_program_segments:32",
            "PASS_LOADED_DISCARD_TRIM=pages:256 immediate_discards:1 immediate_sectors:2048 reuse_skips:2 verified_pages:4096",
-           "PASS_LOADED_PACKED_PLACEMENT=enabled:1 verified_pages:128 holes:0 run_splits:0 failed:0",
-           "PASS_LOADED_SUSPEND_DRAIN=retain_ms:64 observed_open:1 verified_pages:128",
+           "PASS_LOADED_PACKED_PLACEMENT=verified_pages:128 holes:0 run_splits:0 failed:0",
+           "PASS_LOADED_SUSPEND_DRAIN=cycles:8 verified_pages:128",
            "PASS_LOADED_COMPLETION_HANDOFF=offloaded:4 verified_pages:128 completed_writes:16512 active_after:0 fault_offloaded:2 fault_injected:1 post_failure_eio:1",
-           "PASS_RETAINED_SYNTHETIC_WRITE_FAULT=retain_ms:2 injected:1 syscall_errno:EIO lower_write_delta:0",
+           "PASS_LOADED_SYNTHETIC_WRITE_FAULT=injected:1 syscall_errno:EIO lower_write_delta:0",
            "PASS_LOADED_SYNTHETIC_READ_FAULT=page:3072 injected:1 syscall_errno:EIO lower_read_delta:0 submitted_delta:0",
-           "PASS_RETAINED_SYNTHETIC_FLUSH_FAULT=retain_ms:2 injected:1 data_write_reached_lower:1",
+           "PASS_LOADED_SYNTHETIC_FLUSH_FAULT=injected:1 data_write_reached_lower:1",
            "PASS_LOADED_CODEC_ERROR_PATHS=owners:3 injected:3 inline_lower_write_delta:0 submitter_lower_write_delta:0 background_error_completions:8",
            "PASS_ID36_RESOURCE_PRESSURE=memory_high_events:8 memory_peak_bytes:734003200 cpu_some_usec:250000 cpu_workers:8 pressure_mib:576 oom:0 oom_kill:0",
            "PASS_LOADED_PRIMARY_NULLBLK_LIFECYCLE=run_id:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa partuuid:01234567-89abcdef device:251:1 prepare:READY start:ACTIVE swapon:true stop:COMPLETE recovery_required:false",
@@ -3827,8 +3517,6 @@ def synthetic_log():
             out.append(f"START_OWNED_RAM_PAIR_ASYNC_PREPARE={mode}")
             out.append("REPLAY_ORDER=swapz-first" if i % 2 else "REPLAY_ORDER=off-first")
             out.append("PASS_RAM_MODEL_LOWER_MBPS={cap_mib_s} COMPLETION_NSEC={completion_nsec} IRQMODE={irqmode} QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} HW_QUEUE_DEPTH={hw_queue_depth}".format(**spec))
-            out.append("SWAPZ_STATUS_BEFORE=windows=0 close_unknown=0 close_full=0 close_duplicate=0 close_zero=0 close_fua=0 close_raw=0 close_read_conflict=0 close_read_unrelated=0 close_discard=0 close_preflush=0 close_quantum=0 close_idle=0 close_shutdown=0 close_other=0 close_deadline=0 close_pack_ready=0 packed_early_commits=0 single_pack_deferrals=0 accepted_burst_extensions=0 accepted_burst_tail_flushes=0 accepted_burst_read_caps=0 retained_burst_target=4 one_page_windows=0 gc_victims=0 gc_role_rotations=0 win1_unknown=0 win1_full=0 win1_duplicate=0 win1_zero=0 win1_fua=0 win1_raw=0 win1_read_conflict=0 win1_read_unrelated=0 win1_discard=0 win1_preflush=0 win1_quantum=0 win1_idle=0 win1_shutdown=0 win1_other=0 win1_deadline=0 win1_pack_ready=0 win1_pack_tail_target=0 win1_pack_read_bypass=0 win1_pack_wave_interrupted=0 single_tail_deferrals=0 single_tail_companions=0 win1_deadline_deferred_tail=0 win1_idle_deferred_tail=0 single_tail_other_clears=0 deadline_before_bio=0 deadline_after_read=0 deadline_worker_with_local=0 deadline_worker_empty=0 prep_producer_head_claims=0 prep_producer_tail_claims=0 prep_ordered_inline=0 prep_ordered_handoffs=0 prep_ordered_waits=0 prep_lower_write_overlap_starts=0 prep_wave_kicks=0")
-            out.append("SWAPZ_STATUS_AFTER=windows=20 close_unknown=0 close_full=0 close_duplicate=0 close_zero=0 close_fua=0 close_raw=0 close_read_conflict=0 close_read_unrelated=0 close_discard=0 close_preflush=0 close_quantum=0 close_idle=0 close_shutdown=0 close_other=0 close_deadline=2 close_pack_ready=18 packed_early_commits=8 single_pack_deferrals=24 accepted_burst_extensions=6 accepted_burst_tail_flushes=5 accepted_burst_read_caps=4 retained_burst_target=8 one_page_windows=4 gc_victims=0 gc_role_rotations=0 win1_unknown=0 win1_full=0 win1_duplicate=0 win1_zero=0 win1_fua=0 win1_raw=0 win1_read_conflict=0 win1_read_unrelated=1 win1_discard=0 win1_preflush=0 win1_quantum=0 win1_idle=0 win1_shutdown=0 win1_other=0 win1_deadline=2 win1_pack_ready=1 win1_pack_tail_target=1 win1_pack_read_bypass=0 win1_pack_wave_interrupted=0 single_tail_deferrals=0 single_tail_companions=0 win1_deadline_deferred_tail=0 win1_idle_deferred_tail=0 single_tail_other_clears=0 deadline_before_bio=1 deadline_after_read=0 deadline_worker_with_local=0 deadline_worker_empty=1 prep_producer_head_claims=2 prep_producer_tail_claims=3 prep_ordered_inline=4 prep_ordered_handoffs=3 prep_ordered_waits=1 prep_lower_write_overlap_starts=42 prep_wave_kicks=5")
             for candidate in (("swapz", "off") if i % 2 else ("off", "swapz")):
                 out.append(json.dumps(arm(candidate, mode=mode, regime=regime)))
             if mode:
@@ -3849,7 +3537,7 @@ def synthetic_log():
         out.append(json.dumps(off))
         out.append(json.dumps(swapz))
         out.append(f"PASS_STORAGE_ENVELOPE={envelope}")
-    out.extend(lz4_acceleration_log())
+    spec = runner.MODEL_SPECS["ssd_emulated"]
     for index, enabled in enumerate(runner.CONFIRMATION_SEQUENCE):
         out.append(f"START_READ_COALESCE_AB={enabled}")
         out.append("REPLAY_ORDER=swapz-first" if index % 2 else
@@ -3880,71 +3568,6 @@ def synthetic_log():
             out.append(json.dumps(record))
         out.append(f"PASS_SD_READ_COALESCE_AB={enabled}")
 
-    spec = runner.MODEL_SPECS["ssd_emulated"]
-    for index, enabled in enumerate(runner.CONFIRMATION_SEQUENCE):
-        out.append(f"START_PARALLEL_READ_AB={enabled}")
-        out.append("REPLAY_ORDER=swapz-first" if index % 2 else
-                   "REPLAY_ORDER=off-first")
-        out.append(
-            "PASS_RAM_MODEL_LOWER_MBPS={cap_mib_s} "
-            "COMPLETION_NSEC={completion_nsec} IRQMODE={irqmode} "
-            "QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} "
-            "HW_QUEUE_DEPTH={hw_queue_depth}".format(**spec))
-        raw = arm("off", mode=1, regime="ssd_emulated")
-        swapz = fanout_arm(enabled)
-        for record in ((swapz, raw) if index % 2 else (raw, swapz)):
-            out.append(json.dumps(record))
-        out.append(f"PASS_PARALLEL_READ_AB={enabled}")
-
-    for regime in runner.MODEL_ORDER:
-        policy_spec = runner.MODEL_SPECS[regime]
-        for index, allow in enumerate(runner.CONFIRMATION_SEQUENCE):
-            out.append(f"START_K1_READ_BYPASS_AB={regime}:{allow}")
-            out.append("REPLAY_ORDER=swapz-first" if index % 2 else
-                       "REPLAY_ORDER=off-first")
-            out.append(
-                "PASS_RAM_MODEL_LOWER_MBPS={cap_mib_s} "
-                "COMPLETION_NSEC={completion_nsec} IRQMODE={irqmode} "
-                "QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} "
-                "HW_QUEUE_DEPTH={hw_queue_depth}".format(**policy_spec))
-            raw = arm("off", mode=1, regime=regime)
-            swapz = k1_read_bypass_arm(allow, regime)
-            for record in ((swapz, raw) if index % 2 else (raw, swapz)):
-                out.append(json.dumps(record))
-            out.append(f"PASS_K1_READ_BYPASS_AB={regime}:{allow}")
-        for index, read_cap in enumerate(runner.READ_COALESCE_CAP_SEQUENCE):
-            out.append(f"START_READ_COALESCE_CAP_AB={regime}:{read_cap}")
-            out.append("REPLAY_ORDER=swapz-first" if index % 2 else
-                       "REPLAY_ORDER=off-first")
-            out.append(
-                "PASS_RAM_MODEL_LOWER_MBPS={cap_mib_s} "
-                "COMPLETION_NSEC={completion_nsec} IRQMODE={irqmode} "
-                "QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} "
-                "HW_QUEUE_DEPTH={hw_queue_depth}".format(**policy_spec))
-            raw = arm("off", mode=0, regime=regime)
-            swapz = read_coalesce_cap_arm(read_cap, regime)
-            for record in ((swapz, raw) if index % 2 else (raw, swapz)):
-                out.append(json.dumps(record))
-            out.append(f"PASS_READ_COALESCE_CAP_AB={regime}:{read_cap}")
-    spec = runner.MODEL_SPECS["ssd_emulated"]
-    delta64_sequence = [2 if bit else 1
-                        for bit in runner.CONFIRMATION_SEQUENCE]
-    for index, workers in enumerate(delta64_sequence):
-        out.append(f"START_DELTA64_PREPARE_WORKERS={workers}")
-        out.append("REPLAY_ORDER=swapz-first" if index % 2 else
-                   "REPLAY_ORDER=off-first")
-        out.append(
-            "PASS_RAM_MODEL_LOWER_MBPS={cap_mib_s} "
-            "COMPLETION_NSEC={completion_nsec} IRQMODE={irqmode} "
-            "QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} "
-            "HW_QUEUE_DEPTH={hw_queue_depth}".format(**spec))
-        off = write_arm("off", qd=32, regime="ssd_emulated", mode=0)
-        off["fixture_sha256"] = "e" * 64
-        off["trace_sha256"] = "f" * 64
-        swapz = delta64_prepare_arm(workers)
-        for record in ((swapz, off) if index % 2 else (off, swapz)):
-            out.append(json.dumps(record))
-        out.append(f"PASS_DELTA64_PREPARE_WORKERS={workers}")
     for regime in runner.MODEL_ORDER:
         spec = runner.MODEL_SPECS[regime]
         out.append(f"START_WRITE_SATURATION_REGIME={regime}")
@@ -3964,16 +3587,6 @@ def synthetic_log():
                     "COMPLETION_NSEC={completion_nsec} IRQMODE={irqmode} "
                     "QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} "
                     "HW_QUEUE_DEPTH={hw_queue_depth}".format(**spec))
-                out.append(
-                    "SWAPZ_STATUS_BEFORE=windows=0 one_page_windows=0 "
-                    "win1=0 win2=0 win3_4=0 win5_8=0 win9_16=0 "
-                    "win17_64=0 close_idle=0 close_deadline=0 "
-                    "close_pack_ready=0 retained_burst_target=4 prep_producer_head_claims=0 prep_producer_tail_claims=0 prep_ordered_inline=0 prep_ordered_handoffs=0 prep_ordered_waits=0 prep_lower_write_overlap_starts=0 prep_wave_kicks=0")
-                out.append(
-                    "SWAPZ_STATUS_AFTER=windows=20 one_page_windows=4 "
-                    "win1=4 win2=0 win3_4=8 win5_8=8 win9_16=0 "
-                    "win17_64=0 close_idle=4 close_deadline=2 "
-                    f"close_pack_ready=14 retained_burst_target={max(4, qd)} prep_producer_head_claims=2 prep_producer_tail_claims=3 prep_ordered_inline=4 prep_ordered_handoffs=3 prep_ordered_waits=1 prep_lower_write_overlap_starts=42 prep_wave_kicks=5")
                 for candidate in (("swapz", "off") if index % 2 else ("off", "swapz")):
                     out.append(json.dumps(write_arm(
                         candidate, qd=qd, regime=regime, mode=mode)))
@@ -3981,24 +3594,6 @@ def synthetic_log():
                     f"PASS_WRITE_SATURATION_PAIR_QD={qd} ASYNC_PREPARE={mode}")
                 index += 1
         out.append(f"PASS_WRITE_SATURATION_REGIME={regime}")
-    spec = runner.MODEL_SPECS["ssd_emulated"]
-    depth_sequence = [2 if bit else 1 for bit in runner.CONFIRMATION_SEQUENCE]
-    for index, depth in enumerate(depth_sequence):
-        out.append(f"START_WRITE_PIPELINE_DEPTH={depth}")
-        out.append("REPLAY_ORDER=swapz-first" if index % 2 else
-                   "REPLAY_ORDER=off-first")
-        out.append(
-            "PASS_RAM_MODEL_LOWER_MBPS={cap_mib_s} "
-            "COMPLETION_NSEC={completion_nsec} IRQMODE={irqmode} "
-            "QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} "
-            "HW_QUEUE_DEPTH={hw_queue_depth}".format(**spec))
-        off = write_arm("off", qd=32, regime="ssd_emulated", mode=1)
-        off["fixture_sha256"] = "7" * 64
-        off["trace_sha256"] = "8" * 64
-        swapz = write_pipeline_arm(depth)
-        for record in ((swapz, off) if index % 2 else (off, swapz)):
-            out.append(json.dumps(record))
-        out.append(f"PASS_WRITE_PIPELINE_DEPTH={depth}")
     out.append("PASS_LOADED_TEST_EXECUTION: synthetic full gate completed")
     return "\n".join(out) + "\n"
 
@@ -4054,8 +3649,8 @@ class InstallScopeContract(unittest.TestCase):
             "PASS_LOADED_ORACLE_PROFILE", "PASS_LOADED_DELTA64_POSITIVE",
             "PASS_LOADED_LIVE_GC", "PASS_LOADED_GC_PRESSURE", "PASS_LOADED_DISCARD_TRIM",
             "PASS_LOADED_SUSPEND_DRAIN", "PASS_LOADED_COMPLETION_HANDOFF",
-            "PASS_RETAINED_SYNTHETIC_WRITE_FAULT", "PASS_LOADED_SYNTHETIC_READ_FAULT",
-            "PASS_RETAINED_SYNTHETIC_FLUSH_FAULT", "PASS_LOADED_CODEC_ERROR_PATHS",
+            "PASS_LOADED_SYNTHETIC_WRITE_FAULT", "PASS_LOADED_SYNTHETIC_READ_FAULT",
+            "PASS_LOADED_SYNTHETIC_FLUSH_FAULT", "PASS_LOADED_CODEC_ERROR_PATHS",
             "PASS_ID36_RESOURCE_PRESSURE", "PASS_LOADED_PRIMARY_NULLBLK_LIFECYCLE",
             "PASS_LOADED_PRIMARY_NULLBLK_INTERRUPTION_RECOVERY",
             "PASS_LOADED_PRIMARY_NULLBLK_NEGATIVE_RECOVERY"]
@@ -4667,7 +4262,7 @@ class ReportContract(unittest.TestCase):
     def test_repeated_loaded_fault_and_resource_markers_are_incomplete(self):
         output = synthetic_log()
         for prefix in (
-                "PASS_RETAINED_SYNTHETIC_WRITE_FAULT=",
+                "PASS_LOADED_SYNTHETIC_WRITE_FAULT=",
                 "PASS_ID36_RESOURCE_PRESSURE="):
             with self.subTest(marker=prefix):
                 marker = next(
@@ -4811,234 +4406,6 @@ class ReportContract(unittest.TestCase):
             self.assertEqual(runner.parse_loaded_correctness(output.replace(
                 marker, marker.replace(before, after)))["overall"], "INCOMPLETE")
 
-    def test_vm_history_excludes_unqualified_other_host_and_mismatched_inputs(self):
-        import copy
-
-        spec = importlib.util.spec_from_file_location(
-            "swapz_history_plot", ROOT / "tests/tools/plot-history.py")
-        history = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(history)
-        raw = {"source_sha": "source", "fixture_sha256": "fixture",
-               "trace_sha256": "trace", "host_cpu": {"online_cpus": 7},
-               "input_write_mbps": 100, "swap_in_read_mbps": 40,
-               "swap_in_read_p99_ms": 4, "write_p99_ms": 8,
-               "lower_write_bytes": 1000, "lower_write_requests": 100}
-        swapz = {**raw, "input_write_mbps": 150, "swap_in_read_mbps": 60,
-                 "swap_in_read_p99_ms": 2, "write_p99_ms": 4,
-                 "lower_write_bytes": 700, "lower_write_requests": 20,
-                 "kernel_write_path": {"delta64_rescue": 1}}
-        session = {"status": "PASS", "async_prepare": 1, "regime": "sd_emulated",
-                   "device_model": {"cap_mib_s": 10}, "arms": {"off": raw, "swapz": swapz}}
-        report = {"overall": "PASS", "tested_commit_sha": "source", "kernel_release": "kernel",
-                  "evidence": {"predictor": {"backend_benchmarks": [{"name": "neon"}]}},
-                  "benchmarks": {"sessions": [session]}}
-        self.assertTrue(history.host_matches(report))
-        points = history.report_points(report)
-        self.assertEqual(len(points), 1)
-        ram_only = {**report, "overall": "INCOMPLETE",
-                    "stages": [{"status": "PASS"}] * 5}
-        self.assertEqual(history.report_points(ram_only), [])
-        self.assertEqual(
-            history.report_points(ram_only, include_incomplete_ram=True), points)
-        for invalid in (
-                {**ram_only, "stages": [{"status": "PASS"}] * 4},
-                {**ram_only, "stages": [{"status": "PASS"}] * 4
-                 + [{"status": "NOT_RUN"}]},
-                {**ram_only, "overall": "FAIL"},
-                {**ram_only, "overall": "BLOCKED"}):
-            self.assertEqual(
-                history.report_points(invalid, include_incomplete_ram=True), [])
-        for metric in ("write_mbps_gain_pct", "read_mbps_gain_pct", "read_p99_ms_gain_pct"):
-            self.assertAlmostEqual(points[0][metric], 50)
-        self.assertAlmostEqual(points[0]["lower_write_bytes_gain_pct"], 30)
-        self.assertAlmostEqual(points[0]["lower_write_requests_gain_pct"], 80)
-        self.assertEqual(history.change(0, 100, True), 100)
-        self.assertIsNone(history.change(1, 0))
-        for key, value in (("source_sha", "other"), ("fixture_sha256", "other"),
-                           ("trace_sha256", "other"), ("kernel_write_path", None)):
-            bad = copy.deepcopy(report)
-            bad["benchmarks"]["sessions"][0]["arms"]["swapz"][key] = value
-            self.assertEqual(history.report_points(bad), [])
-        for state in ("FAIL", "BLOCKED"):
-            self.assertEqual(history.report_points({**report, "overall": state}), [])
-        self.assertFalse(history.host_matches({**report, "evidence": {}}))
-        bad = copy.deepcopy(report)
-        bad["benchmarks"]["sessions"][0]["arms"]["off"]["host_cpu"] = {"online_cpus": 8}
-        self.assertFalse(history.host_matches(bad))
-        bad = copy.deepcopy(report)
-        bad["kernel_release"] = "another kernel"
-        self.assertNotEqual(history.report_points(bad)[0]["compatibility"], points[0]["compatibility"])
-        bad = copy.deepcopy(report)
-        bad["benchmarks"]["sessions"][0]["async_prepare"] = 0
-        self.assertEqual(history.report_points(bad), [])
-        self.assertEqual(points[0]["workload"], "mixed QD32")
-        off_policy = copy.deepcopy(report)
-        off_policy["benchmarks"]["sessions"][0]["arms"]["swapz"]["kernel_write_path"]["delta64_rescue"] = 0
-        self.assertEqual(history.report_points(off_policy), [])
-        bad = copy.deepcopy(report)
-        bad["benchmarks"]["sessions"][0]["arms"]["swapz"]["kernel_write_path"]["delta64_rescue"] = None
-        self.assertEqual(history.report_points(bad), [])
-        # Historical envelope rescue-on rows replayed the write-only
-        # delta64-positive fixture; they must never become mixed points.
-        envelope = {"status": "PASS", "envelope": "sata_ssd",
-                    "device_model": {"cap_mib_s": 500},
-                    "arms": {"off": {**raw, "input_read_mbps": 0.0},
-                             "swapz": {**swapz, "input_read_mbps": 0.0}}}
-        legacy = copy.deepcopy(report)
-        legacy["benchmarks"]["storage_envelope_sessions"] = [envelope]
-        self.assertEqual([p for p in history.report_points(legacy)
-                          if p["target"] == "sata_ssd"], [])
-        mixed_envelope = copy.deepcopy(envelope)
-        for arm in mixed_envelope["arms"].values():
-            arm["input_read_mbps"] = 30.0
-        current = copy.deepcopy(report)
-        current["benchmarks"]["storage_envelope_sessions"] = [mixed_envelope]
-        self.assertEqual(len([p for p in history.report_points(current)
-                              if p["target"] == "sata_ssd"]), 1)
-        sustained = copy.deepcopy(report)
-        write_session = copy.deepcopy(session)
-        write_session["qd"] = 4
-        for arm in write_session["arms"].values():
-            arm["replay_mode"] = "persistent-write"
-        sustained["benchmarks"]["write_saturation"] = {
-            "replay_mode": "persistent-write", "regimes": {"sd_emulated": [
-                {"mode": "async", "qd": 4, "raw_write_mbps": 100,
-                 "swapz_write_mbps": 150, "observations": 1}]}}
-        sustained["benchmarks"]["write_saturation_sessions"] = [write_session]
-        self.assertEqual(len(history.report_points(sustained)), 2)
-        sustained["benchmarks"]["write_saturation"]["replay_mode"] = "qd-waves"
-        self.assertEqual(len(history.report_points(sustained)), 1)
-        sustained["benchmarks"]["write_saturation"]["replay_mode"] = "persistent-write"
-        production_write = history.report_points(sustained)[-1]
-        self.assertEqual(production_write["workload"], "persistent WRITE")
-        off_policy_write = copy.deepcopy(sustained)
-        off_policy_write["benchmarks"]["write_saturation_sessions"][0]["arms"]["swapz"]["kernel_write_path"]["delta64_rescue"] = 0
-        self.assertEqual(len(history.report_points(off_policy_write)), 1)
-
-    def test_x86_history_requires_audited_reports_and_separate_isa_profile(self):
-        import copy
-
-        spec = importlib.util.spec_from_file_location(
-            "swapz_x86_history", ROOT / "tests/tools/plot-history.py")
-        history = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(history)
-        sha = "a" * 40
-        profile = {"id": "x86-i7-avx512", "title": "x86 AVX-512 host",
-                   "online_cpus": 8, "host_id_sha256": "b" * 64,
-                   "report_shas": [sha]}
-        self.assertEqual(history.validate_host_profile(profile), profile)
-        report = {"overall": "PASS", "stages": [{"status": "PASS"}] * 5,
-                  "evidence": {"predictor": {"backend_benchmarks": [
-                      {"name": name} for name in ("scalar", "sse2", "avx2", "avx512")]}},
-                  "benchmarks": {"sessions": [{"arms": {
-                      arm: {"host_cpu": {"online_cpus": 8}} for arm in ("off", "swapz")}}]}}
-        self.assertTrue(history.selected_host_report(report, sha, profile))
-        self.assertTrue(history.selected_host_report(
-            {**report, "overall": "INCOMPLETE"}, sha, profile))
-        self.assertFalse(history.selected_host_report(report, "c" * 40, profile))
-        self.assertFalse(history.selected_host_report(report, sha))
-        for mutate in (lambda r: r.update(overall="BLOCKED"),
-                       lambda r: r["stages"].pop(),
-                       lambda r: r["evidence"]["predictor"]["backend_benchmarks"].pop(),
-                       lambda r: r["benchmarks"]["sessions"][0]["arms"]["off"].update(
-                           host_cpu={"online_cpus": 4}),
-                       lambda r: r["benchmarks"]["sessions"][0]["arms"]["off"].pop("host_cpu")):
-            bad = copy.deepcopy(report)
-            mutate(bad)
-            self.assertFalse(history.selected_host_report(bad, sha, profile))
-        for changes in ({"id": "../arm64-neon"}, {"report_shas": []},
-                        {"report_shas": ["HEAD"]}, {"host_id_sha256": ""}):
-            with self.assertRaises(ValueError):
-                history.validate_host_profile({**profile, **changes})
-
-    def test_history_snapshots_preserve_report_specific_artifacts(self):
-        spec = importlib.util.spec_from_file_location(
-            "swapz_history_snapshots", ROOT / "tests/tools/plot-history.py")
-        history = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(history)
-        with tempfile.TemporaryDirectory() as directory:
-            history.OUT = Path(directory)
-            names = ("mixed-service.png", "mixed-throughput.png", "mixed-latency.png",
-                     "lower-write-savings.png", "sustained-write.png", "history.csv", "history.json")
-            for name in names:
-                (history.OUT / name).write_bytes(b"first report")
-            data = {"reports": [{"report_sha": "a" * 40}]}
-            first = history.snapshot_history(data)
-            for name in names:
-                self.assertEqual((first / name).read_bytes(), b"first report")
-                (history.OUT / name).write_bytes(b"next report")
-            self.assertEqual(history.snapshot_history(data), first)
-            self.assertEqual((first / names[0]).read_bytes(), b"first report")
-            second = history.snapshot_history({"reports": [{"report_sha": "b" * 40}]})
-            self.assertNotEqual(second, first)
-            self.assertEqual((second / names[0]).read_bytes(), b"next report")
-
-    def test_computer_history_rejects_other_and_unidentified_hosts(self):
-        spec = importlib.util.spec_from_file_location(
-            "swapz_computer_history", ROOT / "tests/tools/plot-history.py")
-        history = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(history)
-        identity = {"schema": "swapz-host-v1", "architecture": "x86_64",
-                    "id_sha256": "a" * 64}
-        report = {"host_identity": identity, "overall": "PASS",
-                  "stages": [{"status": "PASS"}] * 5}
-        self.assertTrue(history.same_computer_report(report, identity))
-        self.assertTrue(history.same_computer_report(
-            {**report, "overall": "INCOMPLETE"}, identity))
-        self.assertFalse(history.same_computer_report(
-            {**report, "overall": "INCOMPLETE",
-             "stages": [{"status": "PASS"}] * 4 + [{"status": "FAIL"}]},
-            identity))
-        for different in ({**identity, "id_sha256": "b" * 64},
-                          {**identity, "architecture": "aarch64"}, {},
-                          {**identity, "schema": "unknown"}):
-            self.assertFalse(history.same_computer_report(report, different))
-        self.assertFalse(history.same_computer_report(
-            {**report, "overall": "BLOCKED"}, identity))
-        self.assertFalse(history.same_computer_report(
-            {**report, "stages": [{"status": "PASS"}] * 4}, identity))
-
-    def test_history_collects_only_matching_computer_from_shared_git_reports(self):
-        from unittest.mock import patch
-        spec = importlib.util.spec_from_file_location(
-            "swapz_shared_history", ROOT / "tests/tools/plot-history.py")
-        history = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(history)
-        identity = {"schema": "swapz-host-v1", "architecture": "x86_64",
-                    "id_sha256": "a" * 64}
-        reports = {}
-        for index, host in enumerate((identity, {**identity, "id_sha256": "b" * 64},
-                                      {**identity, "id_sha256": "c" * 64}, None,
-                                      identity), 1):
-            reports[f"{index:040x}"] = {"host_identity": host, "overall": "PASS",
-                "stages": [{"status": "PASS"}] * 5, "tested_commit_sha": "f" * 40}
-        # A canonical restoration is an additional Git commit, not a second
-        # execution of the earlier host report.
-        restored_sha = f"{6:040x}"
-        reports[restored_sha] = reports[f"{1:040x}"]
-        reports[f"{7:040x}"] = {
-            **reports[f"{1:040x}"], "overall": "INCOMPLETE"}
-        reports[f"{8:040x}"] = {
-            **reports[f"{1:040x}"], "overall": "INCOMPLETE",
-            "stages": [{"status": "PASS"}] * 4 + [{"status": "BLOCKED"}]}
-        reports[f"{9:040x}"] = {
-            **reports[f"{1:040x}"], "overall": "FAIL"}
-        def git_output(command, **kwargs):
-            if command[1] == "log":
-                return "\n".join(
-                    sha + " 2026-10-30T12:00:00-07:00" +
-                    (" true" if sha == restored_sha else "")
-                    for sha in reports)
-            return json.dumps(reports[command[2].split(":")[0]]).encode()
-        with patch.object(history.subprocess, "check_output", side_effect=git_output), \
-                patch.object(history, "report_points", return_value=[{"target": "ssd_emulated"}]):
-            data = history.collect(computer=identity)
-        self.assertEqual([r["report_sha"] for r in data["reports"]],
-                         [f"{1:040x}", f"{5:040x}", f"{7:040x}"])
-        self.assertEqual(data["reports"][-1]["overall_verdict"], "INCOMPLETE")
-        self.assertEqual(data["reports"][-1]["ram_stage_evidence"], "FIVE_STAGE_PASS")
-        self.assertEqual(data["excluded"]["other or unproven host"], 5)
-
     def test_host_identity_matches_production_sha256_vectors(self):
         from unittest.mock import call, patch
 
@@ -5077,16 +4444,6 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(len({identity["id_sha256"] for identity in identities}), 4)
         self.assertNotEqual(identities[0]["id_sha256"], hashlib.sha256(
             b"swapz-host\0" + b"0123456789abcdef0123456789abcdef").hexdigest())
-
-        spec = importlib.util.spec_from_file_location(
-            "swapz_identity_history", ROOT / "tests/tools/plot-history.py")
-        history = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(history)
-        report = {"host_identity": identities[0], "overall": "PASS",
-                  "stages": [{"status": "PASS"}] * 5}
-        self.assertTrue(history.same_computer_report(report, identities[0]))
-        for different_host in identities[1:]:
-            self.assertFalse(history.same_computer_report(report, different_host))
 
     def test_host_identity_missing_or_invalid_fails_closed(self):
         from unittest.mock import patch
@@ -5305,81 +4662,12 @@ class ReportContract(unittest.TestCase):
             with self.assertRaises(OSError):
                 runner._read_host_identity_record(str(symlink), 64)
 
-    def test_history_refresh_executes_after_publication_without_changing_verdicts(self):
-        from unittest.mock import patch
-        identity = {"schema": "swapz-host-v1", "architecture": "x86_64",
-                    "id_sha256": "a" * 64}
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            helper = root / "tests/tools/plot-history.py"
-            helper.parent.mkdir(parents=True)
-            helper.write_text(
-                "import json, sys\n"
-                "from pathlib import Path\n"
-                "Path('build/history/marker').write_text(json.dumps(sys.argv))\n"
-                "print('{\"reports\": 3, \"latest_source\": \"abcdef0123456789\"}')\n")
-            with patch.object(runner, "ROOT", root):
-                result = runner.refresh_history(identity)
-                self.assertIn("UPDATED: 3 this-computer RAM-backed reports", result)
-                self.assertIn("abcdef012345", result)
-                marker = root / "build/history/marker"
-                command = json.loads(marker.read_text())
-                self.assertEqual(command[1:], ["--host-id", "a" * 64,
-                                               "--host-architecture", "x86_64"])
-                helper.write_text("raise SystemExit('matplotlib unavailable')\n")
-                self.assertTrue(runner.refresh_history(identity).startswith("NOT UPDATED:"))
-                log = root / "build/history" / ("x86_64-" + "a" * 64) / "refresh.log"
-                self.assertIn("matplotlib unavailable", log.read_text())
-                helper.write_text(
-                    "raise SystemExit('No eligible RAM-backed history for the selected host profile')\n")
-                self.assertEqual(
-                    runner.refresh_history(identity),
-                    "NOT UPDATED: no comparable RAM-backed history for this "
-                    "computer (host and five-stage RAM evidence required)")
-                self.assertIn("No eligible RAM-backed history for the selected host profile",
-                              log.read_text())
-                helper.write_text("print('invalid summary')\n")
-                self.assertTrue(runner.refresh_history(identity).startswith("NOT UPDATED:"))
-                marker.unlink()
-                self.assertIn("stable host identity unavailable", runner.refresh_history({}))
-                self.assertFalse(marker.exists())
-        qualification = (ROOT / "tests/tools/run-tests.py").read_text().split(
-            "def _run_qualification(args, sync_result):", 1)[1]
-        self.assertLess(qualification.index("notice = publish("),
-                        qualification.index("refresh_history("))
-
-    def test_vm_history_lines_break_at_workload_changes_and_missing_reports(self):
-        spec = importlib.util.spec_from_file_location(
-            "swapz_history_lines", ROOT / "tests/tools/plot-history.py")
-        history = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(history)
-
-        class Axes:
-            def __init__(self):
-                self.chunks = []
-
-            def plot(self, x, y, *args, **kwargs):
-                self.chunks.append(x)
-
-        axes = Axes()
-        history.draw_line(axes, [
-            {"sequence": 1, "compatibility": "a", "gain": 1},
-            {"sequence": 2, "compatibility": "a", "gain": 2},
-            {"sequence": 3, "compatibility": "b", "gain": 3},
-            {"sequence": 5, "compatibility": "b", "gain": 4},
-        ], "gain", "gain", "blue")
-        self.assertEqual(axes.chunks, [[1, 2], [3], [5]])
-
     def test_per_device_class_goals_classify_targets_and_guards(self):
-        """ID174: one shared, descriptive scorecard for reporter and plots."""
+        """One descriptive scorecard for the reporter."""
         import contextlib
         import copy
         import io
 
-        spec = importlib.util.spec_from_file_location(
-            "swapz_goal_history", ROOT / "tests/tools/plot-history.py")
-        history = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(history)
         goals = runner.product_goals
         self.assertEqual(goals.GUARD_FLOOR_PCT, -5.0)
         self.assertEqual(len(goals.GOALS), 14)
@@ -5474,27 +4762,6 @@ class ReportContract(unittest.TestCase):
         self.assertIn("Verdict: DESCRIPTIVE SCORECARD", flat)
         self.assertTrue(all(len(line) < 96 for line in text.splitlines()))
         self.assertTrue(text.rstrip().endswith("---"))
-
-        # Plots name each class goal and draw the floor only on guard panels.
-        self.assertIn("Target: beat raw (>0%)", history.goal_title(
-            "Fast QD8", goals.goal_for("ssd_emulated", goals.PERSISTENT, 8)))
-        self.assertIn("Guard: within 5% of raw (latency-bound)", history.goal_title(
-            "Fast QD1", goals.goal_for("ssd_emulated", goals.PERSISTENT, 1)))
-        self.assertEqual(history.goal_title("Other", None), "Other")
-
-        class Axes:
-            def __init__(self):
-                self.lines = []
-
-            def axhline(self, value, **kwargs):
-                self.lines.append(value)
-
-        axes = Axes()
-        history.draw_goal(axes, goals.goal_for("ssd_emulated", goals.PERSISTENT, 8))
-        history.draw_goal(axes, None)
-        self.assertEqual(axes.lines, [])
-        history.draw_goal(axes, goals.goal_for("nvme_gen5", goals.MIXED))
-        self.assertEqual(axes.lines, [-5.0])
 
     def test_qualification_stage_table_shows_completed_and_not_run_once(self):
         captured = io.StringIO()
@@ -5649,8 +4916,8 @@ class ReportContract(unittest.TestCase):
             "PASS_LOADED_LIVE_GC")
         self.assertEqual(
             runner.loaded_progress_line(
-                "PASS_RETAINED_SYNTHETIC_WRITE_FAULT=retain_ms:2 injected:1"),
-            "PASS_RETAINED_SYNTHETIC_WRITE_FAULT")
+                "PASS_LOADED_SYNTHETIC_WRITE_FAULT=injected:1"),
+            "PASS_LOADED_SYNTHETIC_WRITE_FAULT")
         self.assertEqual(
             runner.loaded_progress_line(
                 "START_ID36_RESOURCE_PRESSURE=memory_high:1 pressure_mib:576"),
@@ -5754,8 +5021,6 @@ class ReportContract(unittest.TestCase):
             swapz["replay_engine"] = "native-c"
             kernel = swapz["kernel_write_path"]
             kernel["delta64_rescue"] = runner.PRODUCTION_DELTA64_RESCUE
-            kernel["delta64_lz4_acceleration"] = runner.PRODUCTION_DELTA64_LZ4_ACCELERATION
-            kernel["lz4_acceleration"] = 1
             lines.extend((
                 f"START_STORAGE_ENVELOPE={envelope}",
                 "PASS_RAM_MODEL_LOWER_MBPS="
@@ -5833,33 +5098,6 @@ class ReportContract(unittest.TestCase):
             "SWAPZ_PREDICTOR_EVIDENCE=" + json.dumps(raw) + "\n")
         self.assertIsNone(runner.parse_predictor_evidence(duplicate))
 
-    def test_gc_scan_scale_evidence_is_sanitized(self):
-        raw = gc_scan_scale_evidence()
-        parsed = runner.parse_gc_scan_scale_evidence(
-            "SWAPZ_GC_SCAN_SCALE_EVIDENCE=" + json.dumps(raw) + "\n")
-        self.assertEqual(parsed["rows"][1]["logical_pages"], 1048576)
-        self.assertEqual(parsed["rows"][1]["relocation_list_ns"], 4500)
-        self.assertEqual(parsed["rows"][3]["logical_pages"], 27080192)
-        truncated = json.loads(json.dumps(raw))
-        truncated["rows"].pop()
-        self.assertIsNone(runner.parse_gc_scan_scale_evidence(
-            "SWAPZ_GC_SCAN_SCALE_EVIDENCE=" + json.dumps(truncated) + "\n"))
-        broken = json.loads(json.dumps(raw))
-        broken["rows"][1]["victim_records"] = 255
-        self.assertIsNone(runner.parse_gc_scan_scale_evidence(
-            "SWAPZ_GC_SCAN_SCALE_EVIDENCE=" + json.dumps(broken) + "\n"))
-
-    def test_extent_geometry_evidence_is_sanitized(self):
-        raw = extent_geometry_evidence()
-        parsed = runner.parse_extent_geometry_evidence(
-            "SWAPZ_EXTENT_GEOMETRY_EVIDENCE=" + json.dumps(raw) + "\n")
-        self.assertEqual(parsed["rows"][1]["name"], "packed_1_2_4")
-        self.assertEqual(parsed["rows"][4]["seq_4m_requests"], 1200)
-        broken = json.loads(json.dumps(raw))
-        broken["rows"][2]["name"] = "packed_1_4"
-        self.assertIsNone(runner.parse_extent_geometry_evidence(
-            "SWAPZ_EXTENT_GEOMETRY_EVIDENCE=" + json.dumps(broken) + "\n"))
-
     def test_loaded_lifecycle_markers_are_strict_and_sanitized(self):
         loaded = runner.parse_loaded_correctness(synthetic_log())
         self.assertEqual(loaded["overall"], "PASS")
@@ -5876,7 +5114,6 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(loaded["gc_fraction_ppm"], 200000)
         self.assertEqual(loaded["gc_baseline_p99_ns"], 1000000)
         self.assertEqual(loaded["gc_pressure_p99_ns"], 5000000)
-        self.assertEqual(loaded["gc_choose_map_entries"], 0)
         self.assertEqual(loaded["gc_relocation_map_entries"], 12)
         self.assertEqual(loaded["gc_no_headroom_skips"], 3)
         self.assertEqual(loaded["alignment_hole_blocks_foreground"], 4)
@@ -5887,7 +5124,6 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(loaded["segment_program_max"], 4)
         self.assertEqual(loaded["discard_trim_immediate"], 1)
         self.assertEqual(loaded["discard_trim_reuse_skips"], 2)
-        self.assertEqual(loaded["packed_placement_enabled"], 1)
         self.assertEqual(loaded["packed_placement_holes"], 0)
         self.assertEqual(loaded["packed_placement_run_splits"], 0)
         self.assertEqual(loaded["alignment_hole_blocks_foreground"],
@@ -5895,12 +5131,9 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(loaded["alignment_hole_blocks_gc"],
                          loaded["segment_tail_waste_blocks_gc"])
         self.assertEqual(loaded["run_splits_by_hole"], 0)
-        # The null_blk lifecycle oracle alone uses 64 ms for slow observers;
-        # the production retained-window ceiling remains 4 ms.
-        self.assertEqual(loaded["suspend_retain_ms"], 64)
-        self.assertEqual(loaded["suspend_observed_open"], 1)
+        self.assertEqual(loaded["suspend_cycles"], 8)
         self.assertEqual(loaded["suspend_verified_pages"], 128)
-        self.assertIn("PRE_SUBMISSION", loaded["retained_write_fault"])
+        self.assertIn("PRE_SUBMISSION", loaded["synthetic_write_fault"])
 
         missing_gc = synthetic_log().replace(
             "PASS_LOADED_LIVE_GC=victims:12 rotations:12 pages:12 "
@@ -5916,7 +5149,7 @@ class ReportContract(unittest.TestCase):
             "baseline_p99_ns:1000000 pressure_p99_ns:5000000 "
             "gc_wall_ns:200000000 gc_fraction_ppm:200000 "
             "choose_wall_ns:20000000 choose_calls:12 "
-            "choose_map_entries:0 choose_segment_entries:768 "
+            "choose_segment_entries:768 "
             "relocation_map_entries:12 no_headroom_skips:3 "
             "alignment_hole_fg:4 alignment_hole_gc:1 tail_waste_fg:4 tail_waste_gc:1 run_splits_by_hole:0 "
             "alloc_probe_segments:1024 alloc_probe_full_scans:16 "
@@ -5935,18 +5168,18 @@ class ReportContract(unittest.TestCase):
             "INCOMPLETE")
 
         bad_packed_hole = synthetic_log().replace(
-            "PASS_LOADED_PACKED_PLACEMENT=enabled:1 verified_pages:128 "
+            "PASS_LOADED_PACKED_PLACEMENT=verified_pages:128 "
             "holes:0 run_splits:0 failed:0",
-            "PASS_LOADED_PACKED_PLACEMENT=enabled:1 verified_pages:128 "
+            "PASS_LOADED_PACKED_PLACEMENT=verified_pages:128 "
             "holes:1 run_splits:0 failed:0")
         self.assertEqual(
             runner.parse_loaded_correctness(bad_packed_hole)["overall"],
             "INCOMPLETE")
 
         bad_packed_split = synthetic_log().replace(
-            "PASS_LOADED_PACKED_PLACEMENT=enabled:1 verified_pages:128 "
+            "PASS_LOADED_PACKED_PLACEMENT=verified_pages:128 "
             "holes:0 run_splits:0 failed:0",
-            "PASS_LOADED_PACKED_PLACEMENT=enabled:1 verified_pages:128 "
+            "PASS_LOADED_PACKED_PLACEMENT=verified_pages:128 "
             "holes:0 run_splits:1 failed:0")
         self.assertEqual(
             runner.parse_loaded_correctness(bad_packed_split)["overall"],
@@ -5962,7 +5195,7 @@ class ReportContract(unittest.TestCase):
             "INCOMPLETE")
 
         missing = synthetic_log().replace(
-            "PASS_LOADED_SUSPEND_DRAIN=retain_ms:64 observed_open:1 "
+            "PASS_LOADED_SUSPEND_DRAIN=cycles:8 "
             "verified_pages:128\n", "")
         self.assertEqual(runner.parse_loaded_correctness(missing)["overall"],
                          "INCOMPLETE")
@@ -6016,7 +5249,7 @@ class ReportContract(unittest.TestCase):
         # returned -1/EIO, not just that the kernel injected a fault.
         # Missing, wrong or reordered syscall evidence must fail closed.
         marker = (
-            "PASS_RETAINED_SYNTHETIC_WRITE_FAULT=retain_ms:2 injected:1 "
+            "PASS_LOADED_SYNTHETIC_WRITE_FAULT=injected:1 "
             "syscall_errno:EIO lower_write_delta:0")
         # Prevent a future contract drift: the rootless fixture must match
         # the exact marker the privileged owner script actually emits.
@@ -6034,7 +5267,6 @@ class ReportContract(unittest.TestCase):
                            "lower_write_delta:0 syscall_errno:EIO"),
             marker.replace("lower_write_delta:0", "lower_write_delta:1"),
             marker.replace("injected:1", "injected:0"),
-            marker.replace("retain_ms:2", "retain_ms:0"),
         ):
             with self.subTest(invalid_write_fault_marker=replacement):
                 bad = synthetic_log().replace(marker, replacement)
@@ -6046,9 +5278,9 @@ class ReportContract(unittest.TestCase):
     def test_loaded_gc_roll_forward_recovery_is_mandatory(self):
         marker = (
             "PASS_LOADED_GC_ROLL_FORWARD_RECOVERY=foreground_writes:768 "
-            "fault_nth:769 injected:1 retry_attempts:2 roll_forwards:1 "
-            "destination_advances:0 reserve_initial:2 reserve_current:2 "
-            "relocated_pages:510 verified_pages:512")
+            "fault_nth:769 injected:1 retry_attempts:2 roll_forwards:0 "
+            "destination_advances:1 reserve_initial:2 reserve_current:2 "
+            "relocated_pages:255 verified_pages:512")
         deploy = (ROOT / "tests/tools/deploy-nullblk.sh").read_text()
         oracle = (ROOT / "tests/tools/device-roundtrip.c").read_text()
         loaded = (ROOT / "tests/tools/test-loaded.sh").read_text()
@@ -6056,7 +5288,7 @@ class ReportContract(unittest.TestCase):
             ROOT / "tests/runtime/native/make-interface-test.py").read_text()
         self.assertIn(
             '--table "0 $GC_LOGICAL_SECTORS swapz $LOWER '
-            '0 1 0 2 0 0 $GC_FAULT_WRITE 0"', deploy)
+            '0 $GC_FAULT_WRITE 0 0"', deploy)
         self.assertIn(
             "GC_ROLL_FORWARD_FAULT_ORACLE=foreground_writes:768 "
             "fault_write:769 retry_attempts:2 verified_pages:512", deploy)
@@ -6073,20 +5305,20 @@ class ReportContract(unittest.TestCase):
 
         evidence = runner.parse_loaded_correctness(synthetic_log())
         self.assertEqual(evidence["overall"], "PASS", evidence)
-        self.assertEqual(evidence["gc_roll_forwards"], 1)
+        self.assertEqual(evidence["gc_roll_forwards"], 0)
         self.assertEqual(evidence["gc_roll_forward_retry_attempts"], 2)
-        self.assertEqual(evidence["gc_roll_forward_relocated_pages"], 510)
+        self.assertEqual(evidence["gc_roll_forward_relocated_pages"], 255)
         self.assertEqual(evidence["gc_roll_forward_verified_pages"], 512)
 
         for replacement in (
                 "",
                 marker.replace("injected:1", "injected:0"),
                 marker.replace("retry_attempts:2", "retry_attempts:3"),
-                marker.replace("roll_forwards:1", "roll_forwards:0"),
+                marker.replace("roll_forwards:0", "roll_forwards:1"),
                 marker.replace(
-                    "destination_advances:0", "destination_advances:1"),
+                    "destination_advances:1", "destination_advances:0"),
                 marker.replace("reserve_current:2", "reserve_current:1"),
-                marker.replace("relocated_pages:510", "relocated_pages:509"),
+                marker.replace("relocated_pages:255", "relocated_pages:254"),
                 marker.replace("verified_pages:512", "verified_pages:511"),
         ):
             with self.subTest(invalid_gc_roll_forward_marker=replacement):
@@ -6121,10 +5353,10 @@ class ReportContract(unittest.TestCase):
         evidence = runner.parse_loaded_correctness(synthetic_log())
         self.assertEqual(evidence["overall"], "PASS", evidence)
         self.assertEqual(
-            evidence["retained_read_fault"],
+            evidence["synthetic_read_fault"],
             "PRE_SUBMISSION_EIO_ZERO_LOWER_READ")
-        self.assertEqual(evidence["retained_read_fault_page"], 3072)
-        self.assertEqual(evidence["retained_read_fault_submitted_delta"], 0)
+        self.assertEqual(evidence["synthetic_read_fault_page"], 3072)
+        self.assertEqual(evidence["synthetic_read_fault_submitted_delta"], 0)
 
         for replacement in (
                 "",
@@ -6151,15 +5383,13 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(len(sessions), 14)
         self.assertTrue(all(
             row["arms"]["swapz"]["kernel_write_path"][
-                "lz4_acceleration"] == 1 and
-            row["arms"]["swapz"]["kernel_write_path"][
                 "delta64_rescue"] == runner.PRODUCTION_DELTA64_RESCUE
             for row in sessions))
 
-        lz4_start = log.index("START_LZ4_ACCELERATION=")
+        next_family = log.index("START_STORAGE_ENVELOPE=")
         self.assertEqual(
             sessions,
-            runner.parse_sessions(log[:lz4_start]))
+            runner.parse_sessions(log[:next_family]))
 
         # An incomplete mixed pair remains incomplete when the next family
         # starts; its later JSON must never be attached to that pair.
@@ -6167,7 +5397,7 @@ class ReportContract(unittest.TestCase):
             "START_OWNED_RAM_REGIME=ssd_emulated",
             "START_OWNED_RAM_PAIR_ASYNC_PREPARE=1",
             json.dumps(arm("swapz", mode=1, regime="ssd_emulated")),
-            "START_LZ4_ACCELERATION=1",
+            "START_STORAGE_ENVELOPE=sd_card",
             json.dumps(arm("off", mode=1, regime="ssd_emulated")),
         ))
         incomplete = runner.parse_sessions(unfinished)
@@ -6175,59 +5405,11 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(incomplete[0]["status"], "INCOMPLETE")
         self.assertEqual(set(incomplete[0]["arms"]), {"swapz"})
 
-        for field, value in (("lz4_acceleration", 4),
-                             ("delta64_rescue",
-                              1 - runner.PRODUCTION_DELTA64_RESCUE)):
-            mixed = runner.parse_sessions(log)
-            mixed[-1]["arms"]["swapz"]["kernel_write_path"][field] = value
-            with self.subTest(mixed_policy=field):
-                self.assertEqual(
-                    runner.benchmark_verdicts(mixed)["overall"],
-                    "INCOMPLETE")
-
-    def test_loaded_lz4_acceleration_sweep_is_separate_and_fail_closed(self):
-        log = synthetic_log()
-        sessions = runner.parse_lz4_acceleration(log)
-        expected = [4 if bit else 1 for bit in runner.CONFIRMATION_SEQUENCE]
-        self.assertEqual([row["lz4_acceleration"] for row in sessions], expected)
-        verdict = runner.lz4_acceleration_verdict(sessions)
-        self.assertEqual(verdict["overall"], "PASS_LZ4_ACCELERATION_AB", verdict)
-        self.assertEqual(verdict["matched_pairs"], 5)
-        self.assertEqual(verdict["modes"]["1"]["observations"], 5)
-        self.assertEqual(verdict["modes"]["4"]["observations"], 5)
-        self.assertLess(
-            verdict["paired"]["lz4_wall_change_fraction"]["high"], 0)
-        self.assertGreater(
-            verdict["paired"]["throughput_change_fraction"]["low"], 0)
-
-        incomplete_log = log.replace("PASS_LZ4_ACCELERATION=4\n", "", 1)
-        incomplete = runner.parse_lz4_acceleration(incomplete_log)
-        self.assertNotEqual(
-            runner.lz4_acceleration_verdict(incomplete)["overall"],
-            "PASS_LZ4_ACCELERATION_AB")
-
-        duplicate = sessions + [sessions[0]]
-        self.assertNotEqual(
-            runner.lz4_acceleration_verdict(duplicate)["overall"],
-            "PASS_LZ4_ACCELERATION_AB")
-
-        changed = runner.parse_lz4_acceleration(log)
-        changed[1]["arms"]["swapz"]["kernel_write_path"]["lz4_acceleration"] = 1
-        self.assertNotEqual(
-            runner.lz4_acceleration_verdict(changed)["overall"],
-            "PASS_LZ4_ACCELERATION_AB")
-
-        changed = runner.parse_lz4_acceleration(log)
-        changed[2]["arms"]["off"]["trace_sha256"] = "d" * 64
+        mixed = runner.parse_sessions(log)
+        mixed[-1]["arms"]["swapz"]["kernel_write_path"]["delta64_rescue"] = (
+            1 - runner.PRODUCTION_DELTA64_RESCUE)
         self.assertEqual(
-            runner.lz4_acceleration_verdict(changed)["overall"],
-            "INCONCLUSIVE")
-
-        changed = runner.parse_lz4_acceleration(log)
-        changed[0]["arms"]["off"]["lower_write_requests"] = True
-        self.assertNotEqual(
-            runner.lz4_acceleration_verdict(changed)["overall"],
-            "PASS_LZ4_ACCELERATION_AB")
+            runner.benchmark_verdicts(mixed)["overall"], "INCOMPLETE")
 
     def test_interactive_algorithm_checkpoint_precedes_physical_and_blocks_unpublished(self):
         """A lost terminal cannot erase already published RAM qualification."""
@@ -6326,9 +5508,6 @@ class ReportContract(unittest.TestCase):
                     mock.patch.object(runner, "print_bench"),
                     mock.patch.object(runner, "write_failure_diagnostic",
                                       return_value=None),
-                    mock.patch.object(
-                        runner, "refresh_history",
-                        return_value="NOT UPDATED: fixture"),
                     mock.patch.object(
                         runner.sys, "stdin",
                         mock.Mock(isatty=lambda: True)),
@@ -6438,9 +5617,7 @@ class ReportContract(unittest.TestCase):
                         runner,
                         print_bench=mock.Mock(),
                         publish=mock.Mock(return_value="SYNCED_GIT: fixture"),
-                        write_failure_diagnostic=mock.Mock(return_value=None),
-                        refresh_history=mock.Mock(
-                            return_value="NOT UPDATED: fixture")))
+                        write_failure_diagnostic=mock.Mock(return_value=None)))
                     physical_selector = stack.enter_context(
                         mock.patch.object(runner.subprocess, "run"))
                     stack.enter_context(mock.patch.object(
@@ -6675,9 +5852,7 @@ class ReportContract(unittest.TestCase):
                  print_bench=mock.Mock(),
                  publish=mock.Mock(return_value="SYNCED_GIT: fixture"),
                  write_failure_diagnostic=mock.Mock(return_value=None),
-                 retain_private_stage_output=private_output,
-                 refresh_history=mock.Mock(
-                     return_value="NOT UPDATED: fixture")), \
+                 retain_private_stage_output=private_output), \
              mock.patch.object(runner.sys, "stdin",
                                mock.Mock(isatty=lambda: True)), \
              mocked_main_sync(source_sha), \
@@ -6861,8 +6036,7 @@ class ReportContract(unittest.TestCase):
                 runner,
                 print_bench=mock.Mock(),
                 publish=mock.Mock(return_value="SYNCED_GIT: fixture"),
-                write_failure_diagnostic=mock.Mock(return_value=None),
-                refresh_history=mock.Mock(return_value="NOT UPDATED: fixture")),
+                write_failure_diagnostic=mock.Mock(return_value=None)),
             mock.patch.object(runner.sys, "stdin",
                               mock.Mock(isatty=lambda: True)),
         )
@@ -7643,20 +6817,6 @@ class ReportContract(unittest.TestCase):
             coalesce_diag["modes"]["1"]["sequential"][
                 "parallel_read_coalesce_skip_other"], 0)
 
-        parallel_read = runner.parse_parallel_read_ab(synthetic_log())
-        self.assertEqual([row["parallel_reads"] for row in parallel_read],
-                         list(runner.CONFIRMATION_SEQUENCE))
-        parallel_diag = runner.parallel_read_ab_verdict(parallel_read)
-        self.assertEqual(parallel_diag["overall"],
-                         "PASS_PARALLEL_READ_AB_EVIDENCE", parallel_diag)
-        self.assertEqual(parallel_diag["matched_pairs"], 5)
-        self.assertEqual(
-            parallel_diag["modes"]["0"]["mixed"]["async_batches"], 0)
-        self.assertGreater(
-            parallel_diag["modes"]["1"]["mixed"]["async_batches"], 0)
-        self.assertIn("write_mbps", parallel_diag["paired"]["mixed"])
-        self.assertIn("sequential", parallel_diag["paired"]["packed"])
-
         sd_coalesce = runner.parse_sd_read_coalesce_ab(synthetic_log())
         self.assertEqual([row["read_coalesce"] for row in sd_coalesce],
                          list(runner.CONFIRMATION_SEQUENCE))
@@ -7669,36 +6829,7 @@ class ReportContract(unittest.TestCase):
                 "parallel_read_coalesced_reqs_saved"], 0)
         self.assertEqual(
             sd_coalesce_diag["modes"]["1"]["sequential"][
-                "read_worker_cpu_ns"], 0)
-        self.assertEqual(
-            sd_coalesce_diag["modes"]["1"]["sequential"][
                 "parallel_read_coalesce_skip_other"], 0)
-
-        write_depth = runner.parse_write_pipeline_depth(synthetic_log())
-        self.assertEqual(
-            [row["write_pipeline_depth"] for row in write_depth],
-            [2 if bit else 1 for bit in runner.CONFIRMATION_SEQUENCE])
-        depth_diag = runner.write_pipeline_depth_verdict(write_depth)
-        self.assertEqual(depth_diag["overall"],
-                         "PASS_WRITE_PIPELINE_DEPTH_EVIDENCE", depth_diag)
-        self.assertEqual(depth_diag["matched_pairs"], 5)
-        self.assertEqual(depth_diag["modes"]["2"]["pipeline_active_max"], 2)
-
-        delta64_pilot = runner.parse_delta64_prepare_sessions(synthetic_log())
-        expected_workers = [2 if bit else 1
-                            for bit in runner.CONFIRMATION_SEQUENCE]
-        self.assertEqual([row["workers"] for row in delta64_pilot],
-                         expected_workers)
-        delta64_diag = runner.delta64_prepare_verdict(delta64_pilot)
-        self.assertEqual(delta64_diag["overall"],
-                         "PASS_DELTA64_PREPARE_AB", delta64_diag)
-        self.assertEqual(delta64_diag["matched_pairs"], 5)
-        self.assertEqual(delta64_diag["modes"]["1"]["prepare_parallel_starts"], 0)
-        self.assertGreater(
-            delta64_diag["modes"]["2"]["prepare_parallel_starts"], 0)
-        self.assertGreater(
-            delta64_diag["modes"]["2"]["prepare_active_max"], 1)
-        self.assertIn("throughput_change_fraction", delta64_diag["paired"])
 
         self.assertEqual(
             [s["async_prepare"] for s in sessions],
@@ -7745,17 +6876,10 @@ class ReportContract(unittest.TestCase):
             verdict["fast_qd32_paired"]["throughput_change_fraction"]["n"], 5)
         self.assertIn("PAIRED_95PCT_CI", verdict["confidence"])
         self.assertEqual(
-            verdict["regimes"]["sd_emulated"][2]["retained_burst_target"], 4)
-        self.assertEqual(
-            verdict["regimes"]["sd_emulated"][4]["retained_burst_target"], 8)
-        self.assertEqual(
             verdict["regimes"]["sd_emulated"][2]["window_delta"]["win3_4"], 8)
         self.assertEqual(
             verdict["regimes"]["sd_emulated"][2]["timed_window_delta"]
-            ["win1_pack_ready"], 1)
-        self.assertEqual(
-            verdict["regimes"]["sd_emulated"][2]["timed_window_delta"]
-            ["deadline_worker_empty"], 1)
+            ["win1_idle"], 4)
         self.assertEqual(
             verdict["regimes"]["sd_emulated"][3]["preparation_delta"]
             ["prep_producer_tail_claims"], 3)
@@ -7795,17 +6919,11 @@ class ReportContract(unittest.TestCase):
                     "INCONCLUSIVE")
 
     def test_standard_write_only_policy_is_pinned(self):
-        for field, value in (("lz4_acceleration", 2),
-                              ("delta64_lz4_acceleration", 2),
-                              ("write_pipeline_depth", 2),
-                             ("delta64_rescue",
-                              1 - runner.PRODUCTION_DELTA64_RESCUE)):
-            sessions = runner.parse_write_saturation(synthetic_log())
-            sessions[0]["arms"]["swapz"]["kernel_write_path"][field] = value
-            with self.subTest(policy=field):
-                self.assertEqual(
-                    runner.write_saturation_verdict(sessions)["overall"],
-                    "INCOMPLETE")
+        sessions = runner.parse_write_saturation(synthetic_log())
+        sessions[0]["arms"]["swapz"]["kernel_write_path"]["delta64_rescue"] = (
+            1 - runner.PRODUCTION_DELTA64_RESCUE)
+        self.assertEqual(
+            runner.write_saturation_verdict(sessions)["overall"], "INCOMPLETE")
 
     def test_paired_benchmark_provenance_mismatch_is_inconclusive(self):
         for field, bad_value in (
@@ -7895,7 +7013,6 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(slow["columns"]["async"]["mixed_prep_worker_wall_ns"], 5000000)
         self.assertEqual(slow["columns"]["async"]["mixed_ordered_worker_cpu_ns"], 16000000)
         self.assertEqual(slow["columns"]["async"]["mixed_prep_worker_cpu_ns"], 3000000)
-        self.assertEqual(slow["columns"]["async"]["mixed_read_worker_cpu_ns"], 1000000)
         self.assertEqual(slow["columns"]["async"]["mixed_engine_prehashed_records"], 2500)
         self.assertEqual(
             slow["columns"]["async"]["mixed_batch_snapshot_crc_wall_ns"], 250000)
@@ -7907,42 +7024,12 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(
             slow["columns"]["async"]["mixed_prep_lower_write_overlap_ns"], 5000000)
         self.assertEqual(slow["preparation_counters"]["prep_wave_kicks"], 5)
-        self.assertEqual(slow["kernel_counters"]["single_pack_deferrals"], 24)
-        self.assertEqual(slow["kernel_counters"]["accepted_burst_extensions"], 6)
-        self.assertEqual(slow["kernel_counters"]["accepted_burst_tail_flushes"], 5)
-        self.assertEqual(slow["kernel_counters"]["accepted_burst_read_caps"], 4)
         self.assertEqual(slow["kernel_counters"]["windows"], 20)
-        self.assertEqual(slow["kernel_counters"]["close_pack_ready"], 14)
-        self.assertEqual(slow["kernel_counters"]["pack_close_tail_target"], 5)
-        self.assertEqual(slow["kernel_counters"]["pack_close_tail_target_le4"], 4)
-        self.assertEqual(slow["kernel_counters"]["pack_close_burst_target"], 6)
-        self.assertEqual(slow["kernel_counters"]["pack_close_service_dry"], 3)
-        self.assertEqual(slow["kernel_counters"]["pack_close_burst_admission"], 4)
-        self.assertEqual(slow["kernel_counters"]["pack_close_burst_worker"], 2)
-        self.assertEqual(slow["kernel_counters"]["pack_close_burst_target_le4"], 2)
-        self.assertEqual(slow["kernel_counters"]["pack_close_burst_target_5_8"], 4)
-        self.assertEqual(slow["kernel_counters"]["pack_close_burst_count_le4"], 1)
-        self.assertEqual(slow["kernel_counters"]["pack_close_burst_count_5_8"], 5)
-        self.assertEqual(slow["kernel_counters"]["pack_close_burst_overshoot"], 1)
-        self.assertEqual(slow["kernel_counters"]["pack_tail_samples"], 6)
-        self.assertEqual(slow["kernel_counters"]["pack_tail_zero_inflight"], 1)
-        self.assertEqual(slow["kernel_counters"]["pack_tail_zero_idle"], 1.5)
-        self.assertEqual(slow["kernel_counters"]["burst_target_grows"], 2.5)
-        self.assertEqual(slow["kernel_counters"]["burst_target_shrinks"], 1.5)
         self.assertEqual(slow["kernel_counters"]["k1_ready_wait_windows"], 1)
         self.assertEqual(slow["kernel_counters"]["k1_ready_wait_records"], 6)
-        self.assertEqual(slow["kernel_counters"]["k1_ready_wait_pack_ready"], 1)
-        self.assertEqual(slow["kernel_counters"]["close_idle"], 4)
-        self.assertEqual(slow["kernel_counters"]["close_deadline"], 2)
-        self.assertEqual(slow["kernel_counters"]["win1_deadline"], 2)
-        self.assertEqual(slow["kernel_counters"]["win1_pack_ready"], 1)
-        self.assertEqual(slow["kernel_counters"]["win1_pack_tail_target"], 1)
-        self.assertEqual(slow["kernel_counters"]["win1_pack_read_bypass"], 0)
-        self.assertEqual(slow["kernel_counters"]["win1_pack_wave_interrupted"], 0)
-        self.assertEqual(slow["kernel_counters"]["win1_idle"], 1)
-        self.assertEqual(slow["kernel_counters"]["deadline_before_bio"], 1)
-        self.assertEqual(slow["kernel_counters"]["deadline_worker_empty"], 1)
-        self.assertEqual(slow["kernel_gauges"]["retained_burst_target"], 8)
+        self.assertEqual(slow["kernel_counters"]["k1_ready_wait_full"], 1)
+        self.assertEqual(slow["kernel_counters"]["close_idle"], 14)
+        self.assertEqual(slow["kernel_counters"]["win1_idle"], 4)
         self.assertEqual(data["gc"], "SEPARATE_LOADED_EVIDENCE_REQUIRED")
         self.assertEqual(data["physical_media"], "NOT_TESTED")
         self.assertIn("scheduler-accounted", data["cpu_scope"])
@@ -7992,10 +7079,7 @@ class ReportContract(unittest.TestCase):
                 {"submitter_copy_bytes": 1},
                 {"submitter_prepare_wall_ns": 1000000},
                 {"lz4_wall_ns": 20000000},
-                {"write_copy_wall_ns": 3000000},
-                {"work_conserving_hand_records": 0},
-                {"work_conserving_hand_records": 16},
-                {"work_conserving_hand_records": 64}):
+                {"write_copy_wall_ns": 3000000}):
             with self.subTest(invalid=invalid):
                 self.assertIsNotNone(
                     runner.timed_window_error({**record, **invalid}))
@@ -8006,7 +7090,7 @@ class ReportContract(unittest.TestCase):
         disabled["submitter_prepare_claims"] = 1
         self.assertIsNotNone(runner.timed_window_error(disabled))
 
-    def test_delta64_accounting_and_interpretation_are_fail_closed(self):
+    def test_delta64_accounting_is_fail_closed(self):
         record = timed_kernel_write(mode=1)
         self.assertIsNone(runner.timed_window_error(record))
         zero = {**record, **dict.fromkeys(runner.DELTA64_FIELDS, 0)}
@@ -8036,13 +7120,6 @@ class ReportContract(unittest.TestCase):
         missing = dict(zero)
         del missing["delta64_rescue"]
         self.assertIsNotNone(runner.timed_window_error(missing))
-        headers = ("mode", "eligible", "passed", "attempts", "adopted", "RAW+", "LZ4+")
-        interpretation = runner._table_interpretation(
-            headers, [("async", "10", "0", "0", "0", "0", "0")])
-        self.assertIn("No delta64 payload was adopted", interpretation)
-        self.assertIn("no loaded delta64 savings evidence", interpretation)
-        self.assertIn("not committed mappings", runner._table_interpretation(
-            headers, [("async", "10", "5", "5", "3", "1", "2")]))
 
     def test_product_interpretations_compare_against_raw(self):
         headers = ("mode", "W", "lower W", "W req", "R", "R p99")
@@ -8061,22 +7138,11 @@ class ReportContract(unittest.TestCase):
         ])
         self.assertIn("Directional project view vs raw: TRADE-OFF", tradeoff)
 
-        reads = runner._table_interpretation(
-            ("read", "lower KiB", "req", "p99"),
-            [("seq-off", "4096", "1024", "5"),
-             ("seq-async", "3000", "800", "4"),
-             ("rnd-off", "4096", "1024", "6"),
-             ("rnd-async", "3500", "900", "5.5")])
-        self.assertIn("Directional project view vs raw: ALIGNED", reads)
-        self.assertIn("lower READ bytes", reads)
-
         sustained = runner._table_interpretation(
-            ("QD", "raw", "sync", "async", "A/S", "A req"),
-            [("4", "20", "15", "18", "+20%", "500"),
-             ("8", "30", "20", "25", "+25%", "400")])
+            ("QD", "raw", "async", "A/raw"),
+            [("4", "20", "18", "-10.0%"), ("8", "30", "25", "-16.7%")])
         self.assertIn("Directional performance view vs raw: NOT ALIGNED", sustained)
-        self.assertIn("cannot turn a swapz result that still trails raw into a product win",
-                      sustained)
+        self.assertIn("before treating higher throughput as a project win", sustained)
 
         aligned_reasoning = runner._table_project_reasoning(
             "Fast QD32 mixed I/O throughput and latency",
@@ -8088,31 +7154,10 @@ class ReportContract(unittest.TestCase):
         self.assertIn("Verdict: ALIGNED", aligned_reasoning)
         self.assertIn("host-write endurance proxy", aligned_reasoning)
 
-        native_reasoning = runner._table_project_reasoning(
-            "Ordinary LZ4 acceleration CPU and planner geometry — native corpus",
-            ("accel", "ns/page"), [("1", "2400"), ("4", "2100")],
-            "Acceleration 4 is faster natively.")
-        self.assertIn("Verdict: SUPPORTING ONLY", native_reasoning)
-
-        diagnostic_reasoning = runner._table_project_reasoning(
-            "Fast mixed-I/O async pipeline wall-time attribution",
-            ("stage", "busy ms"), [("LZ4", "5.0")],
-            "LZ4=5 ms.")
-        self.assertIn("Verdict: DIAGNOSTIC ONLY", diagnostic_reasoning)
-
-        ci_reasoning = runner._table_project_reasoning(
-            "Candidate paired 95% confidence intervals",
-            ("metric", "mean", "low", "high"),
-            [("W %", "+5", "+1", "+9"),
-             ("lower req %", "-4", "-8", "-1")],
-            "Project evidence from 95% intervals.")
-        self.assertIn("Verdict: ALIGNED", ci_reasoning)
-
-        limits_reasoning = runner._table_project_reasoning(
-            "Qualification scope and evidence limitations",
-            ("scope", "value"), [("media", "synthetic RAM only")],
-            "Synthetic RAM only.")
-        self.assertIn("Verdict: CLAIM BOUNDARY", limits_reasoning)
+        context = runner._table_project_reasoning(
+            "SSD lower-lane gap attribution", ("envelope", "paired"),
+            [("SATA", "5")], "paired=5 in this single observation.")
+        self.assertIn("Verdict: CONTEXT ONLY", context)
 
     def test_unqualified_console_does_not_bury_the_blocking_gate(self):
         report = {
@@ -8126,8 +7171,6 @@ class ReportContract(unittest.TestCase):
             }},
             "evidence": {
                 "predictor": predictor_evidence(),
-                "gc_scan_scale": gc_scan_scale_evidence(),
-                "extent_geometry": extent_geometry_evidence(),
             },
         }
         with contextlib.redirect_stdout(io.StringIO()) as output:
@@ -8139,7 +7182,6 @@ class ReportContract(unittest.TestCase):
         self.assertIn("No new byte-exact loaded mixed/QD comparison", rendered)
         self.assertIn("Native diagnostics captured", rendered)
         self.assertNotIn("Predictive transform compression", rendered)
-        self.assertNotIn("Simulated extent placement geometry", rendered)
         self.assertLess(len(rendered.splitlines()), 16)
 
     def test_benchmark_console_is_compact_and_keeps_sync_control(self):
@@ -8150,25 +7192,13 @@ class ReportContract(unittest.TestCase):
                   "qualified_artifacts": {
                       "status": "AVAILABLE", "formatter_sha256": "a" * 64,
                       "module_sha256": "b" * 64, "oracle_sha256": "c" * 64},
-                  "evidence": {"predictor": predictor_evidence(),
-                                "gc_scan_scale": gc_scan_scale_evidence(),
-                                "extent_geometry": extent_geometry_evidence()},
+                  "evidence": {"predictor": predictor_evidence()},
                   "benchmarks": {
             "verdicts": verdicts,
-            "parallel_read_ab": runner.parallel_read_ab_verdict(
-                runner.parse_parallel_read_ab(synthetic_log())),
             "read_coalesce_ab": runner.read_coalesce_ab_verdict(
                 runner.parse_read_coalesce_ab(synthetic_log())),
             "sd_read_coalesce_ab": runner.sd_read_coalesce_ab_verdict(
                 runner.parse_sd_read_coalesce_ab(synthetic_log())),
-            "lz4_acceleration": runner.lz4_acceleration_verdict(
-                runner.parse_lz4_acceleration(synthetic_log())),
-            "delta64_rescue": {
-                "overall": "NOT_RUN",
-                "reason": "retired; production delta64+DELTA64_SHUF8+LZ4 is fixed on",
-            },
-            "delta64_prepare": runner.delta64_prepare_verdict(
-                runner.parse_delta64_prepare_sessions(synthetic_log())),
             "write_saturation": saturation,
             "loaded_correctness": runner.parse_loaded_correctness(synthetic_log()),
         }}
@@ -8178,173 +7208,16 @@ class ReportContract(unittest.TestCase):
         operator = summary.getvalue()
         self.assertIn("Product decision snapshot", operator)
         self.assertIn("Sustained lane-owned WRITE", operator)
-        self.assertIn("accepted-work lower-idle", operator)
+        self.assertIn("K=1 ready-run wait", operator)
         self.assertIn("A/raw", operator)
-        self.assertNotIn("Negative classifier profile breakdown", operator)
         self.assertIn("Directional performance view vs raw", operator)
         self.assertLess(len(operator.splitlines()), 160)
 
-        # The diagnostic renderer stays under the existing strict Markdown contract.
-        with contextlib.redirect_stdout(io.StringIO()) as output:
-            runner.print_bench(report, detailed=True)
-        rendered = output.getvalue()
-        self.assertIn("Predictive-compression screening", rendered)
-        self.assertIn("LZ4 acceleration 1 vs 4", rendered)
-        self.assertIn("Acceleration 4 minus 1 paired 95% confidence intervals",
-                      rendered)
-        self.assertNotIn("Delta64 rescue off vs on", rendered)
-        self.assertNotIn("Rescue on minus off paired 95% confidence intervals",
-                         rendered)
-        self.assertIn("Delta64 preparation K=1 vs K=2", rendered)
-        self.assertIn("K=2 minus K=1 paired 95% confidence intervals",
-                      rendered)
-        self.assertIn("native corpus; not loaded attribution", rendered)
-        self.assertIn("Production delta64 during mixed I/O", rendered)
-        self.assertIn("payload KiB", rendered)
-        self.assertIn("RAW+ KiB", rendered)
-        self.assertIn("rescue ms", rendered)
-        # Standard mixed sessions now run the production delta64 default; the
-        # synthetic ordinary content adopts nothing, which must read as such.
-        self.assertNotIn("Delta64 rescue is disabled", rendered)
-        self.assertIn("No delta64 payload was adopted in these measured intervals",
-                      rendered)
-        self.assertNotIn("not kernel policy", rendered)
-        self.assertIn("Garbage-collection map-scan scaling", rendered)
-        self.assertIn("Simulated extent geometry", rendered)
-        self.assertNotIn("ID69 PACKED PLACEMENT A/B", rendered)
-        self.assertIn("placement waste", rendered)
-        self.assertIn("packed smoke", rendered)
-        self.assertIn("packed_1_2_4_8_16", rendered)
-        self.assertIn("upper DISCARD TRIM", rendered)
-        self.assertIn("packed smoke", rendered)
-        self.assertIn("1048576", rendered)
-        self.assertIn("Sampled delta64 classifier", rendered)
-        self.assertIn("classifier sampling regressions", rendered)
-        self.assertIn("shared production-route screening", rendered)
-        self.assertIn("no loaded I/O proof", rendered)
-        self.assertIn("Negative classifier profile breakdown", rendered)
-        self.assertIn("delta64", rendered)
-        self.assertIn("pack eligible", rendered)
-        self.assertIn("score 0-7", rendered)
-        readable = " ".join(rendered.split())
-        for column in ("pack eligible", "pack try", "cliff", "pack+", "score 0-7",
-                       "8-15", "16-23", "24+", "lookups", "set hit %",
-                       "probes/lookup", "repl", "meta copy KiB", "primary %", "secondary %"):
-            self.assertNotIn(f"literal column: {column}", readable)
-        self.assertIn("excludes cache insertion copies", readable)
-        self.assertIn("threshold 16", readable)
-        self.assertIn("Secondary hits show use of the second choice", readable)
-        self.assertIn("classifier=scalar", rendered)
-        self.assertRegex(rendered, r"\|\s*mode\s*\|\s*W\s*\|")
-        self.assertIn("| sync", rendered)
-        self.assertIn("Lower queue", rendered)
-        self.assertIn("K=1 run slot", rendered)
-        self.assertIn("Async pipeline", rendered)
-        self.assertIn("wave kicks", rendered)
-        self.assertIn("scheduling", rendered)
-        self.assertIn("Verified 4MiB packed reads", rendered)
-        self.assertIn("Packed-read C attribution", rendered)
-        self.assertIn("Metadata-cache locality", rendered)
-        self.assertIn("probes/lookup", rendered)
-        self.assertIn("meta copy KiB", rendered)
-        self.assertIn("RAM copies", rendered)
-        self.assertIn("commit non-I/O", rendered)
-        self.assertIn("engine plan", rendered)
-        self.assertIn("engine pack", rendered)
-        self.assertIn("engine publish", rendered)
-        self.assertIn("publish CRC", rendered)
-        self.assertIn("publish authority", rendered)
-        self.assertIn("batch snapshot CRC", rendered)
-        self.assertIn("engine residual", rendered)
-        self.assertIn("payload CRC prep", rendered)
-        self.assertIn("ordered callback", rendered)
-        self.assertIn("prep callback", rendered)
-        self.assertIn("lower-W queue start/end", rendered)
-        self.assertIn("lower-W nonempty start/end", rendered)
-        self.assertIn("deferred tail D/C/DL/I/O", rendered)
-        self.assertIn("Workload content opportunity", rendered)
-        self.assertIn("resident-dup", rendered)
-        self.assertIn("Mixed PACK_READY causes", rendered)
-        self.assertIn("Mixed burst-close split", rendered)
-        self.assertIn("Mixed post-PACK tail samples", rendered)
-        self.assertIn("Mixed burst-target shrink attribution", rendered)
-        self.assertIn("skip-I0", rendered)
-        self.assertIn("after-I0", rendered)
-        self.assertIn("segment TRIM", rendered)
-        self.assertIn("Independent lower-READ fan-out", rendered)
-        self.assertIn("Fan-out on minus off paired 95% confidence intervals",
-                      rendered)
-        self.assertIn("Fan-out experiment raw-control drift", rendered)
-        self.assertIn("Adjacent-range READ coalescing", rendered)
-        self.assertNotIn("ID39 SAME-CACHE PARALLEL READ", rendered)
-        self.assertNotIn("SD ID60 SAME-EXTENT GROUPING", rendered)
-        self.assertIn("Merged-range accounting", rendered)
-        self.assertIn("Reasons adjacent READs were not merged", rendered)
-        self.assertIn("noncontig", rendered)
-        self.assertIn("Serial-depth adjacent-range READ coalescing", rendered)
-        self.assertIn("Serial-depth merged-range attribution", rendered)
-        self.assertIn("saved", rendered)
-        self.assertIn("K=1 ready wait win/records/ms", rendered)
-        self.assertIn("K=1 ready wait P/F/D/X/O", rendered)
-        self.assertIn("Fast mixed burst-close async-sync paired 95% CI", rendered)
-        self.assertIn("async-sync", rendered)
-        self.assertIn("Fast mixed async-sync paired 95% CI", rendered)
-        self.assertIn("ordered phase wall", rendered)
-        self.assertIn("prep phase wall", rendered)
-        self.assertIn("deferred C >1ms <=1.25/1.50/1.75/>", rendered)
-        self.assertIn("CPU", rendered)
-        self.assertIn("deferred C age <=250/500/1000/>", rendered)
-        self.assertIn("deferred DL service L/R/B", rendered)
-        self.assertIn("Mixed window bins; close=P/D/I", rendered)
-        self.assertIn("Routed delta64 CPU economics", rendered)
-        self.assertIn("elapsed-time model", rendered)
-        self.assertIn("not a demonstrated speedup", rendered)
-        self.assertIn("Delta64 selected backends", rendered)
-        self.assertIn("LZ4 ns", rendered)
-        self.assertNotIn("LZ4-2 ns", rendered)
-        self.assertIn("Directional project view vs raw", rendered)
-        self.assertIn("backing WRITE bytes/useful byte", rendered)
-        self.assertIn("Directional performance view vs raw", rendered)
-        self.assertIn("Project evidence from 95% intervals", rendered)
-        self.assertNotIn("dry-close followups", rendered)
-        self.assertIn("direct LZ4 input", rendered)
-        self.assertIn("Lifecycle", rendered)
-        self.assertIn("max capacity", rendered)
-        self.assertIn("primary lifecycle", rendered)
-        self.assertIn("18 process-death recoveries; 13 negative cases", rendered)
-        self.assertIn("2 edge pages verified", rendered)
-        self.assertIn("lower I/O checked", rendered)
-        self.assertIn("retained WRITE/FLUSH failed closed", rendered)
-        self.assertIn("WRITE-ONLY SUSTAINED-QD EVIDENCE", rendered)
-        self.assertIn("Persistent lane workers", rendered)
-        self.assertIn("Serial QD32 A/S paired 95% CI", rendered)
-        self.assertIn("Fast QD4 A/S paired 95% CI", rendered)
-        self.assertIn("Fast QD8 A/S paired 95% CI", rendered)
-        self.assertIn("Fast QD32 A/S paired 95% CI", rendered)
-        self.assertIn(
-            "five pairs at fast QD4/8/32 and serial QD32; QD1 is directional",
-            rendered)
-        self.assertIn("QD1 remains a directional control.", rendered)
-        self.assertIn("DEVICE MODEL LIMITS", rendered)
-        self.assertIn("4K latency MB/s", rendered)
-        self.assertIn("Async preparation", rendered)
-        self.assertIn("Async windows; close=P/D/I", rendered)
-        self.assertIn("Full telemetry", rendered)
-        self.assertIn("test_results.json", rendered)
-        self.assertIn("Async useful WRITE throughput is", rendered)
-        self.assertIn("95% intervals", rendered)
-        self.assertIn("overlap zero for", rendered)
-        self.assertIn("Merge-on means versus merge-off", rendered)
-        self.assertIn("Read each criterion separately", rendered)
-        self.assertNotRegex(rendered, r"(?m)^\s*(?:SD\s+)?ID\d+\b")
-        self.assertNotIn("ID63 active", rendered)
-        self.assertNotIn("All-window close reasons per-pair mean", rendered)
-        self.assertNotIn("Timed 4MiB", rendered)
-        self.assertNotIn("QD4 sync windows:", rendered)
         # Every stdout table must be directly copy/pasteable as Markdown:
         # a bold self-contained title, unindented GFM pipe syntax, explicit
         # left alignment with >=3 separator dashes per column, then the legend,
         # interpretation, and a literal horizontal rule.
+        rendered = operator
         lines = rendered.splitlines()
 
         def is_left_aligned_separator(cell):
@@ -8359,13 +7232,10 @@ class ReportContract(unittest.TestCase):
             all(is_left_aligned_separator(cell)
                 for cell in lines[index + 1].strip("|").split("|"))
         ]
-        self.assertGreater(len(table_starts), 10)
+        self.assertEqual(len(table_starts), 4)
         self.assertEqual(rendered.count("  Legend:"), len(table_starts))
         self.assertEqual(rendered.count("  Interpretation:"), len(table_starts))
         self.assertEqual(rendered.count("  Project reasoning:"), len(table_starts))
-        self.assertIn("  Goal chain:", rendered)
-        self.assertIn("  Endurance scope:", rendered)
-        self.assertIn("host-I/O endurance proxy", rendered)
         self.assertEqual(
             sum(line.startswith("**") and line.endswith("**") for line in lines),
             len(table_starts))
@@ -8454,46 +7324,23 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
                          "INCOMPLETE")
         sessions = runner.parse_sessions(synthetic_log())
-        sessions[0]["arms"]["swapz"]["kernel_write_path"][
-            "accepted_burst_tail_flushes"] = 7
-        sessions[0]["arms"]["swapz"]["kernel_write_path"][
-            "accepted_burst_extensions"] = 6
-        self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
-                         "INCOMPLETE")
-        sessions = runner.parse_sessions(synthetic_log())
-        sessions[0]["arms"]["swapz"]["kernel_write_path"][
-            "accepted_burst_read_caps"] = 7
-        sessions[0]["arms"]["swapz"]["kernel_write_path"][
-            "accepted_burst_extensions"] = 6
-        self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
-                         "INCOMPLETE")
-        sessions = runner.parse_sessions(synthetic_log())
-        sessions[0]["arms"]["swapz"]["kernel_write_path"][
-            "pack_tail_zero_idle"] += 1
-        self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
-                         "INCOMPLETE")
-        sessions = runner.parse_sessions(synthetic_log())
         sessions[1]["arms"]["swapz"]["kernel_write_path"][
             "k1_ready_wait_full"] = 1
         self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
                          "INCOMPLETE")
 
-    def test_close_and_deadline_accounting_fail_closed(self):
+    def test_close_accounting_fails_closed(self):
         sessions = runner.parse_sessions(synthetic_log())
         sessions[0]["arms"]["swapz"]["kernel_write_path"]["close_zero"] += 1
         self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
                          "INCOMPLETE")
 
         sessions = runner.parse_sessions(synthetic_log())
-        sessions[0]["arms"]["swapz"]["kernel_write_path"]["win1_deadline"] += 1
+        sessions[0]["arms"]["swapz"]["kernel_write_path"]["win1_full"] += 1
         self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
                          "INCOMPLETE")
 
-        sessions = runner.parse_sessions(synthetic_log())
-        sessions[0]["arms"]["swapz"]["kernel_write_path"][
-            "deadline_worker_empty"] += 1
-        self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
-                         "INCOMPLETE")
+
     def test_incomplete_mismatch_or_forged_packed_result_fails_closed(self):
         sessions = runner.parse_sessions(synthetic_log())
         self.assertEqual(runner.benchmark_verdicts(sessions[:7])["overall"],
@@ -8506,7 +7353,7 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
                          "INCONCLUSIVE")
         sessions = runner.parse_sessions(synthetic_log())
-        sessions[6]["arms"]["swapz"]["packed_read"]["packed_close_delta"] = 0
+        sessions[6]["arms"]["swapz"]["packed_read"]["packed_saved_blocks"] = 0
         self.assertEqual(runner.benchmark_verdicts(sessions)["overall"],
                          "INCOMPLETE")
         sessions = runner.parse_sessions(synthetic_log())
@@ -8664,7 +7511,6 @@ class ReportContract(unittest.TestCase):
                          runner, "write_report", side_effect=report_error), \
                      mock.patch.object(runner, "print_bench") as print_bench, \
                      mock.patch.object(runner, "publish") as publish, \
-                     mock.patch.object(runner, "refresh_history") as history, \
                      contextlib.redirect_stdout(io.StringIO()) as output:
                     self.assertEqual(runner.main(), expected_exit)
                 rendered = output.getvalue()
@@ -8683,7 +7529,6 @@ class ReportContract(unittest.TestCase):
                     rendered)
                 print_bench.assert_not_called()
                 publish.assert_not_called()
-                history.assert_not_called()
 
     def test_qualification_report_hashes_exact_final_artifact_bytes(self):
         previous_root = runner.ROOT
@@ -8720,23 +7565,6 @@ class ReportContract(unittest.TestCase):
                     unavailable["reason"], "module_sha256 unavailable")
         finally:
             runner.ROOT = previous_root
-
-    def test_retired_lz4_ab_does_not_gate_overall_qualification(self):
-        benchmarks = {
-            "verdicts": {"overall": "PASS_BOUNDED_RAM_MATRIX"},
-            "write_saturation": {"overall": "PASS_WRITE_SATURATION_EVIDENCE"},
-            "lz4_acceleration": {
-                "overall": "NOT_RUN",
-                "reason": "retired; ordinary LZ4 is fixed at acceleration 1",
-            },
-        }
-        self.assertTrue(runner.required_benchmark_gates_pass(benchmarks))
-        benchmarks["verdicts"]["overall"] = "INCONCLUSIVE"
-        self.assertFalse(runner.required_benchmark_gates_pass(benchmarks))
-        benchmarks["verdicts"]["overall"] = "PASS_BOUNDED_RAM_MATRIX"
-        benchmarks["write_saturation"]["overall"] = "INCOMPLETE"
-        self.assertFalse(runner.required_benchmark_gates_pass(benchmarks))
-        benchmarks["write_saturation"]["overall"] = "PASS_WRITE_SATURATION_EVIDENCE"
 
     def test_overall_status_follows_stage_semantics_not_raw_exit_code(self):
         stages = [
@@ -10023,29 +8851,6 @@ class ReportContract(unittest.TestCase):
         self.assertEqual(diagnostic["overall"], "INCOMPLETE")
         self.assertIn("ID36", diagnostic["reason"])
 
-    def test_retired_parallel_read_diagnostic_is_observational(self):
-        broken = synthetic_log().replace("PASS_PARALLEL_READ_AB=1\n", "", 1)
-        fake_process = FakeStreamingProcess(broken)
-        original_popen = runner.subprocess.Popen
-        report = {"schema": "swapz-test-results-v1", "stages": [],
-                  "benchmarks": {"sessions": [], "verdicts": {}}}
-        try:
-            runner.subprocess.Popen = lambda *args, **kwargs: fake_process
-            with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(
-                    runner.run_stage("Owned RAM smoke and pairs",
-                                     ["unused"], report, parse_bench=True), 0)
-        finally:
-            runner.subprocess.Popen = original_popen
-        self.assertTrue(fake_process.stdout.closed,
-                        "streamed child stdout must be released")
-        stage = report["stages"][-1]
-        self.assertEqual(stage["status"], "PASS")
-        diagnostic = report["benchmarks"]["parallel_read_ab"]
-        self.assertEqual(diagnostic["overall"], "INCOMPLETE")
-        self.assertIn("five counterbalanced matched rounds",
-                      diagnostic["reason"])
-
     def test_incomplete_kernel_debug_evidence_fails_loaded_stage(self):
         marker = (
             "KERNEL_DEBUG_FEATURES=kasan:1 kcsan:0 lockdep:1 config:boot\n")
@@ -10491,7 +9296,7 @@ class ReportContract(unittest.TestCase):
                     "START_LOADED_SUSPEND_DRAIN\n"
                     "FAIL: retained lifecycle errno=5\n"
                     f"FAIL: test exit {child_exit}; safe teardown attempted\n")
-                self.assertEqual(phase, "owned RAM retained suspend/drain")
+                self.assertEqual(phase, "owned RAM suspend/drain")
                 self.assertEqual(reason, "FAIL: retained lifecycle errno=5")
 
     def test_loaded_kernel_debug_failure_owns_its_phase(self):
@@ -13211,7 +12016,6 @@ class AlgorithmLocalOnlyQualificationContract(unittest.TestCase):
                 ("write_report", lambda value: events.append("final_report")),
                 ("print_bench", lambda value: None),
                 ("write_failure_diagnostic", lambda *args: None),
-                ("refresh_history", lambda identity: "NOT UPDATED"),
             )
             for name, value in substitutions:
                 patches.enter_context(mock.patch.object(runner, name, value))
@@ -13257,7 +12061,6 @@ class AlgorithmLocalOnlyQualificationContract(unittest.TestCase):
                     ("write_report", lambda result: reports.append(result)),
                     ("print_bench", lambda result: None),
                     ("write_failure_diagnostic", lambda *args: None),
-                    ("refresh_history", lambda identity: "NOT UPDATED"),
             ):
                 patches.enter_context(
                     mock.patch.object(runner, name, replacement))

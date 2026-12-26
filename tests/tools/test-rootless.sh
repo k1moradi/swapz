@@ -424,7 +424,7 @@ classify_rootless_private_make_failure() {
   local traceback_line_regex='^[[:space:]]*File "([^"]*/)?swapz-primary-late-race-test[.]py", line [0-9]+, in (compile_and_run|main|<module>)$'
   local make_error_regex='^make(\[[0-9]+\])?: \*\*\* \[[^]]+\] Error [0-9]+$'
   # Authenticate a nested target against the source-controlled recipe line.
-  local make_nested_target_regex='^make(\[[0-9]+\])?: \*\*\* \[Makefile:([0-9]+): (test-(codec|predictor|mapping|gc|lower-io|userspace|replay-helper|anon-page-analyzer))\] Error ([0-9]+)$'
+  local make_nested_target_regex='^make(\[[0-9]+\])?: \*\*\* \[Makefile:([0-9]+): (test-(codec|predictor|mapping|gc|lower-io|userspace|replay-helper))\] Error ([0-9]+)$'
   local make_recipe_line
   local make_target
   local traceback_seen=0
@@ -794,7 +794,7 @@ rootless_parallel_run_group() {
   case $group in
     initial) rootless_parallel_size=5 ;;
     readiness) rootless_parallel_size=2 ;;
-    syntax) rootless_parallel_size=19 ;;
+    syntax) rootless_parallel_size=17 ;;
     identity) rootless_parallel_size=3 ;;
     resources) rootless_parallel_size=2 ;;
     *) report_rootless_failure 2 "$LINENO" parallel_worker_setup ;;
@@ -1221,14 +1221,13 @@ rootless_begin_phase
 rootless_parallel_syntax_index=0
 for script in tests/tools/test-rootless.sh tests/tools/test-loaded.sh \
   tests/tools/qualify-resource-pressure.sh \
-  tests/tools/qualify-logical-open-balance.sh packaging/package-dkms.sh \
+  packaging/package-dkms.sh \
   packaging/swapz-primary-boot-verify packaging/sign-module.sh \
   tests/tools/deploy-nullblk.sh tests/tools/qualify-primary-lifecycle-nullblk.sh \
   tests/tools/qualify-owned-ram-recovery.sh \
   tests/tools/loaded-preflight.sh tests/tools/swap-inventory.sh \
   tests/tools/quiet-lower-io.sh \
-  tests/tools/benchmark-owned-pair.sh tests/tools/benchmark-striped-owned.sh \
-  tests/tools/nullblk-identity.sh \
+  tests/tools/benchmark-owned-pair.sh tests/tools/nullblk-identity.sh \
   tests/runtime/native/nullblk-identity-test.sh \
   tests/runtime/native/quiet-lower-io-test.sh \
   tests/runtime/native/swap-inventory-test.sh; do
@@ -1295,11 +1294,10 @@ grep -Fq 'age_total == window_delta' tests/tools/deploy-nullblk.sh
 grep -Fq 'PASS_WINDOW_OPEN_AGE=' tests/tools/deploy-nullblk.sh
 grep -Fq 'raw_writes == 64' tests/tools/deploy-nullblk.sh
 grep -Fq 'PASS_LOADED_ORACLE_PROFILE=' tests/tools/deploy-nullblk.sh
-grep -Fq 'timer_arms > lifecycle_windows' tests/tools/deploy-nullblk.sh
 grep -Fq 'dmsetup suspend "$DMNAME"' tests/tools/deploy-nullblk.sh
 grep -Fq 'PASS_LOADED_SUSPEND_DRAIN=' tests/tools/deploy-nullblk.sh
-grep -Fq 'PASS_RETAINED_SYNTHETIC_WRITE_FAULT=' tests/tools/deploy-nullblk.sh
-grep -Fq 'PASS_RETAINED_SYNTHETIC_FLUSH_FAULT=' tests/tools/deploy-nullblk.sh
+grep -Fq 'PASS_LOADED_SYNTHETIC_WRITE_FAULT=' tests/tools/deploy-nullblk.sh
+grep -Fq 'PASS_LOADED_SYNTHETIC_FLUSH_FAULT=' tests/tools/deploy-nullblk.sh
 grep -Fq -- '--write-series' tests/tools/device-roundtrip.c
 grep -Fq -- '--verify-series' tests/tools/device-roundtrip.c
 # Record the final suite before emitting a bounded, source-controlled

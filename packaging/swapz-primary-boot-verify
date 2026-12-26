@@ -1591,11 +1591,9 @@ observe_boot()
 		# shellcheck disable=SC2086 # DM table fields are intentionally tokenized.
 		set -- $dm_table
 		IFS=$old_ifs
-		if [ "$#" -eq 12 ] && [ "$1" = 0 ] && \
+		if [ "$#" -eq 4 ] && [ "$1" = 0 ] && \
 		   [ "${#2}" -le 15 ] && printf '%s\n' "$2" | grep -Eq '^[1-9][0-9]*$' && \
-		   [ "$3" = swapz ] && [ "$5" = 0 ] && [ "$6" = 64 ] && \
-		   [ "$7" = 0 ] && [ "$8" = 2 ] && [ "$9" = 0 ] && \
-		   [ "${10}" = 1 ] && [ "${11}" = 0 ] && [ "${12}" = 0 ]; then
+		   [ "$3" = swapz ]; then
 			dm_logical_sectors=$2
 			dm_logical_bytes=$((dm_logical_sectors * 512))
 			if [ "$observation_expected" -eq 1 ]; then

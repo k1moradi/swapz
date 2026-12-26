@@ -1582,7 +1582,7 @@ SWAPZ_ID36_CGROUP="$CGROUP" \
 SWAPZ_ID36_REPLAY_TIMEOUT_SECONDS="$PAIR_REPLAY_TIMEOUT_SECONDS" \
     timeout --signal=TERM --kill-after=10s "${PAIR_OUTER_SECONDS}s" \
     bash "$PAIR" --validated-source "$VALIDATED_SOURCE" \
-    --run-owned-ram-pair --profile medium --retain-ms 2 --unpaced \
+    --run-owned-ram-pair --profile medium --unpaced \
     --lower-mbps 80 --hw-queue-depth 64 --completion-nsec 150000 \
     --async-prepare --resource-pressure-short --shared-plan "$SHARED_PLAN" \
     >"$PAIR_LOG" 2>&1 &

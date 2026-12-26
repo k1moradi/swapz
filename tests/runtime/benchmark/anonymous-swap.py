@@ -352,7 +352,7 @@ def lower_disk_name(expected_device: str | None):
 
 
 SWAPZ_WORKER_CPU_FIELDS = (
-    "ordered_worker_cpu_ns", "prep_worker_cpu_ns", "read_worker_cpu_ns")
+    "ordered_worker_cpu_ns", "prep_worker_cpu_ns")
 
 
 def swapz_worker_cpu_snapshot(identity: dict | None):

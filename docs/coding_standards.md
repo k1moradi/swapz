@@ -94,9 +94,9 @@ a source of recovered metadata.
   Never touch a BIO, its per-BIO data or its pages after `bio_endio()`.
 - The ordered domain has one owner at a time, `ctx->ordered_owner`: FIFO
   consumption, staging, planning, allocation, lower submission, publication and
-  upper completion. The worker takes it with `mutex_lock()`. A submitter may take
-  it only with `mutex_trylock()`. Lock order is `ordered_owner`, then
-  `queue_lock`; never take the mutex under the spinlock.
+  upper completion. The worker takes it with `mutex_lock()`; the release of idle
+  read-ahead memory only tries. Lock order is `ordered_owner`, then `queue_lock`; never
+  take the mutex under the spinlock.
 - Acknowledge a WRITE only after its lower I/O succeeded and its mapping was
   published. Early acknowledgement would remove Linux's own recovery path for a
   failed swap write; it needs explicit owner approval.
@@ -107,13 +107,12 @@ a source of recovered metadata.
   readable.
 - After `->map` submits a BIO it must not wait for lower I/O, a completion or the
   worker: the block layer only queues nested BIOs until `->map` returns.
-- PREFLUSH, FUA, DISCARD, suspend and shutdown are hard fences. They reset learned
-  singleton state. Ordinary idle, deadline and quantum closes do not.
+- PREFLUSH, FUA, DISCARD, suspend and shutdown are hard fences.
 - Suspend relies on the Device Mapper core. Do not close admission in
   `->presuspend`; drain in `->postsuspend` and reopen in `->resume`. No sleeps or
-  polling. Drain cancels the retention timer, drains the ordered queue and the
-  preparation queue, finalizes the lower run, checks that every owner is idle and
-  flushes. Teardown uses the same drain.
+  polling. Drain waits for the submitter lanes, drains the preparation queue and the ordered
+  queue, finalizes the lower run, checks that every owner is idle and flushes. Teardown uses
+  the same drain.
 - The ordered queue is single-active, CPU-bound and `WQ_MEM_RECLAIM`. The preparation
   queue is unbound with one producer.
 - All queues, slots, scans and retries are bounded. No allocation in the hot path, with
@@ -123,34 +122,22 @@ a source of recovered metadata.
 
 **Admission and windows**
 
-- Never add a sleep, spin or grace wait for a future arrival. A retained window
-  consumes only BIOs that are already accepted, within the 64-BIO quantum.
+- Never hold a WRITE back for one that may arrive later: no sleep, spin, timer or grace
+  wait. A window takes only BIOs that are already accepted, within the 64-BIO quantum.
   Rejected READ probes own no BIOs and must restore the ordinary one-BIO charge.
-- One retention timer bounds each window: first-record time plus `retain_ms`. The
-  only thing that may shorten it is the device-relative idle bound. Once both
-  FIFOs are dry with staged work and no lower WRITE in flight, close after at most
-  half of the lower-WRITE service EWMA (floor 20 us, cap `retain_ms`).
-- A pure-WRITE stream below its learned width waits for the writers released by the
-  previous run, within that bound. One-record windows keep the original deadline,
-  and no path may create a one-record PACK_READY close.
-- The early work-conserving hand is eight records. The read-only development
-  parameter may select 16 or 64 on `null_blk` only.
-- Only geometry that saves a block arms a deferred pack: two compressed records in
-  4 KiB or three in 8 KiB. `single_pack_deferred` is monotonic within a window, and
-  a first pack must not close at a total of four records.
-- The worker closes PACK_READY windows; `swapz_accept_write()` only records
-  geometry.
-- Sample the tail only after the detached run is finalized. A sample of zero while
-  a run is in flight is not evidence. Only the staged prefix may raise the learned
-  burst width.
+- The worker closes a window when both queues are empty (`IDLE`), at 64 records (`FULL`), at
+  the end of the quantum, before a second WRITE to the same page, a zero page, a READ, or at
+  a fence. More WRITEs collect while the previous run is being written, and that fills the
+  windows on a slow device.
+- When the device is idle, eight staged records are enough: if the next WRITE is not
+  compressed yet, the worker sends them at once.
 
 **Lower runs**
 
 - There is one lower-WRITE slot (K=1). A second slot was tried twice and gave no
   repeatable gain.
 - A run detaches asynchronously when it holds more than four records or another
-  unclaimed preparation is queued, and its window recorded no read bypass. FUA and
-  control windows stay synchronous.
+  unclaimed preparation is queued. FUA and control windows stay synchronous.
 - A submitted run is immutable until definitive lower completion and ordered
   publication: packed bytes, transaction snapshots, offsets, representation and
   geometry. The lower callback records the result and wakes the worker under the
@@ -192,16 +179,12 @@ a source of recovered metadata.
 - Choose RAW for speed only when measured LZ4 time per page exceeds half the
   per-block lower-WRITE service time. Never wait only to improve compression.
 
-**Submitter paths**
+**Submitter preparation**
 
 - A task-context plain WRITE may prepare its own page using one of eight
   preallocated scratch lanes. It returns before touching any lane while a lower
   WRITE is active, and falls back immediately when none is free.
-- An isolated idle WRITE may be dispatched from `swapz_map()` only after proving,
-  under the owner mutex and `queue_lock`, that nothing on the path can wait: no
-  staged window, no run in flight, no other accepted work, no GC, no recycle
-  DISCARD and room in the open segment. A dispatch that fails to detach is
-  `-EUCLEAN`. Any failed proof puts the descriptor back at the FIFO head.
+- It never owns the ordered domain. After releasing the entry it only wakes the worker.
 
 **Packing**
 
@@ -219,9 +202,10 @@ a source of recovered metadata.
 - A READ validates range, generation, sequence, offset, length, encoding and
   payload CRC against RAM authority, before and after lower I/O. Failed reads leave
   the caller's buffer unchanged and report length zero.
-- READs may pass uncommitted plain WRITEs only when the page is absent from the
-  staged window, the run in flight and every earlier queued WRITE, and no fence
-  applies. Malformed run metadata forces ordered finalization.
+- A READ never passes a staged window; the worker writes that first. Two or more READs at
+  the head of the queue may overlap the run in flight when none of their pages is in it and
+  no fence applies. A single READ waits for that run. Malformed run metadata forces ordered
+  finalization.
 - Up to eight private slots fan out independent misses, compressed or RAW. Submit
   all ranges before joining any. Callbacks record completion only; the worker
   validates, copies and completes.
@@ -231,7 +215,7 @@ a source of recovered metadata.
   after validation and upper completion.
 - The caches (512 first blocks, 16 extents) hold payload bytes, never authority.
   Invalidate the exact range before a lower WRITE and everything on DISCARD, segment
-  reuse, flush, FUA and verify-after-write. A CRC may be reused only from the last
+  reuse, flush and FUA. A CRC may be reused only from the last
   successful read.
 - RAW pages bypass the compressed caches and coalescing, and verify their CRC in
   authority.
@@ -349,9 +333,12 @@ a source of recovered metadata.
 ## Counters and timing
 
 - Counters explain; they never drive policy, waiting or ordering.
-- Remove a counter when its question is answered. Several fixed-zero names remain
-  only because reports parse them (`parallel_reads_enabled`,
-  `read_worker_cpu_ns`, `guard_inflight_zero_shrink`, `prep_lower_read_overlap_*`).
+- Remove a counter when its question is answered, together with the reports that read it.
+  Never keep a name that is always zero.
+- The target table is `swapz <device>`. Four optional numbers select the FLUSH, WRITE, codec
+  and READ fault of a test; the target refuses them on a real partition, and `dmsetup table`
+  shows them only when one is set. A setting that production does not use does not belong in
+  the module.
 - Wall time in a worker is not CPU time. `sum_exec_runtime` samples are incomplete
   diagnostics. Never add overlapping timers together.
 - The lower-lane gap splits into six phases that sum exactly to the gap. Samples
@@ -375,8 +362,7 @@ never change a mapper, a device or swap, and they never prove ownership.
 - Keep the first errno. Distinguish BLOCKED, FAILED and UNAVAILABLE. Print nothing
   partial and never echo raw INFO text.
 - The overall ratio is `logical_write / (physical_write - gc_write)`. The
-  compressed-only ratio subtracts one block per RAW page and is unavailable when
-  `bulk_padding` is nonzero. GC writes are shown separately. Ratios are cumulative
+  compressed-only ratio subtracts one block per RAW page. GC writes are shown separately. Ratios are cumulative
   since mapper creation, not current occupancy or wear.
 - JSON stays at `schema_version=1`: exact integers, explicit nulls, names
   percent-encoded byte by byte, `ownership="unverified"`, `io_liveness=unknown`.

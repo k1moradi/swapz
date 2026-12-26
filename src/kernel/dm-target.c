@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * dm-swapz - EXPERIMENTAL swapz volatile Device Mapper swap target.
+ * dm-swapz - Device Mapper swap target that compresses and packs pages.
  *
- * Uses payload-only swapz 4/8/16KiB extents, 4KiB logical pages, LZ4 and bounded
- * size-aware write windows. Write publication stays on one serialized
- * WQ_MEM_RECLAIM owner; bounded private read slots may overlap up to eight
- * independent compressed or RAW lower READs without publishing authority.
+ * Packs independent 4KiB pages into payload-only 4/8/16KiB extents. All
+ * mapping data is volatile RAM. Write publication stays on one serialized
+ * WQ_MEM_RECLAIM owner; up to eight private read slots may overlap
+ * independent lower READs without publishing authority.
  *
  * Physical backing is opt-in and requires an existing SWAPSPACE2 header in
- * protected block zero; null_blk remains the default qualification path.
- * Synthetic SWZ-header rehearsals are not real physical admission.
- * Capacity exhaustion
- * fails only the affected write BIOs so committed pages remain readable.
+ * protected block zero. Capacity exhaustion fails only the affected write
+ * BIOs, so committed pages remain readable.
  */
 #define DM_MSG_PREFIX "swapz"
 #include <linux/bio.h>
@@ -21,7 +19,6 @@
 #include <linux/device-mapper.h>
 #include <linux/dm-io.h>
 #include <linux/highmem.h>
-#include <linux/hrtimer.h>
 #include <linux/ioprio.h>
 #include <linux/kernel.h>
 #include <linux/completion.h>
@@ -40,8 +37,6 @@
 #include <linux/workqueue.h>
 #include <linux/spinlock.h>
 #include <linux/string.h>
-/* Original swp_entry_t/swp_type/swp_offset API exists only for the pinned
- * kernel compile-only source-slot proof, never ordinary HWE modules. */
 #include "engine.h"
 #include "gc-cost.h"
 #include "gc-recovery-policy.h"
@@ -75,15 +70,8 @@ MODULE_PARM_DESC(build_source_clean,
 MODULE_INFO(swapz_build_source_sha, SWAPZ_BUILD_SOURCE_SHA);
 MODULE_INFO(swapz_build_source_clean, SWAPZ_BUILD_SOURCE_CLEAN_STRING);
 #define SWAPZ_WORK_QUANTUM_BIOS 64U
-#define SWAPZ_WORK_CONSERVING_HAND_RECORDS 8U
 /* Published ACK cohorts have an independent four-BIO handoff floor. */
 #define SWAPZ_COMPLETION_HANDOFF_MIN_BIOS 4U
-#define SWAPZ_MAX_RETAIN_MS 4U
-/* Keep production/physical policy at 4ms. Owned null_blk lifecycle
- * qualification may use a longer explicit interval so a very slow userspace
- * status observer can prove an actually open retained window. */
-#define SWAPZ_NULLBLK_TEST_MAX_RETAIN_MS 64U
-#define SWAPZ_SINGLETON_DEADLINE_STREAK 2U
 /*
  * Idle producer wakes need enough unclaimed distance to amortize a workqueue
  * handoff. The wave-starter sees the ordered FIFO head too, so it requires one
@@ -95,7 +83,6 @@ MODULE_INFO(swapz_build_source_clean, SWAPZ_BUILD_SOURCE_CLEAN_STRING);
 #define SWAPZ_PREPARATION_STARTER_WAKE_MIN \
 	(SWAPZ_PREPARATION_TAIL_WAKE_MIN + 1U)
 #define SWAPZ_PREPARATION_TAIL_CLAIM_MIN 2U
-#define SWAPZ_WRITE_PIPELINE_DEPTH 1U
 #define SWAPZ_DELTA64_PREPARATION_WORKERS 1U
 #define SWAPZ_SUBMITTER_PREPARATION_LANES_MAX 8U
 #define SWAPZ_READ_COALESCE_MAX_BLOCKS (2U * SWAPZ_MAX_BLOCKS)
@@ -178,18 +165,6 @@ MODULE_PARM_DESC(submitter_prepare,
 		 "Prepare accepted ordinary WRITEs in submitting task context using "
 		 "bounded preallocated scratch; requires async_prepare=1");
 
-/*
- * Development-only null_blk selector. Production retains the qualified
- * eight-record work-conserving hand.
- */
-static unsigned int swapz_work_conserving_hand_records =
-	SWAPZ_WORK_CONSERVING_HAND_RECORDS;
-module_param_named(work_conserving_hand_records,
-		   swapz_work_conserving_hand_records, uint, 0444);
-MODULE_PARM_DESC(work_conserving_hand_records,
-		 "Owned retained-async null_blk A/B: hand threshold 8, 16 or 64; "
-		 "default 8");
-
 static bool swapz_allow_physical_backing;
 module_param_named(allow_physical_backing, swapz_allow_physical_backing, bool, 0444);
 MODULE_PARM_DESC(allow_physical_backing,
@@ -223,13 +198,6 @@ MODULE_PARM_DESC(delta64_rescue,
 		 "Page-local delta64 rescue with predictor-first high-score path; default on (0 disables)");
 
 /* 4 is the ID67-qualified second pass; ordinary first-pass LZ4 stays at 1. */
-static unsigned int swapz_delta64_lz4_acceleration =
-	SWAPZ_LZ4_DELTA64_ACCELERATION_DEFAULT;
-module_param_named(delta64_lz4_acceleration, swapz_delta64_lz4_acceleration,
-		   uint, 0444);
-MODULE_PARM_DESC(delta64_lz4_acceleration,
-		 "Second-pass LZ4 acceleration 1..4 used only by delta64 rescue; default 4");
-
 static bool swapz_read_coalesce = true;
 module_param_named(read_coalesce, swapz_read_coalesce, bool, 0444);
 MODULE_PARM_DESC(read_coalesce,
@@ -239,13 +207,6 @@ static bool swapz_read_ahead = true;
 module_param_named(read_ahead, swapz_read_ahead, bool, 0444);
 MODULE_PARM_DESC(read_ahead,
 		 "Read whole 128 KiB neighbourhoods while measurements show a gain");
-
-static bool swapz_invalidate_cache_on_write_admit;
-module_param_named(invalidate_cache_on_write_admit,
-		   swapz_invalidate_cache_on_write_admit, bool, 0444);
-MODULE_PARM_DESC(invalidate_cache_on_write_admit,
-		 "A/B only: restore pre-2e309ec read-cache invalidation at "
-		 "ordinary WRITE admission; default off");
 
 struct swapz_delta64_stats {
 	u64 eligible;
@@ -336,8 +297,6 @@ struct swapz_inflight_write {
 	/* ID178 profiling generation captured around lower_start_ns (t4). */
 	u64 lane_epoch;
 	u64 prepare_nonio_ns;
-	/* ID175: staged and detached by the submitting task, not the worker. */
-	bool submitter_dispatched;
 };
 
 struct swapz_preparation_lane {
@@ -478,32 +437,15 @@ enum swapz_window_close_reason {
 	SWAPZ_CLOSE_DUPLICATE,
 	SWAPZ_CLOSE_ZERO,
 	SWAPZ_CLOSE_FUA,
-	SWAPZ_CLOSE_RAW,
 	SWAPZ_CLOSE_READ_CONFLICT,
 	SWAPZ_CLOSE_READ_UNRELATED,
 	SWAPZ_CLOSE_DISCARD,
 	SWAPZ_CLOSE_PREFLUSH,
 	SWAPZ_CLOSE_QUANTUM,
 	SWAPZ_CLOSE_IDLE,
-	SWAPZ_CLOSE_DEADLINE,
-	SWAPZ_CLOSE_PACK_READY,
 	SWAPZ_CLOSE_SHUTDOWN,
 	SWAPZ_CLOSE_OTHER,
 	SWAPZ_CLOSE_REASON_COUNT,
-};
-
-/* Diagnostic-only primary trigger for each PACK_READY close. */
-enum swapz_pack_close_cause {
-	SWAPZ_PACK_CLOSE_NONE,
-	SWAPZ_PACK_CLOSE_TAIL_TARGET,
-	SWAPZ_PACK_CLOSE_BURST_TARGET,
-	SWAPZ_PACK_CLOSE_SERVICE_DRY,
-};
-
-enum swapz_burst_close_site {
-	SWAPZ_BURST_CLOSE_NONE,
-	SWAPZ_BURST_CLOSE_ADMISSION,
-	SWAPZ_BURST_CLOSE_WORKER,
 };
 
 /*
@@ -535,7 +477,6 @@ struct swapz_dm {
 	u8 *read_coalesce_scratch; /* 2 * SWAPZ_MAX_EXTENT_BYTES */
 	struct swapz_readahead readahead;
 	struct delayed_work readahead_release;
-	bool read_grouping_enabled;
 	bool read_coalescing_enabled;
 	/* Bounded independent lower-READ fan-out uses private slot scratch. */
 	u64 parallel_read_pairs;
@@ -569,11 +510,7 @@ struct swapz_dm {
 	/* Bounded preparation lanes, separate from the ordered I/O worker.
 	 * No producer ever changes maps, stages extents or completes BIOs. */
 	bool async_prepare;
-	/* Read-only per-target threshold; the default preserves the qualified hand. */
-	swapz_u8 work_conserving_hand_records;
 	bool delta64_rescue_enabled;
-	bool invalidate_cache_on_write_admit;
-	swapz_u8 delta64_lz4_acceleration;
 	struct workqueue_struct *preparation_workqueue;
 	struct swapz_preparation_lane *preparation_lanes;
 	swapz_u8 preparation_worker_count;
@@ -594,16 +531,13 @@ struct swapz_dm {
 	u64 submitter_preparation_page_misses;
 	u64 submitter_owner_deferrals;
 	/*
-	 * ID175 ordered-domain owner. The ordered work item holds this mutex for
-	 * its whole pass; an idle-lane submitter may only mutex_trylock() it from
-	 * ->map. Whoever holds it is the sole planner/publisher/lower-WRITE owner.
+	 * Ordered-domain owner. The ordered work item holds this mutex for its
+	 * whole pass, and a TRIM pass or the release of idle read-ahead copies
+	 * takes it in between. Whoever holds it is the sole
+	 * planner/publisher/lower-WRITE owner.
 	 * Lock order: ordered_owner before queue_lock; never the reverse.
 	 */
 	struct mutex ordered_owner;
-	/* Set only by the ordered-domain owner while a submitter dispatch flushes. */
-	bool submitter_dispatch_active;
-	u64 submitter_dispatches;
-	u64 submitter_dispatch_declines;
 	struct list_head preparation_incoming;
 	/* Exact unclaimed preparation descriptors, protected by queue_lock. */
 	swapz_u32 preparation_queued;
@@ -619,10 +553,9 @@ struct swapz_dm {
 	atomic_t preparation_workers_active_max;
 	/*
 	 * One opposite-end preparation token earned by ordered inline WRITE work.
-	 * For a retained window the token may outlive swapz_process() and bridge
-	 * the inter-BIO admission gap until the producer consumes it or the
-	 * worker closes the window. This preserves one-for-one pacing without
-	 * exposing worker-owned batch_count to ->map.
+	 * The producer consumes it, or the worker takes it back after that BIO.
+	 * This preserves one-for-one pacing without exposing worker-owned
+	 * batch_count to ->map.
 	 */
 	atomic_t preparation_tail_credit;
 	u64 preparation_producer_head_claims;
@@ -639,21 +572,9 @@ struct swapz_dm {
 	atomic_t preparation_slots_in_use_max;
 	bool work_conserving_window;
 	u64 work_conserving_hand_closes;
-	u64 work_conserving_dry_closes;
 	u64 work_conserving_raw_not_ready;
 	u64 work_conserving_compressed_ready;
 	u64 work_conserving_raw_ready;
-	/* Accepted retained work that waits while no lower WRITE is active. */
-	u64 accepted_work_lower_idle_events;
-	u64 accepted_work_lower_idle_ns;
-	u64 accepted_work_lower_idle_start_ns;
-	u64 accepted_work_lower_idle_accounted_until_ns;
-	atomic64_t accepted_work_lower_idle_wake_ns;
-	u64 accepted_work_lower_idle_undersized_batch_ns;
-	u64 accepted_work_lower_idle_worker_unscheduled_ns;
-	u64 accepted_work_lower_idle_preparing_head_ns;
-	u64 accepted_work_lower_idle_no_ready_work_ns;
-	u64 accepted_work_lower_idle_post_lower_ns;
 	/*
 	 * ID178 chronology and gap partitions: solely ordered_owner owned,
 	 * except profile_epoch may WRITE_ONCE(lane_prev_valid, false).
@@ -703,10 +624,8 @@ struct swapz_dm {
 	atomic64_t ack_dwell_immediate_count;
 	atomic64_t ack_dwell_immediate_ns;
 	atomic64_t ack_dwell_immediate_bins[SWAPZ_LANE_DWELL_BINS];
-	/* Ordered-worker-owned EWMA of successful lower-WRITE service time and
-	 * the windows closed by the derived device-relative idle bound. */
+	/* Ordered-worker-owned EWMA of successful lower-WRITE service time. */
 	u64 lower_write_service_ewma_ns;
-	u64 idle_bound_closes;
 	/* Per-block lower-WRITE service and per-page ordered LZ4 EWMAs. */
 	u64 lower_write_block_service_ewma_ns;
 	u64 ordered_lz4_page_ewma_ns;
@@ -730,8 +649,6 @@ struct swapz_dm {
 	u64 prep_lower_write_start_nonempty;
 	u64 prep_lower_write_end_queued;
 	u64 prep_lower_write_end_nonempty;
-	/* Callback only queues the serialized worker; it never owns BIOs. */
-	struct hrtimer retention_timer;
 	spinlock_t queue_lock;
 	struct list_head incoming;
 	bool accepting;
@@ -739,12 +656,6 @@ struct swapz_dm {
 	int last_error;
 
 	struct swapz_authority authority;
-	/* One reusable RAW transaction for the ordered owner. The foreground
-	 * RAW path invokes GC only before staging its own transaction, and GC
-	 * relocation is synchronous under ordered_owner; these uses never
-	 * overlap. Keep the expanded RAM descriptors off the kernel stack.
-	 */
-	struct swapz_tx raw_io_transaction;
 	struct swapz_gc_recovery gc_recovery;
 	struct swapz_engine engine;
 	struct swapz_map_chunk **map_chunks;
@@ -804,7 +715,6 @@ struct swapz_dm {
 	/* Cached constructor-time byte counts. These are payload capacities of
 	 * preallocated RAM state, not allocator/vmalloc bookkeeping overhead. */
 	u64 authority_metadata_ram_bytes; /* without the map chunks */
-	swapz_u8 gc_cost_policy; /* 0=record count; 1=payload bytes; 2=I/O */
 	u64 gc_selected_io_cost;
 	u64 gc_no_headroom_skips;
 	u64 gc_selected_live_bytes;
@@ -813,7 +723,6 @@ struct swapz_dm {
 	 * existing serialized GC only; they never participate in victim choice. */
 	u64 gc_choose_wall_ns;
 	u64 gc_choose_calls;
-	u64 gc_choose_map_entries;
 	u64 gc_choose_segment_entries;
 	u64 gc_relocation_map_entries;
 	u64 gc_victims;
@@ -838,7 +747,6 @@ struct swapz_dm {
 	u64 segment_discard_wall_ns;
 	u64 segment_discards_skipped_already_trimmed;
 	swapz_u8 batch_count;
-	swapz_u8 max_window;
 	/*
 	 * One immutable physical lower-WRITE owner reuses
 	 * engine.bulk_scratch/bulk_txs. Only the ordered worker publishes
@@ -846,11 +754,9 @@ struct swapz_dm {
 	 */
 	struct swapz_inflight_write inflight_write;
 	swapz_u8 inflight_count;
-	swapz_u8 pipeline_active_max;
 	u64 pipeline_async_runs;
 	u64 pipeline_completed_runs;
 	u64 pipeline_collected_pages;
-	u64 pipeline_read_bypass_skips;
 	u64 pipeline_finalize_waits;
 	u64 pipeline_finalize_wait_wall_ns;
 	/* Time after an asynchronous lower WRITE callback until the ordered owner
@@ -862,163 +768,17 @@ struct swapz_dm {
 	u64 k1_ready_wait_records;
 	u64 k1_ready_wait_wall_ns;
 	u64 k1_ready_wait_max_records;
-	u64 k1_ready_wait_pack_ready;
 	u64 k1_ready_wait_full;
-	u64 k1_ready_wait_deadline;
 	u64 k1_ready_wait_fence;
 	u64 k1_ready_wait_other;
-	/* Sum of per-slot occupancy; depth=2 may exceed wall time by overlap. */
+	/* From lower submission to the end of publication. */
 	u64 pipeline_active_wall_ns;
-	/* Admission coalescing is optional and bounded by one timer expiry.
-	 * No write is published/ACKed until its actual lower I/O completes. */
-	/* Explicitly opt-in, disabled at zero. Worker-owned finite window
-	 * retention only: never changes original physical publication gate. */
-	swapz_u8 retain_ms;
-	u64 retain_worker_passes;
-	u64 retain_timer_arms;
-	u64 retain_timer_arm_skips;
-	/*
-	 * Adaptive retained-singleton policy. Two consecutive one-page
-	 * worker-empty deadline closes prove that this stream has supplied no
-	 * companion work despite receiving the full retention opportunity.
-	 * Fast-close remains active only until real accepted concurrency appears.
-	 */
-	swapz_u8 singleton_deadline_streak;
-	bool singleton_fast_close;
-	/*
-	 * Diagnostic-only attribution of the hard 2ms retention deadline.
-	 * These four mutually exclusive sites must sum to close_deadline.
-	 */
-	u64 deadline_before_bio;
-	u64 deadline_after_read;
-	u64 deadline_worker_with_local;
-	u64 deadline_worker_empty;
-	u64 retained_read_bypasses;
-	/*
-	 * Successful retained reads serviced during the current accepted worker
-	 * burst. Intermediate packed/fence commits may carry this finite service
-	 * evidence forward; a true idle or hard ordering boundary clears it.
-	 */
-	swapz_u8 retained_window_read_bypasses;
-	/* A zero/duplicate/raw/read fence interrupted a still-active accepted
-	 * burst. This can release only a tiny dry residue, never predict arrivals. */
-	bool retained_wave_interrupted;
-	/* Worker-owned active-burst discriminator. READ service keeps a mixed
-	 * accepted wave distinct from sustained WRITE-only tails without timers. */
-	bool retained_wave_read_seen;
-	/*
-	 * Set only by a successful independent READ serviced while an existing
-	 * two/three-record post-PACK tail is staged; reset on every nonempty
-	 * window flush. Earlier READs cannot authorize a staged-only tail.
-	 * Written and consumed only by the ordered worker.
-	 */
-	bool retained_post_pack_read_boundary;
-	u64 packed_early_commits;
-	u64 single_pack_deferrals;
-	/*
-	 * Only finite accepted work can justify extending a ready pack:
-	 * remaining worker-local BIOs or BIOs already present in incoming
-	 * when the local snapshot reaches its tail. Future arrivals do not.
-	 */
-	bool worker_has_immediate_followup;
-	/*
-	 * Useful pack geometry remains open until the learned retained-burst
-	 * width. retained_tail_target is a one-shot target backed only by
-	 * already-admitted FIFO evidence: either the residual tail after a
-	 * packed commit or the accepted width sampled while the current first
-	 * pack is still open. It never predicts or waits for future arrivals.
-	 */
-	bool single_pack_deferred;
-	bool accepted_burst_pack_ready;
-	u64 accepted_burst_extensions;
-	u64 accepted_burst_tail_flushes;
-	u64 accepted_burst_read_caps;
-	swapz_u8 retained_burst_target;
-	swapz_u8 retained_tail_target;
-	/* A one-record post-PACK sample is too timing-sensitive to authorize
-	 * another PACK_READY close. Keep that singleton open until a companion
-	 * joins or the ordinary first-record retention deadline expires. */
-	bool retained_single_tail_deferred;
-	/* Exact lifecycle attribution for every sampled singleton deferral. */
-	u64 single_tail_deferrals;
-	u64 single_tail_companions;
-	u64 win1_deadline_deferred_tail;
-	u64 win1_idle_deferred_tail;
-	u64 single_tail_other_clears;
-	/* ID52 passive timing/service state; no field changes closure policy. */
-	u64 single_tail_deferred_start_ns;
-	bool single_tail_lower_done_seen;
-	bool single_tail_read_bypass_seen;
-	u64 single_tail_companion_age_le250us;
-	u64 single_tail_companion_age_251_500us;
-	u64 single_tail_companion_age_501_1000us;
-	u64 single_tail_companion_age_gt1000us;
-	u64 single_tail_companion_age_1001_1250us;
-	u64 single_tail_companion_age_1251_1500us;
-	u64 single_tail_companion_age_1501_1750us;
-	u64 single_tail_companion_age_gt1750us;
-	u64 single_tail_deadline_age_le250us;
-	u64 single_tail_deadline_age_251_500us;
-	u64 single_tail_deadline_age_501_1000us;
-	u64 single_tail_deadline_age_gt1000us;
-	u64 single_tail_companion_after_lower_done;
-	u64 single_tail_companion_after_read_bypass;
-	u64 single_tail_companion_after_both;
-	u64 single_tail_deadline_after_lower_done;
-	u64 single_tail_deadline_after_read_bypass;
-	u64 single_tail_deadline_after_both;
-	swapz_u8 retained_chain_completed;
-	bool pack_close_pending_tail_sample;
 	u64 window_records_total;
 	/* Worker-owned telemetry only; status is a diagnostic snapshot. */
 	enum swapz_window_close_reason next_window_close;
 	u64 window_close_reasons[SWAPZ_CLOSE_REASON_COUNT];
 	/* Joint diagnostic: which primary closure actually produced win1. */
 	u64 one_page_close_reasons[SWAPZ_CLOSE_REASON_COUNT];
-	/* Mutually exclusive attribution for one-page PACK_READY closes. */
-	u64 win1_pack_tail_target;
-	u64 win1_pack_read_bypass;
-	u64 win1_pack_wave_interrupted;
-	/* Mutually exclusive primary attribution for every PACK_READY window. */
-	enum swapz_pack_close_cause next_pack_close_cause;
-	enum swapz_burst_close_site next_burst_close_site;
-	swapz_u8 next_burst_close_target;
-	u64 pack_close_tail_target;
-	u64 pack_close_tail_target_le4;
-	/* Passive exact attribution for small sampled-tail PACK_READY closes. */
-	u64 pack_close_tail_target_2;
-	u64 pack_close_tail_target_3;
-	u64 pack_close_tail_target_4;
-	u64 pack_close_burst_target;
-	u64 pack_close_service_dry;
-	/* ID55: passive attribution inside the learned burst-target bucket. */
-	u64 pack_close_burst_admission;
-	u64 pack_close_burst_worker;
-	u64 pack_close_burst_target_le4;
-	u64 pack_close_burst_target_5_8;
-	u64 pack_close_burst_target_9_16;
-	u64 pack_close_burst_target_17_64;
-	u64 pack_close_burst_count_le4;
-	u64 pack_close_burst_count_5_8;
-	u64 pack_close_burst_count_9_16;
-	u64 pack_close_burst_count_17_64;
-	u64 pack_close_burst_overshoot;
-	/* ID56: passive post-PACK_READY tail-sample timing evidence. */
-	u64 pack_tail_samples;
-	u64 pack_tail_zero_inflight;
-	u64 pack_tail_zero_idle;
-	u64 pack_tail_one_inflight;
-	u64 pack_tail_one_idle;
-	u64 pack_tail_many_inflight;
-	u64 pack_tail_many_idle;
-	u64 burst_target_grows;
-	u64 burst_target_shrinks;
-	/* Passive causal attribution for every actual learned-target shrink. */
-	u64 burst_shrink_after_read_bypass;
-	u64 burst_shrink_other;
-	u64 burst_shrink_target_le8;
-	u64 burst_shrink_target_9_32;
-	u64 burst_shrink_target_gt32;
 	u64 window_gc_pressure;
 	/* First accepted record -> flush entry, excluding physical I/O. */
 	u64 window_first_ns;
@@ -1152,8 +912,6 @@ struct swapz_dm {
 	u64 sync4_reissue_samples;
 	u64 sync4_reissue_gap_ns;
 	u64 sync4_last_done_ns;
-	/* Retained status-ABI field for the retired ID39 helper; remains zero. */
-	u64 read_worker_cpu_ns;
 	u64 ordered_crc_wall_ns;
 	/* Completed synchronous lower WRITE callbacks by wall-wait duration;
 	 * nested in lower_write_wall_ns, not hardware command latency. */
@@ -1362,8 +1120,8 @@ static int swapz_wait_raw_selected_preparation(struct bio *bio)
 }
 
 /*
- * ID178: only the ordered worker or an ID175 submitter holding ordered_owner
- * calls these chronology helpers. The callback sets lower_end_ns, never the
+ * ID178: only the ordered worker, holding ordered_owner, calls these
+ * chronology helpers. The callback sets lower_end_ns, never the
  * predecessor or any partition counter. There are no new waits or locks.
  */
 /*
@@ -2223,11 +1981,6 @@ static void swapz_invalidate_read_caches_range(struct swapz_dm *ctx,
 	swapz_u8 slot;
 
 	swapz_readahead_drop_range(ctx, block, blocks);
-	if (ctx->invalidate_cache_on_write_admit ||
-	    ctx->engine.verify_after_write) {
-		swapz_invalidate_read_caches(ctx);
-		return;
-	}
 	swapz_engine_invalidate_read_range(&ctx->engine, block, blocks);
 	if (!ctx->read_slots)
 		return;
@@ -2261,7 +2014,7 @@ static struct swapz_inflight_write *swapz_inflight_head_slot(struct swapz_dm *ct
 
 static struct swapz_inflight_write *swapz_inflight_tail_slot(struct swapz_dm *ctx)
 {
-	if (ctx->inflight_count >= SWAPZ_WRITE_PIPELINE_DEPTH)
+	if (swapz_has_inflight(ctx))
 		return NULL;
 	return &ctx->inflight_write;
 }
@@ -2287,7 +2040,7 @@ static bool swapz_inflight_run_touches_logical(struct swapz_dm *ctx,
 
 	if (!swapz_has_inflight(ctx))
 		return false;
-	if (ctx->inflight_count != SWAPZ_WRITE_PIPELINE_DEPTH ||
+	if (ctx->inflight_count != 1U ||
 	    !READ_ONCE(inflight->active) || !run->txs ||
 	    !run->extent_count || run->extent_count > SWAPZ_MAX_RECORDS ||
 	    ctx->authority.batch_pending != run->extent_count)
@@ -2365,67 +2118,6 @@ static void swapz_mark_segments_dirty(struct swapz_dm *ctx,
 	for (; segment <= last_segment; ++segment)
 		if (READ_ONCE(ctx->segment_trimmed[segment]))
 			WRITE_ONCE(ctx->segment_trimmed[segment], 0);
-}
-
-static void swapz_account_accepted_lower_idle_segment(
-	struct swapz_dm *ctx, u64 now_ns, u64 *counter)
-{
-	u64 start_ns = READ_ONCE(ctx->accepted_work_lower_idle_start_ns);
-	u64 accounted_ns = ctx->accepted_work_lower_idle_accounted_until_ns;
-	u64 elapsed_ns;
-
-	if (!start_ns || accounted_ns < start_ns || now_ns < accounted_ns)
-		return;
-	elapsed_ns = swapz_elapsed_ns(accounted_ns, now_ns);
-	*counter += elapsed_ns;
-	ctx->accepted_work_lower_idle_ns += elapsed_ns;
-	ctx->accepted_work_lower_idle_accounted_until_ns = now_ns;
-}
-
-static void swapz_account_accepted_lower_idle_worker_entry(
-	struct swapz_dm *ctx, u64 now_ns)
-{
-	u64 start_ns = READ_ONCE(ctx->accepted_work_lower_idle_start_ns);
-	u64 accounted_ns = ctx->accepted_work_lower_idle_accounted_until_ns;
-	u64 wake_ns;
-
-	if (!start_ns || accounted_ns < start_ns || now_ns < accounted_ns)
-		return;
-	wake_ns = (u64)atomic64_xchg(&ctx->accepted_work_lower_idle_wake_ns, 0);
-	if (wake_ns >= accounted_ns && wake_ns <= now_ns) {
-		ctx->accepted_work_lower_idle_undersized_batch_ns +=
-			swapz_elapsed_ns(accounted_ns, wake_ns);
-		ctx->accepted_work_lower_idle_worker_unscheduled_ns +=
-			swapz_elapsed_ns(wake_ns, now_ns);
-	} else {
-		ctx->accepted_work_lower_idle_undersized_batch_ns +=
-			swapz_elapsed_ns(accounted_ns, now_ns);
-	}
-	ctx->accepted_work_lower_idle_ns +=
-		swapz_elapsed_ns(accounted_ns, now_ns);
-	ctx->accepted_work_lower_idle_accounted_until_ns = now_ns;
-}
-
-static void swapz_note_accepted_lower_idle_wake(struct swapz_dm *ctx)
-{
-	u64 start_ns = READ_ONCE(ctx->accepted_work_lower_idle_start_ns);
-
-	if (!start_ns || !READ_ONCE(ctx->accepting) ||
-	    atomic_read(&ctx->lower_write_active))
-		return;
-	atomic64_cmpxchg(&ctx->accepted_work_lower_idle_wake_ns, 0,
-			 (s64)ktime_get_ns());
-}
-
-static void swapz_end_accepted_lower_idle(struct swapz_dm *ctx, u64 now_ns)
-{
-	if (!READ_ONCE(ctx->accepted_work_lower_idle_start_ns))
-		return;
-	swapz_account_accepted_lower_idle_segment(
-		ctx, now_ns, &ctx->accepted_work_lower_idle_no_ready_work_ns);
-	WRITE_ONCE(ctx->accepted_work_lower_idle_start_ns, 0);
-	ctx->accepted_work_lower_idle_accounted_until_ns = 0;
-	atomic64_set(&ctx->accepted_work_lower_idle_wake_ns, 0);
 }
 
 /*
@@ -2525,7 +2217,6 @@ static int swapz_submit_inflight_write(struct swapz_dm *ctx,
 	if (inflight->lane_epoch !=
 	    (u64)atomic64_read(&ctx->lane_profile_epoch))
 		inflight->lane_epoch = 0;
-	swapz_end_accepted_lower_idle(ctx, inflight->lower_start_ns);
 	inflight->lower_end_ns = 0;
 	WRITE_ONCE(inflight->active, true);
 	ctx->inflight_count++;
@@ -2554,8 +2245,6 @@ static int swapz_submit_inflight_write(struct swapz_dm *ctx,
 			      swapz_failure_category(error), "async-submit");
 		return error;
 	}
-	ctx->pipeline_active_max =
-		max_t(swapz_u8, ctx->pipeline_active_max, ctx->inflight_count);
 	ctx->pipeline_async_runs++;
 	/*
 	 * ID178 accounting runs only for a submitted run and after the lower
@@ -2577,7 +2266,7 @@ static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
 	u64 lower_end, lower_elapsed, commit_elapsed, finalize_end;
 	swapz_u8 committed = 0, index;
 	int lower_error, error;
-	bool defer, defer_for_successor, submitter_dispatched;
+	bool defer;
 
 	if (!inflight)
 		return 0;
@@ -2668,8 +2357,6 @@ static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
 		u64 post_lower_ns = swapz_elapsed_ns(lower_end, finalize_end);
 
 		ctx->pipeline_post_lower_wall_ns += post_lower_ns;
-		if (ctx->batch_count || READ_ONCE(ctx->preparation_queued))
-			ctx->accepted_work_lower_idle_post_lower_ns += post_lower_ns;
 	}
 
 	/*
@@ -2705,10 +2392,6 @@ static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
 			       !error && committed == inflight->count);
 	WRITE_ONCE(inflight->active, false);
 	ctx->inflight_count--;
-	submitter_dispatched = inflight->submitter_dispatched;
-	inflight->submitter_dispatched = false;
-	if (ctx->retained_single_tail_deferred)
-		ctx->single_tail_lower_done_seen = true;
 	if (error || committed != inflight->count) {
 		error = error ? error : -EIO;
 		swapz_fail_at(ctx, error, "write",
@@ -2725,11 +2408,8 @@ static int swapz_finalize_inflight_write(struct swapz_dm *ctx, bool wait)
 	 * the idle lane first; with neither (QD1) wake the writers now. The
 	 * unlocked FIFO peek is a hint: either answer is correct.
 	 */
-	/* ID175 runs ACK after swapz_worker() frees the ordered domain. */
-	defer_for_successor =
-		ctx->batch_count || !list_empty(&ctx->incoming);
 	defer = ctx->defer_upper_completions &&
-		(defer_for_successor || submitter_dispatched);
+		(ctx->batch_count || !list_empty(&ctx->incoming));
 	if (!defer)
 		acknowledgements.delivered_ns = ktime_get_ns();
 	for (index = 0; index < inflight->count; ++index) {
@@ -2871,8 +2551,6 @@ static noinline int swapz_lower(struct swapz_dm *ctx, enum req_op op,
 		if (lane_epoch != lane_epoch_before)
 			lane_epoch = 0;
 	}
-	if (op == REQ_OP_WRITE)
-		swapz_end_accepted_lower_idle(ctx, section_start);
 	/* The producer observes only this atomic diagnostic; lower I/O
 	 * completion and mapping publication remain owned by this caller.
 	 * If an inline-steal head left preparation work queued, a real lower
@@ -2979,7 +2657,7 @@ static noinline int swapz_lower(struct swapz_dm *ctx, enum req_op op,
  * without an actual hardware command if the lower queue has no volatile
  * write-back cache. Every actual invocation is accounted separately from
  * physical read/write traffic. A controlled, *pre-submission* failure is
- * supported only for owned null_blk alpha qualification.
+ * supported only for owned null_blk qualification.
  */
 static int swapz_kernel_lower_flush(void *opaque)
 {
@@ -3262,9 +2940,7 @@ static int swapz_lower_read(void *opaque, swapz_u32 block, swapz_u8 blocks,
 	u64 before_ns;
 	int error;
 
-	/* Verification after a WRITE must see the device, not a copy. */
-	if (!ctx->engine.verify_after_write &&
-	    swapz_readahead_serve_one(ctx, block, blocks, destination))
+	if (swapz_readahead_serve_one(ctx, block, blocks, destination))
 		return 0;
 	before_ns = ctx->lower_read_wall_ns;
 	error = swapz_lower(ctx, REQ_OP_READ, block, blocks, destination);
@@ -3543,8 +3219,7 @@ static int swapz_parallel_lower_read(void *opaque, swapz_u32 block,
 
 	if (!swapz_backing_range_valid(ctx, block, blocks))
 		return -ERANGE;
-	if (!ctx->engine.verify_after_write &&
-	    swapz_readahead_serve_one(ctx, block, blocks, destination))
+	if (swapz_readahead_serve_one(ctx, block, blocks, destination))
 		return 0;
 	region.bdev = ctx->backing->bdev;
 	region.sector = swapz_backing_data_sector(ctx, block);
@@ -3671,30 +3346,6 @@ static int swapz_finish_read_slot_range(struct swapz_read_slot *slot)
 	return swapz_engine_seed_read_range(
 		&slot->engine, slot->start_block, slot->extent_blocks,
 		slot->lower_first_block, slot->lower_blocks);
-}
-
-/*
- * Optional diagnostic verification for raw pages, matching the compressed
- * engine's verify-after-write behavior. The raw page has no spare on-media
- * bytes for CRC, so compare a fresh complete lower read to the original
- * data BEFORE swapz_finish_raw publishes mapping authority. This is not an
- * fsync/power-loss guarantee. Disabled in the default performance policy.
- */
-static int swapz_verify_raw_write(struct swapz_dm *ctx, swapz_u32 block,
-				const u8 *original)
-{
-	int error;
-
-	if (!ctx->engine.verify_after_write)
-		return 0;
-	if (!original || ctx->read_page == original)
-		return -EINVAL;
-	error = swapz_lower_read(ctx, block, 1, ctx->read_page);
-	if (error)
-		return error;
-	ctx->engine.write_verify_read_blocks++;
-	return memcmp(ctx->read_page, original, SWAPZ_BLOCK_BYTES) ?
-		-EBADMSG : 0;
 }
 
 static int swapz_copy_bio(struct bio *bio, void *buffer, bool to_bio)
@@ -3874,7 +3525,8 @@ static int swapz_compress_page(struct swapz_dm *ctx, const u8 *input,
 			start = now;
 			candidate = LZ4_compress_fast(
 				transform_scratch, output, SWAPZ_BLOCK_BYTES,
-				SWAPZ_MAX_COMPRESSED, ctx->delta64_lz4_acceleration,
+				SWAPZ_MAX_COMPRESSED,
+				SWAPZ_LZ4_DELTA64_ACCELERATION_DEFAULT,
 				lz4_workmem);
 			now = ktime_get_ns();
 			elapsed = swapz_elapsed_ns(start, now);
@@ -3972,7 +3624,8 @@ ordinary:
 		start = now;
 		candidate = LZ4_compress_fast(
 			transform_scratch, candidate_output, SWAPZ_BLOCK_BYTES,
-			SWAPZ_MAX_COMPRESSED, ctx->delta64_lz4_acceleration,
+			SWAPZ_MAX_COMPRESSED,
+			SWAPZ_LZ4_DELTA64_ACCELERATION_DEFAULT,
 			lz4_workmem);
 		now = ktime_get_ns();
 		elapsed = swapz_elapsed_ns(start, now);
@@ -4039,8 +3692,7 @@ static int swapz_claim_submitter_preparation_locked(
 	/*
 	 * ID169: while a lower WRITE is in flight the bounded background producer
 	 * overlaps preparation with lower service, so leave the descriptor to it.
-	 * Idle-lane admissions keep submitter preparation. No ownership, queue,
-	 * allocation or module-default change; the mapper's fallback is unchanged.
+	 * On an idle device the submitter prepares its own page.
 	 */
 	if (!ctx->submitter_prepare || !ctx->submitter_lanes ||
 	    atomic_read(&ctx->lower_write_active))
@@ -4091,7 +3743,7 @@ static int swapz_claim_submitter_preparation_locked(
  * Fill this task's claimed prepared slot from its still-owned upper BIO:
  * stable RAW snapshot, optional LZ4/delta64 payload and payload CRC, then one
  * terminal READY/ERROR publication. Never publishes a mapping, issues lower
- * I/O or completes a BIO. Shared by ID150 preparation and ID175 dispatch.
+ * I/O or completes a BIO.
  */
 static void swapz_submitter_prepare_payload(struct swapz_dm *ctx,
 					    struct swapz_bio_ref *entry,
@@ -4235,16 +3887,8 @@ static void swapz_submitter_prepare_entry(struct swapz_dm *ctx,
 	 * dm_per_bio_data. Do not dereference entry or prepared below this point.
 	 */
 	atomic_set_release(&entry->preparation_submitter_active, 0);
-	/*
-	 * swapz_map() skipped its admission wake for this descriptor; apply the
-	 * same plain retained/non-retained policy here, after the release store.
-	 */
-	if (ctx->retain_ms) {
-		swapz_note_accepted_lower_idle_wake(ctx);
-		mod_delayed_work(ctx->workqueue, &ctx->worker, 0);
-	} else {
-		queue_delayed_work(ctx->workqueue, &ctx->worker, 0);
-	}
+	/* swapz_map() left the wake for this descriptor to its submitter. */
+	queue_delayed_work(ctx->workqueue, &ctx->worker, 0);
 	/*
 	 * Leave the active count while this task still holds its lane, so the
 	 * count can never exceed the lane count. Returning the lane is the final
@@ -4382,7 +4026,6 @@ static void swapz_preparation_worker(struct work_struct *work)
 				swapz_prepared_put(ctx, prepared);
 				spin_lock_irqsave(&ctx->queue_lock, flags);
 				if (swapz_preparation_owner_wake_allowed(ctx->accepting)) {
-					swapz_note_accepted_lower_idle_wake(ctx);
 					mod_delayed_work(ctx->workqueue, &ctx->worker, 0);
 				}
 				spin_unlock_irqrestore(&ctx->queue_lock, flags);
@@ -4485,7 +4128,6 @@ static void swapz_preparation_worker(struct work_struct *work)
 		swapz_prepared_put(ctx, prepared);
 		spin_lock_irqsave(&ctx->queue_lock, flags);
 		if (swapz_preparation_owner_wake_allowed(ctx->accepting)) {
-			swapz_note_accepted_lower_idle_wake(ctx);
 			mod_delayed_work(ctx->workqueue, &ctx->worker, 0);
 		}
 		spin_unlock_irqrestore(&ctx->queue_lock, flags);
@@ -4734,49 +4376,11 @@ static int swapz_gc_flush(struct swapz_dm *ctx)
 	return error;
 }
 
-static int swapz_gc_move_raw(struct swapz_dm *ctx, swapz_u32 logical,
-			   const struct swapz_map *old)
-{
-	struct swapz_tx *transaction = &ctx->raw_io_transaction;
-	swapz_u8 completed = 0;
-	int error, finish_error;
-
-	if (old->extent_blocks != 1 || old->start_block >= ctx->physical_blocks)
-		return -EUCLEAN;
-	error = swapz_lower_read(ctx, old->start_block, 1, ctx->input_page);
-	if (error)
-		return error;
-	/* Never propagate a corrupted raw page into a new GC location. */
-	error = swapz_verify_raw(&ctx->authority, logical, ctx->input_page);
-	if (error)
-		return error;
-	error = swapz_stage(&ctx->authority, &logical, 1, 1, transaction);
-	if (error)
-		return error;
-	error = swapz_lower_write(ctx, transaction->start_block, 1,
-				ctx->input_page, &completed);
-	if (!error && completed == 1)
-		error = swapz_verify_raw_write(ctx, transaction->start_block,
-					   ctx->input_page);
-	finish_error = swapz_finish_raw(&ctx->authority, transaction, ctx->input_page,
-				      completed, error);
-	if (finish_error && (finish_error != error || ctx->authority.in_flight))
-		swapz_fail_at(ctx, error < 0 ? error : finish_error, "write",
-			      swapz_failure_category(
-				      error < 0 ? error : finish_error),
-			      "gc-raw-finalization");
-	error = swapz_preserve_first_error(error, finish_error);
-	if (!error)
-		ctx->gc_pages++;
-	return error;
-}
-
 /*
  * Evaluate actual authoritative compressed payload BYTES from RAM metadata,
  * rather than treating a live 200-byte record like a live 4096-byte raw
  * page. This is a conservative cost estimate, not a prediction of the
  * optimizer's final physical extent count or actual read amplification.
- * It can be switched to the old count heuristic for matched benchmarks.
  */
 static int swapz_gc_choose_victim(struct swapz_dm *ctx, swapz_u32 *victim)
 {
@@ -4837,17 +4441,7 @@ static int swapz_gc_choose_victim(struct swapz_dm *ctx, swapz_u32 *victim)
 		if (ctx->authority.gc_reserve_missing &&
 		    count >= SWAPZ_SEGMENT_BLOCKS)
 			continue;
-		switch (ctx->gc_cost_policy) {
-		case 0:
-			score = count;
-			break;
-		case 1:
-			score = ctx->gc_scores[segment];
-			break;
-		default:
-			score = ctx->gc_io_scores[segment];
-			break;
-		}
+		score = ctx->gc_io_scores[segment];
 		if (swapz_gc_prefer(score, count, best, best_count)) {
 			best = score;
 			best_count = count;
@@ -4880,9 +4474,6 @@ static int swapz_gc_relocate_one(struct swapz_dm *ctx, swapz_u32 victim,
 		u8 *bytes = ctx->gc_bytes_store +
 			    (size_t)ctx->gc_count * SWAPZ_BLOCK_BYTES;
 
-		/* Verification after WRITE works on single pages only. */
-		if (!ctx->engine.bulk_enabled || ctx->engine.verify_after_write)
-			return swapz_gc_move_raw(ctx, logical, &snapshot);
 		if (snapshot.extent_blocks != 1)
 			return -EUCLEAN;
 		error = swapz_lower_read(ctx, snapshot.start_block, 1, bytes);
@@ -5379,13 +4970,7 @@ static void swapz_window_admit_clock(struct swapz_dm *ctx)
 	/* Serialized worker: do not refresh the start for later records. */
 	if (!ctx->batch_count)
 		ctx->window_first_ns = ktime_get_ns();
-	/* The newly staged WRITE follows and invalidates any earlier READ. */
-	ctx->retained_post_pack_read_boundary = false;
 }
-
-static void swapz_account_single_tail_terminal(struct swapz_dm *ctx,
-					       bool companion,
-					       bool deadline);
 
 static int swapz_flush_window(struct swapz_dm *ctx)
 {
@@ -5393,43 +4978,8 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 	swapz_u8 committed = 0, index, count = ctx->batch_count;
 	swapz_u8 gc_attempts = 0;
 	bool needs_fua = false;
-	bool packed_close = ctx->next_window_close == SWAPZ_CLOSE_PACK_READY;
-	enum swapz_pack_close_cause pack_close_cause =
-		ctx->next_pack_close_cause;
-	enum swapz_burst_close_site burst_close_site =
-		ctx->next_burst_close_site;
-	swapz_u8 burst_close_target = ctx->next_burst_close_target;
-	swapz_u8 tail_target_at_close = ctx->retained_tail_target;
-	bool win1_pack_tail_target = count == 1U && packed_close &&
-		ctx->retained_tail_target == 1U;
-	bool win1_pack_read_bypass = count == 1U && packed_close &&
-		!ctx->retained_tail_target && ctx->retained_window_read_bypasses;
-	bool win1_pack_wave_interrupted = count == 1U && packed_close &&
-		!ctx->retained_tail_target && !ctx->retained_window_read_bypasses &&
-		ctx->retained_wave_interrupted;
-	bool accepted_burst_extended = ctx->accepted_burst_pack_ready;
 	enum swapz_window_close_reason close_reason = ctx->next_window_close;
-	swapz_u8 planning_read_cap = ctx->engine.max_read_blocks_per_record;
 	u64 end_ns, open_age_ns, section_start;
-	bool interrupted_close =
-		close_reason == SWAPZ_CLOSE_ZERO ||
-		close_reason == SWAPZ_CLOSE_DUPLICATE ||
-		close_reason == SWAPZ_CLOSE_RAW ||
-		close_reason == SWAPZ_CLOSE_READ_CONFLICT ||
-		close_reason == SWAPZ_CLOSE_READ_UNRELATED;
-	bool ordering_boundary =
-		close_reason == SWAPZ_CLOSE_FUA ||
-		close_reason == SWAPZ_CLOSE_PREFLUSH ||
-		close_reason == SWAPZ_CLOSE_DISCARD ||
-		close_reason == SWAPZ_CLOSE_SHUTDOWN ||
-		close_reason == SWAPZ_CLOSE_OTHER;
-	bool hard_boundary =
-		ordering_boundary ||
-		close_reason == SWAPZ_CLOSE_DEADLINE ||
-		close_reason == SWAPZ_CLOSE_IDLE ||
-		close_reason == SWAPZ_CLOSE_QUANTUM;
-	bool chain_continues;
-	bool deferred_single_tail = ctx->retained_single_tail_deferred;
 	bool async_submitted = false;
 	bool recoverable_gc_error = false;
 	bool async_detach_ready;
@@ -5437,66 +4987,17 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 	int error = 0;
 
 	/*
-	 * An empty flush cannot form another physical run. Preserve the original
-	 * drain boundary for empty barriers/reads; a nonempty write window decides
-	 * below whether the depth=2 diagnostic can safely append one more run.
+	 * An empty flush cannot form another physical run. It is the drain
+	 * boundary for barriers and READs.
 	 */
 	if (!count && swapz_has_inflight(ctx)) {
 		error = swapz_finalize_all_inflight(ctx, true);
 		if (error)
 			return error;
 	}
-	/*
-	 * Learned singleton bypass describes one uninterrupted admission stream.
-	 * Explicit ordering boundaries end that stream even when they carry no
-	 * data window, while ordinary IDLE/DEADLINE closes intentionally retain
-	 * the learned QD1 behavior.
-	 */
-	if (ordering_boundary) {
-		ctx->singleton_deadline_streak = 0;
-		ctx->singleton_fast_close = false;
-		ctx->retained_wave_read_seen = false;
-	}
-	if (deferred_single_tail && (count || hard_boundary)) {
-		if (count == 1U && close_reason == SWAPZ_CLOSE_DEADLINE) {
-			ctx->win1_deadline_deferred_tail++;
-			swapz_account_single_tail_terminal(ctx, false, true);
-		} else if (count == 1U && close_reason == SWAPZ_CLOSE_IDLE) {
-			ctx->win1_idle_deferred_tail++;
-			swapz_account_single_tail_terminal(ctx, false, false);
-		} else {
-			ctx->single_tail_other_clears++;
-			swapz_account_single_tail_terminal(ctx, false, false);
-		}
-		ctx->retained_single_tail_deferred = false;
-	}
-
-	/*
-	 * An empty flush is not a committed write window. In particular, a READ
-	 * or zero-page immediately after PACK_READY must not erase the serviced
-	 * chain before the ordered worker can observe already-accepted followers.
-	 * Real ordering barriers still terminate scheduling evidence.
-	 */
+	/* An empty flush is not a committed write window. */
 	if (!count) {
-		if (hard_boundary) {
-			swapz_end_accepted_lower_idle(ctx, ktime_get_ns());
-			if (!swapz_has_inflight(ctx))
-				ctx->single_pack_deferred = false;
-			ctx->accepted_burst_pack_ready = false;
-			ctx->retained_tail_target = 0;
-			ctx->pack_close_pending_tail_sample = false;
-			ctx->retained_chain_completed = 0;
-			ctx->retained_window_read_bypasses = 0;
-			ctx->retained_wave_interrupted = false;
-			ctx->retained_wave_read_seen = false;
-		} else if (ctx->retain_ms && interrupted_close &&
-			   ctx->worker_has_immediate_followup) {
-			ctx->retained_wave_interrupted = true;
-		}
 		ctx->next_window_close = SWAPZ_CLOSE_UNKNOWN;
-		ctx->next_pack_close_cause = SWAPZ_PACK_CLOSE_NONE;
-		ctx->next_burst_close_site = SWAPZ_BURST_CLOSE_NONE;
-		ctx->next_burst_close_target = 0;
 		ctx->window_first_ns = 0;
 		return 0;
 	}
@@ -5509,46 +5010,8 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 	atomic_set(&ctx->preparation_tail_credit, 0);
 	ctx->work_conserving_window = false;
 
-	/*
-	 * DUPLICATE/FULL flush older writes before the current WRITE continues.
-	 * ZERO/RAW continue a chain only when a later BIO was already accepted.
-	 * PACK_READY is always a serviced chain. Only PACK_READY requests a
-	 * post-I/O admitted-tail sample; the other cases are service evidence,
-	 * not permission to infer a future burst width.
-	 */
-	chain_continues = ctx->retain_ms &&
-		(packed_close ||
-		 close_reason == SWAPZ_CLOSE_DUPLICATE ||
-		 close_reason == SWAPZ_CLOSE_FULL ||
-		 ((close_reason == SWAPZ_CLOSE_ZERO ||
-		   close_reason == SWAPZ_CLOSE_RAW) &&
-		  ctx->worker_has_immediate_followup));
-	ctx->single_pack_deferred = false;
-	ctx->accepted_burst_pack_ready = false;
-	ctx->retained_tail_target = 0;
-	/* A real multi-record window disproves isolated closed-loop behavior.
-	 * Before bypass is learned, any non-deadline singleton also breaks the
-	 * consecutive-deadline evidence chain. Learned singleton fast-close
-	 * persists across its own ordinary idle closes until concurrency appears. */
-	if (count > 1U) {
-		ctx->singleton_deadline_streak = 0;
-		ctx->singleton_fast_close = false;
-	} else if (count == 1U &&
-		   ctx->next_window_close != SWAPZ_CLOSE_DEADLINE &&
-		   !ctx->singleton_fast_close) {
-		ctx->singleton_deadline_streak = 0;
-	}
-	/* Measure BEFORE any dm_io, GC, verification or lower FUA. */
+	/* Measure BEFORE any dm_io, GC or lower FUA. */
 	end_ns = ktime_get_ns();
-	swapz_end_accepted_lower_idle(ctx, end_ns);
-	/* The timer can only be armed by opted-in retained windows.
-	 * Nonretained singleton windows have no callback to synchronize,
-	 * so avoid a needless hrtimer_cancel() on every physical WRITE.
-	 * With retention enabled, cancellation remains synchronous and
-	 * outside queue_lock because the callback takes that lock.
-	 * Shutdown/free retain unconditional cancellation. */
-	if (swapz_window_timer_enabled(ctx->retain_ms))
-		hrtimer_cancel(&ctx->retention_timer);
 	open_age_ns = ctx->window_first_ns && end_ns >= ctx->window_first_ns ?
 		end_ns - ctx->window_first_ns : 0;
 	ctx->window_first_ns = 0;
@@ -5563,62 +5026,7 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 		ctx->window_age_gt_1000us++;
 	ctx->window_close_reasons[close_reason]++;
 	ctx->next_window_close = SWAPZ_CLOSE_UNKNOWN;
-	if (packed_close) {
-		switch (pack_close_cause) {
-		case SWAPZ_PACK_CLOSE_TAIL_TARGET:
-			ctx->pack_close_tail_target++;
-			if (count <= 4U)
-				ctx->pack_close_tail_target_le4++;
-			switch (tail_target_at_close) {
-			case 2U:
-				ctx->pack_close_tail_target_2++;
-				break;
-			case 3U:
-				ctx->pack_close_tail_target_3++;
-				break;
-			case 4U:
-				ctx->pack_close_tail_target_4++;
-				break;
-			default:
-				break;
-			}
-			break;
-		case SWAPZ_PACK_CLOSE_BURST_TARGET:
-			ctx->pack_close_burst_target++;
-			if (burst_close_site == SWAPZ_BURST_CLOSE_ADMISSION)
-				ctx->pack_close_burst_admission++;
-			else if (burst_close_site == SWAPZ_BURST_CLOSE_WORKER)
-				ctx->pack_close_burst_worker++;
-			if (burst_close_target <= 4U)
-				ctx->pack_close_burst_target_le4++;
-			else if (burst_close_target <= 8U)
-				ctx->pack_close_burst_target_5_8++;
-			else if (burst_close_target <= 16U)
-				ctx->pack_close_burst_target_9_16++;
-			else
-				ctx->pack_close_burst_target_17_64++;
-			if (count <= 4U)
-				ctx->pack_close_burst_count_le4++;
-			else if (count <= 8U)
-				ctx->pack_close_burst_count_5_8++;
-			else if (count <= 16U)
-				ctx->pack_close_burst_count_9_16++;
-			else
-				ctx->pack_close_burst_count_17_64++;
-			if (burst_close_target && count > burst_close_target)
-				ctx->pack_close_burst_overshoot++;
-			break;
-		case SWAPZ_PACK_CLOSE_SERVICE_DRY:
-			ctx->pack_close_service_dry++;
-			break;
-		default:
-			break;
-		}
-	}
-	ctx->next_pack_close_cause = SWAPZ_PACK_CLOSE_NONE;
-	ctx->next_burst_close_site = SWAPZ_BURST_CLOSE_NONE;
-	ctx->next_burst_close_target = 0;
-	/* An independent READ can fail while older writes are only prepared.
+	/* The target can fail while older writes are only prepared.
 	 * Complete their original owners once, without ordering/staging or
 	 * submitting any unpublished bytes after the target has failed. */
 	if (smp_load_acquire(&ctx->failed)) {
@@ -5629,14 +5037,6 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 			swapz_complete(ctx->batch[index].bio, error);
 		goto accounted;
 	}
-	/* The accepted-burst experiment may aggregate many logical records
-	 * without waiting for future arrivals. Keep that lower-run opportunity,
-	 * but cap only ITS write planner to at most two cold read blocks per
-	 * record. Runtime reads retain the target's configured policy. */
-	if (accepted_burst_extended && !planning_read_cap) {
-		planning_read_cap = 2U;
-		ctx->accepted_burst_read_caps++;
-	}
 	section_start = ktime_get_ns();
 	swapz_order_window(ctx);
 	ctx->window_sort_wall_ns +=
@@ -5644,36 +5044,19 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 	for (index = 0; index < count; ++index)
 		if (ctx->batch[index].bio->bi_opf & REQ_FUA)
 			needs_fua = true;
-	/*
-	 * ID175: a submitter-owned lone WRITE runs inside ->map, where a lower BIO
-	 * is only queued until ->map returns. It must detach; it can never wait.
-	 */
 	async_detach_ready =
 		ctx->async_prepare && READ_ONCE(ctx->accepting) &&
-		(count > SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS ||
-		 READ_ONCE(ctx->preparation_queued) > 0U ||
-		 ctx->submitter_dispatch_active) &&
-		!needs_fua && ctx->engine.bulk_enabled &&
-		!ctx->engine.verify_after_write &&
+		(count > SWAPZ_WINDOW_DETACH_MIN_RECORDS ||
+		 READ_ONCE(ctx->preparation_queued) > 0U) &&
+		!needs_fua &&
 		(close_reason == SWAPZ_CLOSE_FULL ||
 		 close_reason == SWAPZ_CLOSE_DUPLICATE ||
 		 close_reason == SWAPZ_CLOSE_QUANTUM ||
-		 close_reason == SWAPZ_CLOSE_IDLE ||
-		 close_reason == SWAPZ_CLOSE_DEADLINE ||
-		 close_reason == SWAPZ_CLOSE_PACK_READY);
-	/*
-	 * The read-bypass guard is fixed after the two-host A/B showed no service
-	 * benefit from relaxing it. Keep passive pressure attribution, but do not
-	 * carry an alternate scheduling branch in production.
-	 */
-	if (async_detach_ready && ctx->retained_window_read_bypasses &&
-	    swapz_has_inflight(ctx))
-		ctx->pipeline_read_bypass_skips++;
+		 close_reason == SWAPZ_CLOSE_IDLE);
 
 	if (swapz_has_inflight(ctx)) {
 		struct swapz_inflight_write *head = swapz_inflight_head_slot(ctx);
-		bool k1_ready_wait = SWAPZ_WRITE_PIPELINE_DEPTH == 1U && count &&
-			head && !completion_done(&head->lower_done);
+		bool k1_ready_wait = head && !completion_done(&head->lower_done);
 		u64 wait_before = ctx->pipeline_finalize_wait_wall_ns;
 
 		error = swapz_finalize_all_inflight(ctx, true);
@@ -5686,14 +5069,8 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 			ctx->k1_ready_wait_max_records =
 				max_t(u64, ctx->k1_ready_wait_max_records, count);
 			switch (close_reason) {
-			case SWAPZ_CLOSE_PACK_READY:
-				ctx->k1_ready_wait_pack_ready++;
-				break;
 			case SWAPZ_CLOSE_FULL:
 				ctx->k1_ready_wait_full++;
-				break;
-			case SWAPZ_CLOSE_DEADLINE:
-				ctx->k1_ready_wait_deadline++;
 				break;
 			case SWAPZ_CLOSE_FUA:
 			case SWAPZ_CLOSE_PREFLUSH:
@@ -5710,15 +5087,13 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 			goto commit_done;
 	}
 	/*
-	 * Only a complete multi-record window with no hard immediate fence and no
-	 * read bypass is detached. If geometry yields only a prefix, complete that
-	 * prefix synchronously and keep the existing retry path for the remainder.
+	 * Only a complete multi-record window with no hard immediate fence is
+	 * detached. If geometry yields only a prefix, complete that prefix
+	 * synchronously and keep the existing retry path for the remainder.
 	 */
-	if (async_detach_ready &&
-	    (!ctx->retained_window_read_bypasses || !swapz_has_inflight(ctx))) {
+	if (async_detach_ready) {
 		struct swapz_inflight_write *inflight =
 			swapz_inflight_tail_slot(ctx);
-		swapz_u8 prior_inflight_count = ctx->inflight_count;
 		swapz_u8 prepared = 0;
 		u64 plan_before = ctx->engine.plan_wall_ns;
 		u64 pack_before = ctx->engine.pack_wall_ns;
@@ -5732,7 +5107,7 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 		inflight->commit_start_ns = prepare_start;
 		error = swapz_engine_prepare_batched_run(
 			&ctx->engine, ctx->planned, count, &inflight->run,
-			&prepared, planning_read_cap);
+			&prepared);
 		prepare_elapsed = swapz_elapsed_ns(prepare_start, ktime_get_ns());
 		ctx->engine_plan_wall_ns +=
 			ctx->engine.plan_wall_ns - plan_before;
@@ -5746,26 +5121,14 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 				committed = count; /* ownership detached, not ACKed */
 				async_submitted = true;
 				detached_inflight = inflight;
-				inflight->submitter_dispatched =
-					ctx->submitter_dispatch_active;
 			} else {
 				u64 complete_start = ktime_get_ns();
+				swapz_u8 aborted = 0;
 				int complete_error;
 
-				if (prior_inflight_count)
-					complete_error =
-						swapz_engine_abort_batched_run_tail(
-							&ctx->engine,
-							&inflight->run);
-				else {
-					swapz_u8 aborted = 0;
-
-					complete_error =
-						swapz_engine_complete_batched_run(
-							&ctx->engine,
-							&inflight->run, 0,
-							error, &aborted);
-				}
+				complete_error = swapz_engine_complete_batched_run(
+					&ctx->engine, &inflight->run, 0, error,
+					&aborted);
 				ctx->window_commit_nonio_wall_ns +=
 					prepare_elapsed +
 					swapz_elapsed_ns(complete_start,
@@ -5781,21 +5144,6 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 			u64 complete_start;
 			int io_error;
 
-			if (prior_inflight_count) {
-				int older_error =
-					swapz_finalize_all_inflight(ctx, true);
-
-				if (older_error) {
-					swapz_u8 aborted = 0;
-					int cleanup = swapz_engine_complete_batched_run(
-						&ctx->engine, &inflight->run, 0,
-						older_error, &aborted);
-
-					error = swapz_preserve_first_error(older_error,
-									 cleanup);
-					goto commit_done;
-				}
-			}
 			ctx->engine.submitted_blocks += inflight->run.blocks;
 			/* ID178: a successful prepared prefix is a foreground run,
 			 * not a GC/metadata foreign WRITE; it began sealing at
@@ -5824,28 +5172,10 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 					error = -EUCLEAN;
 			}
 		}
-		if (error == -ENOSPC && prior_inflight_count) {
-			int older_error = swapz_finalize_all_inflight(ctx, true);
-
-			if (older_error) {
-				error = older_error;
-				goto commit_done;
-			}
-		}
 		if (error && error != -ENOSPC)
 			goto commit_done;
 		if (error == -ENOSPC)
 			error = 0; /* existing loop/GC path retries unchanged */
-	}
-	/*
-	 * ID175 eligibility proved one open-segment extent with no GC, segment
-	 * recycle, FUA or in-flight predecessor. The synchronous loop below would
-	 * wait for lower I/O queued behind this very ->map call: fail closed.
-	 */
-	if (ctx->submitter_dispatch_active && !async_submitted && !error) {
-		WARN_ON_ONCE(1);
-		error = -EUCLEAN;
-		goto commit_done;
 	}
 	if (async_submitted || count != 4U || committed)
 		WRITE_ONCE(ctx->sync4_last_done_ns, 0);
@@ -5873,10 +5203,9 @@ static int swapz_flush_window(struct swapz_dm *ctx)
 		 * already-authoritative data and are not part of this upper FUA.
 		 */
 		ctx->prepublication_fua = needs_fua;
-		error = swapz_engine_write_window_batched_read_cap(&ctx->engine,
+		error = swapz_engine_write_window_batched(&ctx->engine,
 				ctx->planned + committed,
-				count - committed, &succeeded,
-				planning_read_cap);
+				count - committed, &succeeded);
 		ctx->prepublication_fua = false;
 		commit_end = ktime_get_ns();
 		/*
@@ -6052,560 +5381,20 @@ accounted:
 	if (count == 1) {
 		ctx->one_page_windows++;
 		ctx->one_page_close_reasons[close_reason]++;
-		if (close_reason == SWAPZ_CLOSE_PACK_READY) {
-			if (win1_pack_tail_target)
-				ctx->win1_pack_tail_target++;
-			else if (win1_pack_read_bypass)
-				ctx->win1_pack_read_bypass++;
-			else if (win1_pack_wave_interrupted)
-				ctx->win1_pack_wave_interrupted++;
-		}
 	}
 	ctx->batch_count = 0;
-	/* Post-PACK READ evidence belongs to the staged tail just flushed;
-	 * a distinct successful-READ wave mark has chain-scoped lifetime. */
-	ctx->retained_post_pack_read_boundary = false;
-	/* Carry READ proof only across a continuing, successful WRITE chain. */
-	if (error || committed != count || !chain_continues)
-		ctx->retained_wave_read_seen = false;
 	if (error || committed != count) {
-		ctx->retained_chain_completed = 0;
-		ctx->pack_close_pending_tail_sample = false;
-		ctx->retained_window_read_bypasses = 0;
-		ctx->retained_wave_interrupted = false;
 		if (!recoverable_gc_error || (needs_fua && committed))
 			swapz_fail(ctx, error ? error : -EIO);
 		return error ? error : -EIO;
 	}
-	if (chain_continues) {
-		unsigned int chain = packed_close ?
-			count : (unsigned int)ctx->retained_chain_completed + count;
-
-		ctx->retained_chain_completed = (swapz_u8)min_t(
-			unsigned int, chain, ctx->max_window);
-		ctx->pack_close_pending_tail_sample = packed_close;
-	} else {
-		ctx->retained_chain_completed = 0;
-		ctx->pack_close_pending_tail_sample = false;
-	}
-	/*
-	 * READ service evidence belongs to the write window that was just
-	 * committed. Never carry it into the next nonempty window: stale bypass
-	 * evidence can otherwise authorize a false service-dry close or block a
-	 * K=1 detach before the new window has serviced any READ. Empty flushes
-	 * returned above retain their separate boundary semantics.
-	 */
-	ctx->retained_window_read_bypasses = 0;
-	if (!ctx->retain_ms || hard_boundary ||
-	    (packed_close && !ctx->worker_has_immediate_followup)) {
-		ctx->retained_wave_interrupted = false;
-	} else if (interrupted_close &&
-		   (ctx->worker_has_immediate_followup ||
-		    close_reason == SWAPZ_CLOSE_DUPLICATE)) {
-		ctx->retained_wave_interrupted = true;
-	}
 	return 0;
 }
 
-static int swapz_raw_write(struct swapz_dm *ctx, struct bio *bio, swapz_u32 logical)
-{
-	struct swapz_tx *transaction = &ctx->raw_io_transaction;
-	swapz_u8 completed = 0;
-	int error, finish_error;
-
-	error = swapz_copy_bio_accounted(bio, ctx->input_page, false,
-					 &ctx->ordered_write_copy_wall_ns,
-					 &ctx->ordered_write_copy_bytes);
-	if (error)
-		return error;
-	error = swapz_stage(&ctx->authority, &logical, 1, 1, transaction);
-	if (error == -ENOSPC) {
-		/* GC may use input_page, so recopy the still-owned upper BIO
-		 * after victim relocation, before writing a raw replacement. */
-		error = swapz_gc_compact_one(ctx);
-		if (error)
-			return error;
-		error = swapz_copy_bio_accounted(bio, ctx->input_page, false,
-					 &ctx->ordered_write_copy_wall_ns,
-					 &ctx->ordered_write_copy_bytes);
-		if (error)
-			return error;
-		error = swapz_stage(&ctx->authority, &logical, 1, 1, transaction);
-	}
-	if (error)
-		return error;
-	/*
-	 * Any GC needed to obtain this reservation has finished. Apply FUA only
-	 * to the actual foreground RAW lower write, never to GC relocation I/O.
-	 */
-	ctx->prepublication_fua = !!(bio->bi_opf & REQ_FUA);
-	error = swapz_lower_write(ctx, transaction->start_block, 1, ctx->input_page,
-				&completed);
-	ctx->prepublication_fua = false;
-	if (!error && completed == 1)
-		error = swapz_verify_raw_write(ctx, transaction->start_block,
-					   ctx->input_page);
-	finish_error = swapz_finish_raw(&ctx->authority, transaction, ctx->input_page,
-				      completed, error);
-	error = swapz_preserve_first_error(error, finish_error);
-	if (!error) {
-		ctx->raw_pages++;
-		ctx->logical_write_bytes += SWAPZ_BLOCK_BYTES;
-	}
-	return error;
-}
-
-/*
- * Refresh only from BIOs already admitted under queue_lock. This never waits
- * for a future arrival and never moves ownership; it closes the stale-snapshot
- * gap while preparation/copy/LZ4 work was running on the ordered worker.
- */
-static void swapz_refresh_accepted_followup(struct swapz_dm *ctx)
-{
-	unsigned long flags;
-
-	if (ctx->worker_has_immediate_followup)
-		return;
-	spin_lock_irqsave(&ctx->queue_lock, flags);
-	if (!list_empty(&ctx->incoming))
-		ctx->worker_has_immediate_followup = true;
-	spin_unlock_irqrestore(&ctx->queue_lock, flags);
-	if (ctx->worker_has_immediate_followup) {
-		ctx->singleton_deadline_streak = 0;
-		ctx->singleton_fast_close = false;
-	}
-}
-
-static bool swapz_plain_retained_write(const struct bio *bio)
+static bool swapz_plain_write(const struct bio *bio)
 {
 	return bio_op(bio) == REQ_OP_WRITE && bio_sectors(bio) &&
 		!(bio->bi_opf & (REQ_PREFLUSH | REQ_FUA));
-}
-
-static bool swapz_local_head_is_plain_write(const struct list_head *local)
-{
-	struct swapz_bio_ref *entry;
-
-	if (list_empty(local))
-		return false;
-	entry = list_first_entry(local, struct swapz_bio_ref, list);
-	return swapz_plain_retained_write(entry->bio);
-}
-static void swapz_reset_single_tail_observation(struct swapz_dm *ctx)
-{
-	ctx->single_tail_deferred_start_ns = 0;
-	ctx->single_tail_lower_done_seen = false;
-	ctx->single_tail_read_bypass_seen = false;
-}
-
-static void swapz_account_single_tail_terminal(struct swapz_dm *ctx,
-					       bool companion,
-					       bool deadline)
-{
-	u64 now = ktime_get_ns();
-	u64 elapsed = ctx->single_tail_deferred_start_ns &&
-		now >= ctx->single_tail_deferred_start_ns ?
-		now - ctx->single_tail_deferred_start_ns : 0;
-	u64 *le250, *to500, *to1000, *gt1000;
-
-	if (!companion && !deadline) {
-		swapz_reset_single_tail_observation(ctx);
-		return;
-	}
-	if (companion) {
-		le250 = &ctx->single_tail_companion_age_le250us;
-		to500 = &ctx->single_tail_companion_age_251_500us;
-		to1000 = &ctx->single_tail_companion_age_501_1000us;
-		gt1000 = &ctx->single_tail_companion_age_gt1000us;
-		if (ctx->single_tail_lower_done_seen)
-			ctx->single_tail_companion_after_lower_done++;
-		if (ctx->single_tail_read_bypass_seen)
-			ctx->single_tail_companion_after_read_bypass++;
-		if (ctx->single_tail_lower_done_seen &&
-		    ctx->single_tail_read_bypass_seen)
-			ctx->single_tail_companion_after_both++;
-	} else {
-		le250 = &ctx->single_tail_deadline_age_le250us;
-		to500 = &ctx->single_tail_deadline_age_251_500us;
-		to1000 = &ctx->single_tail_deadline_age_501_1000us;
-		gt1000 = &ctx->single_tail_deadline_age_gt1000us;
-		if (ctx->single_tail_lower_done_seen)
-			ctx->single_tail_deadline_after_lower_done++;
-		if (ctx->single_tail_read_bypass_seen)
-			ctx->single_tail_deadline_after_read_bypass++;
-		if (ctx->single_tail_lower_done_seen &&
-		    ctx->single_tail_read_bypass_seen)
-			ctx->single_tail_deadline_after_both++;
-	}
-	if (elapsed <= 250000ULL)
-		(*le250)++;
-	else if (elapsed <= 500000ULL)
-		(*to500)++;
-	else if (elapsed <= 1000000ULL)
-		(*to1000)++;
-	else {
-		(*gt1000)++;
-		if (companion) {
-			if (elapsed <= 1250000ULL)
-				ctx->single_tail_companion_age_1001_1250us++;
-			else if (elapsed <= 1500000ULL)
-				ctx->single_tail_companion_age_1251_1500us++;
-			else if (elapsed <= 1750000ULL)
-				ctx->single_tail_companion_age_1501_1750us++;
-			else
-				ctx->single_tail_companion_age_gt1750us++;
-		}
-	}
-	swapz_reset_single_tail_observation(ctx);
-}
-
-static void swapz_note_single_tail_read_bypass(struct swapz_dm *ctx)
-{
-	if (ctx->retained_single_tail_deferred)
-		ctx->single_tail_read_bypass_seen = true;
-}
-
-/*
- * The post-PACK sampler observes accepted READs without servicing them.
- * Skip only a complete independent page READ: earlier staged or queued
- * same-page WRITEs and ordering/authority fences must remain boundaries.
- * Queue scanning is serialized under queue_lock after K=1 finalization.
- */
-static bool swapz_tail_read_is_independent_locked(
-		const struct swapz_dm *ctx, const struct bio *bio,
-		const swapz_u32 *queued_writes, swapz_u8 queued_count)
-{
-	swapz_u32 logical;
-	swapz_u8 index;
-
-	if (!ctx->retain_ms || bio_op(bio) != REQ_OP_READ ||
-	    bio_sectors(bio) != SWAPZ_SECTORS ||
-	    (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)) ||
-	    !READ_ONCE(ctx->accepting) || READ_ONCE(ctx->failed) ||
-	    ctx->authority.in_flight || ctx->authority.batch_replaying ||
-	    ctx->authority.batch_pending || swapz_has_inflight(ctx))
-		return false;
-	logical = (swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
-	for (index = 0; index < ctx->batch_count; ++index)
-		if (ctx->batch[index].logical == logical)
-			return false;
-	for (index = 0; index < queued_count; ++index)
-		if (queued_writes[index] == logical)
-			return false;
-	return true;
-}
-
-static void swapz_sample_pack_tail_locked(struct swapz_dm *ctx,
-					  struct list_head *local)
-{
-	struct swapz_bio_ref *entry;
-	swapz_u32 queued_writes[SWAPZ_MAX_RECORDS];
-	unsigned int scanned_bios = 0;
-	swapz_u8 staged_tail = 0;
-	swapz_u8 queued_tail = 0;
-	swapz_u8 tail;
-	swapz_u8 room;
-	bool prefix_open = true;
-	bool saw_independent_read = false;
-	bool scan_truncated = false;
-
-	/*
-	 * Sample only after a real PACK_READY lower write. Sampling before the
-	 * first lower I/O observes thread-submission gaps rather than a stable
-	 * accepted tail and can pin QD8/QD32 to a transient four-record prefix.
-	 */
-	if (!ctx->pack_close_pending_tail_sample)
-		return;
-	/*
-	 * A detached K=1 PACK_READY close has not reached a stable tail until
-	 * its lower run is finalized and its upper BIO completions are delivered.
-	 * Preserve the sample across interim worker passes.
-	 */
-	if (swapz_has_inflight(ctx))
-		return;
-	room = ctx->retained_chain_completed < ctx->max_window ?
-		ctx->max_window - ctx->retained_chain_completed : 0;
-	/*
-	 * Followers already in batch[] were admitted while the older K=1 run was
-	 * still in flight. They are stable evidence of the same burst width, but
-	 * not by themselves proof of a terminal tail: bio_endio() has only just
-	 * released the older writers, which may immediately submit again.
-	 */
-	if (ctx->batch_count && room) {
-		staged_tail = min_t(swapz_u8, ctx->batch_count, room);
-		room -= staged_tail;
-	}
-	/*
-	 * local is older than incoming. Count the complete plain-WRITE prefix in
-	 * that order. These queued followers prove that the post-completion
-	 * admission gap has ended; they are intentionally kept distinct from the
-	 * pre-completion batch[] prefix.
-	 */
-	if (local) {
-		list_for_each_entry(entry, local, list) {
-			if (!room)
-				break;
-			if (scanned_bios++ >= SWAPZ_WORK_QUANTUM_BIOS) {
-				scan_truncated = true;
-				break;
-			}
-			if (!swapz_plain_retained_write(entry->bio)) {
-				if (swapz_tail_read_is_independent_locked(
-						ctx, entry->bio,
-						queued_writes, queued_tail)) {
-					saw_independent_read = true;
-					continue;
-				}
-				prefix_open = false;
-				break;
-			}
-			queued_writes[queued_tail] =
-				(swapz_u32)(entry->bio->bi_iter.bi_sector /
-					    SWAPZ_SECTORS);
-			queued_tail++;
-			room--;
-		}
-	}
-	if (prefix_open && room && !scan_truncated) {
-		list_for_each_entry(entry, &ctx->incoming, list) {
-			if (!room)
-				break;
-			if (scanned_bios++ >= SWAPZ_WORK_QUANTUM_BIOS) {
-				scan_truncated = true;
-				break;
-			}
-			if (!swapz_plain_retained_write(entry->bio)) {
-				if (swapz_tail_read_is_independent_locked(
-						ctx, entry->bio,
-						queued_writes, queued_tail)) {
-					saw_independent_read = true;
-					continue;
-				}
-				prefix_open = false;
-				break;
-			}
-			queued_writes[queued_tail] =
-				(swapz_u32)(entry->bio->bi_iter.bi_sector /
-					    SWAPZ_SECTORS);
-			queued_tail++;
-			room--;
-		}
-	}
-	tail = staged_tail + queued_tail;
-	ctx->pack_tail_samples++;
-	if (!tail)
-		ctx->pack_tail_zero_idle++;
-	else if (tail == 1U)
-		ctx->pack_tail_one_idle++;
-	else
-		ctx->pack_tail_many_idle++;
-
-	/* A later sample supersedes any still-open deferred singleton. Account
-	 * that old lifecycle before starting a new one so cumulative counters
-	 * conserve exactly at quiescent boundaries. */
-	if (ctx->retained_single_tail_deferred) {
-		ctx->single_tail_other_clears++;
-		ctx->retained_single_tail_deferred = false;
-		swapz_account_single_tail_terminal(ctx, false, false);
-	}
-	if (tail) {
-		swapz_u8 old_target = ctx->retained_burst_target;
-
-		/*
-		 * Only batch[] is known to have been admitted before the just-finished
-		 * K=1 generation completed. local/incoming can already contain BIOs
-		 * resubmitted by those completed writers, so adding queued_tail to the
-		 * completed count can still learn a target above live closed-loop QD.
-		 */
-		ctx->retained_burst_target = swapz_window_grow_burst_target(
-			ctx->retained_burst_target, ctx->retained_chain_completed,
-			staged_tail, ctx->max_window);
-		if (ctx->retained_burst_target != old_target)
-			ctx->burst_target_grows++;
-		if (tail == 1U) {
-			ctx->retained_tail_target = 0;
-			ctx->single_tail_deferrals++;
-			ctx->single_tail_deferred_start_ns = ktime_get_ns();
-			ctx->single_tail_lower_done_seen = false;
-			ctx->single_tail_read_bypass_seen = false;
-			ctx->retained_single_tail_deferred = true;
-		} else {
-			/* A staged-only pure-WRITE prefix may be joined by writers
-			 * released by the just-finalized K=1 run, so queued follower
-			 * evidence still protects the four-record floor. A serviced READ
-			 * or accepted non-WRITE boundary proves a finite mixed tail.
-			 * Earlier successful READ evidence is allowed only for this
-			 * continuing chain with a current queued WRITE follower;
-			 * staged-only residues retain the four-record floor. */
-			bool mixed_wave = !prefix_open || saw_independent_read ||
-				(queued_tail && ctx->retained_wave_read_seen);
-
-			ctx->retained_tail_target = scan_truncated ? 0 :
-				swapz_window_sampled_tail_target(
-					tail, queued_tail, mixed_wave);
-			if (swapz_window_pure_write_below_burst(
-				    mixed_wave, ctx->retained_tail_target,
-				    ctx->retained_burst_target))
-				ctx->retained_tail_target = 0;
-		}
-	} else {
-		ctx->retained_chain_completed = 0;
-		ctx->retained_tail_target = 0;
-		/* A zero sampled tail ends the preceding accepted WRITE chain. */
-		ctx->retained_wave_read_seen = false;
-	}
-	ctx->pack_close_pending_tail_sample = false;
-}
-
-/*
- * A retained pack may close below the learned target after earlier synchronous
- * service, or at the four-record floor when the lower path is idle and the
- * serialized worker has proven there is no accepted immediate follower. The
- * caller supplies that FIFO-dry proof; this helper supplies the staged-pack,
- * lower-idle and sampled-tail policy.
- *
- * Count one retains the pinned deadline. SERVICE_DRY never invents a new
- * two/three-record exception: sub-four service still requires existing
- * read-bypass or wave-interruption evidence. A mixed-wave sampled target is
- * handled separately as authoritative finite accepted work.
- */
-/*
- * Observe only successful independent READ service after the staged tail.
- * The preceding K=1 sample may still be pending at READ completion: its
- * eventual completion gates dispatch, not observation. This is worker-owned.
- */
-static void swapz_note_post_pack_read_boundary(struct swapz_dm *ctx)
-{
-	if (ctx->retain_ms &&
-	    swapz_window_post_pack_read_boundary_observed(
-		    ctx->batch_count, ctx->retained_chain_completed))
-		ctx->retained_post_pack_read_boundary = true;
-}
-
-/* A staged pure-WRITE half burst waits for its released writers. */
-static bool swapz_pure_write_below_burst(const struct swapz_dm *ctx,
-					 bool post_pack_read_boundary)
-{
-	return !ctx->retained_tail_target &&
-		swapz_window_pure_write_below_burst(
-			ctx->retained_wave_read_seen || post_pack_read_boundary ||
-			ctx->retained_window_read_bypasses ||
-			ctx->retained_wave_interrupted,
-			ctx->batch_count, ctx->retained_burst_target);
-}
-
-static bool swapz_service_proven_dry_pack(const struct swapz_dm *ctx)
-{
-	bool lower_idle = !swapz_has_inflight(ctx);
-	bool post_pack_read_boundary =
-		swapz_window_post_pack_read_boundary_ready(
-			lower_idle, ctx->batch_count, ctx->retained_tail_target,
-			ctx->retained_chain_completed,
-			ctx->retained_post_pack_read_boundary,
-			ctx->pack_close_pending_tail_sample);
-	bool valid_pack = ctx->single_pack_deferred ||
-		ctx->accepted_burst_pack_ready || post_pack_read_boundary;
-	int read_bypasses = ctx->retained_window_read_bypasses ||
-		post_pack_read_boundary;
-
-	if (swapz_pure_write_below_burst(ctx, post_pack_read_boundary))
-		return false;
-	return swapz_window_service_close_ready(
-		valid_pack, lower_idle, ctx->batch_count, ctx->retained_tail_target,
-		ctx->retained_chain_completed, read_bypasses,
-		ctx->retained_wave_interrupted);
-}
-
-static bool swapz_retained_pack_close_ready(struct swapz_dm *ctx)
-{
-	bool service_proven_dry_pack;
-
-	if (ctx->retained_single_tail_deferred && ctx->batch_count == 1U)
-		return false;
-	service_proven_dry_pack = swapz_service_proven_dry_pack(ctx);
-	return swapz_window_burst_close_ready(
-		ctx->single_pack_deferred, service_proven_dry_pack,
-		ctx->batch_count, ctx->retained_burst_target,
-		ctx->retained_tail_target);
-}
-
-static bool swapz_retention_expired(struct swapz_dm *ctx);
-
-static bool swapz_worker_pack_close_ready(struct swapz_dm *ctx)
-{
-	return swapz_retained_pack_close_ready(ctx) &&
-		!ctx->worker_has_immediate_followup &&
-		!(SWAPZ_WRITE_PIPELINE_DEPTH == 1U &&
-		  swapz_inflight_lower_pending(ctx)) &&
-		ctx->batch_count && !READ_ONCE(ctx->failed) &&
-		READ_ONCE(ctx->accepting) &&
-		!swapz_retention_expired(ctx);
-}
-
-static void swapz_close_worker_pack_cause(
-	struct swapz_dm *ctx, enum swapz_pack_close_cause cause)
-{
-	ctx->next_pack_close_cause = cause != SWAPZ_PACK_CLOSE_NONE ?
-		cause :
-		(swapz_service_proven_dry_pack(ctx) ?
-		 SWAPZ_PACK_CLOSE_SERVICE_DRY :
-		 (ctx->retained_tail_target ?
-		  SWAPZ_PACK_CLOSE_TAIL_TARGET :
-		  SWAPZ_PACK_CLOSE_BURST_TARGET));
-	if (ctx->next_pack_close_cause == SWAPZ_PACK_CLOSE_BURST_TARGET) {
-		ctx->next_burst_close_site = SWAPZ_BURST_CLOSE_WORKER;
-		ctx->next_burst_close_target = ctx->retained_burst_target;
-	}
-	ctx->next_window_close = SWAPZ_CLOSE_PACK_READY;
-	ctx->packed_early_commits++;
-	if (ctx->accepted_burst_pack_ready)
-		ctx->accepted_burst_tail_flushes++;
-	swapz_flush_window(ctx);
-}
-
-static void swapz_close_worker_pack(struct swapz_dm *ctx)
-{
-	swapz_close_worker_pack_cause(ctx, SWAPZ_PACK_CLOSE_NONE);
-}
-
-static enum swapz_pack_close_cause
-swapz_work_conserving_pack_close_cause(const struct swapz_dm *ctx)
-{
-	swapz_u8 target = swapz_window_effective_burst_target(
-		ctx->retained_burst_target, ctx->retained_tail_target);
-
-	return target && ctx->batch_count < target ?
-		SWAPZ_PACK_CLOSE_SERVICE_DRY : SWAPZ_PACK_CLOSE_NONE;
-}
-
-static void swapz_resolve_single_tail_companion(struct swapz_dm *ctx)
-{
-	if (!ctx->retained_single_tail_deferred || ctx->batch_count < 2U)
-		return;
-	ctx->single_tail_companions++;
-	swapz_account_single_tail_terminal(ctx, true, false);
-	ctx->retained_single_tail_deferred = false;
-}
-
-static void swapz_record_pack_geometry(struct swapz_dm *ctx)
-{
-	if (!ctx->single_pack_deferred &&
-	    (swapz_window_single_pack_ready(
-		ctx->batch, ctx->batch_count, ctx->retain_ms,
-		ctx->engine.max_read_blocks_per_record) ||
-	     swapz_window_prior_single_pack_ready(
-		ctx->batch, ctx->batch_count, ctx->retain_ms,
-		ctx->engine.max_read_blocks_per_record))) {
-		ctx->single_pack_deferred = true;
-		ctx->single_pack_deferrals++;
-	}
-	if (!ctx->accepted_burst_pack_ready &&
-	    swapz_window_pack_ready(
-		ctx->batch, ctx->batch_count, ctx->retain_ms,
-		ctx->engine.max_read_blocks_per_record)) {
-		ctx->accepted_burst_pack_ready = true;
-		ctx->accepted_burst_extensions++;
-	}
 }
 
 /* The ordered owner alone updates the adaptive cost, across all preparers. */
@@ -6671,8 +5460,6 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 	swapz_u8 encoding = SWAPZ_ENCODING_LZ4;
 	bool inline_zero = false;
 	bool raw_staged_in_batch = false;
-	bool bulk_raw_eligible = ctx->engine.bulk_enabled &&
-				 !ctx->engine.verify_after_write;
 	bool prepared_async = ctx->async_prepare && !entry->preparation_inline;
 	bool force_raw = entry->preparation_force_raw;
 	int prepared_state = SWAPZ_PREPARATION_EMPTY;
@@ -6687,7 +5474,7 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 				return error;
 			break;
 		}
-	if (ctx->batch_count == ctx->max_window) {
+	if (ctx->batch_count == SWAPZ_MAX_RECORDS) {
 		ctx->next_window_close = SWAPZ_CLOSE_FULL;
 		error = swapz_flush_window(ctx);
 		if (error)
@@ -6699,9 +5486,7 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 
 		if (entry->preparation_error || !prepared)
 			return entry->preparation_error ? entry->preparation_error : -EIO;
-		prepared_state = bulk_raw_eligible ?
-			swapz_preparation_select_raw(&prepared->state) :
-			swapz_preparation_read_state(&prepared->state);
+		prepared_state = swapz_preparation_select_raw(&prepared->state);
 		swapz_observe_prepared_lz4_cost(ctx, prepared, prepared_state);
 		if (prepared_state == SWAPZ_PREPARATION_READY_COMPRESSED) {
 			if (swapz_preparation_consume_ready(&prepared->state) !=
@@ -6750,8 +5535,7 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 				error = -EUCLEAN;
 			swapz_fail(ctx, error);
 			return error;
-		} else if (prepared_state == SWAPZ_PREPARATION_RAW_SELECTED &&
-			   bulk_raw_eligible) {
+		} else if (prepared_state == SWAPZ_PREPARATION_RAW_SELECTED) {
 			ctx->work_conserving_raw_not_ready++;
 			ctx->work_conserving_window = true;
 			length = 0;
@@ -6770,7 +5554,7 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 				return error;
 			input = ctx->input_page;
 		}
-		if (force_raw && bulk_raw_eligible) {
+		if (force_raw) {
 			length = 0;
 			ctx->work_conserving_raw_not_ready++;
 			ctx->work_conserving_window = true;
@@ -6808,7 +5592,7 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 				payload_crc32c_valid = true;
 			}
 		}
-		if (length == 0 && mapped_input && bulk_raw_eligible) {
+		if (length == 0 && mapped_input) {
 			swapz_memcpy_accounted(
 				ctx->batch_bytes +
 					(size_t)ctx->batch_count * SWAPZ_BLOCK_BYTES,
@@ -6915,7 +5699,7 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 		swapz_complete(bio, error);
 		return 0;
 	}
-	if (length <= 0 && bulk_raw_eligible) {
+	if (!length) {
 		/* Preserve the complete original 4KiB page in worker-owned
 		 * staging. Admission and FUA ordering match compressed BIOs;
 		 * CRC authority is published only after the shared lower write. */
@@ -6943,8 +5727,6 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 			.length = SWAPZ_BLOCK_BYTES,
 			.raw = 1,
 		};
-		swapz_record_pack_geometry(ctx);
-		swapz_resolve_single_tail_companion(ctx);
 		if (swapz_has_inflight(ctx))
 			ctx->pipeline_collected_pages++;
 		if (bio->bi_opf & REQ_FUA) {
@@ -6953,30 +5735,6 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 		}
 		return 0;
 	}
-	if (length <= 0) {
-		ctx->next_window_close = SWAPZ_CLOSE_RAW;
-		error = swapz_flush_window(ctx);
-		if (error)
-			return error;
-		error = swapz_raw_write(ctx, bio, logical);
-		/*
-		 * A standalone RAW write can be the request that first discovers
-		 * foreground ENOSPC and starts GC. If that GC then hits a transient
-		 * lower READ/WRITE fault, no authority for this RAW write was
-		 * published and the authenticated GC destination remains resumable.
-		 * Every non-capacity non-GC RAW/FUA error, and any GC error that
-		 * already marked the target failed, remains terminal.
-		 */
-		if (error &&
-		    !swapz_gc_recovery_retryable_propagated_write_error(
-			    ctx->gc_recovery.active,
-			    smp_load_acquire(&ctx->failed),
-			    error == -EIO))
-			swapz_fail(ctx, error);
-		swapz_complete(bio, error);
-		return 0;
-	}
-
 	/* batch_bytes now owns an immutable copy; release producer capacity
 	 * before waiting for a packed window's synchronous lower I/O. */
 	swapz_release_prepared(bio);
@@ -6990,29 +5748,14 @@ static int swapz_accept_write(struct swapz_dm *ctx, struct bio *bio)
 		.encoding = encoding,
 	};
 	ctx->batch_count++;
-	swapz_resolve_single_tail_companion(ctx);
 	if (swapz_has_inflight(ctx)) {
 		ctx->pipeline_collected_pages++;
 		ctx->work_conserving_window = true;
 	}
-	/*
-	 * Compression/preparation can take long enough for another upper BIO
-	 * to reach ->map after the worker's initial queue snapshot. Refresh the
-	 * already-admitted tail before deciding that a useful pack is isolated.
-	 */
-	if (!(bio->bi_opf & REQ_FUA) && ctx->retain_ms)
-		swapz_refresh_accepted_followup(ctx);
 	/* FUA remains an immediate drained, lower-flushed fence. */
 	if (bio->bi_opf & REQ_FUA) {
 		ctx->next_window_close = SWAPZ_CLOSE_FUA;
 		swapz_flush_window(ctx);
-	} else {
-		swapz_record_pack_geometry(ctx);
-		/*
-		 * PACK_READY is worker-tail owned. Admission records only finite
-		 * pack geometry; the worker must first reap completed K=1 work,
-		 * sample any pending post-PACK tail, and refresh accepted followers.
-		 */
 	}
 	return 0;
 }
@@ -7322,38 +6065,6 @@ static int swapz_discard(struct swapz_dm *ctx, struct bio *bio)
 	return 0;
 }
 
-static bool swapz_retention_expired(struct swapz_dm *ctx);
-static u64 swapz_first_record_deadline_ns(struct swapz_dm *ctx);
-
-static bool swapz_read_is_independent(struct swapz_dm *ctx, struct bio *bio)
-{
-	swapz_u32 logical = (swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
-	bool inflight_active = swapz_has_inflight(ctx);
-	bool blocked = !ctx->retain_ms ||
-		(!ctx->batch_count && !inflight_active) ||
-		!READ_ONCE(ctx->accepting) || READ_ONCE(ctx->failed) ||
-		ctx->authority.in_flight || ctx->authority.batch_replaying ||
-		(ctx->authority.batch_pending && !inflight_active) ||
-		(bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)) ||
-		(inflight_active &&
-		 swapz_inflight_run_touches_logical(ctx, logical));
-
-	/*
-	 * A K=1 lower run has reserved unpublished generations, but its committed
-	 * predecessor mappings remain authoritative until ordered completion.
-	 * Unrelated reads may therefore use those committed mappings while the
-	 * lower WRITE is active, including after its window was dispatched and
-	 * before the next one opens: draining there would sleep the only ordered
-	 * worker for a whole lower WRITE while cache hits and stragglers queue.
-	 * Same-page reads and collector conflicts still fence and force ordered
-	 * finalization.
-	 */
-	if (!ctx->batch_count)
-		return !blocked;
-	return swapz_window_read_independent(ctx->batch, ctx->batch_count,
-					 logical, ctx->retain_ms, blocked);
-}
-
 static bool swapz_read_can_parallel(struct swapz_dm *ctx, struct bio *bio)
 {
 	swapz_u32 logical;
@@ -7364,7 +6075,7 @@ static bool swapz_read_can_parallel(struct swapz_dm *ctx, struct bio *bio)
 	    (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)))
 		return false;
 	if (ctx->batch_count)
-		return swapz_read_is_independent(ctx, bio);
+		return false;
 	logical = (swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
 	inflight_active = swapz_has_inflight(ctx);
 	blocked = !READ_ONCE(ctx->accepting) || READ_ONCE(ctx->failed) ||
@@ -7530,26 +6241,19 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 	swapz_u8 extents[SWAPZ_PARALLEL_READ_SLOTS] = { 0 };
 	swapz_u8 first[SWAPZ_PARALLEL_READ_SLOTS] = { 0 };
 	swapz_u8 blocks[SWAPZ_PARALLEL_READ_SLOTS] = { 0 };
-	swapz_u32 skipped_writes[SWAPZ_MAX_RECORDS];
-	unsigned int skipped_write_count = 0, scanned = 0;
+	unsigned int scanned = 0;
 	unsigned int slot_count = 0, selected = 0, output_pages = 0;
 	unsigned int missing_slots = 0;
 	unsigned int slot_index, index, completed = 0;
-	bool retained_bypass, any_same_extent = false;
+	bool any_same_extent = false;
 	unsigned int exact_count = 0;
-	u64 read_start_ns, read_end_ns, exact_start_ns;
+	u64 exact_start_ns;
 	int batch_error = 0;
 
 	/*
 	 * Independent lower-READ fan-out is fixed-on production infrastructure.
 	 * read_coalesce controls only adjacent exact-range merging, so the ID63
 	 * control still varies one mechanism while this fallback remains common.
-	 *
-	 * A retained plain WRITE has only staged immutable RAM state and no
-	 * ordering flag. Independent READs may pass such queued WRITEs exactly as
-	 * they may bypass the already-staged retained window. Preserve same-page
-	 * ordering by rejecting a READ that conflicts with any earlier skipped
-	 * WRITE in this local FIFO prefix.
 	 */
 	if (!ctx->read_slots || !ctx->read_pages_store ||
 	    remaining < 2U || list_empty(local) || list_is_singular(local))
@@ -7563,8 +6267,6 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 		struct bio *bio;
 		swapz_u32 start_block, logical;
 		swapz_u8 extent_blocks;
-		unsigned int write_index;
-		bool write_conflict = false;
 		int found = -1;
 
 		if (scanned >= remaining || scanned >= SWAPZ_MAX_RECORDS ||
@@ -7573,27 +6275,10 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 		scanned++;
 		entry = list_entry(position, struct swapz_bio_ref, list);
 		bio = entry->bio;
-		if (ctx->retain_ms &&
-		    swapz_plain_retained_write(bio)) {
-			if (skipped_write_count >= SWAPZ_MAX_RECORDS)
-				break;
-			skipped_writes[skipped_write_count++] =
-				(swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
-			continue;
-		}
 		if (!swapz_parallel_read_extent(ctx, bio, &start_block,
 						&extent_blocks, true))
 			break;
 		logical = (swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
-		for (write_index = 0; write_index < skipped_write_count;
-		     ++write_index) {
-			if (skipped_writes[write_index] == logical) {
-				write_conflict = true;
-				break;
-			}
-		}
-		if (write_conflict)
-			break;
 		for (slot_index = 0; slot_index < slot_count; ++slot_index)
 			if (starts[slot_index] == start_block &&
 			    extents[slot_index] == extent_blocks) {
@@ -7660,11 +6345,8 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 		if (slot->bio_count > 1U)
 			any_same_extent = true;
 	}
-	ctx->worker_has_immediate_followup = !list_empty(local);
 	if (ctx->async_prepare)
 		atomic_set(&ctx->preparation_tail_credit, 0);
-	retained_bypass = ctx->batch_count && ctx->retain_ms;
-	read_start_ns = ktime_get_ns();
 
 	/*
 	 * Requests that arrive together and miss close together are the best
@@ -7675,8 +6357,8 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 		if (blocks[slot_index])
 			swapz_readahead_note(ctx, starts[slot_index] +
 						  first[slot_index]);
-	for (slot_index = 0; slot_index < slot_count && !batch_error &&
-	     !ctx->engine.verify_after_write; ++slot_index) {
+	for (slot_index = 0; slot_index < slot_count && !batch_error;
+	     ++slot_index) {
 		struct swapz_read_slot *slot = &ctx->read_slots[slot_index];
 
 		if (!blocks[slot_index] ||
@@ -7759,7 +6441,6 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 			if (!slot->raw)
 				swapz_engine_absorb_read_slot(&ctx->engine, &slot->engine);
 		}
-	read_end_ns = ktime_get_ns();
 
 	for (slot_index = 0; slot_index < slot_count; ++slot_index)
 		swapz_merge_read_slot(ctx, &ctx->read_slots[slot_index], false);
@@ -7787,40 +6468,8 @@ static bool swapz_try_concurrent_read_slots(struct swapz_dm *ctx,
 		return true;
 	}
 
-	/* Skipped FIFO WRITEs are accepted follower evidence, not a staged
-	 * window for lower READ-bypass accounting. Observe successful reads only. */
-	if (ctx->retain_ms &&
-	    (ctx->batch_count || skipped_write_count ||
-	     ctx->retained_chain_completed))
-		ctx->retained_wave_read_seen = true;
-	/* Completed independent READs may follow an already-staged tail. */
-	swapz_note_post_pack_read_boundary(ctx);
 	ctx->logical_read_bytes += (u64)selected * SWAPZ_BLOCK_BYTES;
-	swapz_refresh_accepted_followup(ctx);
-	if (retained_bypass) {
-		u64 elapsed = read_end_ns > read_start_ns ?
-			read_end_ns - read_start_ns : 0;
-		unsigned int bypasses =
-			(unsigned int)ctx->retained_window_read_bypasses + selected;
-
-		ctx->retained_read_bypasses += selected;
-		swapz_note_single_tail_read_bypass(ctx);
-		ctx->retained_window_read_bypasses = (swapz_u8)min_t(
-			unsigned int, bypasses, SWAPZ_MAX_RECORDS);
-		if (ctx->window_first_ns && elapsed) {
-			if (ctx->window_first_ns <= read_start_ns)
-				ctx->window_first_ns += elapsed;
-			else
-				ctx->window_first_ns = read_end_ns;
-		}
-	}
 	atomic_set(&ctx->preparation_tail_credit, 0);
-	if (retained_bypass && !ctx->worker_has_immediate_followup &&
-	    swapz_retention_expired(ctx)) {
-		ctx->next_window_close = SWAPZ_CLOSE_DEADLINE;
-		ctx->deadline_after_read++;
-		swapz_flush_window(ctx);
-	}
 	return true;
 }
 
@@ -7849,8 +6498,7 @@ static bool swapz_try_parallel_read_batch(struct swapz_dm *ctx,
 	swapz_u16 candidate_blocks = 0, full_span_blocks = 0;
 	swapz_u16 combined_blocks;
 	swapz_u32 combined_start, combined_end;
-	bool retained_bypass, any_same_extent = false;
-	u64 read_start_ns, read_end_ns;
+	bool any_same_extent = false;
 	int batch_error = 0, head_range_error;
 
 	*processed_out = 0;
@@ -7858,8 +6506,7 @@ static bool swapz_try_parallel_read_batch(struct swapz_dm *ctx,
 	 * The disabled arm is the performance control: it must not execute any
 	 * ID63 cache probe, candidate scan, private-slot preparation or counters.
 	 */
-	if (!ctx->read_grouping_enabled || !ctx->read_coalescing_enabled ||
-	    !ctx->read_slots || !ctx->read_pages_store ||
+	if (!ctx->read_coalescing_enabled || !ctx->read_slots || !ctx->read_pages_store ||
 	    remaining < 2U || list_empty(local) || list_is_singular(local))
 		return false;
 	entry = list_first_entry(local, struct swapz_bio_ref, list);
@@ -8040,12 +6687,9 @@ static bool swapz_try_parallel_read_batch(struct swapz_dm *ctx,
 	ctx->parallel_read_distinct_extent_pairs++;
 	ctx->parallel_read_adjacent_extent_pairs++;
 	ctx->parallel_read_adjacent_extent_blocks += full_span_blocks;
-	ctx->worker_has_immediate_followup = !list_empty(local);
 	if (ctx->async_prepare)
 		atomic_set(&ctx->preparation_tail_credit, 0);
 
-	retained_bypass = ctx->batch_count && ctx->retain_ms;
-	read_start_ns = ktime_get_ns();
 	batch_error = swapz_engine_coalesce_read_chain(
 		chain_engines, execute_starts, execute_extents, execute_first,
 		execute_blocks, (swapz_u8)execute_count,
@@ -8082,7 +6726,6 @@ static bool swapz_try_parallel_read_batch(struct swapz_dm *ctx,
 			swapz_engine_absorb_read_slot(&ctx->engine, &slot->engine);
 		}
 	}
-	read_end_ns = ktime_get_ns();
 
 	for (slot_index = chain_first; slot_index <= chain_last; ++slot_index)
 		swapz_merge_read_slot(ctx, &ctx->read_slots[slot_index], false);
@@ -8108,39 +6751,8 @@ static bool swapz_try_parallel_read_batch(struct swapz_dm *ctx,
 		return true;
 	}
 
-	/* Only a successful READ in a staged/continuing WRITE chain may
-	 * certify later accepted followers; READ errors cannot create proof. */
-	if (ctx->retain_ms &&
-	    (ctx->batch_count || ctx->retained_chain_completed))
-		ctx->retained_wave_read_seen = true;
-	/* Completed independent READs may follow an already-staged tail. */
-	swapz_note_post_pack_read_boundary(ctx);
 	ctx->logical_read_bytes += (u64)selected * SWAPZ_BLOCK_BYTES;
-	swapz_refresh_accepted_followup(ctx);
-	if (retained_bypass) {
-		u64 elapsed = read_end_ns > read_start_ns ?
-			read_end_ns - read_start_ns : 0;
-		unsigned int bypasses =
-			(unsigned int)ctx->retained_window_read_bypasses + selected;
-
-		ctx->retained_read_bypasses += selected;
-		swapz_note_single_tail_read_bypass(ctx);
-		ctx->retained_window_read_bypasses = (swapz_u8)min_t(
-			unsigned int, bypasses, SWAPZ_MAX_RECORDS);
-		if (ctx->window_first_ns && elapsed) {
-			if (ctx->window_first_ns <= read_start_ns)
-				ctx->window_first_ns += elapsed;
-			else
-				ctx->window_first_ns = read_end_ns;
-		}
-	}
 	atomic_set(&ctx->preparation_tail_credit, 0);
-	if (retained_bypass && !ctx->worker_has_immediate_followup &&
-	    swapz_retention_expired(ctx)) {
-		ctx->next_window_close = SWAPZ_CLOSE_DEADLINE;
-		ctx->deadline_after_read++;
-		swapz_flush_window(ctx);
-	}
 	return true;
 
 rejected_chain:
@@ -8172,12 +6784,11 @@ static void swapz_process(struct swapz_dm *ctx, struct bio *bio)
 	 * Ordinary WRITE admission only stages immutable upper data in RAM.
 	 * Do not discard validated read residency until a path can actually
 	 * change media: synchronous/asynchronous lower WRITE submission already
-	 * invalidates immediately before that mutation. Keep DISCARD conservative
-	 * in this first A/B because it changes mapping authority even without
-	 * lower media I/O, and keep hard ordering barriers as explicit resets.
+	 * invalidates immediately before that mutation. A DISCARD changes mapping
+	 * authority even without lower media I/O, and hard ordering barriers are
+	 * explicit resets.
 	 */
 	if (op == REQ_OP_DISCARD ||
-	    (op == REQ_OP_WRITE && ctx->invalidate_cache_on_write_admit) ||
 	    (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)))
 		swapz_invalidate_read_caches(ctx);
 	if (smp_load_acquire(&ctx->failed)) {
@@ -8199,101 +6810,6 @@ static void swapz_process(struct swapz_dm *ctx, struct bio *bio)
 			swapz_complete(bio, error);
 			return;
 		}
-	}
-	/* Future arrivals never refresh the retention budget. Expiry bounds
-	 * idle waiting, not finite already-accepted work or synchronous service
-	 * of an independent read. Let accepted work reach the existing
-	 * pack/order gates before applying the remaining idle budget. A
-	 * device-relative idle bound that expired as this BIO arrived does not
-	 * split it from the window: the end-of-pass expiry still closes both. */
-	if (ctx->batch_count && ctx->retain_ms &&
-	    !ctx->worker_has_immediate_followup &&
-	    swapz_window_deadline_expired(swapz_first_record_deadline_ns(ctx),
-					  ktime_get_ns())) {
-		ctx->next_window_close = SWAPZ_CLOSE_DEADLINE;
-		ctx->deadline_before_bio++;
-		error = swapz_flush_window(ctx);
-		if (error && !(op == REQ_OP_READ && error == -ENOSPC &&
-			     !smp_load_acquire(&ctx->failed))) {
-			swapz_complete(bio, error);
-			return;
-		}
-		if (op == REQ_OP_READ && error == -ENOSPC)
-			error = 0;
-	}
-	/* Only the opt-in retained stream can service a disjoint READ from
-	 * committed authority. Read scratch is separate from batch_bytes;
-	 * one worker still owns every mapping and all lower I/O. */
-	if (op == REQ_OP_READ && swapz_read_is_independent(ctx, bio)) {
-		u64 read_start_ns = ktime_get_ns();
-		u64 lower_reqs_before = ctx->lower_read_submitted_reqs;
-
-		error = swapz_read(ctx, bio);
-		if (error) {
-			swapz_fail_at(ctx, error, "read",
-				      swapz_failure_category(error),
-				      "independent-read");
-			/* The detailed election above wins the terminal attribution. */
-			swapz_fail(ctx, error);
-			ctx->next_window_close = SWAPZ_CLOSE_OTHER;
-			/* Abort pending owners without submitting their data. */
-			swapz_flush_window(ctx);
-		}
-		if (!error) {
-			u64 read_end_ns = ktime_get_ns();
-
-			if (ctx->retain_ms) {
-				/* Successful cached READs can delimit an already-
-				 * active WRITE chain without consuming lower I/O.
-				 * Earlier unrelated READs never certify later waves. */
-				if (ctx->batch_count || ctx->retained_chain_completed)
-					ctx->retained_wave_read_seen = true;
-				/* The post-PACK observation is restricted to a
-				 * two/three-record tail already staged before READ. */
-				swapz_note_post_pack_read_boundary(ctx);
-			}
-			bool had_lower_io =
-				ctx->lower_read_submitted_reqs != lower_reqs_before;
-
-			/* BIOs may have arrived while synchronous lower READ I/O ran. */
-			swapz_refresh_accepted_followup(ctx);
-			ctx->retained_read_bypasses++;
-			/*
-			 * Cache hits do not prove a lower-device service interval, so
-			 * they still do not enter general retained_window_read_bypasses
-			 * or extend the ordinary retention deadline. The worker-owned
-			 * wave mark above records successful upper READ completion
-			 * within an existing chain. Lower READ attribution and
-			 * deadline adjustment still require real lower READ I/O.
-			 */
-			if (had_lower_io && ctx->batch_count) {
-				swapz_note_single_tail_read_bypass(ctx);
-				if (ctx->retained_window_read_bypasses < SWAPZ_MAX_RECORDS)
-					ctx->retained_window_read_bypasses++;
-				if (ctx->window_first_ns && read_end_ns > read_start_ns) {
-					u64 read_elapsed = read_end_ns - read_start_ns;
-
-					if (ctx->window_first_ns <= read_start_ns)
-						ctx->window_first_ns += read_elapsed;
-					else
-						ctx->window_first_ns = read_end_ns;
-				}
-			}
-		}
-		swapz_complete(bio, error);
-		/* A successful independent read is already authoritative.
-		 * Do not add an unrelated lower WRITE's latency/error to its
-		 * completion. A slow read may cross the pinned deadline, but
-		 * already-accepted follow-up work is finite and must not be
-		 * fragmented merely because the ordered worker serviced that read. */
-		if (!error && ctx->batch_count &&
-		    !ctx->worker_has_immediate_followup &&
-		    swapz_retention_expired(ctx)) {
-			ctx->next_window_close = SWAPZ_CLOSE_DEADLINE;
-			ctx->deadline_after_read++;
-			swapz_flush_window(ctx);
-		}
-		return;
 	}
 	/* Dependencies and barriers drain in original admission order. */
 	if (op != REQ_OP_WRITE || (bio->bi_opf & REQ_PREFLUSH)) {
@@ -8345,7 +6861,7 @@ static void swapz_process(struct swapz_dm *ctx, struct bio *bio)
 			swapz_complete(bio, error);
 			return;
 		}
-		/* A write BIO is completed by raw_write or flush_window. */
+		/* An accepted BIO is completed by the window that commits it. */
 		error = swapz_accept_write(ctx, bio);
 		if (error) {
 			/*
@@ -8366,8 +6882,6 @@ static void swapz_process(struct swapz_dm *ctx, struct bio *bio)
 		return;
 	case REQ_OP_READ:
 		error = swapz_read(ctx, bio);
-		if (!error && ctx->retain_ms)
-			swapz_refresh_accepted_followup(ctx);
 		break;
 	case REQ_OP_DISCARD:
 		error = swapz_discard(ctx, bio);
@@ -8388,43 +6902,6 @@ static void swapz_process(struct swapz_dm *ctx, struct bio *bio)
 }
 
 /*
- * Normal operation: a finite quantum keeps write ownership and CPU
- * latency bounded, with older queued BIOs ahead of new admissions.
- * Presuspend: admission is closed under queue_lock, so the same worker
- * may finish ALL previously accepted BIOs without building a potentially
- * unbounded chain of requeued delayed works during drain_workqueue().
- */
-/* The ordinary first-record absolute deadline. ID53's singleton cutoff and
- * ID83's 500us suppressed-tail wake are both rejected; finite mixed-wave
- * targets are serviced without timer rearm. */
-static u64 swapz_first_record_deadline_ns(struct swapz_dm *ctx)
-{
-	return swapz_window_retention_deadline_ns(
-		ctx->window_first_ns, ctx->retain_ms);
-}
-
-/*
- * The first-record deadline, made earlier only while a proven-dry staged
- * window waits with no lower WRITE in flight (see window-policy.h).
- */
-static u64 swapz_retention_deadline_ns(struct swapz_dm *ctx)
-{
-	u64 idle_start_ns = swapz_has_inflight(ctx) ? 0 :
-		READ_ONCE(ctx->accepted_work_lower_idle_start_ns);
-
-	return swapz_window_effective_deadline_ns(
-		swapz_first_record_deadline_ns(ctx), idle_start_ns,
-		swapz_window_idle_bound_ns(ctx->lower_write_service_ewma_ns,
-					   ctx->retain_ms));
-}
-
-static bool swapz_retention_expired(struct swapz_dm *ctx)
-{
-	return swapz_window_deadline_expired(swapz_retention_deadline_ns(ctx),
-					     ktime_get_ns());
-}
-
-/*
  * Continue past the first pressure hand only when the next accepted WRITE has
  * a completed representation. Never steal an unprepared descriptor merely to
  * extend the current window: dispatch ready lower work and let preparation
@@ -8437,10 +6914,10 @@ static bool swapz_next_local_write_ready(struct swapz_dm *ctx,
 	const struct swapz_prepared_page *prepared;
 	int state;
 
-	if (list_empty(local) || ctx->batch_count >= ctx->max_window)
+	if (list_empty(local) || ctx->batch_count >= SWAPZ_MAX_RECORDS)
 		return false;
 	next_entry = list_first_entry(local, struct swapz_bio_ref, list);
-	if (!swapz_plain_retained_write(next_entry->bio))
+	if (!swapz_plain_write(next_entry->bio))
 		return false;
 	prepared = READ_ONCE(next_entry->prepared_page);
 	if (!prepared)
@@ -8452,22 +6929,6 @@ static bool swapz_next_local_write_ready(struct swapz_dm *ctx,
 	       state == SWAPZ_PREPARATION_READY_RAW;
 }
 
-static enum hrtimer_restart swapz_retention_wake(struct hrtimer *timer)
-{
-	struct swapz_dm *ctx = container_of(timer, struct swapz_dm, retention_timer);
-	unsigned long flags;
-
-	/* No batch/map accesses or sleeping I/O in timer context. The same
-	 * admission lock prevents a wake from racing past suspend/free. */
-	spin_lock_irqsave(&ctx->queue_lock, flags);
-	if (ctx->accepting) {
-		swapz_note_accepted_lower_idle_wake(ctx);
-		mod_delayed_work(ctx->workqueue, &ctx->worker, 0);
-	}
-	spin_unlock_irqrestore(&ctx->queue_lock, flags);
-	return HRTIMER_NORESTART;
-}
-
 static void swapz_worker_pass(struct swapz_dm *ctx)
 {
 	LIST_HEAD(local);
@@ -8477,7 +6938,6 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 	u64 wall_start_ns = ktime_get_ns();
 	u64 cpu_start_ns = swapz_worker_cpu_sample();
 
-	swapz_account_accepted_lower_idle_worker_entry(ctx, wall_start_ns);
 	for (;;) {
 		while (swapz_has_inflight(ctx)) {
 			struct swapz_inflight_write *head =
@@ -8498,12 +6958,6 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 		}
 		remaining = SWAPZ_WORK_QUANTUM_BIOS;
 		spin_lock_irqsave(&ctx->queue_lock, flags);
-		/*
-		 * A completion finalized at the top of this pass must sample the
-		 * entire already-accepted tail before incoming BIOs are spliced and
-		 * consumed into the next batch.
-		 */
-		swapz_sample_pack_tail_locked(ctx, &local);
 		list_splice_init(&ctx->incoming, &local);
 		/*
 		 * An idle producer starts only when the accepted wave contains the
@@ -8524,7 +6978,6 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 		spin_unlock_irqrestore(&ctx->queue_lock, flags);
 
 		while (remaining && !list_empty(&local)) {
-			bool inline_preparation = false;
 			unsigned int processed_bios = 1;
 
 			if (remaining > 1U &&
@@ -8591,7 +7044,6 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 			    bio_sectors(entry->bio)) {
 				bool accepted_backlog;
 				bool lower_write_busy;
-				bool raw_pressure_hand_dispatchable;
 
 				struct swapz_prepared_page *prepared =
 					READ_ONCE(entry->prepared_page);
@@ -8603,15 +7055,9 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 						 entry->list.next != &local ||
 						 !list_empty(&ctx->incoming)) &&
 						ctx->batch_count <
-							ctx->work_conserving_hand_records &&
+							SWAPZ_WORK_CONSERVING_HAND_RECORDS &&
 						ctx->batch_count + ctx->preparation_queued >=
-							ctx->work_conserving_hand_records;
-					raw_pressure_hand_dispatchable =
-						swapz_window_raw_pressure_hand_dispatchable(
-							ctx->retain_ms,
-							ctx->retained_burst_target,
-							ctx->retained_tail_target,
-							ctx->work_conserving_hand_records);
+							SWAPZ_WORK_CONSERVING_HAND_RECORDS;
 					lower_write_busy = swapz_has_inflight(ctx) ||
 						atomic_read(&ctx->lower_write_active);
 					if (!list_empty(&entry->preparation_list)) {
@@ -8627,12 +7073,8 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 							ctx->preparation_queued--;
 						list_del_init(&entry->preparation_list);
 						entry->preparation_inline = true;
-						inline_preparation = true;
-						if (ctx->engine.bulk_enabled &&
-						    !ctx->engine.verify_after_write &&
-						    ctx->batch_count >=
-							SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS - 1U &&
-						    raw_pressure_hand_dispatchable &&
+						if (ctx->batch_count >=
+							SWAPZ_WINDOW_DETACH_MIN_RECORDS - 1U &&
 						    swapz_window_raw_hand_pays(
 							ctx->ordered_lz4_page_ewma_ns,
 							ctx->lower_write_block_service_ewma_ns) &&
@@ -8667,31 +7109,17 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 						ctx->preparation_ordered_waits++;
 						wait_start = ktime_get_ns();
 					}
-					if (wait_start)
-						swapz_account_accepted_lower_idle_segment(
-							ctx, wait_start,
-							&ctx->accepted_work_lower_idle_no_ready_work_ns);
 					wait_for_completion(&entry->preparation_snapshot_ready);
-					if (wait_start) {
-						u64 wait_end = ktime_get_ns();
-
+					if (wait_start)
 						ctx->preparation_ordered_wait_wall_ns +=
-							swapz_elapsed_ns(wait_start, wait_end);
-						swapz_account_accepted_lower_idle_segment(
-							ctx, wait_end,
-							&ctx->accepted_work_lower_idle_preparing_head_ns);
-					}
-				} else {
-					inline_preparation = true;
+							swapz_elapsed_ns(wait_start, ktime_get_ns());
 				}
 				prepared = READ_ONCE(entry->prepared_page);
 				if (prepared &&
 				    swapz_preparation_read_state(
 					&prepared->state) ==
 					SWAPZ_PREPARATION_PREPARING) {
-					if (ctx->engine.bulk_enabled &&
-					    !ctx->engine.verify_after_write &&
-					    swapz_inflight_lower_pending(ctx)) {
+					if (swapz_inflight_lower_pending(ctx)) {
 						spin_lock_irqsave(&ctx->queue_lock,
 								 flags);
 						list_splice_init(&local,
@@ -8705,32 +7133,11 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 							cpu_start_ns);
 						return;
 					}
-					if (!ctx->engine.bulk_enabled ||
-					    ctx->engine.verify_after_write) {
-						u64 wait_start = 0;
-
-						if (!completion_done(&prepared->result_ready)) {
-							wait_start = ktime_get_ns();
-							swapz_account_accepted_lower_idle_segment(
-								ctx, wait_start,
-								&ctx->accepted_work_lower_idle_no_ready_work_ns);
-						}
-						wait_for_completion(&prepared->result_ready);
-						if (wait_start)
-							swapz_account_accepted_lower_idle_segment(
-								ctx, ktime_get_ns(),
-								&ctx->accepted_work_lower_idle_preparing_head_ns);
-					}
 				}
-			} else if (ctx->async_prepare) {
+			} else {
 				/* READs/barriers revoke idle WRITE-wave credit. */
 				atomic_set(&ctx->preparation_tail_credit, 0);
-			} else {
-				atomic_set(&ctx->preparation_tail_credit, 0);
 			}
-			ctx->worker_has_immediate_followup =
-				entry->list.next != &local;
-			swapz_refresh_accepted_followup(ctx);
 			list_del_init(&entry->list);
 			{
 				bool read = bio_op(entry->bio) == REQ_OP_READ;
@@ -8741,15 +7148,6 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 					swapz_lane_gap_note_owner_read(
 						ctx, read_start_ns, ktime_get_ns(), 1);
 			}
-			/*
-			 * An inline WRITE earns one producer token. Keep an unconsumed
-			 * token across the inter-BIO gap only while this worker still owns
-			 * an open retained window. A nonempty flush clears it in
-			 * swapz_flush_window(); all other paths expire it here.
-			 *
-			 * Use the local flag: swapz_process() may complete the BIO, so the
-			 * dm_per_bio_data entry must not be dereferenced afterwards.
-			 */
 		processed_bio:
 			if (swapz_has_inflight(ctx) &&
 			    !swapz_inflight_lower_pending(ctx)) {
@@ -8759,21 +7157,10 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 				if (inflight_error && ctx->batch_count) {
 					ctx->next_window_close = SWAPZ_CLOSE_OTHER;
 					swapz_flush_window(ctx);
-				} else if (!inflight_error) {
-					/*
-					 * Do not consume the remaining local FIFO before
-					 * recording followers accumulated during K=1 I/O.
-					 */
-					spin_lock_irqsave(&ctx->queue_lock, flags);
-					swapz_sample_pack_tail_locked(ctx, &local);
-					spin_unlock_irqrestore(&ctx->queue_lock, flags);
 				}
 			}
 
-			if (!inline_preparation || !ctx->retain_ms ||
-			    !ctx->batch_count || ctx->singleton_fast_close ||
-			    READ_ONCE(ctx->failed) || !READ_ONCE(ctx->accepting))
-				atomic_set(&ctx->preparation_tail_credit, 0);
+			atomic_set(&ctx->preparation_tail_credit, 0);
 
 			/*
 			 * If this was the local tail, BIOs may have been admitted while
@@ -8783,10 +7170,8 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 			 */
 			if (remaining > 1U && list_empty(&local)) {
 				spin_lock_irqsave(&ctx->queue_lock, flags);
-				swapz_sample_pack_tail_locked(ctx, &local);
 				if (!list_empty(&ctx->incoming)) {
 					list_splice_tail_init(&ctx->incoming, &local);
-					ctx->worker_has_immediate_followup = true;
 					if (ctx->async_prepare &&
 					    ctx->preparation_queued >=
 						SWAPZ_PREPARATION_TAIL_WAKE_MIN) {
@@ -8796,39 +7181,17 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 					}
 				}
 				spin_unlock_irqrestore(&ctx->queue_lock, flags);
-				if (ctx->worker_has_immediate_followup) {
-					ctx->singleton_deadline_streak = 0;
-					ctx->singleton_fast_close = false;
-				}
 			}
-			if (swapz_worker_pack_close_ready(ctx))
-				swapz_close_worker_pack(ctx);
-			else if (ctx->work_conserving_window &&
-				 !swapz_has_inflight(ctx) &&
-				 ctx->batch_count >= ctx->work_conserving_hand_records &&
-				 !swapz_next_local_write_ready(ctx, &local) &&
-				 swapz_window_work_conserving_close_ready(
-					 ctx->retain_ms,
-					 ctx->single_pack_deferred ||
-					 ctx->accepted_burst_pack_ready,
-					 ctx->batch_count, ctx->retained_burst_target,
-					 ctx->retained_tail_target,
-					 ctx->work_conserving_hand_records,
-					 swapz_local_head_is_plain_write(&local)) &&
-				 !READ_ONCE(ctx->failed) && READ_ONCE(ctx->accepting)) {
+			/* The device is idle and the next WRITE is not compressed yet. */
+			if (ctx->work_conserving_window &&
+			    !swapz_has_inflight(ctx) &&
+			    ctx->batch_count >= SWAPZ_WORK_CONSERVING_HAND_RECORDS &&
+			    !swapz_next_local_write_ready(ctx, &local) &&
+			    !READ_ONCE(ctx->failed) && READ_ONCE(ctx->accepting)) {
 				ctx->work_conserving_hand_closes++;
-				if (ctx->batch_count >= 2U &&
-				    (ctx->single_pack_deferred ||
-				     ctx->accepted_burst_pack_ready))
-					swapz_close_worker_pack_cause(
-						ctx,
-						swapz_work_conserving_pack_close_cause(ctx));
-				else {
-					ctx->next_window_close = SWAPZ_CLOSE_IDLE;
-					swapz_flush_window(ctx);
-				}
+				ctx->next_window_close = SWAPZ_CLOSE_IDLE;
+				swapz_flush_window(ctx);
 			}
-			ctx->worker_has_immediate_followup = false;
 			/*
 			 * Hold a finalized run's acknowledgements only while
 			 * already-accepted local work may still complete the next
@@ -8842,79 +7205,14 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 				cond_resched();
 			remaining -= processed_bios;
 		}
-		/*
-		 * Opt-in 3B: a pending window retains worker-owned copies
-		 * and upper BIO ownership across quanta ONLY until the
-		 * pinned deadline. Dependencies and barriers drain before
-		 * observing older writes; disjoint reads use committed maps.
-		 */
-		if (ctx->batch_count &&
-		    (!ctx->retain_ms || READ_ONCE(ctx->failed) ||
-		     !READ_ONCE(ctx->accepting) ||
-		     ctx->batch_count >= ctx->max_window ||
-		     swapz_retention_expired(ctx))) {
+		/* Nothing is held back for later arrivals. */
+		if (ctx->batch_count) {
 			if (!READ_ONCE(ctx->accepting))
 				ctx->next_window_close = SWAPZ_CLOSE_SHUTDOWN;
-			else if (ctx->retain_ms &&
-				 ctx->batch_count >= ctx->max_window)
-				ctx->next_window_close = SWAPZ_CLOSE_FULL;
-			else if (ctx->retain_ms &&
-				 swapz_retention_expired(ctx)) {
-				ctx->next_window_close = SWAPZ_CLOSE_DEADLINE;
-				if (!swapz_window_deadline_expired(
-					    swapz_first_record_deadline_ns(ctx),
-					    ktime_get_ns()))
-					ctx->idle_bound_closes++;
-				if (!list_empty(&local)) {
-					ctx->deadline_worker_with_local++;
-					ctx->singleton_deadline_streak = 0;
-					ctx->singleton_fast_close = false;
-				} else {
-					ctx->deadline_worker_empty++;
-					if (ctx->batch_count == 1U) {
-						if (ctx->singleton_deadline_streak <
-						    SWAPZ_SINGLETON_DEADLINE_STREAK)
-							ctx->singleton_deadline_streak++;
-						if (ctx->singleton_deadline_streak >=
-						    SWAPZ_SINGLETON_DEADLINE_STREAK)
-							ctx->singleton_fast_close = true;
-					} else {
-						ctx->singleton_deadline_streak = 0;
-						ctx->singleton_fast_close = false;
-						if ((ctx->single_pack_deferred ||
-						     ctx->accepted_burst_pack_ready) &&
-						    !ctx->retained_tail_target) {
-							swapz_u8 old_target =
-								ctx->retained_burst_target;
-							swapz_u8 candidate_target =
-								swapz_window_shrink_burst_target(
-									old_target,
-									ctx->batch_count);
-
-							if (candidate_target != old_target) {
-								ctx->retained_burst_target = candidate_target;
-								ctx->burst_target_shrinks++;
-								if (ctx->retained_window_read_bypasses)
-									ctx->burst_shrink_after_read_bypass++;
-								else
-									ctx->burst_shrink_other++;
-								if (ctx->retained_burst_target <= 8U)
-									ctx->burst_shrink_target_le8++;
-								else if (ctx->retained_burst_target <= 32U)
-									ctx->burst_shrink_target_9_32++;
-								else
-									ctx->burst_shrink_target_gt32++;
-							}
-						}
-					}
-				}
-			} else {
+			else
 				ctx->next_window_close = !remaining ?
 					SWAPZ_CLOSE_QUANTUM : SWAPZ_CLOSE_IDLE;
-			}
 			swapz_flush_window(ctx);
-		} else if (ctx->batch_count) {
-			ctx->retain_worker_passes++;
 		}
 
 		if (swapz_has_inflight(ctx) &&
@@ -8929,140 +7227,9 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 		}
 
 		spin_lock_irqsave(&ctx->queue_lock, flags);
-		swapz_sample_pack_tail_locked(ctx, &local);
 		if (!list_empty(&local))
 			list_splice_init(&local, &ctx->incoming);
-		if (list_empty(&ctx->incoming) &&
-		    swapz_worker_pack_close_ready(ctx)) {
-			/*
-			 * The accepted FIFO is dry under queue_lock after K=1
-			 * finalization and tail sampling. A BIO admitted after this
-			 * decision belongs to the next wave; never wait for it, but do
-			 * not strand this already-ready window on retention_timer.
-			 */
-			spin_unlock_irqrestore(&ctx->queue_lock, flags);
-			swapz_close_worker_pack(ctx);
-			ctx->worker_has_immediate_followup = false;
-			continue;
-		}
 		if (list_empty(&ctx->incoming)) {
-			/*
-			 * With no pending retained window and no accepted FIFO work, this
-			 * invocation has reached a real burst boundary. Do not let read or
-			 * forced-fence service evidence leak into a later unrelated wave.
-			 */
-			if (!ctx->batch_count && !swapz_has_inflight(ctx)) {
-				ctx->retained_window_read_bypasses = 0;
-				ctx->retained_wave_interrupted = false;
-				ctx->retained_wave_read_seen = false;
-				ctx->retained_chain_completed = 0;
-				ctx->retained_tail_target = 0;
-				if (ctx->retained_single_tail_deferred) {
-					ctx->single_tail_other_clears++;
-					swapz_account_single_tail_terminal(ctx, false, false);
-					ctx->retained_single_tail_deferred = false;
-				}
-				ctx->pack_close_pending_tail_sample = false;
-			}
-			if (ctx->batch_count >= 2U && ctx->work_conserving_window &&
-			    !swapz_has_inflight(ctx) && ctx->accepting && !READ_ONCE(ctx->failed) &&
-			    !swapz_pure_write_below_burst(ctx, false) &&
-			    swapz_window_work_conserving_close_ready(
-				ctx->retain_ms,
-				ctx->single_pack_deferred ||
-					ctx->accepted_burst_pack_ready,
-				ctx->batch_count, ctx->retained_burst_target,
-				ctx->retained_tail_target,
-				ctx->work_conserving_hand_records, 0)) {
-				ctx->work_conserving_dry_closes++;
-				spin_unlock_irqrestore(&ctx->queue_lock, flags);
-				if (ctx->single_pack_deferred ||
-				    ctx->accepted_burst_pack_ready)
-					swapz_close_worker_pack_cause(
-						ctx,
-						swapz_work_conserving_pack_close_cause(ctx));
-				else {
-					ctx->next_window_close = SWAPZ_CLOSE_IDLE;
-					swapz_flush_window(ctx);
-				}
-				ctx->worker_has_immediate_followup = false;
-				continue;
-			}
-			if (ctx->batch_count && ctx->work_conserving_window &&
-			    swapz_has_inflight(ctx) && ctx->accepting && !READ_ONCE(ctx->failed)) {
-				spin_unlock_irqrestore(&ctx->queue_lock, flags);
-				swapz_account_worker_runtime(&ctx->ordered_worker_wall_ns,
-							 wall_start_ns,
-							 &ctx->ordered_worker_cpu_ns,
-							 cpu_start_ns);
-				return;
-			}
-
-			/*
-			 * Once repeated full-deadline singleton closes prove that no
-			 * companion work arrives, stop charging the same closed-loop
-			 * stream another retention deadline. This changes no lower byte
-			 * geometry: a one-record window already occupies one 4KiB block.
-			 * Any accepted concurrency above clears the learned bypass.
-			 */
-			if (ctx->accepting && !READ_ONCE(ctx->failed) &&
-			    ctx->singleton_fast_close && ctx->batch_count == 1U &&
-			    !ctx->retained_single_tail_deferred &&
-			    ctx->retain_ms && !swapz_retention_expired(ctx)) {
-				spin_unlock_irqrestore(&ctx->queue_lock, flags);
-				ctx->next_window_close = SWAPZ_CLOSE_IDLE;
-				swapz_flush_window(ctx);
-				swapz_account_worker_runtime(&ctx->ordered_worker_wall_ns,
-						 wall_start_ns,
-						 &ctx->ordered_worker_cpu_ns,
-						 cpu_start_ns);
-				return;
-			}
-			if (ctx->batch_count &&
-			    swapz_window_timer_enabled(ctx->retain_ms) &&
-			    ctx->accepting && !READ_ONCE(ctx->failed)) {
-				if (!swapz_has_inflight(ctx) &&
-				    !ctx->accepted_work_lower_idle_start_ns) {
-					u64 idle_start_ns = ktime_get_ns();
-
-					WRITE_ONCE(ctx->accepted_work_lower_idle_start_ns,
-						   idle_start_ns);
-					ctx->accepted_work_lower_idle_accounted_until_ns =
-						idle_start_ns;
-					atomic64_set(&ctx->accepted_work_lower_idle_wake_ns, 0);
-					ctx->accepted_work_lower_idle_events++;
-				}
-				if (swapz_retention_timer_needs_arm(
-						ctx->retain_ms,
-						hrtimer_is_queued(&ctx->retention_timer)) ||
-				    ktime_to_ns(hrtimer_get_expires(
-					    &ctx->retention_timer)) >
-					    swapz_retention_deadline_ns(ctx)) {
-					/* Earlier only: never extend a queued deadline. */
-					ctx->retain_timer_arms++;
-					hrtimer_start(&ctx->retention_timer,
-						ns_to_ktime(swapz_retention_deadline_ns(ctx)),
-						HRTIMER_MODE_ABS);
-				} else {
-					ctx->retain_timer_arm_skips++;
-				}
-				spin_unlock_irqrestore(&ctx->queue_lock, flags);
-				swapz_account_worker_runtime(&ctx->ordered_worker_wall_ns,
-						 wall_start_ns,
-						 &ctx->ordered_worker_cpu_ns,
-						 cpu_start_ns);
-				return;
-			}
-			if (ctx->batch_count && !ctx->accepting) {
-				spin_unlock_irqrestore(&ctx->queue_lock, flags);
-				ctx->next_window_close = SWAPZ_CLOSE_SHUTDOWN;
-				swapz_flush_window(ctx);
-				swapz_account_worker_runtime(&ctx->ordered_worker_wall_ns,
-						 wall_start_ns,
-						 &ctx->ordered_worker_cpu_ns,
-						 cpu_start_ns);
-				return;
-			}
 			spin_unlock_irqrestore(&ctx->queue_lock, flags);
 			swapz_account_worker_runtime(&ctx->ordered_worker_wall_ns,
 					 wall_start_ns,
@@ -9076,7 +7243,6 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 			 * at the head, ahead of concurrently admitted BIOs.
 			 */
 			ctx->worker_requeues++;
-			swapz_note_accepted_lower_idle_wake(ctx);
 			mod_delayed_work(ctx->workqueue, &ctx->worker, 0);
 			spin_unlock_irqrestore(&ctx->queue_lock, flags);
 			swapz_account_worker_runtime(&ctx->ordered_worker_wall_ns,
@@ -9106,11 +7272,7 @@ static void swapz_worker(struct work_struct *work)
 		container_of(to_delayed_work(work), struct swapz_dm, worker);
 	struct bio_list ready;
 
-	/*
-	 * ID175: a lone idle-lane submitter may own the ordered domain for one
-	 * bounded, I/O-wait-free dispatch. Wait for it rather than duplicating
-	 * any worker-owned state; it never waits for this work item.
-	 */
+	/* Contended only by the release of idle read-ahead copies. */
 	mutex_lock(&ctx->ordered_owner);
 	if (!READ_ONCE(ctx->accepting) || READ_ONCE(ctx->failed))
 		WRITE_ONCE(ctx->lane_prev_valid, false);
@@ -9133,109 +7295,6 @@ static void swapz_worker(struct work_struct *work)
 	swapz_trim_when_quiet(ctx);
 }
 
-/*
- * ID175 idle-lane submitter dispatch. swapz_map() admitted this lone plain
- * WRITE, claimed a submitter lane, won ordered_owner and unlinked the
- * descriptor from incoming under queue_lock, so neither the ordered worker
- * nor the producer can observe it. This task is therefore the serialized
- * ordered-domain owner, exactly as the worker would be.
- *
- * It runs inside ->map: a lower BIO submitted here stays on current->bio_list
- * until ->map returns, so nothing below may wait for lower I/O. Eligibility
- * (under the owner mutex and queue_lock) proves: no staged window, no in-flight
- * run to finalize, no queued follower to aggregate, a learned isolated stream
- * the ordinary policy would close at once, a nonzero READY representation
- * (zero elision may retire a segment) and placement inside the open segment
- * (no GC, no segment recycle). The one-record window
- * then detaches as an immutable K=1 run; lower completion wakes the ordered
- * worker, which finalizes, publishes and acknowledges as for any detached run.
- * Any other outcome restores the untouched descriptor at the FIFO head and
- * releases it to the ordinary ID150 owner path.
- */
-static void swapz_submitter_dispatch(struct swapz_dm *ctx,
-				     struct swapz_bio_ref *entry,
-				     unsigned int lane_slot)
-{
-	struct swapz_prepared_page *prepared;
-	unsigned long flags;
-	bool dispatch, mapped;
-	int state;
-
-	/* Without memory right now, the ordered worker can wait for it. */
-	mapped = !swapz_map_prepare(&ctx->authority,
-				    (swapz_u32)(entry->bio->bi_iter.bi_sector /
-						SWAPZ_SECTORS));
-	swapz_submitter_prepare_payload(ctx, entry,
-					&ctx->submitter_lanes[lane_slot]);
-	prepared = READ_ONCE(entry->prepared_page);
-	state = prepared ? swapz_preparation_read_state(&prepared->state) :
-		SWAPZ_PREPARATION_ERROR;
-	spin_lock_irqsave(&ctx->queue_lock, flags);
-	/* swapz_process() would resume GC (and wait for lower I/O) before
-	 * staging this WRITE. The submitter still executes inside ->map, so a
-	 * retained GC recovery or hard FUA/preflush fence must use the ordinary
-	 * ordered worker even when an open-segment placement quote still fits.
-	 */
-	dispatch = mapped &&
-		ctx->accepting && !READ_ONCE(ctx->failed) && prepared &&
-		!ctx->gc_recovery.active && !ctx->authority.gc_allocation &&
-		!(entry->bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)) &&
-		!READ_ONCE(entry->preparation_error) &&
-		((state == SWAPZ_PREPARATION_READY_COMPRESSED &&
-		  !prepared->zero) ||
-		 state == SWAPZ_PREPARATION_READY_RAW) &&
-		ctx->engine.bulk_enabled && !ctx->engine.verify_after_write &&
-		!atomic_read(&ctx->lower_write_active) &&
-		swapz_window_submitter_dispatch_ready(
-			ctx->retain_ms, ctx->singleton_fast_close,
-			ctx->retained_single_tail_deferred,
-			ctx->pack_close_pending_tail_sample, ctx->batch_count,
-			swapz_has_inflight(ctx),
-			list_empty(&ctx->incoming) &&
-			list_empty(&ctx->preparation_incoming) &&
-			!ctx->preparation_queued ? 0U : 1U) &&
-		swapz_open_segment_fits(&ctx->authority, SWAPZ_MAX_BLOCKS);
-	if (!dispatch)
-		/* Older than any later admission: restore it at the FIFO head. */
-		list_add(&entry->list, &ctx->incoming);
-	spin_unlock_irqrestore(&ctx->queue_lock, flags);
-
-	if (dispatch) {
-		struct bio *bio = entry->bio;
-
-		/* Unlinked from every FIFO: the active gate has no other reader. */
-		atomic_set(&entry->preparation_submitter_active, 0);
-		entry->admitted_ns = 0;
-		entry->lane_owned_ns = ktime_get_ns();
-		ctx->submitter_dispatches++;
-		/* Same per-BIO follower evidence the worker sets for a lone head. */
-		ctx->worker_has_immediate_followup = false;
-		swapz_process(ctx, bio);
-		/* swapz_process() may already have completed the BIO: no entry access. */
-		if (ctx->batch_count) {
-			ctx->submitter_dispatch_active = true;
-			ctx->next_window_close = SWAPZ_CLOSE_IDLE;
-			swapz_flush_window(ctx);
-			ctx->submitter_dispatch_active = false;
-		}
-		ctx->worker_has_immediate_followup = false;
-		mutex_unlock(&ctx->ordered_owner);
-	} else {
-		ctx->submitter_dispatch_declines++;
-		mutex_unlock(&ctx->ordered_owner);
-		/*
-		 * After this release store the worker may complete the BIO and
-		 * invalidate dm_per_bio_data; same tail as the ID150 owner path.
-		 */
-		atomic_set_release(&entry->preparation_submitter_active, 0);
-		swapz_note_accepted_lower_idle_wake(ctx);
-		mod_delayed_work(ctx->workqueue, &ctx->worker, 0);
-	}
-	/* The drain-visible lane is held through every ordered-domain access. */
-	atomic_dec(&ctx->submitter_preparation_active);
-	swapz_preparation_release_slot(&ctx->submitter_lane_free_mask, lane_slot);
-}
-
 static int swapz_map(struct dm_target *ti, struct bio *bio)
 {
 	struct swapz_dm *ctx = ti->private;
@@ -9244,7 +7303,6 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
 	sector_t sector = bio->bi_iter.bi_sector;
 	sector_t count = bio_sectors(bio);
 	int submitter_lane = -1;
-	bool ordered_owned = false, submitter_dispatch = false;
 
 	if (!READ_ONCE(ctx->accepting)) {
 		return READ_ONCE(ctx->failed) ? DM_MAPIO_KILL : DM_MAPIO_REQUEUE;
@@ -9319,26 +7377,13 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
 			}
 		segs_done: ;
 		}
-		/*
-		 * ID175 hint: only a plain task-context WRITE of a learned isolated
-		 * stream with an idle lower lane tries to own the ordered domain.
-		 * Never sleeps; the decision is re-proved under the owner mutex.
-		 */
-		if (bio_op(bio) == REQ_OP_WRITE && count && ctx->submitter_prepare &&
-		    ctx->retain_ms && in_task() && !irqs_disabled() &&
-		    !(bio->bi_opf & (REQ_PREFLUSH | REQ_FUA | REQ_NOWAIT)) &&
-		    READ_ONCE(ctx->singleton_fast_close) &&
-		    !atomic_read(&ctx->lower_write_active))
-			ordered_owned = mutex_trylock(&ctx->ordered_owner);
 		spin_lock_irqsave(&ctx->queue_lock, flags);
 		/*
-		 * Admission and shutdown share queue_lock: presuspend cannot finish
-		 * draining while a previously admitted BIO is added after the drain.
+		 * Admission and shutdown share queue_lock: no BIO can be added
+		 * after swapz_drain() closed admission.
 		 */
 		if (!ctx->accepting) {
 			spin_unlock_irqrestore(&ctx->queue_lock, flags);
-			if (ordered_owned)
-				mutex_unlock(&ctx->ordered_owner);
 			return READ_ONCE(ctx->failed) ? DM_MAPIO_KILL : DM_MAPIO_REQUEUE;
 		}
 		if (count && (bio_op(bio) == REQ_OP_READ ||
@@ -9377,24 +7422,8 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
 		    !(bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)))
 			submitter_lane =
 				swapz_claim_submitter_preparation_locked(ctx, entry);
-		/*
-		 * ID175: with the ordered domain owned and this descriptor the only
-		 * accepted work, unlink it so no other owner can observe it.
-		 */
-		if (submitter_lane >= 0 && ordered_owned &&
-		    list_is_singular(&ctx->incoming) &&
-		    list_empty(&ctx->preparation_incoming) &&
-		    !ctx->preparation_queued) {
-			list_del_init(&entry->list);
-			submitter_dispatch = true;
-		}
 		if (submitter_lane < 0) {
-			/*
-			 * A cold lone head belongs to the ordered worker first. A retained
-			 * inline WRITE may leave one earned tail token alive after that
-			 * worker goes idle; the next admitted companion can therefore wake
-			 * the producer without reading worker-owned batch_count.
-			 */
+			/* A cold lone head belongs to the ordered worker first. */
 			list_add_tail(&entry->preparation_list,
 				      &ctx->preparation_incoming);
 			ctx->preparation_queued++;
@@ -9406,11 +7435,9 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
 		}
 	}
 	/*
-	 * Urgent dependencies wake the ordered worker immediately. Retained
-	 * writes also enter it immediately because their bounded wait begins
-	 * only after preparation. With retention disabled, preserve the prior
-	 * coalesce=0 behavior: queue one immediate finite worker instance and
-	 * let additional writes join while that instance is pending/running.
+	 * Urgent dependencies wake the ordered worker immediately. A plain WRITE
+	 * queues one worker instance, and further WRITEs join while it is pending
+	 * or running.
 	 *
 	 * ID150: a submitter-owned descriptor is woken by its submitter after the
 	 * release store instead. Waking the CPU-bound owner here would only let it
@@ -9421,17 +7448,12 @@ static int swapz_map(struct dm_target *ti, struct bio *bio)
 		/* swapz_submitter_prepare_entry() owns the wake. */
 	} else if (bio_op(bio) != REQ_OP_WRITE ||
 	    (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)) ||
-	    !bio_sectors(bio) || ctx->retain_ms) {
-		swapz_note_accepted_lower_idle_wake(ctx);
+	    !bio_sectors(bio)) {
 		mod_delayed_work(ctx->workqueue, &ctx->worker, 0);
 	} else
 		queue_delayed_work(ctx->workqueue, &ctx->worker, 0);
 	spin_unlock_irqrestore(&ctx->queue_lock, flags);
-	if (ordered_owned && !submitter_dispatch)
-		mutex_unlock(&ctx->ordered_owner);
-	if (submitter_dispatch)
-		swapz_submitter_dispatch(ctx, entry, (unsigned int)submitter_lane);
-	else if (submitter_lane >= 0)
+	if (submitter_lane >= 0)
 		swapz_submitter_prepare_entry(ctx, entry,
 					     (unsigned int)submitter_lane);
 	return DM_MAPIO_SUBMITTED;
@@ -9452,9 +7474,6 @@ static void swapz_drain(struct dm_target *ti)
 	spin_lock_irqsave(&ctx->queue_lock, flags);
 	WRITE_ONCE(ctx->accepting, false);
 	spin_unlock_irqrestore(&ctx->queue_lock, flags);
-	/* The callback takes queue_lock. Close admission first, then cancel
-	 * outside that lock before waiting for any worker or freeing it. */
-	hrtimer_cancel(&ctx->retention_timer);
 	/*
 	 * ID150: a submitter may still be finishing its owner wake and lane
 	 * return after its upper BIO was already completed. Both are short,
@@ -9624,7 +7643,6 @@ static void swapz_free(struct swapz_dm *ctx)
 
 	if (!ctx)
 		return;
-	hrtimer_cancel(&ctx->retention_timer);
 	if (ctx->workqueue) {
 		/* The constructor-failure path has no accepted BIOs.
 		 * The live teardown path already closed admission and drained
@@ -9770,67 +7788,31 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	u32 map_chunks;
 	u64 logical, physical, total_blocks, device_bytes;
 	bool is_nullb;
-	u32 budget = 0, window = SWAPZ_MAX_RECORDS, verify = 0;
-	u32 gc_policy = 2, flush_fail_nth = 0;
-	u32 lower_bulk = 1, write_fail_nth = 0, retain = 0;
+	u32 flush_fail_nth = 0, write_fail_nth = 0;
 	u32 codec_fault_owner = SWAPZ_CODEC_FAULT_NONE, read_fail_nth = 0;
 	swapz_u8 read_slot, prep_lane;
 	int error;
 
-	if (argc < 1 || argc > 11 || ti->len % SWAPZ_SECTORS) {
-		ti->error = "Usage: <dedicated backing> [read_blocks 0..3] [window 1..64] [verify 0|1] [gc 0=count|1=bytes|2=io] [test_fail_flush_nth 0..64] [lower_bulk 0=off|1=adjacent|2=allow-padding] [test_fail_write_nth 0..65535] [retain_ms 0..4; null_blk qualification 0..64] [test_fail_codec_owner 0=off|1=submitter|2=background|3=inline] [test_fail_read_nth 0..65535]";
+	if (argc < 1 || argc > 5 || ti->len % SWAPZ_SECTORS) {
+		ti->error = "Usage: <dedicated backing> [test_fail_flush_nth 0..64] [test_fail_write_nth 0..65535] [test_fail_codec_owner 0=off|1=submitter|2=background|3=inline] [test_fail_read_nth 0..65535]";
 		return -EINVAL;
 	}
-	if (argc > 1 && (kstrtou32(argv[1], 10, &budget) || budget > 3))
-		return -EINVAL;
-	if (argc > 2 && (kstrtou32(argv[2], 10, &window) ||
-			 window < 1 || window > SWAPZ_MAX_RECORDS))
-		return -EINVAL;
-	if (argc > 3 && (kstrtou32(argv[3], 10, &verify) || verify > 1U))
-		return -EINVAL;
-	if (argc > 4 && (kstrtou32(argv[4], 10, &gc_policy) ||
-			 gc_policy > 2U))
-		return -EINVAL;
 	/* Fault injection is test-only and restricted by the same null_blk
 	 * admission guard as all loaded swapz I/O. */
-	if (argc > 5 && (kstrtou32(argv[5], 10, &flush_fail_nth) ||
+	if (argc > 1 && (kstrtou32(argv[1], 10, &flush_fail_nth) ||
 			 flush_fail_nth > 64U))
-		return -EINVAL;
-	if (argc > 6 && (kstrtou32(argv[6], 10, &lower_bulk) ||
-			 lower_bulk > 2U))
 		return -EINVAL;
 	/* Nth synchronous lower WRITE attempt, regardless of foreground/GC.
 	 * It fails BEFORE dm_io, for isolated fail-closed protocol testing. */
-	if (argc > 7 && (kstrtou32(argv[7], 10, &write_fail_nth) ||
+	if (argc > 2 && (kstrtou32(argv[2], 10, &write_fail_nth) ||
 			 write_fail_nth > 65535U))
 		return -EINVAL;
-	if (argc > 8 && (kstrtou32(argv[8], 10, &retain) ||
-			 retain > SWAPZ_NULLBLK_TEST_MAX_RETAIN_MS))
-		return -EINVAL;
-	if (argc > 9 && (kstrtou32(argv[9], 10, &codec_fault_owner) ||
+	if (argc > 3 && (kstrtou32(argv[3], 10, &codec_fault_owner) ||
 			 codec_fault_owner > SWAPZ_CODEC_FAULT_INLINE))
 		return -EINVAL;
-	if (argc > 10 && (kstrtou32(argv[10], 10, &read_fail_nth) ||
-			  read_fail_nth > 65535U))
+	if (argc > 4 && (kstrtou32(argv[4], 10, &read_fail_nth) ||
+			 read_fail_nth > 65535U))
 		return -EINVAL;
-	if (!swapz_delta64_lz4_acceleration ||
-	    swapz_delta64_lz4_acceleration > 4U) {
-		ti->error = "delta64_lz4_acceleration must be in 1..4";
-		return -EINVAL;
-	}
-	if (swapz_work_conserving_hand_records != 8U &&
-	    swapz_work_conserving_hand_records != 16U &&
-	    swapz_work_conserving_hand_records != 64U) {
-		ti->error = "work_conserving_hand_records must be 8, 16 or 64";
-		return -EINVAL;
-	}
-	if (swapz_work_conserving_hand_records !=
-		    SWAPZ_WORK_CONSERVING_HAND_RECORDS &&
-	    (!swapz_async_prepare || !retain)) {
-		ti->error =
-			"nondefault hand threshold requires async_prepare=1 retain_ms>0";
-		return -EINVAL;
-	}
 	if (swapz_test_fail_constructor_stage >
 		    SWAPZ_CONSTRUCTOR_FAIL_AFTER_PREPARATION_WORKQUEUE) {
 		ti->error = "test_fail_constructor_stage must be in 0..8";
@@ -9848,25 +7830,13 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		return -ENOMEM;
 	ti->private = ctx;
 	ctx->target = ti;
-	ctx->max_window = (swapz_u8)window;
-	ctx->retained_burst_target =
-		swapz_window_initial_burst_target(ctx->max_window);
-	ctx->gc_cost_policy = gc_policy;
-	ctx->retain_ms = retain;
 	ctx->flush_meter.fail_nth = flush_fail_nth;
 	ctx->write_fault_nth = write_fail_nth;
 	ctx->read_fault_nth = read_fail_nth;
 	ctx->codec_fault_owner = codec_fault_owner;
-	ctx->engine.max_read_blocks_per_record = (swapz_u8)budget;
-	ctx->engine.verify_after_write = verify;
-	ctx->engine.bulk_enabled = lower_bulk;
 	ctx->async_prepare = swapz_async_prepare;
-	ctx->work_conserving_hand_records =
-		(swapz_u8)swapz_work_conserving_hand_records;
 	ctx->submitter_prepare = ctx->async_prepare && swapz_submitter_prepare;
 	ctx->delta64_rescue_enabled = swapz_delta64_rescue_enabled;
-	ctx->invalidate_cache_on_write_admit =
-		swapz_invalidate_cache_on_write_admit;
 	ctx->preparation_worker_count =
 		ctx->async_prepare ? SWAPZ_DELTA64_PREPARATION_WORKERS : 0U;
 	ctx->submitter_lane_count = ctx->submitter_prepare ?
@@ -9874,8 +7844,6 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 			       SWAPZ_SUBMITTER_PREPARATION_LANES_MAX) : 0U;
 	ctx->submitter_lane_full_mask = ctx->submitter_lane_count ?
 		((1ULL << ctx->submitter_lane_count) - 1ULL) : 0ULL;
-	ctx->delta64_lz4_acceleration =
-		(swapz_u8)swapz_delta64_lz4_acceleration;
 	spin_lock_init(&ctx->queue_lock);
 	mutex_init(&ctx->ordered_owner);
 	INIT_LIST_HEAD(&ctx->incoming);
@@ -9908,7 +7876,6 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		     (s64)ctx->submitter_lane_full_mask);
 	atomic_set(&ctx->submitter_preparation_active, 0);
 	atomic_set(&ctx->submitter_preparation_active_max, 0);
-	atomic64_set(&ctx->accepted_work_lower_idle_wake_ns, 0);
 	/* Epoch zero is reserved as "not sampled"; first measurement epoch is 1. */
 	atomic64_set(&ctx->lane_profile_epoch, 1);
 	atomic_set(&ctx->lower_write_active, 0);
@@ -9920,13 +7887,6 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	atomic_set(&ctx->preparation_ready_max, 0);
 	atomic_set(&ctx->preparation_slots_in_use, 0);
 	atomic_set(&ctx->preparation_slots_in_use_max, 0);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0)
-	hrtimer_setup(&ctx->retention_timer, swapz_retention_wake,
-		      CLOCK_MONOTONIC, HRTIMER_MODE_ABS);
-#else
-	hrtimer_init(&ctx->retention_timer, CLOCK_MONOTONIC, HRTIMER_MODE_ABS);
-	ctx->retention_timer.function = swapz_retention_wake;
-#endif
 
 	error = dm_get_device(ti, argv[0], dm_table_get_mode(ti->table),
 			      &ctx->backing);
@@ -10013,17 +7973,6 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		error = -ENOMEM;
 		goto fail;
 	}
-	if (ctx->work_conserving_hand_records != SWAPZ_WORK_CONSERVING_HAND_RECORDS &&
-	    !is_nullb) {
-		ti->error = "nondefault hand threshold is restricted to null_blk";
-		error = -EOPNOTSUPP;
-		goto fail;
-	}
-	if (!is_nullb && retain > SWAPZ_MAX_RETAIN_MS) {
-		ti->error = "retain_ms above 4 is restricted to null_blk qualification";
-		error = -EINVAL;
-		goto fail;
-	}
 	if (bdev_is_zoned(ctx->backing->bdev) ||
 	    bdev_read_only(ctx->backing->bdev) ||
 	    bdev_logical_block_size(ctx->backing->bdev) > SWAPZ_BLOCK_BYTES ||
@@ -10106,9 +8055,7 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		ctx->data_start_block = 1U;
 		ctx->physical_backing = true;
 	}
-	/* Bounded ordered-worker fan-out is fixed-on production infrastructure.
-	 * ID63 independently controls only adjacent exact-range coalescing. */
-	ctx->read_grouping_enabled = true;
+	/* Controls only adjacent exact-range coalescing, not the READ fan-out. */
 	ctx->read_coalescing_enabled = swapz_read_coalesce;
 	logical = div_u64(ti->len, SWAPZ_SECTORS);
 	total_blocks = div_u64(bdev_nr_sectors(ctx->backing->bdev), SWAPZ_SECTORS);
@@ -10325,14 +8272,12 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 				goto fail;
 			}
 	}
-	if (ctx->read_grouping_enabled) {
-		ctx->read_slots = kvcalloc(SWAPZ_PARALLEL_READ_SLOTS,
-					   sizeof(*ctx->read_slots), GFP_KERNEL);
-		ctx->read_pages_store =
-			vzalloc((size_t)SWAPZ_MAX_RECORDS * SWAPZ_BLOCK_BYTES);
-		ctx->read_coalesce_scratch =
-			vzalloc(2U * SWAPZ_MAX_EXTENT_BYTES);
-	}
+	ctx->read_slots = kvcalloc(SWAPZ_PARALLEL_READ_SLOTS,
+				   sizeof(*ctx->read_slots), GFP_KERNEL);
+	ctx->read_pages_store =
+		vzalloc((size_t)SWAPZ_MAX_RECORDS * SWAPZ_BLOCK_BYTES);
+	ctx->read_coalesce_scratch =
+		vzalloc(2U * SWAPZ_MAX_EXTENT_BYTES);
 	ctx->engine.bulk_scratch = vzalloc(SWAPZ_BULK_BLOCKS * SWAPZ_BLOCK_BYTES);
 	ctx->engine.bulk_txs = kvcalloc(SWAPZ_MAX_RECORDS,
 				       sizeof(*ctx->engine.bulk_txs),
@@ -10345,9 +8290,8 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	    !ctx->read_page || !ctx->read_compressed ||
 	    !ctx->engine.write_scratch || !ctx->engine.read_scratch ||
 	    !ctx->engine.read_metadata_cache || !ctx->engine.read_extent_cache ||
-	    (ctx->read_grouping_enabled &&
-	     (!ctx->read_slots || !ctx->read_pages_store ||
-	      !ctx->read_coalesce_scratch)) ||
+	    !ctx->read_slots || !ctx->read_pages_store ||
+	    !ctx->read_coalesce_scratch ||
 	    !ctx->engine.bulk_scratch || !ctx->engine.bulk_txs ||
 	    !ctx->lz4_workmem) {
 		error = -ENOMEM;
@@ -10365,8 +8309,7 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	ctx->engine.io.write_sealed = swapz_lane_gap_sync_sealed;
 	ctx->engine.io.write_published = swapz_lane_gap_sync_published;
 	ctx->engine.io.read_blocks = swapz_lower_read;
-	for (read_slot = 0; ctx->read_grouping_enabled &&
-	     read_slot < SWAPZ_PARALLEL_READ_SLOTS; ++read_slot) {
+	for (read_slot = 0; read_slot < SWAPZ_PARALLEL_READ_SLOTS; ++read_slot) {
 		struct swapz_read_slot *slot = &ctx->read_slots[read_slot];
 
 		slot->ctx = ctx;
@@ -10374,7 +8317,6 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		slot->engine.authority = &ctx->authority;
 		slot->engine.io.opaque = slot;
 		slot->engine.io.read_blocks = swapz_parallel_lower_read;
-		slot->engine.max_read_blocks_per_record = (swapz_u8)budget;
 		slot->engine.read_scratch = vzalloc(SWAPZ_MAX_EXTENT_BYTES);
 		slot->read_compressed = vzalloc(SWAPZ_BLOCK_BYTES);
 		if (ctx->delta64_rescue_enabled)
@@ -10499,12 +8441,11 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	if (error)
 		goto fail;
 	WRITE_ONCE(ctx->accepting, true);
-	DMINFO("swapz alpha %s logical_pages=%u physical_blocks=%u data_start=%u physical=%u swap_last_page=%u swap_bad_pages=%u skipped_segments=%u window=%u read_cap=%u authority_metadata_ram=%llu read_payload_cache_ram=%llu LIVE GC EXPERIMENTAL",
+	DMINFO("swapz %s logical_pages=%u physical_blocks=%u data_start=%u physical=%u swap_last_page=%u swap_bad_pages=%u skipped_segments=%u authority_metadata_ram=%llu read_payload_cache_ram=%llu",
 	       SWAPZ_ALPHA_VERSION, ctx->logical_pages, ctx->physical_blocks,
 	       ctx->data_start_block, ctx->physical_backing ? 1U : 0U,
 	       ctx->backing_last_page, ctx->backing_bad_pages,
-	       ctx->backing_skipped_segments, ctx->max_window,
-	       (unsigned int)budget, ctx->authority_metadata_ram_bytes +
+	       ctx->backing_skipped_segments, ctx->authority_metadata_ram_bytes +
 	       swapz_map_ram_bytes(ctx->map_reserve_count),
 	       swapz_read_payload_cache_ram_bytes(ctx));
 	return 0;
@@ -10635,7 +8576,8 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		/* Keep the large per-lane counters off the kernel status stack. */
 		snapshots = kcalloc(2, sizeof(*snapshots), GFP_NOIO);
 		if (!snapshots) {
-			DMEMIT("status_snapshot_error=%d", -ENOMEM);
+			DMEMIT("status_snapshot_error=%d",
+			       -ENOMEM);
 			break;
 		}
 		prep = &snapshots[0];
@@ -10651,21 +8593,22 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		engine_publish_auth_wall_ns =
 			ctx->engine_publish_wall_ns >= ctx->engine_publish_crc_wall_ns ?
 			ctx->engine_publish_wall_ns - ctx->engine_publish_crc_wall_ns : 0;
-		DMEMIT(
-			   "version=%s mode=alpha-live-gc logical_write=%llu logical_read=%llu "
-			   "physical_write=%llu physical_write_reqs=%llu physical_read=%llu "
-			   "physical_read_reqs=%llu compressed=%llu raw=%llu zero_elided=%llu "
-			   "discarded=%llu lz4_acceleration=%u delta64_lz4_acceleration=%u "
-			   "lz4_attempts=%llu lz4_accepted_bytes=%llu lz4_size_le256=%llu "
-			   "lz4_size_257_1024=%llu lz4_size_1025_2048=%llu lz4_size_2049_3072=%llu "
-			   "lz4_size_3073_3568=%llu lz4_raw_fallback=%llu windows=%llu "
-			   "reordered=%llu cursor=%u authority_metadata_ram=%llu "
-			   "authority_metadata_ram_max=%llu map_chunks=%u "
-			   "map_reserve_used=%llu map_waits=%llu map_refusals=%llu "
-			   "read_payload_cache_ram=%llu readahead_chunks=%llu "
-			   "readahead_hits=%llu readahead_failed=%llu "
-			   "readahead_copies=%u readahead_released=%llu "
-			   "readahead_command_ns=%llu readahead_chunk_ns=%llu",
+		DMEMIT("version=%s mode=live-gc logical_write=%llu "
+		       "logical_read=%llu physical_write=%llu "
+		       "physical_write_reqs=%llu physical_read=%llu "
+		       "physical_read_reqs=%llu compressed=%llu raw=%llu "
+		       "zero_elided=%llu discarded=%llu lz4_attempts=%llu "
+		       "lz4_accepted_bytes=%llu lz4_size_le256=%llu "
+		       "lz4_size_257_1024=%llu lz4_size_1025_2048=%llu "
+		       "lz4_size_2049_3072=%llu lz4_size_3073_3568=%llu "
+		       "lz4_raw_fallback=%llu windows=%llu reordered=%llu "
+		       "cursor=%u authority_metadata_ram=%llu "
+		       "authority_metadata_ram_max=%llu map_chunks=%u "
+		       "map_reserve_used=%llu map_waits=%llu map_refusals=%llu "
+		       "read_payload_cache_ram=%llu readahead_chunks=%llu "
+		       "readahead_hits=%llu readahead_failed=%llu "
+		       "readahead_copies=%u readahead_released=%llu "
+		       "readahead_command_ns=%llu readahead_chunk_ns=%llu",
 		       SWAPZ_ALPHA_VERSION,
 		       ctx->logical_write_bytes,
 		       ctx->logical_read_bytes,
@@ -10677,8 +8620,6 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->raw_pages,
 		       ctx->zero_elided_pages,
 		       ctx->discard_pages,
-		       SWAPZ_LZ4_ORDINARY_ACCELERATION_DEFAULT,
-		       ctx->delta64_lz4_acceleration,
 		       ctx->lz4_attempts + prep->lz4_attempts + submitter->lz4_attempts,
 		       ctx->lz4_accepted_bytes + prep->lz4_accepted_bytes + submitter->lz4_accepted_bytes,
 		       ctx->lz4_size_bins[0] + prep->lz4_size_bins[0] + submitter->lz4_size_bins[0],
@@ -10691,19 +8632,24 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->reordered_records,
 		       ctx->authority.next_block,
 		       ctx->authority_metadata_ram_bytes +
-			       swapz_map_ram_bytes(
-				       READ_ONCE(ctx->authority.map_chunks_present) +
-				       READ_ONCE(ctx->map_reserve_count)),
+		       swapz_map_ram_bytes(
+		       READ_ONCE(ctx->authority.map_chunks_present) +
+		       READ_ONCE(ctx->map_reserve_count)),
 		       ctx->authority_metadata_ram_bytes +
-			       swapz_map_ram_bytes(
-				       swapz_map_chunk_count(ctx->logical_pages) +
-				       SWAPZ_MAP_RESERVE_CHUNKS),
+		       swapz_map_ram_bytes(
+		       swapz_map_chunk_count(ctx->logical_pages) +
+		       SWAPZ_MAP_RESERVE_CHUNKS),
 		       READ_ONCE(ctx->authority.map_chunks_present),
-		       ctx->map_reserve_used, ctx->map_waits, ctx->map_refusals,
+		       ctx->map_reserve_used,
+		       ctx->map_waits,
+		       ctx->map_refusals,
 		       swapz_read_payload_cache_ram_bytes(ctx),
-		       ctx->readahead.chunks, ctx->readahead.hits,
-		       ctx->readahead.failed, READ_ONCE(ctx->readahead.copies),
-		       ctx->readahead.released, ctx->readahead.policy.command_ns,
+		       ctx->readahead.chunks,
+		       ctx->readahead.hits,
+		       ctx->readahead.failed,
+		       READ_ONCE(ctx->readahead.copies),
+		       ctx->readahead.released,
+		       ctx->readahead.policy.command_ns,
 		       ctx->readahead.policy.chunk_ns);
 		/*
 		 * Bounded, advisory liveness snapshot for a physical PSI refusal.
@@ -10736,31 +8682,35 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 			spin_lock_irqsave(&ctx->queue_lock, queue_flags);
 			queued_incoming = !list_empty(&ctx->incoming);
 			spin_unlock_irqrestore(&ctx->queue_lock, queue_flags);
-			DMEMIT(" lower_write_inflight=%u lower_write_age_ms=%llu "
-			       "ordered_worker_running=%u ordered_worker_queued=%u "
+			DMEMIT(" lower_write_inflight=%u "
+			       "lower_write_age_ms=%llu "
+			       "ordered_worker_running=%u "
+			       "ordered_worker_queued=%u "
 			       "ordered_queue_pending=%u",
-			       started_ns != 0, lower_write_age_ms,
+			       started_ns != 0,
+			       lower_write_age_ms,
 			       !!(worker_state & WORK_BUSY_RUNNING),
 			       !!(worker_state & WORK_BUSY_PENDING) ||
-				       delayed_work_pending(&ctx->worker),
+			       delayed_work_pending(&ctx->worker),
 			       queued_incoming);
 		}
-		DMEMIT(
-			   " reserve=%u gc_reserve_segments_initial=%u "
-			   "gc_reserve_segments_current=%u gc_destination_advances=%llu "
-			   "gc_roll_forwards=%llu gc_victims=%llu gc_role_rotations=%llu "
-			   "gc_distinct_victims=%u gc_victim_min_evictions=%u "
-			   "gc_victim_max_evictions=%u last_gc_victim=%u last_gc_destination=%u "
-			   "gc_pages=%llu gc_read=%llu gc_write=%llu gc_policy=%u "
-			   "gc_selected_bytes=%llu gc_selected_pages=%llu "
-			   "gc_selected_io_estimate=%llu gc_no_headroom_skips=%llu "
-			   "gc_choose_wall_ns=%llu gc_choose_calls=%llu gc_choose_map_entries=%llu "
-			   "gc_choose_segment_entries=%llu gc_relocation_map_entries=%llu "
-			   "gc_read_reqs=%llu gc_write_reqs=%llu dead_segment_reuses=%u",
+		DMEMIT(" reserve=%u gc_reserve_segments_initial=%u "
+		       "gc_reserve_segments_current=%u "
+		       "gc_destination_advances=%llu gc_roll_forwards=%llu "
+		       "gc_victims=%llu gc_role_rotations=%llu "
+		       "gc_distinct_victims=%u gc_victim_min_evictions=%u "
+		       "gc_victim_max_evictions=%u last_gc_victim=%u "
+		       "last_gc_destination=%u gc_pages=%llu gc_read=%llu "
+		       "gc_write=%llu gc_selected_bytes=%llu "
+		       "gc_selected_pages=%llu gc_selected_io_estimate=%llu "
+		       "gc_no_headroom_skips=%llu gc_choose_wall_ns=%llu "
+		       "gc_choose_calls=%llu gc_choose_segment_entries=%llu "
+		       "gc_relocation_map_entries=%llu gc_read_reqs=%llu "
+		       "gc_write_reqs=%llu dead_segment_reuses=%u",
 		       ctx->authority.reserve_blocks,
 		       READ_ONCE(ctx->gc_reserve_segments_initial),
 		       ctx->gc_reserve_segments_initial -
-			       READ_ONCE(ctx->authority.gc_reserve_missing),
+		       READ_ONCE(ctx->authority.gc_reserve_missing),
 		       READ_ONCE(ctx->gc_destination_advances),
 		       READ_ONCE(ctx->gc_roll_forwards),
 		       ctx->gc_victims,
@@ -10773,34 +8723,35 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->gc_pages,
 		       ctx->gc_read_bytes,
 		       ctx->gc_write_bytes,
-		       ctx->gc_cost_policy,
 		       ctx->gc_selected_live_bytes,
 		       ctx->gc_selected_live_records,
 		       ctx->gc_selected_io_cost,
 		       ctx->gc_no_headroom_skips,
 		       ctx->gc_choose_wall_ns,
 		       ctx->gc_choose_calls,
-		       ctx->gc_choose_map_entries,
 		       ctx->gc_choose_segment_entries,
 		       ctx->gc_relocation_map_entries,
 		       ctx->gc_read_reqs,
 		       ctx->gc_write_reqs,
 		       ctx->authority.recycled_dead_segments);
-		DMEMIT(
-			   " segment_discards_eligible=%llu segment_discards_issued=%llu "
-			   "segment_discards_completed=%llu segment_discards_unsupported=%llu "
-			   "segment_discards_failed=%llu segment_discard_sectors=%llu "
-			   "segment_discard_wall_ns=%llu "
-			   "segment_discards_skipped_already_trimmed=%llu "
-			   "alignment_hole_blocks_foreground=%llu alignment_hole_blocks_gc=%llu "
-			   "segment_tail_waste_blocks_foreground=%llu "
-			   "segment_tail_waste_blocks_gc=%llu run_splits_by_hole=%u "
-			   "alloc_probe_segments=%llu alloc_probe_full_scans=%llu "
-			   "alloc_probe_wall_ns=%llu full_map_proofs=%llu "
-			   "segment_program_min=%u "
-			   "segment_program_sum=%llu segment_program_max=%u "
-			   "segment_program_segments=%u write_verify_blocks=%u verify=%u "
-			   "write_submitted=%llu write_submitted_reqs=%llu",
+		DMEMIT(" segment_discards_eligible=%llu "
+		       "segment_discards_issued=%llu "
+		       "segment_discards_completed=%llu "
+		       "segment_discards_unsupported=%llu "
+		       "segment_discards_failed=%llu "
+		       "segment_discard_sectors=%llu "
+		       "segment_discard_wall_ns=%llu "
+		       "segment_discards_skipped_already_trimmed=%llu "
+		       "alignment_hole_blocks_foreground=%llu "
+		       "alignment_hole_blocks_gc=%llu "
+		       "segment_tail_waste_blocks_foreground=%llu "
+		       "segment_tail_waste_blocks_gc=%llu "
+		       "run_splits_by_hole=%u alloc_probe_segments=%llu "
+		       "alloc_probe_full_scans=%llu alloc_probe_wall_ns=%llu "
+		       "full_map_proofs=%llu segment_program_min=%u "
+		       "segment_program_sum=%llu segment_program_max=%u "
+		       "segment_program_segments=%u write_submitted=%llu "
+		       "write_submitted_reqs=%llu",
 		       ctx->segment_discards_eligible,
 		       ctx->segment_discards_issued,
 		       ctx->segment_discards_completed,
@@ -10822,21 +8773,19 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       segment_program_sum,
 		       segment_program_max,
 		       ctx->segment_count,
-		       ctx->engine.write_verify_read_blocks,
-		       ctx->engine.verify_after_write,
 		       ctx->lower_write_submitted_bytes,
 		       ctx->lower_write_submitted_reqs);
-		DMEMIT(
-			   " read_submitted=%llu read_submitted_reqs=%llu read_fault_nth=%u "
-			   "read_fault_calls=%lld read_fault_injected=%d write_fault_nth=%u "
-			   "write_fault_calls=%llu write_fault_injected=%llu "
-			   "codec_fault_owner=%u codec_fault_calls=%lld codec_fault_injected=%d "
-			   "flush_calls=%llu flush_ok=%llu flush_err=%llu flush_injected=%llu "
-			   "flush_fault_nth=%u "
-			   "packed_placement=%u logical_open_balance=%u bulk_mode=%u bulk_io=%u "
-			   "bulk_extents=%u bulk_padding=%u bulk_mixed_io=%u bulk_raw_only_io=%u "
-			   "bulk_raw_entries=%u worker_requeues=%llu one_page_windows=%llu "
-			   "window_records=%llu win1=%llu win2=%llu",
+		DMEMIT(" read_submitted=%llu read_submitted_reqs=%llu "
+		       "read_fault_nth=%u read_fault_calls=%lld "
+		       "read_fault_injected=%d write_fault_nth=%u "
+		       "write_fault_calls=%llu write_fault_injected=%llu "
+		       "codec_fault_owner=%u codec_fault_calls=%lld "
+		       "codec_fault_injected=%d flush_calls=%llu flush_ok=%llu "
+		       "flush_err=%llu flush_injected=%llu flush_fault_nth=%u "
+		       "bulk_io=%u bulk_extents=%u bulk_mixed_io=%u "
+		       "bulk_raw_only_io=%u bulk_raw_entries=%u "
+		       "worker_requeues=%llu one_page_windows=%llu "
+		       "window_records=%llu win1=%llu win2=%llu",
 		       ctx->lower_read_submitted_bytes,
 		       ctx->lower_read_submitted_reqs,
 		       ctx->read_fault_nth,
@@ -10853,12 +8802,8 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->flush_meter.failures,
 		       ctx->flush_meter.injected,
 		       ctx->flush_meter.fail_nth,
-		       1U,
-		       0U,
-		       ctx->engine.bulk_enabled,
 		       ctx->engine.bulk_writes,
 		       ctx->engine.bulk_extents,
-		       ctx->engine.bulk_padding_blocks,
 		       ctx->engine.bulk_mixed_runs,
 		       ctx->engine.bulk_raw_only_runs,
 		       ctx->engine.bulk_raw_entries,
@@ -10867,24 +8812,21 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->window_records_total,
 		       ctx->window_bins[0],
 		       ctx->window_bins[1]);
-		DMEMIT(
-			   " win3_4=%llu win5_8=%llu win9_16=%llu win17_64=%llu close_unknown=%llu "
-			   "close_full=%llu close_duplicate=%llu close_zero=%llu close_fua=%llu "
-			   "close_raw=%llu close_read_conflict=%llu close_read_unrelated=%llu "
-			   "close_discard=%llu close_preflush=%llu close_quantum=%llu "
-			   "close_idle=%llu close_shutdown=%llu close_other=%llu win1_unknown=%llu "
-			   "win1_full=%llu win1_duplicate=%llu win1_zero=%llu win1_fua=%llu "
-			   "win1_raw=%llu",
+		DMEMIT(" win3_4=%llu win5_8=%llu win9_16=%llu win17_64=%llu "
+		       "close_full=%llu close_duplicate=%llu close_zero=%llu "
+		       "close_fua=%llu close_read_conflict=%llu "
+		       "close_read_unrelated=%llu close_discard=%llu "
+		       "close_preflush=%llu close_quantum=%llu close_idle=%llu "
+		       "close_shutdown=%llu close_other=%llu win1_full=%llu "
+		       "win1_duplicate=%llu win1_zero=%llu win1_fua=%llu",
 		       ctx->window_bins[2],
 		       ctx->window_bins[3],
 		       ctx->window_bins[4],
 		       ctx->window_bins[5],
-		       ctx->window_close_reasons[SWAPZ_CLOSE_UNKNOWN],
 		       ctx->window_close_reasons[SWAPZ_CLOSE_FULL],
 		       ctx->window_close_reasons[SWAPZ_CLOSE_DUPLICATE],
 		       ctx->window_close_reasons[SWAPZ_CLOSE_ZERO],
 		       ctx->window_close_reasons[SWAPZ_CLOSE_FUA],
-		       ctx->window_close_reasons[SWAPZ_CLOSE_RAW],
 		       ctx->window_close_reasons[SWAPZ_CLOSE_READ_CONFLICT],
 		       ctx->window_close_reasons[SWAPZ_CLOSE_READ_UNRELATED],
 		       ctx->window_close_reasons[SWAPZ_CLOSE_DISCARD],
@@ -10893,24 +8835,13 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->window_close_reasons[SWAPZ_CLOSE_IDLE],
 		       ctx->window_close_reasons[SWAPZ_CLOSE_SHUTDOWN],
 		       ctx->window_close_reasons[SWAPZ_CLOSE_OTHER],
-		       ctx->one_page_close_reasons[SWAPZ_CLOSE_UNKNOWN],
 		       ctx->one_page_close_reasons[SWAPZ_CLOSE_FULL],
 		       ctx->one_page_close_reasons[SWAPZ_CLOSE_DUPLICATE],
 		       ctx->one_page_close_reasons[SWAPZ_CLOSE_ZERO],
-		       ctx->one_page_close_reasons[SWAPZ_CLOSE_FUA],
-		       ctx->one_page_close_reasons[SWAPZ_CLOSE_RAW]);
-		DMEMIT(
-			   " win1_read_conflict=%llu win1_read_unrelated=%llu win1_discard=%llu "
-			   "win1_preflush=%llu win1_quantum=%llu win1_idle=%llu win1_shutdown=%llu "
-			   "win1_other=%llu win1_deadline=%llu win1_pack_ready=%llu "
-			   "win1_pack_tail_target=%llu win1_pack_read_bypass=%llu "
-			   "win1_pack_wave_interrupted=%llu single_tail_deferrals=%llu "
-			   "single_tail_companions=%llu win1_deadline_deferred_tail=%llu "
-			   "win1_idle_deferred_tail=%llu single_tail_other_clears=%llu "
-			   "single_tail_comp_age_le250us=%llu single_tail_comp_age_251_500us=%llu "
-			   "single_tail_comp_age_501_1000us=%llu single_tail_comp_age_gt1000us=%llu "
-			   "single_tail_comp_age_1001_1250us=%llu "
-			   "single_tail_comp_age_1251_1500us=%llu",
+		       ctx->one_page_close_reasons[SWAPZ_CLOSE_FUA]);
+		DMEMIT(" win1_read_conflict=%llu win1_read_unrelated=%llu "
+		       "win1_discard=%llu win1_preflush=%llu win1_quantum=%llu "
+		       "win1_idle=%llu win1_shutdown=%llu win1_other=%llu",
 		       ctx->one_page_close_reasons[SWAPZ_CLOSE_READ_CONFLICT],
 		       ctx->one_page_close_reasons[SWAPZ_CLOSE_READ_UNRELATED],
 		       ctx->one_page_close_reasons[SWAPZ_CLOSE_DISCARD],
@@ -10918,86 +8849,37 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->one_page_close_reasons[SWAPZ_CLOSE_QUANTUM],
 		       ctx->one_page_close_reasons[SWAPZ_CLOSE_IDLE],
 		       ctx->one_page_close_reasons[SWAPZ_CLOSE_SHUTDOWN],
-		       ctx->one_page_close_reasons[SWAPZ_CLOSE_OTHER],
-		       ctx->one_page_close_reasons[SWAPZ_CLOSE_DEADLINE],
-		       ctx->one_page_close_reasons[SWAPZ_CLOSE_PACK_READY],
-		       ctx->win1_pack_tail_target,
-		       ctx->win1_pack_read_bypass,
-		       ctx->win1_pack_wave_interrupted,
-		       ctx->single_tail_deferrals,
-		       ctx->single_tail_companions,
-		       ctx->win1_deadline_deferred_tail,
-		       ctx->win1_idle_deferred_tail,
-		       ctx->single_tail_other_clears,
-		       ctx->single_tail_companion_age_le250us,
-		       ctx->single_tail_companion_age_251_500us,
-		       ctx->single_tail_companion_age_501_1000us,
-		       ctx->single_tail_companion_age_gt1000us,
-		       ctx->single_tail_companion_age_1001_1250us,
-		       ctx->single_tail_companion_age_1251_1500us);
-		DMEMIT(
-			   " single_tail_comp_age_1501_1750us=%llu "
-			   "single_tail_comp_age_gt1750us=%llu "
-			   "single_tail_deadline_age_le250us=%llu "
-			   "single_tail_deadline_age_251_500us=%llu "
-			   "single_tail_deadline_age_501_1000us=%llu "
-			   "single_tail_deadline_age_gt1000us=%llu "
-			   "single_tail_comp_after_lower_done=%llu "
-			   "single_tail_comp_after_read_bypass=%llu "
-			   "single_tail_comp_after_both=%llu "
-			   "single_tail_deadline_after_lower_done=%llu "
-			   "single_tail_deadline_after_read_bypass=%llu "
-			   "single_tail_deadline_after_both=%llu window_gc_pressure=%llu "
-			   "age_le100us=%llu age_101_1000us=%llu age_gt1000us=%llu age_sum_ns=%llu "
-			   "age_max_ns=%llu retain_ms=%u retain_passes=%llu retain_timer_arms=%llu "
-			   "retain_timer_arm_skips=%llu async_prepare=%u delta64_prepare_workers=%u",
-		       ctx->single_tail_companion_age_1501_1750us,
-		       ctx->single_tail_companion_age_gt1750us,
-		       ctx->single_tail_deadline_age_le250us,
-		       ctx->single_tail_deadline_age_251_500us,
-		       ctx->single_tail_deadline_age_501_1000us,
-		       ctx->single_tail_deadline_age_gt1000us,
-		       ctx->single_tail_companion_after_lower_done,
-		       ctx->single_tail_companion_after_read_bypass,
-		       ctx->single_tail_companion_after_both,
-		       ctx->single_tail_deadline_after_lower_done,
-		       ctx->single_tail_deadline_after_read_bypass,
-		       ctx->single_tail_deadline_after_both,
+		       ctx->one_page_close_reasons[SWAPZ_CLOSE_OTHER]);
+		DMEMIT(" window_gc_pressure=%llu age_le100us=%llu "
+		       "age_101_1000us=%llu age_gt1000us=%llu age_sum_ns=%llu "
+		       "age_max_ns=%llu async_prepare=%u "
+		       "delta64_prepare_workers=%u",
 		       ctx->window_gc_pressure,
 		       ctx->window_age_le_100us,
 		       ctx->window_age_101_1000us,
 		       ctx->window_age_gt_1000us,
 		       ctx->window_age_sum_ns,
 		       ctx->window_age_max_ns,
-		       ctx->retain_ms,
-		       ctx->retain_worker_passes,
-		       ctx->retain_timer_arms,
-		       ctx->retain_timer_arm_skips,
 		       ctx->async_prepare,
 		       ctx->preparation_worker_count);
-		DMEMIT(
-			   " delta64_prepare_active_max=%u delta64_prepare_pages=%llu "
-			   "write_pipeline_depth=%u pipeline_active_max=%u "
-			   "delta64_prepare_parallel_starts=%llu guard_inflight_zero_shrink=%u "
-			   "prep_lower_write_overlap_starts=%llu prep_lower_write_overlap_ns=%llu "
-			   "prep_lower_read_overlap_starts=%llu prep_lower_read_overlap_ns=%llu "
-			   "prep_wave_kicks=%llu prep_lower_write_samples=%llu "
-			   "prep_lower_write_start_queued=%llu prep_lower_write_start_nonempty=%llu "
-			   "prep_lower_write_end_queued=%llu prep_lower_write_end_nonempty=%llu "
-			   "pipeline_async_runs=%llu pipeline_completed_runs=%llu "
-			   "pipeline_collected_pages=%llu pipeline_read_bypass_skips=%llu "
-			   "pipeline_finalize_waits=%llu pipeline_finalize_wait_wall_ns=%llu "
-			   "k1_ready_wait_windows=%llu k1_ready_wait_records=%llu",
+		DMEMIT(" delta64_prepare_active_max=%u "
+		       "delta64_prepare_pages=%llu "
+		       "prep_lower_write_overlap_starts=%llu "
+		       "prep_lower_write_overlap_ns=%llu prep_wave_kicks=%llu "
+		       "prep_lower_write_samples=%llu "
+		       "prep_lower_write_start_queued=%llu "
+		       "prep_lower_write_start_nonempty=%llu "
+		       "prep_lower_write_end_queued=%llu "
+		       "prep_lower_write_end_nonempty=%llu "
+		       "pipeline_async_runs=%llu pipeline_completed_runs=%llu "
+		       "pipeline_collected_pages=%llu "
+		       "pipeline_finalize_waits=%llu "
+		       "pipeline_finalize_wait_wall_ns=%llu "
+		       "k1_ready_wait_windows=%llu k1_ready_wait_records=%llu",
 		       (unsigned int)atomic_read(&ctx->preparation_workers_active_max),
 		       prep->prepared_pages,
-		       SWAPZ_WRITE_PIPELINE_DEPTH,
-		       ctx->pipeline_active_max,
-		       0ULL,
-		       0U,
 		       prep->prepared_during_lower_write,
 		       prep->lower_write_overlap_ns,
-		       0ULL,
-		       0ULL,
 		       ctx->preparation_wave_kicks,
 		       ctx->prep_lower_write_samples,
 		       ctx->prep_lower_write_start_queued,
@@ -11007,28 +8889,28 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->pipeline_async_runs,
 		       ctx->pipeline_completed_runs,
 		       ctx->pipeline_collected_pages,
-		       ctx->pipeline_read_bypass_skips,
 		       ctx->pipeline_finalize_waits,
 		       ctx->pipeline_finalize_wait_wall_ns,
 		       ctx->k1_ready_wait_windows,
 		       ctx->k1_ready_wait_records);
-		DMEMIT(
-			   " k1_ready_wait_wall_ns=%llu k1_ready_wait_max_records=%llu "
-			   "k1_ready_wait_pack_ready=%llu k1_ready_wait_full=%llu "
-			   "k1_ready_wait_deadline=%llu k1_ready_wait_fence=%llu "
-			   "k1_ready_wait_other=%llu pipeline_active_wall_ns=%llu "
-			   "pipeline_post_lower_wall_ns=%llu prep_producer_head_claims=%llu "
-			   "prep_producer_tail_claims=%llu prep_ordered_inline=%llu "
-			   "prep_ordered_handoffs=%llu prep_ordered_waits=%llu "
-			   "prep_wait_wall_ns=%llu lz4_wall_ns=%llu decode_wall_ns=%llu "
-			   "ordered_lz4_wall_ns=%llu prep_lz4_wall_ns=%llu write_copy_wall_ns=%llu "
-			   "write_copy_bytes=%llu ordered_write_copy_wall_ns=%llu "
-			   "prep_write_copy_wall_ns=%llu direct_lz4_input_pages=%llu",
+		DMEMIT(" k1_ready_wait_wall_ns=%llu "
+		       "k1_ready_wait_max_records=%llu k1_ready_wait_full=%llu "
+		       "k1_ready_wait_fence=%llu k1_ready_wait_other=%llu "
+		       "pipeline_active_wall_ns=%llu "
+		       "pipeline_post_lower_wall_ns=%llu "
+		       "prep_producer_head_claims=%llu "
+		       "prep_producer_tail_claims=%llu "
+		       "prep_ordered_inline=%llu prep_ordered_handoffs=%llu "
+		       "prep_ordered_waits=%llu prep_wait_wall_ns=%llu "
+		       "lz4_wall_ns=%llu decode_wall_ns=%llu "
+		       "ordered_lz4_wall_ns=%llu prep_lz4_wall_ns=%llu "
+		       "write_copy_wall_ns=%llu write_copy_bytes=%llu "
+		       "ordered_write_copy_wall_ns=%llu "
+		       "prep_write_copy_wall_ns=%llu "
+		       "direct_lz4_input_pages=%llu",
 		       ctx->k1_ready_wait_wall_ns,
 		       ctx->k1_ready_wait_max_records,
-		       ctx->k1_ready_wait_pack_ready,
 		       ctx->k1_ready_wait_full,
-		       ctx->k1_ready_wait_deadline,
 		       ctx->k1_ready_wait_fence,
 		       ctx->k1_ready_wait_other,
 		       ctx->pipeline_active_wall_ns,
@@ -11044,25 +8926,29 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->lz4_wall_ns,
 		       prep->lz4_wall_ns,
 		       prep->copy_wall_ns + submitter->copy_wall_ns +
-			       ctx->ordered_write_copy_wall_ns,
+		       ctx->ordered_write_copy_wall_ns,
 		       prep->copy_bytes + submitter->copy_bytes +
-			       ctx->ordered_write_copy_bytes,
+		       ctx->ordered_write_copy_bytes,
 		       ctx->ordered_write_copy_wall_ns,
 		       prep->copy_wall_ns,
 		       ctx->ordered_direct_lz4_pages);
-		DMEMIT(
-			   " mapped_snapshot_input_pages=%llu read_copy_wall_ns=%llu "
-			   "read_copy_bytes=%llu window_sort_wall_ns=%llu "
-			   "window_commit_wall_ns=%llu window_commit_nonio_wall_ns=%llu "
-			   "engine_plan_wall_ns=%llu engine_pack_wall_ns=%llu "
-			   "engine_publish_wall_ns=%llu engine_publish_crc_wall_ns=%llu "
-			   "engine_publish_auth_wall_ns=%llu engine_prehashed_records=%u "
-			   "batch_snapshot_crc_wall_ns=%llu batch_pause_crc_wall_ns=%llu "
-			   "batch_resume_crc_wall_ns=%llu prep_crc_wall_ns=%llu "
-			   "ordered_crc_wall_ns=%llu read_engine_nonio_wall_ns=%llu "
-			   "lower_read_wall_ns=%llu lower_write_wall_ns=%llu "
-			   "ordered_worker_wall_ns=%llu prep_worker_wall_ns=%llu "
-			   "ordered_worker_cpu_ns=%llu prep_worker_cpu_ns=%llu",
+		DMEMIT(" mapped_snapshot_input_pages=%llu "
+		       "read_copy_wall_ns=%llu read_copy_bytes=%llu "
+		       "window_sort_wall_ns=%llu window_commit_wall_ns=%llu "
+		       "window_commit_nonio_wall_ns=%llu "
+		       "engine_plan_wall_ns=%llu engine_pack_wall_ns=%llu "
+		       "engine_publish_wall_ns=%llu "
+		       "engine_publish_crc_wall_ns=%llu "
+		       "engine_publish_auth_wall_ns=%llu "
+		       "engine_prehashed_records=%u "
+		       "batch_snapshot_crc_wall_ns=%llu "
+		       "batch_pause_crc_wall_ns=%llu "
+		       "batch_resume_crc_wall_ns=%llu prep_crc_wall_ns=%llu "
+		       "ordered_crc_wall_ns=%llu "
+		       "read_engine_nonio_wall_ns=%llu lower_read_wall_ns=%llu "
+		       "lower_write_wall_ns=%llu ordered_worker_wall_ns=%llu "
+		       "prep_worker_wall_ns=%llu ordered_worker_cpu_ns=%llu "
+		       "prep_worker_cpu_ns=%llu",
 		       prep->mapped_snapshot_pages + submitter->mapped_snapshot_pages,
 		       ctx->read_copy_wall_ns,
 		       ctx->read_copy_bytes,
@@ -11087,99 +8973,23 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       prep->worker_wall_ns,
 		       ctx->ordered_worker_cpu_ns,
 		       prep->worker_cpu_ns);
-		DMEMIT(
-			   " read_worker_cpu_ns=%llu write_wait_le1ms=%llu write_wait_1to4ms=%llu "
-			   "write_wait_gt4ms=%llu gc_wall_ns=%llu close_deadline=%llu "
-			   "deadline_before_bio=%llu deadline_after_read=%llu "
-			   "deadline_worker_with_local=%llu deadline_worker_empty=%llu "
-			   "retained_read_bypasses=%llu close_pack_ready=%llu "
-			   "pack_close_tail_target=%llu pack_close_tail_target_le4=%llu "
-			   "pack_close_tail_target_2=%llu pack_close_tail_target_3=%llu "
-			   "pack_close_tail_target_4=%llu pack_close_burst_target=%llu "
-			   "pack_close_service_dry=%llu pack_close_burst_admission=%llu "
-			   "pack_close_burst_worker=%llu pack_close_burst_target_le4=%llu "
-			   "pack_close_burst_target_5_8=%llu pack_close_burst_target_9_16=%llu",
-		       ctx->read_worker_cpu_ns,
+		DMEMIT(" write_wait_le1ms=%llu write_wait_1to4ms=%llu "
+		       "write_wait_gt4ms=%llu gc_wall_ns=%llu",
 		       ctx->write_wait_le_1ms,
 		       ctx->write_wait_1_to_4ms,
 		       ctx->write_wait_gt_4ms,
-		       ctx->gc_wall_ns,
-		       ctx->window_close_reasons[SWAPZ_CLOSE_DEADLINE],
-		       ctx->deadline_before_bio,
-		       ctx->deadline_after_read,
-		       ctx->deadline_worker_with_local,
-		       ctx->deadline_worker_empty,
-		       ctx->retained_read_bypasses,
-		       ctx->window_close_reasons[SWAPZ_CLOSE_PACK_READY],
-		       ctx->pack_close_tail_target,
-		       ctx->pack_close_tail_target_le4,
-		       ctx->pack_close_tail_target_2,
-		       ctx->pack_close_tail_target_3,
-		       ctx->pack_close_tail_target_4,
-		       ctx->pack_close_burst_target,
-		       ctx->pack_close_service_dry,
-		       ctx->pack_close_burst_admission,
-		       ctx->pack_close_burst_worker,
-		       ctx->pack_close_burst_target_le4,
-		       ctx->pack_close_burst_target_5_8,
-		       ctx->pack_close_burst_target_9_16);
-		DMEMIT(
-			   " pack_close_burst_target_17_64=%llu pack_close_burst_count_le4=%llu "
-			   "pack_close_burst_count_5_8=%llu pack_close_burst_count_9_16=%llu "
-			   "pack_close_burst_count_17_64=%llu pack_close_burst_overshoot=%llu "
-			   "pack_tail_samples=%llu pack_tail_zero_inflight=%llu "
-			   "pack_tail_zero_idle=%llu pack_tail_one_inflight=%llu "
-			   "pack_tail_one_idle=%llu pack_tail_many_inflight=%llu "
-			   "pack_tail_many_idle=%llu burst_target_grows=%llu "
-			   "burst_target_shrinks=%llu burst_shrink_inflight_zero_skips=%llu "
-			   "burst_shrink_after_inflight_zero=%llu "
-			   "burst_shrink_after_read_bypass=%llu burst_shrink_other=%llu "
-			   "burst_shrink_target_le8=%llu burst_shrink_target_9_32=%llu "
-			   "burst_shrink_target_gt32=%llu packed_early_commits=%llu "
-			   "single_pack_deferrals=%llu",
-		       ctx->pack_close_burst_target_17_64,
-		       ctx->pack_close_burst_count_le4,
-		       ctx->pack_close_burst_count_5_8,
-		       ctx->pack_close_burst_count_9_16,
-		       ctx->pack_close_burst_count_17_64,
-		       ctx->pack_close_burst_overshoot,
-		       ctx->pack_tail_samples,
-		       ctx->pack_tail_zero_inflight,
-		       ctx->pack_tail_zero_idle,
-		       ctx->pack_tail_one_inflight,
-		       ctx->pack_tail_one_idle,
-		       ctx->pack_tail_many_inflight,
-		       ctx->pack_tail_many_idle,
-		       ctx->burst_target_grows,
-		       ctx->burst_target_shrinks,
-		       0ULL,
-		       /* retired ID64 compatibility token */
-		       0ULL,
-		       /* completion-aware zero-tail makes this impossible */
-		       ctx->burst_shrink_after_read_bypass,
-		       ctx->burst_shrink_other,
-		       ctx->burst_shrink_target_le8,
-		       ctx->burst_shrink_target_9_32,
-		       ctx->burst_shrink_target_gt32,
-		       ctx->packed_early_commits,
-		       ctx->single_pack_deferrals);
-		DMEMIT(
-			   " accepted_burst_extensions=%llu accepted_burst_tail_flushes=%llu "
-			   "accepted_burst_read_caps=%llu retained_burst_target=%u "
-			   "read_meta_reqs=%u read_payload_reqs=%u read_payload_blocks=%u "
-			   "read_meta_cache_hits=%u read_meta_lru_hits=%u "
-			   "read_meta_set_lookups=%llu read_meta_set_hits=%llu "
-			   "read_meta_set_probes=%llu read_meta_set_replacements=%llu "
-			   "read_meta_primary_hits=%llu read_meta_secondary_hits=%llu "
-			   "read_meta_copy_bytes=%llu read_full_extent_reqs=%u "
-			   "read_full_cache_hits=%u read_two_block_skips=%u "
-			   "read_grouping_enabled=%u read_coalescing_enabled=%u "
-			   "parallel_reads_enabled=%u parallel_read_pairs=%llu "
-			   "parallel_read_same_extent_pairs=%llu",
-		       ctx->accepted_burst_extensions,
-		       ctx->accepted_burst_tail_flushes,
-		       ctx->accepted_burst_read_caps,
-		       ctx->retained_burst_target,
+		       ctx->gc_wall_ns);
+		DMEMIT(" read_meta_reqs=%u read_payload_reqs=%u "
+		       "read_payload_blocks=%u read_meta_cache_hits=%u "
+		       "read_meta_lru_hits=%u read_meta_set_lookups=%llu "
+		       "read_meta_set_hits=%llu read_meta_set_probes=%llu "
+		       "read_meta_set_replacements=%llu "
+		       "read_meta_primary_hits=%llu "
+		       "read_meta_secondary_hits=%llu "
+		       "read_meta_copy_bytes=%llu read_full_extent_reqs=%u "
+		       "read_full_cache_hits=%u read_two_block_skips=%u "
+		       "read_coalescing_enabled=%u parallel_read_pairs=%llu "
+		       "parallel_read_same_extent_pairs=%llu",
 		       ctx->engine.read_metadata_requests,
 		       ctx->engine.read_payload_requests,
 		       ctx->engine.read_payload_blocks,
@@ -11195,27 +9005,26 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->engine.read_full_extent_requests,
 		       ctx->engine.read_full_extent_cache_hits,
 		       ctx->engine.read_two_block_skips,
-		       ctx->read_grouping_enabled,
 		       ctx->read_coalescing_enabled,
-		       1U,
 		       ctx->parallel_read_pairs,
 		       ctx->parallel_read_same_extent_pairs);
-		DMEMIT(
-			   " parallel_read_async_batches=%llu parallel_read_async_slots=%llu "
-			   "parallel_read_distinct_extent_pairs=%llu "
-			   "parallel_read_adjacent_extent_pairs=%llu "
-			   "parallel_read_adjacent_extent_blocks=%llu "
-			   "parallel_read_adjacent_chain_3plus=%llu "
-			   "parallel_read_adjacent_chain_extent_max=%llu "
-			   "parallel_read_adjacent_chain_blocks_max=%llu "
-			   "parallel_read_coalesced_pairs=%llu "
-			   "parallel_read_coalesced_reqs_saved=%llu "
-			   "parallel_read_coalesced_blocks=%llu "
-			   "parallel_read_coalesce_extra_blocks=%llu "
-			   "parallel_read_coalesce_skip_cached=%llu "
-			   "parallel_read_coalesce_skip_noncontig_slot=%llu "
-			   "parallel_read_coalesce_skip_gap=%llu "
-			   "parallel_read_coalesce_skip_other=%llu failed=%u error=%d",
+		DMEMIT(" parallel_read_async_batches=%llu "
+		       "parallel_read_async_slots=%llu "
+		       "parallel_read_distinct_extent_pairs=%llu "
+		       "parallel_read_adjacent_extent_pairs=%llu "
+		       "parallel_read_adjacent_extent_blocks=%llu "
+		       "parallel_read_adjacent_chain_3plus=%llu "
+		       "parallel_read_adjacent_chain_extent_max=%llu "
+		       "parallel_read_adjacent_chain_blocks_max=%llu "
+		       "parallel_read_coalesced_pairs=%llu "
+		       "parallel_read_coalesced_reqs_saved=%llu "
+		       "parallel_read_coalesced_blocks=%llu "
+		       "parallel_read_coalesce_extra_blocks=%llu "
+		       "parallel_read_coalesce_skip_cached=%llu "
+		       "parallel_read_coalesce_skip_noncontig_slot=%llu "
+		       "parallel_read_coalesce_skip_gap=%llu "
+		       "parallel_read_coalesce_skip_other=%llu failed=%u "
+		       "error=%d",
 		       ctx->parallel_read_async_batches,
 		       ctx->parallel_read_async_slots,
 		       ctx->parallel_read_distinct_extent_pairs,
@@ -11234,45 +9043,31 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       ctx->parallel_read_coalesce_skip_other,
 		       READ_ONCE(ctx->failed),
 		       READ_ONCE(ctx->last_error));
-		/* Retired compatibility token: the read-bypass detach override is gone. */
-		DMEMIT(" k1_allow_after_read_bypass=0 "
-		       "read_coalesce_max_blocks=%u "
-		       "invalidate_cache_on_write_admit=%u "
-		       "bio_segments_gt1=%llu bio_segments_max=%u "
-		       "bio_nonzero_offset=%llu bio_compound_folio_pages=%llu "
+		DMEMIT(" read_coalesce_max_blocks=%u bio_segments_gt1=%llu "
+		       "bio_segments_max=%u bio_nonzero_offset=%llu "
+		       "bio_compound_folio_pages=%llu "
 		       "bio_copy_fallback_pages=%llu",
 		       SWAPZ_READ_COALESCE_MAX_BLOCKS,
-		       ctx->invalidate_cache_on_write_admit,
-		       ctx->bio_segments_gt1, ctx->bio_segments_max,
-		       ctx->bio_nonzero_offset, ctx->bio_compound_folio_pages,
+		       ctx->bio_segments_gt1,
+		       ctx->bio_segments_max,
+		       ctx->bio_nonzero_offset,
+		       ctx->bio_compound_folio_pages,
 		       ctx->ordered_copy_fallback_pages +
-			       prep->copy_fallback_pages +
-			       submitter->copy_fallback_pages);
-		DMEMIT(" work_conserving_hand_records=%u "
-		       "work_conserving_hand_closes=%llu "
-		       "work_conserving_dry_closes=%llu "
+		       prep->copy_fallback_pages +
+		       submitter->copy_fallback_pages);
+		DMEMIT(" work_conserving_hand_closes=%llu "
 		       "work_conserving_raw_not_ready=%llu "
 		       "work_conserving_compressed_ready=%llu "
 		       "work_conserving_raw_ready=%llu "
-		       "prep_late_results_discarded=%llu "
-		       "prep_ready_current=%d prep_ready_max=%d "
-		       "prep_slots_in_use=%d prep_slots_in_use_max=%d "
-		       "prep_ordered_raw=%llu "
-		       "accepted_work_lower_idle_events=%llu "
-		       "accepted_work_lower_idle_ns=%llu "
-		       "accepted_work_lower_idle_undersized_batch_ns=%llu "
-		       "accepted_work_lower_idle_worker_unscheduled_ns=%llu "
-		       "accepted_work_lower_idle_preparing_head_ns=%llu "
-		       "accepted_work_lower_idle_no_ready_work_ns=%llu "
-		       "accepted_work_lower_idle_post_lower_ns=%llu "
-		       "lower_write_service_ewma_ns=%llu idle_bound_closes=%llu "
+		       "prep_late_results_discarded=%llu prep_ready_current=%d "
+		       "prep_ready_max=%d prep_slots_in_use=%d "
+		       "prep_slots_in_use_max=%d prep_ordered_raw=%llu "
+		       "lower_write_service_ewma_ns=%llu "
 		       "lower_write_block_service_ewma_ns=%llu "
 		       "ordered_lz4_page_ewma_ns=%llu "
 		       "deferred_upper_completion_bios=%llu "
 		       "deferred_upper_completion_wall_ns=%llu",
-		       ctx->work_conserving_hand_records,
 		       ctx->work_conserving_hand_closes,
-		       ctx->work_conserving_dry_closes,
 		       ctx->work_conserving_raw_not_ready,
 		       ctx->work_conserving_compressed_ready,
 		       ctx->work_conserving_raw_ready,
@@ -11282,35 +9077,50 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       atomic_read(&ctx->preparation_slots_in_use),
 		       atomic_read(&ctx->preparation_slots_in_use_max),
 		       ctx->preparation_ordered_raw,
-		       ctx->accepted_work_lower_idle_events,
-		       ctx->accepted_work_lower_idle_ns,
-		       ctx->accepted_work_lower_idle_undersized_batch_ns,
-		       ctx->accepted_work_lower_idle_worker_unscheduled_ns,
-		       ctx->accepted_work_lower_idle_preparing_head_ns,
-		       ctx->accepted_work_lower_idle_no_ready_work_ns,
-		       ctx->accepted_work_lower_idle_post_lower_ns,
 		       ctx->lower_write_service_ewma_ns,
-		       ctx->idle_bound_closes,
 		       ctx->lower_write_block_service_ewma_ns,
 		       ctx->ordered_lz4_page_ewma_ns,
 		       ctx->deferred_upper_completion_bios,
 		       ctx->deferred_upper_completion_wall_ns);
 		/* ID178: raw cumulative diagnostics, never read by policy. */
-		DMEMIT(" lane_runs_submitted=%llu lane_gap_runs=%llu lane_gap_wall_ns=%llu"
-		       " lane_gap_completion_wake_ns=%llu lane_gap_publication_ns=%llu lane_gap_no_work_ns=%llu"
-		       " lane_gap_admitted_unowned_ns=%llu lane_gap_staged_held_ns=%llu lane_gap_seal_ns=%llu"
-		       " lane_gap_foreign_runs=%llu lane_gap_foreign_ns=%llu lane_gap_unpaired_runs=%llu"
-		       " lane_gap_invalid=%llu lane_gap_owner_read_ns=%llu lane_gap_owner_reads=%llu"
-		       " lane_successor_admitted_by_completion_0=%llu lane_successor_admitted_by_completion_1=%llu lane_successor_admitted_by_completion_2_3=%llu"
-		       " lane_successor_admitted_by_completion_4_7=%llu lane_successor_admitted_by_completion_8_15=%llu lane_successor_admitted_by_completion_16_plus=%llu"
-		       " lane_successor_owned_by_completion_0=%llu lane_successor_owned_by_completion_1=%llu lane_successor_owned_by_completion_2_3=%llu"
-		       " lane_successor_owned_by_completion_4_7=%llu lane_successor_owned_by_completion_8_15=%llu lane_successor_owned_by_completion_16_plus=%llu"
-		       " ack_dwell_deferred_count=%llu ack_dwell_deferred_ns=%llu ack_dwell_deferred_le_1us=%llu"
-		       " ack_dwell_deferred_le_4us=%llu ack_dwell_deferred_le_16us=%llu ack_dwell_deferred_le_64us=%llu"
-		       " ack_dwell_deferred_le_256us=%llu ack_dwell_deferred_le_1ms=%llu ack_dwell_deferred_gt_1ms=%llu"
-		       " ack_dwell_immediate_count=%llu ack_dwell_immediate_ns=%llu ack_dwell_immediate_le_1us=%llu"
-		       " ack_dwell_immediate_le_4us=%llu ack_dwell_immediate_le_16us=%llu ack_dwell_immediate_le_64us=%llu"
-		       " ack_dwell_immediate_le_256us=%llu ack_dwell_immediate_le_1ms=%llu ack_dwell_immediate_gt_1ms=%llu",
+		DMEMIT(" lane_runs_submitted=%llu lane_gap_runs=%llu "
+		       "lane_gap_wall_ns=%llu lane_gap_completion_wake_ns=%llu "
+		       "lane_gap_publication_ns=%llu lane_gap_no_work_ns=%llu "
+		       "lane_gap_admitted_unowned_ns=%llu "
+		       "lane_gap_staged_held_ns=%llu lane_gap_seal_ns=%llu "
+		       "lane_gap_foreign_runs=%llu lane_gap_foreign_ns=%llu "
+		       "lane_gap_unpaired_runs=%llu lane_gap_invalid=%llu "
+		       "lane_gap_owner_read_ns=%llu lane_gap_owner_reads=%llu "
+		       "lane_successor_admitted_by_completion_0=%llu "
+		       "lane_successor_admitted_by_completion_1=%llu "
+		       "lane_successor_admitted_by_completion_2_3=%llu "
+		       "lane_successor_admitted_by_completion_4_7=%llu "
+		       "lane_successor_admitted_by_completion_8_15=%llu "
+		       "lane_successor_admitted_by_completion_16_plus=%llu "
+		       "lane_successor_owned_by_completion_0=%llu "
+		       "lane_successor_owned_by_completion_1=%llu "
+		       "lane_successor_owned_by_completion_2_3=%llu "
+		       "lane_successor_owned_by_completion_4_7=%llu "
+		       "lane_successor_owned_by_completion_8_15=%llu "
+		       "lane_successor_owned_by_completion_16_plus=%llu "
+		       "ack_dwell_deferred_count=%llu "
+		       "ack_dwell_deferred_ns=%llu "
+		       "ack_dwell_deferred_le_1us=%llu "
+		       "ack_dwell_deferred_le_4us=%llu "
+		       "ack_dwell_deferred_le_16us=%llu "
+		       "ack_dwell_deferred_le_64us=%llu "
+		       "ack_dwell_deferred_le_256us=%llu "
+		       "ack_dwell_deferred_le_1ms=%llu "
+		       "ack_dwell_deferred_gt_1ms=%llu "
+		       "ack_dwell_immediate_count=%llu "
+		       "ack_dwell_immediate_ns=%llu "
+		       "ack_dwell_immediate_le_1us=%llu "
+		       "ack_dwell_immediate_le_4us=%llu "
+		       "ack_dwell_immediate_le_16us=%llu "
+		       "ack_dwell_immediate_le_64us=%llu "
+		       "ack_dwell_immediate_le_256us=%llu "
+		       "ack_dwell_immediate_le_1ms=%llu "
+		       "ack_dwell_immediate_gt_1ms=%llu",
 		       ctx->lane_runs_submitted,
 		       ctx->lane_gap_runs,
 		       ctx->lane_gap_wall_ns,
@@ -11366,12 +9176,8 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       "submitter_prepare_pages=%llu "
 		       "submitter_prepare_wall_ns=%llu "
 		       "submitter_prepare_cpu_ns=%llu "
-		       "submitter_lz4_wall_ns=%llu "
-		       "submitter_copy_wall_ns=%llu "
-		       "submitter_copy_bytes=%llu "
-		       "submitter_crc_wall_ns=%llu "
-		       "submitter_dispatches=%llu "
-		       "submitter_dispatch_declines=%llu",
+		       "submitter_lz4_wall_ns=%llu submitter_copy_wall_ns=%llu "
+		       "submitter_copy_bytes=%llu submitter_crc_wall_ns=%llu",
 		       ctx->submitter_prepare ? 1U : 0U,
 		       (unsigned int)ctx->submitter_lane_count,
 		       ctx->submitter_preparation_claims,
@@ -11386,30 +9192,32 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       submitter->lz4_wall_ns,
 		       submitter->copy_wall_ns,
 		       submitter->copy_bytes,
-		       submitter->crc_wall_ns,
-		       ctx->submitter_dispatches,
-		       ctx->submitter_dispatch_declines);
+		       submitter->crc_wall_ns);
 		DMEMIT(" write_admit_worker_samples=%llu "
-		       "write_admit_worker_wall_ns=%llu "
-		       "sync4_windows=%llu sync4_wall_ns=%llu "
-		       "sync4_lower_write_ns=%llu sync4_nonio_ns=%llu "
-		       "sync4_reissue_samples=%llu sync4_reissue_gap_ns=%llu",
+		       "write_admit_worker_wall_ns=%llu sync4_windows=%llu "
+		       "sync4_wall_ns=%llu sync4_lower_write_ns=%llu "
+		       "sync4_nonio_ns=%llu sync4_reissue_samples=%llu "
+		       "sync4_reissue_gap_ns=%llu",
 		       ctx->write_admit_worker_samples,
 		       ctx->write_admit_worker_wall_ns,
-		       ctx->sync4_windows, ctx->sync4_wall_ns,
-		       ctx->sync4_lower_write_ns, ctx->sync4_nonio_ns,
-		       ctx->sync4_reissue_samples, ctx->sync4_reissue_gap_ns);
+		       ctx->sync4_windows,
+		       ctx->sync4_wall_ns,
+		       ctx->sync4_lower_write_ns,
+		       ctx->sync4_nonio_ns,
+		       ctx->sync4_reissue_samples,
+		       ctx->sync4_reissue_gap_ns);
 		/* These independent single-writer values are diagnostic while busy;
 		 * qualification snapshots only at drained measurement boundaries. */
 		DMEMIT(" delta64_rescue=%u delta64_eligible=%llu "
-		       "delta64_classifier_pass=%llu "
-		       "delta64_attempts=%llu delta64_adopted=%llu "
-		       "delta64_direct_adopted=%llu delta64_first_lz4_skipped=%llu "
+		       "delta64_classifier_pass=%llu delta64_attempts=%llu "
+		       "delta64_adopted=%llu delta64_direct_adopted=%llu "
+		       "delta64_first_lz4_skipped=%llu "
 		       "delta64_raw_rescues=%llu delta64_lz4_rescues=%llu "
 		       "delta64_pack_eligible=%llu delta64_pack_attempts=%llu "
-		       "delta64_pack_cliff_crossings=%llu delta64_pack_adopted=%llu "
-		       "delta64_score_0_7=%llu delta64_score_8_15=%llu "
-		       "delta64_score_16_23=%llu delta64_score_ge24=%llu "
+		       "delta64_pack_cliff_crossings=%llu "
+		       "delta64_pack_adopted=%llu delta64_score_0_7=%llu "
+		       "delta64_score_8_15=%llu delta64_score_16_23=%llu "
+		       "delta64_score_ge24=%llu "
 		       "delta64_payload_bytes_saved=%llu "
 		       "delta64_raw_payload_bytes_saved=%llu "
 		       "delta64_lz4_payload_bytes_saved=%llu "
@@ -11417,55 +9225,56 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		       "delta64_transform_wall_ns=%llu delta64_wall_ns=%llu",
 		       ctx->delta64_rescue_enabled,
 		       READ_ONCE(ctx->ordered_delta64.eligible) +
-			prep->delta64.eligible + submitter->delta64.eligible,
+		       prep->delta64.eligible + submitter->delta64.eligible,
 		       READ_ONCE(ctx->ordered_delta64.classifier_pass) +
-			prep->delta64.classifier_pass + submitter->delta64.classifier_pass,
+		       prep->delta64.classifier_pass + submitter->delta64.classifier_pass,
 		       READ_ONCE(ctx->ordered_delta64.attempts) +
-			prep->delta64.attempts + submitter->delta64.attempts,
+		       prep->delta64.attempts + submitter->delta64.attempts,
 		       READ_ONCE(ctx->ordered_delta64.adopted) +
-			prep->delta64.adopted + submitter->delta64.adopted,
+		       prep->delta64.adopted + submitter->delta64.adopted,
 		       READ_ONCE(ctx->ordered_delta64.direct_adopted) +
-			prep->delta64.direct_adopted + submitter->delta64.direct_adopted,
+		       prep->delta64.direct_adopted + submitter->delta64.direct_adopted,
 		       READ_ONCE(ctx->ordered_delta64.first_lz4_skipped) +
-			prep->delta64.first_lz4_skipped + submitter->delta64.first_lz4_skipped,
+		       prep->delta64.first_lz4_skipped + submitter->delta64.first_lz4_skipped,
 		       READ_ONCE(ctx->ordered_delta64.raw_rescues) +
-			prep->delta64.raw_rescues + submitter->delta64.raw_rescues,
+		       prep->delta64.raw_rescues + submitter->delta64.raw_rescues,
 		       READ_ONCE(ctx->ordered_delta64.lz4_rescues) +
-			prep->delta64.lz4_rescues + submitter->delta64.lz4_rescues,
+		       prep->delta64.lz4_rescues + submitter->delta64.lz4_rescues,
 		       READ_ONCE(ctx->ordered_delta64.pack_eligible) +
-			prep->delta64.pack_eligible + submitter->delta64.pack_eligible,
+		       prep->delta64.pack_eligible + submitter->delta64.pack_eligible,
 		       READ_ONCE(ctx->ordered_delta64.pack_attempts) +
-			prep->delta64.pack_attempts + submitter->delta64.pack_attempts,
+		       prep->delta64.pack_attempts + submitter->delta64.pack_attempts,
 		       READ_ONCE(ctx->ordered_delta64.pack_cliff_crossings) +
-			prep->delta64.pack_cliff_crossings + submitter->delta64.pack_cliff_crossings,
+		       prep->delta64.pack_cliff_crossings + submitter->delta64.pack_cliff_crossings,
 		       READ_ONCE(ctx->ordered_delta64.pack_adopted) +
-			prep->delta64.pack_adopted + submitter->delta64.pack_adopted,
+		       prep->delta64.pack_adopted + submitter->delta64.pack_adopted,
 		       READ_ONCE(ctx->ordered_delta64.score_0_7) +
-			prep->delta64.score_0_7 + submitter->delta64.score_0_7,
+		       prep->delta64.score_0_7 + submitter->delta64.score_0_7,
 		       READ_ONCE(ctx->ordered_delta64.score_8_15) +
-			prep->delta64.score_8_15 + submitter->delta64.score_8_15,
+		       prep->delta64.score_8_15 + submitter->delta64.score_8_15,
 		       READ_ONCE(ctx->ordered_delta64.score_16_23) +
-			prep->delta64.score_16_23 + submitter->delta64.score_16_23,
+		       prep->delta64.score_16_23 + submitter->delta64.score_16_23,
 		       READ_ONCE(ctx->ordered_delta64.score_ge24) +
-			prep->delta64.score_ge24 + submitter->delta64.score_ge24,
+		       prep->delta64.score_ge24 + submitter->delta64.score_ge24,
 		       READ_ONCE(ctx->ordered_delta64.payload_bytes_saved) +
-			prep->delta64.payload_bytes_saved + submitter->delta64.payload_bytes_saved,
+		       prep->delta64.payload_bytes_saved + submitter->delta64.payload_bytes_saved,
 		       READ_ONCE(ctx->ordered_delta64.raw_payload_bytes_saved) +
-			prep->delta64.raw_payload_bytes_saved + submitter->delta64.raw_payload_bytes_saved,
+		       prep->delta64.raw_payload_bytes_saved + submitter->delta64.raw_payload_bytes_saved,
 		       READ_ONCE(ctx->ordered_delta64.lz4_payload_bytes_saved) +
-			prep->delta64.lz4_payload_bytes_saved + submitter->delta64.lz4_payload_bytes_saved,
+		       prep->delta64.lz4_payload_bytes_saved + submitter->delta64.lz4_payload_bytes_saved,
 		       READ_ONCE(ctx->ordered_delta64.transform_calls) +
-			prep->delta64.transform_calls + submitter->delta64.transform_calls,
+		       prep->delta64.transform_calls + submitter->delta64.transform_calls,
 		       READ_ONCE(ctx->ordered_delta64.transform_wall_ns) +
-			prep->delta64.transform_wall_ns + submitter->delta64.transform_wall_ns,
+		       prep->delta64.transform_wall_ns + submitter->delta64.transform_wall_ns,
 		       READ_ONCE(ctx->ordered_delta64.wall_ns) +
-			prep->delta64.wall_ns + submitter->delta64.wall_ns);
+		       prep->delta64.wall_ns + submitter->delta64.wall_ns);
 		DMEMIT(" completion_offloaded_batches=%llu completion_active=%d",
 		       READ_ONCE(ctx->completion_offloaded_batches),
 		       atomic_read(&ctx->completion_active));
-		DMEMIT(" upper_write_completed_ok=%llu upper_write_completed_err=%llu"
-		       " endio_write_seen_ok=%llu endio_write_seen_err=%llu"
-		       " endio_write_forced_err=%llu",
+		DMEMIT(" upper_write_completed_ok=%llu "
+		       "upper_write_completed_err=%llu "
+		       "endio_write_seen_ok=%llu endio_write_seen_err=%llu "
+		       "endio_write_forced_err=%llu",
 		       (u64)atomic64_read(&ctx->upper_write_completed_ok),
 		       (u64)atomic64_read(&ctx->upper_write_completed_err),
 		       (u64)atomic64_read(&ctx->endio_write_seen_ok),
@@ -11474,12 +9283,12 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 		kfree(snapshots);
 		break;
 	case STATUSTYPE_TABLE:
-		DMEMIT("%s %u %u %u %u %u %u %u %u", ctx->backing->name,
-		       ctx->engine.max_read_blocks_per_record,
-		       ctx->max_window, ctx->engine.verify_after_write,
-		       ctx->gc_cost_policy, ctx->flush_meter.fail_nth,
-		       ctx->engine.bulk_enabled, ctx->write_fault_nth,
-		       ctx->retain_ms);
+		DMEMIT("%s", ctx->backing->name);
+		if (ctx->flush_meter.fail_nth || ctx->write_fault_nth ||
+		    ctx->codec_fault_owner || ctx->read_fault_nth)
+			DMEMIT(" %u %u %u %u", ctx->flush_meter.fail_nth,
+			       ctx->write_fault_nth, ctx->codec_fault_owner,
+			       ctx->read_fault_nth);
 		break;
 	case STATUSTYPE_IMA:
 	default:
@@ -11564,6 +9373,6 @@ module_init(swapz_dm_init);
 module_exit(swapz_dm_exit);
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("swapz main developer");
-MODULE_DESCRIPTION("swapz size-aware 4/8/16KiB volatile swap target; experimental live GC");
+MODULE_DESCRIPTION("swapz: compressed swap in packed 4/8/16KiB extents, volatile mapping");
 MODULE_ALIAS("dm-swapz");
 MODULE_VERSION(SWAPZ_ALPHA_VERSION);

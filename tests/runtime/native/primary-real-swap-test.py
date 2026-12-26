@@ -2848,7 +2848,7 @@ class PrimaryRealSwapContracts(unittest.TestCase):
             f"logical_sectors={logical_sectors}\n"
             "mapper_name=swapz-primary\n"
             f"mapper_uuid=SWAPZ-PRIMARY-{run_id}\n"
-            f"dm_table=0 {logical_sectors} swapz 8:1 0 64 0 2 0 1 0 0\n"
+            f"dm_table=0 {logical_sectors} swapz 8:1\n"
         )
 
     def test_manifest_binds_run_mapper_source_artifacts_and_exact_table(self):
@@ -2903,7 +2903,7 @@ class PrimaryRealSwapContracts(unittest.TestCase):
             f"logical_sectors={geometry['logical_sectors']}\n"
             "mapper_name=swapz-primary\n"
             f"mapper_uuid=SWAPZ-PRIMARY-{run_id}\n"
-            f"dm_table=0 {geometry['logical_sectors']} swapz 8:1 0 64 0 2 0 1 0 0\n"
+            f"dm_table=0 {geometry['logical_sectors']} swapz 8:1\n"
         )
         manifest = qualify.parse_manifest(text)
         plan = {
@@ -2978,7 +2978,7 @@ class PrimaryRealSwapContracts(unittest.TestCase):
 
     def test_dm_table_accepts_device_number_or_resolved_exact_backing(self):
         manifest = qualify.parse_manifest(self.canonical_manifest())
-        direct = f"0 {manifest['logical_sectors_int']} swapz 8:1 0 64 0 2 0 1 0 0\n"
+        direct = f"0 {manifest['logical_sectors_int']} swapz 8:1\n"
         self.assertEqual(qualify.parse_dm_table(direct, manifest)["backing_device"], (8, 1))
 
         def fake_stat(path):
@@ -3011,10 +3011,11 @@ class PrimaryRealSwapContracts(unittest.TestCase):
 
     def test_dm_table_rejects_substituted_backing_or_parameters(self):
         manifest = qualify.parse_manifest(self.canonical_manifest())
-        canonical = f"0 {manifest['logical_sectors_int']} swapz 8:1 0 64 0 2 0 1 0 0\n"
+        canonical = f"0 {manifest['logical_sectors_int']} swapz 8:1\n"
         mutants = (
             canonical.replace("8:1", "8:2"),
-            canonical.replace(" 64 ", " 32 "),
+            canonical.replace("8:1", "8:1 0 0 0 1"),
+            canonical.replace("8:1", "8:1 0"),
             canonical.replace(" swapz ", " linear "),
             canonical + canonical,
         )

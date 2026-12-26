@@ -2705,7 +2705,6 @@ def validate_cold_boot_evidence(
     expected_table = [
         "0", str(authorized_sectors), "swapz",
         cold_boot["selected_target_major_minor"],
-        "0", "64", "0", "2", "0", "1", "0", "0",
     ]
     if table_fields != expected_table:
         reject("persistent cold-boot mapper table is inconsistent")

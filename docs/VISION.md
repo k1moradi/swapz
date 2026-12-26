@@ -65,5 +65,6 @@ that make it the default swap.
 ## Direction
 
 Correctness and lifecycle come first, then measured bottlenecks in production C.
-Python and shell exist only to qualify the product. Rejected ideas are removed after
-their conclusion is recorded in [ROADMAP.md](ROADMAP.md#settled-decisions).
+Python and shell exist only to qualify the product. An idea that production does not use is
+removed, code, options, counters and tests together, after its conclusion is recorded in
+[ROADMAP.md](ROADMAP.md#settled-decisions).

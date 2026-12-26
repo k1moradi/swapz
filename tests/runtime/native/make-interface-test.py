@@ -1162,9 +1162,7 @@ class PublicMakeContract(unittest.TestCase):
                 "\"id_sha256\": \"a\" * 64}\n\n"
                 "def tracked_source_checkout_preflight():\n"
                 "    # Synthetic dirty-build provenance must still be exercised.\n"
-                "    return None\n\n"
-                "def refresh_history(host_identity):\n"
-                "    return \"NOT UPDATED: isolated Make-interface fixture\"\n")
+                "    return None\n")
             runner_path.write_text(runner_source.replace(
                 runner_entrypoint,
                 fixture_identity + runner_entrypoint, 1))
@@ -1180,60 +1178,7 @@ class PublicMakeContract(unittest.TestCase):
                 "test -x build/tests/device-roundtrip\n"
                 "test -x build/userspace/swapzctl\n"
                 "printf '%s\\n' 'SWAPZ_PREDICTOR_EVIDENCE={\"scope\":\"OFFLINE_NATIVE_ONLY_NOT_KERNEL_POLICY\",\"negative_pages\":256,\"structured_pages\":320,\"classifier\":{\"candidate\":\"delta64\",\"backend\":\"scalar\",\"sample_pairs\":32,\"stage1_pairs\":8,\"stage1_min_score\":2,\"eligible_pages\":461,\"early_abort_pages\":120,\"benchmark_repeats\":256,\"benchmark_calls\":118016,\"ns_per_page\":55,\"scalar_ns_per_page\":55},\"lz4_acceleration_sweep\":[{\"acceleration\":1,\"wall_ns_per_page\":100,\"accepted_payload_bytes\":1000,\"raw_pages\":0,\"planner_blocks\":10,\"planner_extents\":8},{\"acceleration\":2,\"wall_ns_per_page\":90,\"accepted_payload_bytes\":1000,\"raw_pages\":0,\"planner_blocks\":10,\"planner_extents\":8},{\"acceleration\":3,\"wall_ns_per_page\":80,\"accepted_payload_bytes\":1000,\"raw_pages\":0,\"planner_blocks\":10,\"planner_extents\":8},{\"acceleration\":4,\"wall_ns_per_page\":70,\"accepted_payload_bytes\":1000,\"raw_pages\":0,\"planner_blocks\":10,\"planner_extents\":8}],\"sampling_controls\":[{\"name\":\"repeated_512b_headers\",\"score\":32,\"minimum_score\":24},{\"name\":\"lane1_only_signal\",\"score\":32,\"minimum_score\":16}],\"backend_benchmarks\":[{\"name\":\"scalar\",\"transform_ns_per_page\":700,\"inverse_ns_per_page\":650},{\"name\":\"sse2\",\"transform_ns_per_page\":430,\"inverse_ns_per_page\":550}],\"sse2_forward_ab\":{\"scope\":\"SAME_HOST_NATIVE_BASELINE_VS_PROMOTED_PRODUCTION\",\"pages\":576,\"repeats_per_arm\":64,\"pairs\":[{\"order\":\"baseline_first\",\"baseline_ns_per_page\":300,\"unrolled_ns_per_page\":287},{\"order\":\"unrolled_first\",\"baseline_ns_per_page\":301,\"unrolled_ns_per_page\":288},{\"order\":\"baseline_first\",\"baseline_ns_per_page\":302,\"unrolled_ns_per_page\":289},{\"order\":\"unrolled_first\",\"baseline_ns_per_page\":303,\"unrolled_ns_per_page\":290},{\"order\":\"baseline_first\",\"baseline_ns_per_page\":304,\"unrolled_ns_per_page\":291}]},\"io_model_block_ns\":{\"sd_emulated\":390625,\"ssd_emulated\":48828},\"thresholds\":[{\"threshold\":4,\"negative_eligible\":141,\"negative_calls\":0,\"negative_useful\":0,\"structured_eligible\":320,\"structured_calls\":256,\"structured_useful\":256,\"routed_baseline_blocks\":200,\"routed_candidate_blocks\":165,\"routed_blocks_saved\":35,\"routed_baseline_extents\":100,\"routed_candidate_extents\":85,\"routed_extents_saved\":15,\"routed_cpu_ns_total\":2500000,\"routed_cpu_ns_per_page\":4340,\"ns_per_saved_block\":71428,\"negative_profiles\":[{\"name\":\"zero\",\"pages\":32,\"eligible\":0,\"calls\":0,\"useful\":0},{\"name\":\"repeat\",\"pages\":32,\"eligible\":0,\"calls\":0,\"useful\":0},{\"name\":\"entropy\",\"pages\":64,\"eligible\":64,\"calls\":0,\"useful\":0},{\"name\":\"mixed\",\"pages\":64,\"eligible\":13,\"calls\":0,\"useful\":0},{\"name\":\"medium\",\"pages\":64,\"eligible\":64,\"calls\":0,\"useful\":0}]},{\"threshold\":8,\"negative_eligible\":141,\"negative_calls\":0,\"negative_useful\":0,\"structured_eligible\":320,\"structured_calls\":256,\"structured_useful\":256,\"routed_baseline_blocks\":200,\"routed_candidate_blocks\":165,\"routed_blocks_saved\":35,\"routed_baseline_extents\":100,\"routed_candidate_extents\":85,\"routed_extents_saved\":15,\"routed_cpu_ns_total\":2500000,\"routed_cpu_ns_per_page\":4340,\"ns_per_saved_block\":71428,\"negative_profiles\":[{\"name\":\"zero\",\"pages\":32,\"eligible\":0,\"calls\":0,\"useful\":0},{\"name\":\"repeat\",\"pages\":32,\"eligible\":0,\"calls\":0,\"useful\":0},{\"name\":\"entropy\",\"pages\":64,\"eligible\":64,\"calls\":0,\"useful\":0},{\"name\":\"mixed\",\"pages\":64,\"eligible\":13,\"calls\":0,\"useful\":0},{\"name\":\"medium\",\"pages\":64,\"eligible\":64,\"calls\":0,\"useful\":0}]},{\"threshold\":16,\"negative_eligible\":141,\"negative_calls\":0,\"negative_useful\":0,\"structured_eligible\":320,\"structured_calls\":256,\"structured_useful\":256,\"routed_baseline_blocks\":200,\"routed_candidate_blocks\":165,\"routed_blocks_saved\":35,\"routed_baseline_extents\":100,\"routed_candidate_extents\":85,\"routed_extents_saved\":15,\"routed_cpu_ns_total\":2500000,\"routed_cpu_ns_per_page\":4340,\"ns_per_saved_block\":71428,\"negative_profiles\":[{\"name\":\"zero\",\"pages\":32,\"eligible\":0,\"calls\":0,\"useful\":0},{\"name\":\"repeat\",\"pages\":32,\"eligible\":0,\"calls\":0,\"useful\":0},{\"name\":\"entropy\",\"pages\":64,\"eligible\":64,\"calls\":0,\"useful\":0},{\"name\":\"mixed\",\"pages\":64,\"eligible\":13,\"calls\":0,\"useful\":0},{\"name\":\"medium\",\"pages\":64,\"eligible\":64,\"calls\":0,\"useful\":0}]},{\"threshold\":24,\"negative_eligible\":141,\"negative_calls\":0,\"negative_useful\":0,\"structured_eligible\":320,\"structured_calls\":256,\"structured_useful\":256,\"routed_baseline_blocks\":200,\"routed_candidate_blocks\":165,\"routed_blocks_saved\":35,\"routed_baseline_extents\":100,\"routed_candidate_extents\":85,\"routed_extents_saved\":15,\"routed_cpu_ns_total\":2500000,\"routed_cpu_ns_per_page\":4340,\"ns_per_saved_block\":71428,\"negative_profiles\":[{\"name\":\"zero\",\"pages\":32,\"eligible\":0,\"calls\":0,\"useful\":0},{\"name\":\"repeat\",\"pages\":32,\"eligible\":0,\"calls\":0,\"useful\":0},{\"name\":\"entropy\",\"pages\":64,\"eligible\":64,\"calls\":0,\"useful\":0},{\"name\":\"mixed\",\"pages\":64,\"eligible\":13,\"calls\":0,\"useful\":0},{\"name\":\"medium\",\"pages\":64,\"eligible\":64,\"calls\":0,\"useful\":0}]},{\"threshold\":32,\"negative_eligible\":141,\"negative_calls\":0,\"negative_useful\":0,\"structured_eligible\":320,\"structured_calls\":256,\"structured_useful\":256,\"routed_baseline_blocks\":200,\"routed_candidate_blocks\":165,\"routed_blocks_saved\":35,\"routed_baseline_extents\":100,\"routed_candidate_extents\":85,\"routed_extents_saved\":15,\"routed_cpu_ns_total\":2500000,\"routed_cpu_ns_per_page\":4340,\"ns_per_saved_block\":71428,\"negative_profiles\":[{\"name\":\"zero\",\"pages\":32,\"eligible\":0,\"calls\":0,\"useful\":0},{\"name\":\"repeat\",\"pages\":32,\"eligible\":0,\"calls\":0,\"useful\":0},{\"name\":\"entropy\",\"pages\":64,\"eligible\":64,\"calls\":0,\"useful\":0},{\"name\":\"mixed\",\"pages\":64,\"eligible\":13,\"calls\":0,\"useful\":0},{\"name\":\"medium\",\"pages\":64,\"eligible\":64,\"calls\":0,\"useful\":0}]}],\"transforms\":[{\"name\":\"delta64\",\"adopted\":77,\"raw_rescued\":17,\"cliff_2024\":27,\"saved_payload_bytes\":97000,\"baseline_blocks\":200,\"candidate_blocks\":163,\"planner_blocks_saved\":37,\"baseline_extents\":100,\"candidate_extents\":83,\"planner_extents_saved\":17,\"transform_backend\":\"sse2\",\"inverse_backend\":\"sse2\",\"transform_ns_per_page\":1300,\"inverse_ns_per_page\":1200,\"scalar_transform_ns_per_page\":1500,\"scalar_inverse_ns_per_page\":1400,\"second_lz4_ns_per_page\":5300}],\"production_route\":{\"scope\":\"OFFLINE_NATIVE_ONLY_NOT_KERNEL_POLICY\",\"general_threshold\":24,\"packing_threshold\":16,\"eligible_pages\":461,\"packing_eligible_pages\":20,\"classifier_passes\":100,\"candidate_attempts\":100,\"adopted_pages\":80,\"raw_rescues\":20,\"lz4_rescues\":60,\"packing_adoptions\":10,\"payload_bytes_saved\":10000,\"baseline_blocks\":400,\"candidate_blocks\":350,\"blocks_saved\":50,\"baseline_extents\":200,\"candidate_extents\":180,\"extents_saved\":20,\"modeled_wall_ns_total\":2500000,\"modeled_wall_ns_per_page\":4340,\"ns_per_saved_block\":50000}}'\n"
-                "printf '%s\\n' 'SWAPZ_GC_SCAN_SCALE_EVIDENCE={\"scope\":\"OFFLINE_NATIVE_GC_SCALE_ONLY\",\"rows\":[{\"logical_pages\":262144,\"segments\":1024,\"legacy_score_scan_ns\":2000000,\"incremental_select_ns\":20000,\"relocation_scan_ns\":800000,\"relocation_list_ns\":4000,\"legacy_dead_probe_ns\":700000,\"mapped_dead_probe_ns\":12000,\"victim_records\":256},{\"logical_pages\":1048576,\"segments\":4096,\"legacy_score_scan_ns\":8000000,\"incremental_select_ns\":80000,\"relocation_scan_ns\":3200000,\"relocation_list_ns\":4500,\"legacy_dead_probe_ns\":2800000,\"mapped_dead_probe_ns\":15000,\"victim_records\":256}]}'\n"
-                "printf '%s\\n' 'SWAPZ_EXTENT_GEOMETRY_EVIDENCE={\"scope\":\"OFFLINE_NATIVE_GEOMETRY_ONLY_NOT_FORMAT_POLICY\",\"logical_pages\":1024,\"normal_windows\":64,\"rows\":[{\"name\":\"aligned_1_2_4\",\"physical_blocks\":320,\"waste_blocks\":24,\"write_runs\":80,\"cold_read_blocks_x1000\":1800,\"seq_4m_requests\":1500},{\"name\":\"packed_1_2_4\",\"physical_blocks\":320,\"waste_blocks\":4,\"write_runs\":60,\"cold_read_blocks_x1000\":1800,\"seq_4m_requests\":1500},{\"name\":\"packed_1_2_3_4\",\"physical_blocks\":300,\"waste_blocks\":3,\"write_runs\":55,\"cold_read_blocks_x1000\":1750,\"seq_4m_requests\":1450},{\"name\":\"packed_1_2_4_8\",\"physical_blocks\":292,\"waste_blocks\":2,\"write_runs\":48,\"cold_read_blocks_x1000\":1900,\"seq_4m_requests\":1300},{\"name\":\"packed_1_2_4_8_16\",\"physical_blocks\":288,\"waste_blocks\":1,\"write_runs\":44,\"cold_read_blocks_x1000\":2150,\"seq_4m_requests\":1200}]}'\n"
                 "printf 'rootless\\n' >> build/order.log\n")
-            # Keep this synthetic native marker aligned with the four
-            # production GC-scaling geometries checked by the reporter.
-            gc_scale_fixture = {
-                "scope": "OFFLINE_NATIVE_GC_SCALE_ONLY",
-                "rows": [
-                    {"logical_pages": 262144, "segments": 1024,
-                     "legacy_score_scan_ns": 2000000,
-                     "incremental_select_ns": 20000,
-                     "relocation_scan_ns": 800000,
-                     "relocation_list_ns": 4000,
-                     "legacy_dead_probe_ns": 700000,
-                     "mapped_dead_probe_ns": 12000,
-                     "victim_records": 256},
-                    {"logical_pages": 1048576, "segments": 4096,
-                     "legacy_score_scan_ns": 8000000,
-                     "incremental_select_ns": 80000,
-                     "relocation_scan_ns": 3200000,
-                     "relocation_list_ns": 4500,
-                     "legacy_dead_probe_ns": 2800000,
-                     "mapped_dead_probe_ns": 15000,
-                     "victim_records": 256},
-                    {"logical_pages": 4194304, "segments": 16384,
-                     "legacy_score_scan_ns": 32000000,
-                     "incremental_select_ns": 320000,
-                     "relocation_scan_ns": 12800000,
-                     "relocation_list_ns": 4600,
-                     "legacy_dead_probe_ns": 11200000,
-                     "mapped_dead_probe_ns": 60000,
-                     "victim_records": 256},
-                    {"logical_pages": 27080192, "segments": 105782,
-                     "legacy_score_scan_ns": 200000000,
-                     "incremental_select_ns": 2000000,
-                     "relocation_scan_ns": 80000000,
-                     "relocation_list_ns": 5000,
-                     "legacy_dead_probe_ns": 70000000,
-                     "mapped_dead_probe_ns": 100000,
-                     "victim_records": 256},
-                ],
-            }
-            rootless_script = fixture / "tests/tools/test-rootless.sh"
-            script_lines = [
-                line for line in rootless_script.read_text().splitlines()
-                if "SWAPZ_GC_SCAN_SCALE_EVIDENCE=" not in line
-            ]
-            marker_index = script_lines.index(
-                "printf 'rootless\\n' >> build/order.log")
-            marker = (
-                "printf '%s\\n' 'SWAPZ_GC_SCAN_SCALE_EVIDENCE=" +
-                json.dumps(gc_scale_fixture, separators=(",", ":")) + "'")
-            script_lines.insert(marker_index, marker)
-            rootless_script.write_text("\n".join(script_lines) + "\n")
             # Synthetic records mirror the modeled RAM-only session schemas;
             # mock Kbuild / loaded phase never touch actual host devices.
             # This is STILL an unprivileged mock. The loaded fixture replaces
@@ -1244,20 +1189,13 @@ class PublicMakeContract(unittest.TestCase):
             runner_spec.loader.exec_module(runner_contract)
             mocked_source_sha = "SWAPZ_FIXTURE_SOURCE_SHA"
 
-            def mock_kernel_write(mode, target):
+            def mock_kernel_write(mode):
                 record = {field: 0 for field in runner_contract.KERNEL_WRITE_FIELDS}
                 record.update({
                     "physical_write_reqs": 5,
-                    "lz4_acceleration": 1,
                     "delta64_rescue": runner_contract.PRODUCTION_DELTA64_RESCUE,
-                    "delta64_lz4_acceleration":
-                        runner_contract.PRODUCTION_DELTA64_LZ4_ACCELERATION,
                     "delta64_prepare_workers": 1,
-                    "write_pipeline_depth": 1,
-                    "pipeline_active_max": 1 if mode else 0,
                     "read_coalesce_max_blocks": 8,
-                    "work_conserving_hand_records":
-                        runner_contract.PRODUCTION_WORK_CONSERVING_HAND_RECORDS,
                     "lz4_wall_ns": 20000000,
                     "ordered_lz4_wall_ns": 15000000,
                     "prep_lz4_wall_ns": 5000000,
@@ -1285,7 +1223,6 @@ class PublicMakeContract(unittest.TestCase):
                     "prep_worker_wall_ns": 5000000,
                     "ordered_worker_cpu_ns": 16000000,
                     "prep_worker_cpu_ns": 3000000,
-                    "read_worker_cpu_ns": 1000000,
                     "prep_wait_wall_ns": 500000,
                     "prep_lower_write_overlap_ns": 5000000,
                     "prep_lower_write_samples": 5,
@@ -1300,48 +1237,18 @@ class PublicMakeContract(unittest.TestCase):
                     "k1_ready_wait_records": 12 if mode else 0,
                     "k1_ready_wait_wall_ns": 4000000 if mode else 0,
                     "k1_ready_wait_max_records": 8 if mode else 0,
-                    "k1_ready_wait_pack_ready": 2 if mode else 0,
+                    "k1_ready_wait_full": 2 if mode else 0,
                     "write_wait_le1ms": 2,
                     "write_wait_1to4ms": 2,
                     "write_wait_gt4ms": 1,
-                    "retained_burst_target": target,
                     "windows": 20,
                     "one_page_windows": 4,
                     "win1": 4,
                     "win3_4": 8,
                     "win5_8": 8,
-                    "close_idle": 4,
-                    "close_deadline": 2,
-                    "close_pack_ready": 14,
-                    "pack_close_tail_target": 5,
-                    "pack_close_tail_target_le4": 4,
-                    "pack_close_burst_target": 6,
-                    "pack_close_service_dry": 3,
-                    "pack_close_burst_admission": 4,
-                    "pack_close_burst_worker": 2,
-                    "pack_close_burst_target_le4": 2,
-                    "pack_close_burst_target_5_8": 4,
-                    "pack_close_burst_count_le4": 1,
-                    "pack_close_burst_count_5_8": 5,
-                    "pack_close_burst_overshoot": 1,
-                    "win1_idle": 1,
-                    "win1_deadline": 2,
-                    "win1_pack_ready": 1,
-                    "win1_pack_tail_target": 1,
-                    "win1_pack_read_bypass": 0,
-                    "win1_pack_wave_interrupted": 0,
-                    "single_tail_deferrals": 0,
-                    "single_tail_companions": 0,
-                    "win1_deadline_deferred_tail": 0,
-                    "win1_idle_deferred_tail": 0,
-                    "single_tail_other_clears": 0,
-                    "deadline_before_bio": 1,
-                    "deadline_worker_empty": 1,
-                    "packed_early_commits": 8,
-                    "single_pack_deferrals": 24,
-                    "accepted_burst_extensions": 6,
-                    "accepted_burst_tail_flushes": 5,
-                    "accepted_burst_read_caps": 4,
+                    "close_full": 6,
+                    "close_idle": 14,
+                    "win1_idle": 4,
                     "prep_lower_write_overlap_starts": 42 if mode else 0,
                     "prep_wave_kicks": 5 if mode else 0,
                     "prep_producer_head_claims": 2 if mode else 0,
@@ -1402,11 +1309,11 @@ class PublicMakeContract(unittest.TestCase):
                     "lower_inflight": mock_lower_inflight(True),
                     "workload_opportunity": mock_opportunity(),
                     "kernel_write_path": (
-                        mock_kernel_write(mode, 8) if is_swapz else None),
+                        mock_kernel_write(mode) if is_swapz else None),
                     "packed_read": {
                         "logical_bytes": 4194304,
                         "logical_image_sha256": "m" * 64,
-                        "packed_close_delta": 7 if is_swapz else None,
+                        "packed_saved_blocks": 7 if is_swapz else None,
                         "passes": {
                             key: {
                                 "logical_bytes": 4194304,
@@ -1460,7 +1367,6 @@ class PublicMakeContract(unittest.TestCase):
                     "parallel_read_coalesce_skip_noncontig_slot": 2,
                     "parallel_read_coalesce_skip_gap": 1,
                     "parallel_read_coalesce_skip_other": 0,
-                    "read_worker_cpu_ns": 1000000,
                     "read_coalesce_max_blocks": 8,
                                 } if is_swapz else None),
                             }
@@ -1485,8 +1391,6 @@ class PublicMakeContract(unittest.TestCase):
                 record = json.loads(mock_arm("swapz", 0))
                 for phase in record["packed_read"]["passes"].values():
                     kernel = phase["kernel_read_path"]
-                    if sd:
-                        kernel["read_worker_cpu_ns"] = 0
                     if not enabled:
                         for field in (
                                 "parallel_read_pairs",
@@ -1505,46 +1409,6 @@ class PublicMakeContract(unittest.TestCase):
                             "parallel_read_coalesce_skip_gap",
                             "parallel_read_coalesce_skip_other"):
                         kernel[field] = 0
-                return json.dumps(record, sort_keys=True)
-
-            def mock_fanout_arm(enabled):
-                record = json.loads(mock_parallel_arm(enabled))
-                coalesce_fields = (
-                    "parallel_read_adjacent_extent_pairs",
-                    "parallel_read_adjacent_extent_blocks",
-                    "parallel_read_adjacent_chain_3plus",
-                    "parallel_read_adjacent_chain_extent_max",
-                    "parallel_read_adjacent_chain_blocks_max",
-                    "parallel_read_coalesced_pairs",
-                    "parallel_read_coalesced_reqs_saved",
-                    "parallel_read_coalesced_blocks",
-                    "parallel_read_coalesce_extra_blocks",
-                    "parallel_read_coalesce_skip_cached",
-                    "parallel_read_coalesce_skip_noncontig_slot",
-                    "parallel_read_coalesce_skip_gap",
-                    "parallel_read_coalesce_skip_other",
-                )
-                for phase in record["packed_read"]["passes"].values():
-                    kernel = phase["kernel_read_path"]
-                    for field in coalesce_fields:
-                        kernel[field] = 0
-                    if not enabled:
-                        kernel["parallel_read_async_batches"] = 0
-                        kernel["parallel_read_async_slots"] = 0
-                mixed = dict(
-                    record["packed_read"]["passes"]["sequential"]
-                    ["kernel_read_path"])
-                if enabled:
-                    mixed["parallel_read_async_batches"] = 48
-                    mixed["parallel_read_async_slots"] = 144
-                    record["throughput_mbps"]["logical_write_mbps"] = 21
-                    record["throughput_mbps"]["logical_read_mbps"] = 7
-                    record["read_p99_ns"] = 4_000_000
-                    record["lower_io"]["lower_read_requests"] = 3
-                else:
-                    mixed["parallel_read_async_batches"] = 0
-                    mixed["parallel_read_async_slots"] = 0
-                record["kernel_read_path"] = mixed
                 return json.dumps(record, sort_keys=True)
 
             def mock_coalesce_arm(enabled, sd=False):
@@ -1594,7 +1458,7 @@ class PublicMakeContract(unittest.TestCase):
                     },
                     "lower_inflight": mock_lower_inflight(False),
                     "kernel_write_path": (
-                        mock_kernel_write(mode, max(4, qd))
+                        mock_kernel_write(mode)
                         if is_swapz else None),
                     "throughput_mbps": {
                         "logical_write_mbps": 20 if is_swapz else 14,
@@ -1611,103 +1475,22 @@ class PublicMakeContract(unittest.TestCase):
                     },
                 }, sort_keys=True)
 
-            def mock_lz4_acceleration_arm(candidate, acceleration):
-                record = json.loads(mock_arm(candidate, 1))
-                record["fixture_sha256"] = "b" * 64
-                record["trace_sha256"] = "c" * 64
-                if candidate == "swapz":
-                    # Retired ordinary-LZ4 A/B keeps the production delta64
-                    # stack enabled; only ordinary LZ4 acceleration varies.
-                    record["kernel_write_path"]["delta64_rescue"] = (
-                        runner_contract.PRODUCTION_DELTA64_RESCUE)
-                    record["kernel_write_path"]["lz4_acceleration"] = acceleration
-                return json.dumps(record, sort_keys=True)
-
-            def mock_delta64_arm(workers):
-                record = json.loads(mock_write_arm("swapz", 32, 1))
-                kernel = record["kernel_write_path"]
-                kernel.update({
-                    "delta64_rescue": 1,
-                    "delta64_prepare_workers": workers,
-                    "delta64_prepare_active_max": workers,
-                    "delta64_prepare_pages": 100,
-                    "delta64_prepare_parallel_starts": 0 if workers == 1 else 20,
-                    "delta64_eligible": 100,
-                    "delta64_classifier_pass": 100,
-                    "delta64_attempts": 100,
-                    "delta64_adopted": 100,
-                    "delta64_raw_rescues": 0,
-                    "delta64_lz4_rescues": 100,
-                    "delta64_pack_eligible": 0,
-                    "delta64_pack_attempts": 0,
-                    "delta64_pack_cliff_crossings": 0,
-                    "delta64_pack_adopted": 0,
-                    "delta64_score_0_7": 0,
-                    "delta64_score_8_15": 0,
-                    "delta64_score_16_23": 0,
-                    "delta64_score_ge24": 100,
-                    "delta64_payload_bytes_saved": 100000,
-                    "delta64_raw_payload_bytes_saved": 0,
-                    "delta64_lz4_payload_bytes_saved": 100000,
-                    "delta64_transform_calls": 100,
-                    "delta64_transform_wall_ns": 100000,
-                    "delta64_wall_ns": 1500000,
-                })
-                record["throughput_mbps"]["logical_write_mbps"] = 18 + workers
-                record["fixture_sha256"] = "e" * 64
-                record["trace_sha256"] = "f" * 64
-                return json.dumps(record, sort_keys=True)
-
-            def mock_write_pipeline_arm(depth):
-                record = json.loads(mock_write_arm("swapz", 32, 1))
-                kernel = record["kernel_write_path"]
-                kernel["delta64_rescue"] = (
-                    runner_contract.PRODUCTION_DELTA64_RESCUE)
-                kernel["write_pipeline_depth"] = depth
-                kernel["pipeline_active_max"] = depth
-                if depth == 2:
-                    record["throughput_mbps"]["logical_write_mbps"] = 22.0
-                    record["write_p99_ns"] = 2700000
-                    record["lower_io"]["lower_write_requests"] = 4
-                record["fixture_sha256"] = "7" * 64
-                record["trace_sha256"] = "8" * 64
-                return json.dumps(record, sort_keys=True)
-
-            def mock_k1_read_bypass_arm(allow):
-                record = json.loads(mock_arm("swapz", 1))
-                kernel = record["kernel_write_path"]
-                kernel["k1_allow_after_read_bypass"] = allow
-                kernel["read_coalesce_max_blocks"] = 8
-                kernel["invalidate_cache_on_write_admit"] = 0
-                kernel["pipeline_read_bypass_skips"] = 4 if not allow else 0
-                record["fixture_sha256"] = "1" * 64
-                record["trace_sha256"] = "2" * 64
-                return json.dumps(record, sort_keys=True)
-
-            def mock_read_coalesce_cap_arm(cap, sd=False):
-                record = json.loads(mock_coalesce_arm(True, sd=sd))
-                for phase in record["packed_read"]["passes"].values():
-                    phase["kernel_read_path"]["read_coalesce_max_blocks"] = cap
-                record["fixture_sha256"] = "3" * 64
-                record["trace_sha256"] = "4" * 64
-                return json.dumps(record, sort_keys=True)
-
             records = [
                 "PASS_LOADED_CONSTRUCTOR_FAILURE_CLEANUP=stages:8 lower_io_delta:0",
                 "PASS_LOADED_MAXIMUM_CAPACITY=logical_pages:3727616 logical_bytes:15268315136 lower_bytes:17178820608 physical_blocks:4194048 segments:16383 initial_mapper_read_bytes:4096 constructor_lower_io_delta:0 boundary_pages:2 boundary_page_bytes:4096 boundary_lower_read_bytes:8192 boundary_lower_write_bytes:8192",
-                "PASS_LOADED_GC_ROLL_FORWARD_RECOVERY=foreground_writes:768 fault_nth:769 injected:1 retry_attempts:2 roll_forwards:1 destination_advances:0 reserve_initial:2 reserve_current:2 relocated_pages:510 verified_pages:512",
+                "PASS_LOADED_GC_ROLL_FORWARD_RECOVERY=foreground_writes:768 fault_nth:769 injected:1 retry_attempts:2 roll_forwards:0 destination_advances:1 reserve_initial:2 reserve_current:2 relocated_pages:255 verified_pages:512",
                 "PASS_LOADED_RAW_READ_FANOUT=profiles:2 verified_pages:2048 async_batches:64 lower_read_reqs:512",
                 "PASS_LOADED_ORACLE_PROFILE=raw_pages:64 zero_pages:9 flush_calls:2",
                 "PASS_LOADED_DELTA64_POSITIVE=pages:128 classifier_pass:128 adopted:128",
                 "PASS_LOADED_LIVE_GC=victims:12 rotations:12 pages:12 read_bytes:49152 write_bytes:49152 read_reqs:12 write_reqs:12 distinct:6 victim_min:1 victim_max:3 last:11->29 discards:12 discard_sectors:24576 discard_unsupported:0 discard_failed:0 verified_pages:4096",
-                "PASS_LOADED_GC_PRESSURE=rounds:5 write_wall_ns:1000000000 baseline_p99_ns:1000000 pressure_p99_ns:5000000 gc_wall_ns:200000000 gc_fraction_ppm:200000 choose_wall_ns:20000000 choose_calls:12 choose_map_entries:0 choose_segment_entries:768 relocation_map_entries:12 no_headroom_skips:3 alignment_hole_fg:4 alignment_hole_gc:1 tail_waste_fg:4 tail_waste_gc:1 run_splits_by_hole:0 alloc_probe_segments:1024 alloc_probe_full_scans:16 alloc_probe_wall_ns:50000 trim_skipped:6 segment_program_min:0 segment_program_sum:80 segment_program_max:4 segment_program_segments:32",
+                "PASS_LOADED_GC_PRESSURE=rounds:5 write_wall_ns:1000000000 baseline_p99_ns:1000000 pressure_p99_ns:5000000 gc_wall_ns:200000000 gc_fraction_ppm:200000 choose_wall_ns:20000000 choose_calls:12 choose_segment_entries:768 relocation_map_entries:12 no_headroom_skips:3 alignment_hole_fg:4 alignment_hole_gc:1 tail_waste_fg:4 tail_waste_gc:1 run_splits_by_hole:0 alloc_probe_segments:1024 alloc_probe_full_scans:16 alloc_probe_wall_ns:50000 trim_skipped:6 segment_program_min:0 segment_program_sum:80 segment_program_max:4 segment_program_segments:32",
                 "PASS_LOADED_DISCARD_TRIM=pages:256 immediate_discards:1 immediate_sectors:2048 reuse_skips:1 verified_pages:4096",
-                "PASS_LOADED_PACKED_PLACEMENT=enabled:1 verified_pages:128 holes:0 run_splits:0 failed:0",
-                "PASS_LOADED_SUSPEND_DRAIN=retain_ms:64 observed_open:1 verified_pages:128",
+                "PASS_LOADED_PACKED_PLACEMENT=verified_pages:128 holes:0 run_splits:0 failed:0",
+                "PASS_LOADED_SUSPEND_DRAIN=cycles:8 verified_pages:128",
                 "PASS_LOADED_COMPLETION_HANDOFF=offloaded:4 verified_pages:128 completed_writes:16512 active_after:0 fault_offloaded:2 fault_injected:1 post_failure_eio:1",
-                "PASS_RETAINED_SYNTHETIC_WRITE_FAULT=retain_ms:2 injected:1 syscall_errno:EIO lower_write_delta:0",
+                "PASS_LOADED_SYNTHETIC_WRITE_FAULT=injected:1 syscall_errno:EIO lower_write_delta:0",
                 "PASS_LOADED_SYNTHETIC_READ_FAULT=page:3072 injected:1 syscall_errno:EIO lower_read_delta:0 submitted_delta:0",
-                "PASS_RETAINED_SYNTHETIC_FLUSH_FAULT=retain_ms:2 injected:1 data_write_reached_lower:1",
+                "PASS_LOADED_SYNTHETIC_FLUSH_FAULT=injected:1 data_write_reached_lower:1",
                 "PASS_LOADED_CODEC_ERROR_PATHS=owners:3 injected:3 inline_lower_write_delta:0 submitter_lower_write_delta:0 background_error_completions:1",
                 "PASS_ID36_RESOURCE_PRESSURE=memory_high_events:8 memory_peak_bytes:734003200 cpu_some_usec:250000 cpu_workers:8 pressure_mib:576 oom:0 oom_kill:0",
                 "PASS_LOADED_PRIMARY_NULLBLK_LIFECYCLE=run_id:0123456789abcdef0123456789abcdef partuuid:7fb9401d-04 device:8:4 prepare:READY start:ACTIVE swapon:true stop:COMPLETE recovery_required:false",
@@ -1760,8 +1543,6 @@ class PublicMakeContract(unittest.TestCase):
                         f"START_OWNED_RAM_PAIR_ASYNC_PREPARE={mode}",
                         "REPLAY_ORDER=swapz-first" if i % 2 else "REPLAY_ORDER=off-first",
                         f"PASS_RAM_MODEL_LOWER_MBPS={cap} COMPLETION_NSEC={ns} IRQMODE={irq} QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} HW_QUEUE_DEPTH={hw_depth}",
-                        "SWAPZ_STATUS_BEFORE=windows=0 close_unknown=0 close_full=0 close_duplicate=0 close_zero=0 close_fua=0 close_raw=0 close_read_conflict=0 close_read_unrelated=0 close_discard=0 close_preflush=0 close_quantum=0 close_idle=0 close_shutdown=0 close_other=0 close_deadline=0 close_pack_ready=0 burst_tail_flushes=0 packed_early_commits=0 single_pack_deferrals=0 accepted_burst_extensions=0 accepted_burst_tail_flushes=0 accepted_burst_read_caps=0 accepted_burst_cap_extra_blocks=0 accepted_burst_cap_extra_gt1_windows=0 accepted_burst_four_extents_avoided=0 accepted_burst_plan_stats_failures=0 accepted_burst_cap3_pareto_candidates=0 accepted_burst_cap3_recovered_blocks=0 accepted_burst_cap3_full_recovery_windows=0 one_page_windows=0 gc_victims=0 gc_role_rotations=0 win1_unknown=0 win1_full=0 win1_duplicate=0 win1_zero=0 win1_fua=0 win1_raw=0 win1_read_conflict=0 win1_read_unrelated=0 win1_discard=0 win1_preflush=0 win1_quantum=0 win1_idle=0 win1_shutdown=0 win1_other=0 win1_deadline=0 win1_pack_ready=0 win1_pack_tail_target=0 win1_pack_read_bypass=0 win1_pack_wave_interrupted=0 single_tail_deferrals=0 single_tail_companions=0 win1_deadline_deferred_tail=0 win1_idle_deferred_tail=0 single_tail_other_clears=0 deadline_before_bio=0 deadline_after_read=0 deadline_worker_with_local=0 deadline_worker_empty=0 prep_producer_head_claims=0 prep_producer_tail_claims=0 prep_ordered_inline=0 prep_ordered_handoffs=0 prep_ordered_waits=0 prep_lower_write_overlap_starts=0 prep_wave_kicks=0",
-                        f"SWAPZ_STATUS_AFTER=windows=20 close_unknown=0 close_full=0 close_duplicate=0 close_zero=0 close_fua=0 close_raw=0 close_read_conflict=0 close_read_unrelated=0 close_discard=0 close_preflush=0 close_quantum=0 close_idle=0 close_shutdown=0 close_other=0 close_deadline=2 close_pack_ready=18 burst_tail_flushes=7 packed_early_commits=8 single_pack_deferrals=24 accepted_burst_extensions=6 accepted_burst_tail_flushes=5 accepted_burst_read_caps=4 accepted_burst_cap_extra_blocks=4 accepted_burst_cap_extra_gt1_windows=1 accepted_burst_four_extents_avoided=8 accepted_burst_plan_stats_failures=0 accepted_burst_cap3_pareto_candidates=1 accepted_burst_cap3_recovered_blocks=2 accepted_burst_cap3_full_recovery_windows=1 one_page_windows=4 gc_victims=0 gc_role_rotations=0 win1_unknown=0 win1_full=0 win1_duplicate=0 win1_zero=0 win1_fua=0 win1_raw=0 win1_read_conflict=0 win1_read_unrelated=1 win1_discard=0 win1_preflush=0 win1_quantum=0 win1_idle=0 win1_shutdown=0 win1_other=0 win1_deadline=2 win1_pack_ready=1 win1_pack_tail_target=1 win1_pack_read_bypass=0 win1_pack_wave_interrupted=0 single_tail_deferrals=0 single_tail_companions=0 win1_deadline_deferred_tail=0 win1_idle_deferred_tail=0 single_tail_other_clears=0 deadline_before_bio=1 deadline_after_read=0 deadline_worker_with_local=0 deadline_worker_empty=1 prep_producer_head_claims={2 if mode else 0} prep_producer_tail_claims={3 if mode else 0} prep_ordered_inline={4 if mode else 0} prep_ordered_handoffs={3 if mode else 0} prep_ordered_waits={1 if mode else 0} prep_lower_write_overlap_starts={42 if mode else 0} prep_wave_kicks={5 if mode else 0}",
                         mock_arm("swapz", mode) if i % 2 else mock_arm("off", mode),
                         mock_arm("off", mode) if i % 2 else mock_arm("swapz", mode),
                         f"PASS_OWNED_RAM_PAIR_ASYNC_PREPARE={mode}",
@@ -1792,22 +1573,6 @@ class PublicMakeContract(unittest.TestCase):
                     json.dumps(swapz, sort_keys=True),
                     f"PASS_STORAGE_ENVELOPE={envelope}",
                 ))
-            lz4_sequence = [
-                4 if bit else 1 for bit in runner_contract.CONFIRMATION_SEQUENCE]
-            for index, acceleration in enumerate(lz4_sequence):
-                records.extend((
-                    f"START_LZ4_ACCELERATION={acceleration}",
-                    "REPLAY_ORDER=swapz-first" if index % 2 else
-                    "REPLAY_ORDER=off-first",
-                    "PASS_RAM_MODEL_LOWER_MBPS=80 COMPLETION_NSEC=150000 "
-                    "IRQMODE=2 QUEUE_MODE=2 SUBMIT_QUEUES=1 "
-                    "HW_QUEUE_DEPTH=64",
-                    mock_lz4_acceleration_arm(
-                        "swapz" if index % 2 else "off", acceleration),
-                    mock_lz4_acceleration_arm(
-                        "off" if index % 2 else "swapz", acceleration),
-                    f"PASS_LZ4_ACCELERATION={acceleration}",
-                ))
             for index, enabled in enumerate(confirmation):
                 records.extend((
                     f"START_READ_COALESCE_AB={enabled}",
@@ -1827,75 +1592,6 @@ class PublicMakeContract(unittest.TestCase):
                     mock_arm("off", 0) if index % 2 else mock_coalesce_arm(enabled, sd=True),
                     f"PASS_SD_READ_COALESCE_AB={enabled}",
                 ))
-            cap, ns, irq, queue_mode, submit_queues, hw_depth = (
-                80, 150000, 2, 2, 1, 64)
-            for index, enabled in enumerate(confirmation):
-                records.extend((
-                    f"START_PARALLEL_READ_AB={enabled}",
-                    "REPLAY_ORDER=swapz-first" if index % 2 else
-                    "REPLAY_ORDER=off-first",
-                    f"PASS_RAM_MODEL_LOWER_MBPS={cap} COMPLETION_NSEC={ns} "
-                    f"IRQMODE={irq} QUEUE_MODE={queue_mode} "
-                    f"SUBMIT_QUEUES={submit_queues} "
-                    f"HW_QUEUE_DEPTH={hw_depth}",
-                    mock_fanout_arm(enabled) if index % 2 else
-                    mock_arm("off", 0),
-                    mock_arm("off", 0) if index % 2 else
-                    mock_fanout_arm(enabled),
-                    f"PASS_PARALLEL_READ_AB={enabled}",
-                ))
-            for regime, cap, ns, irq, queue_mode, submit_queues, hw_depth in specs:
-                for index, allow in enumerate(confirmation):
-                    records.extend((
-                        f"START_K1_READ_BYPASS_AB={regime}:{allow}",
-                        "REPLAY_ORDER=swapz-first" if index % 2 else
-                        "REPLAY_ORDER=off-first",
-                        f"PASS_RAM_MODEL_LOWER_MBPS={cap} COMPLETION_NSEC={ns} "
-                        f"IRQMODE={irq} QUEUE_MODE={queue_mode} "
-                        f"SUBMIT_QUEUES={submit_queues} "
-                        f"HW_QUEUE_DEPTH={hw_depth}",
-                        mock_k1_read_bypass_arm(allow) if index % 2 else
-                        mock_arm("off", 1),
-                        mock_arm("off", 1) if index % 2 else
-                        mock_k1_read_bypass_arm(allow),
-                        f"PASS_K1_READ_BYPASS_AB={regime}:{allow}",
-                    ))
-                for index, read_cap in enumerate(
-                        runner_contract.READ_COALESCE_CAP_SEQUENCE):
-                    records.extend((
-                        f"START_READ_COALESCE_CAP_AB={regime}:{read_cap}",
-                        "REPLAY_ORDER=swapz-first" if index % 2 else
-                        "REPLAY_ORDER=off-first",
-                        f"PASS_RAM_MODEL_LOWER_MBPS={cap} COMPLETION_NSEC={ns} "
-                        f"IRQMODE={irq} QUEUE_MODE={queue_mode} "
-                        f"SUBMIT_QUEUES={submit_queues} "
-                        f"HW_QUEUE_DEPTH={hw_depth}",
-                        mock_read_coalesce_cap_arm(
-                            read_cap, sd=(regime == "sd_emulated"))
-                        if index % 2 else mock_arm("off", 0),
-                        mock_arm("off", 0) if index % 2 else
-                        mock_read_coalesce_cap_arm(
-                            read_cap, sd=(regime == "sd_emulated")),
-                        f"PASS_READ_COALESCE_CAP_AB={regime}:{read_cap}",
-                    ))
-            cap, ns, irq, queue_mode, submit_queues, hw_depth = (
-                80, 150000, 2, 2, 1, 64)
-            delta64_sequence = [
-                2 if bit else 1 for bit in runner_contract.CONFIRMATION_SEQUENCE]
-            for index, workers in enumerate(delta64_sequence):
-                off = json.loads(mock_write_arm("off", 32, 0))
-                off["fixture_sha256"] = "e" * 64
-                off["trace_sha256"] = "f" * 64
-                swapz = json.loads(mock_delta64_arm(workers))
-                records.extend((
-                    f"START_DELTA64_PREPARE_WORKERS={workers}",
-                    "REPLAY_ORDER=swapz-first" if index % 2 else
-                    "REPLAY_ORDER=off-first",
-                    f"PASS_RAM_MODEL_LOWER_MBPS={cap} COMPLETION_NSEC={ns} IRQMODE={irq} QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} HW_QUEUE_DEPTH={hw_depth}",
-                    json.dumps(swapz if index % 2 else off, sort_keys=True),
-                    json.dumps(off if index % 2 else swapz, sort_keys=True),
-                    f"PASS_DELTA64_PREPARE_WORKERS={workers}",
-                ))
             for regime, cap, ns, irq, queue_mode, submit_queues, hw_depth in specs:
                 records.append(f"START_WRITE_SATURATION_REGIME={regime}")
                 index = 0
@@ -1910,48 +1606,12 @@ class PublicMakeContract(unittest.TestCase):
                             f"START_WRITE_SATURATION_PAIR_QD={qd} ASYNC_PREPARE={mode}",
                             "REPLAY_ORDER=swapz-first" if index % 2 else "REPLAY_ORDER=off-first",
                             f"PASS_RAM_MODEL_LOWER_MBPS={cap} COMPLETION_NSEC={ns} IRQMODE={irq} QUEUE_MODE={queue_mode} SUBMIT_QUEUES={submit_queues} HW_QUEUE_DEPTH={hw_depth}",
-                            "SWAPZ_STATUS_BEFORE=windows=0 one_page_windows=0 "
-                            "win1=0 win2=0 win3_4=0 win5_8=0 win9_16=0 "
-                            "win17_64=0 close_idle=0 close_deadline=0 "
-                            "close_pack_ready=0 retained_burst_target=4 "
-                            "prep_producer_head_claims=0 prep_producer_tail_claims=0 "
-                            "prep_ordered_inline=0 prep_ordered_handoffs=0 "
-                            "prep_ordered_waits=0 prep_lower_write_overlap_starts=0 "
-                            "prep_wave_kicks=0",
-                            "SWAPZ_STATUS_AFTER=windows=20 one_page_windows=4 "
-                            "win1=4 win2=0 win3_4=8 win5_8=8 win9_16=0 "
-                            "win17_64=0 close_idle=4 close_deadline=2 "
-                            f"close_pack_ready=14 retained_burst_target={max(4, qd)} "
-                            f"prep_producer_head_claims={2 if mode else 0} "
-                            f"prep_producer_tail_claims={3 if mode else 0} "
-                            f"prep_ordered_inline={4 if mode else 0} "
-                            f"prep_ordered_handoffs={3 if mode else 0} "
-                            f"prep_ordered_waits={1 if mode else 0} "
-                            f"prep_lower_write_overlap_starts={42 if mode else 0} "
-                            f"prep_wave_kicks={5 if mode else 0}",
                             mock_write_arm("swapz", qd, mode) if index % 2 else mock_write_arm("off", qd, mode),
                             mock_write_arm("off", qd, mode) if index % 2 else mock_write_arm("swapz", qd, mode),
                             f"PASS_WRITE_SATURATION_PAIR_QD={qd} ASYNC_PREPARE={mode}",
                         ))
                         index += 1
                 records.append(f"PASS_WRITE_SATURATION_REGIME={regime}")
-            depth_sequence = [
-                2 if bit else 1 for bit in runner_contract.CONFIRMATION_SEQUENCE]
-            for index, depth in enumerate(depth_sequence):
-                off = json.loads(mock_write_arm("off", 32, 1))
-                off["fixture_sha256"] = "7" * 64
-                off["trace_sha256"] = "8" * 64
-                swapz = json.loads(mock_write_pipeline_arm(depth))
-                records.extend((
-                    f"START_WRITE_PIPELINE_DEPTH={depth}",
-                    "REPLAY_ORDER=swapz-first" if index % 2 else
-                    "REPLAY_ORDER=off-first",
-                    "PASS_RAM_MODEL_LOWER_MBPS=80 COMPLETION_NSEC=150000 "
-                    "IRQMODE=2 QUEUE_MODE=2 SUBMIT_QUEUES=1 HW_QUEUE_DEPTH=64",
-                    json.dumps(swapz if index % 2 else off, sort_keys=True),
-                    json.dumps(off if index % 2 else swapz, sort_keys=True),
-                    f"PASS_WRITE_PIPELINE_DEPTH={depth}",
-                ))
             records.append(
                 "PASS_LOADED_TEST_EXECUTION: synthetic loaded gate completed")
             script = ("#!/bin/bash\nset -eu\n"
@@ -2330,28 +1990,12 @@ class PublicMakeContract(unittest.TestCase):
         self.assertIn("--lower-mbps 10 --hw-queue-depth 1 --completion-nsec 1000000", loaded)
         self.assertIn("--lower-mbps 80 --hw-queue-depth 64 --completion-nsec 150000", loaded)
         self.assertIn("for regime in sd_emulated ssd_emulated", loaded)
-        self.assertNotIn("START_LZ4_ACCELERATION=", loaded)
-        self.assertNotIn("PASS_LZ4_ACCELERATION=", loaded)
-        self.assertNotIn("--lz4-acceleration", loaded)
-        self.assertNotIn("START_READ_COALESCE_CAP_AB=", loaded)
-        self.assertNotIn("--read-coalesce-max-blocks", loaded)
         self.assertIn("--async-prepare", loaded)
         self.assertIn("confirmation_modes=(0 1 1 0 0 1 1 0 0 1)", loaded)
         self.assertIn('for async_prepare in "${modes[@]}"', loaded)
-        self.assertNotIn('for parallel_reads in "${directional_modes[@]}"', loaded)
-        self.assertNotIn("START_BURST_GUARD_AB=", loaded)
-        self.assertNotIn("--guard-inflight-zero-shrink", loaded)
-        self.assertNotIn("START_PARALLEL_READ_AB=", loaded)
-        self.assertNotIn("PASS_PARALLEL_READ_AB=", loaded)
-        self.assertNotIn('for parallel_reads in "${confirmation_modes[@]}"', loaded)
-        self.assertNotIn("--parallel-reads", loaded)
         self.assertIn("qualify-resource-pressure.sh", loaded)
-        self.assertNotIn("START_SD_READ_GROUPING_AB=", loaded)
-        self.assertNotIn("PASS_SD_READ_GROUPING_AB=", loaded)
         self.assertIn("START_SD_READ_COALESCE_AB=", loaded)
         self.assertIn("PASS_SD_READ_COALESCE_AB=", loaded)
-        self.assertNotIn("START_DELTA64_PREPARE_WORKERS=", loaded)
-        self.assertNotIn("PASS_DELTA64_PREPARE_WORKERS=", loaded)
         self.assertGreaterEqual(
             loaded.count(
                 "--lower-mbps 10 --hw-queue-depth 1 --completion-nsec 1000000"),
@@ -2363,16 +2007,6 @@ class PublicMakeContract(unittest.TestCase):
         self.assertIn("--write-only-qd", loaded)
         self.assertIn("--sustained-write", loaded)
         self.assertIn("START_WRITE_SATURATION_PAIR_QD=", loaded)
-        self.assertNotIn("START_WRITE_PIPELINE_DEPTH=", loaded)
-        self.assertNotIn("PASS_WRITE_PIPELINE_DEPTH=", loaded)
-        self.assertNotIn("--write-pipeline-depth", loaded)
-        self.assertIn("def parse_write_pipeline_depth", reporter)
-        self.assertIn("PASS_WRITE_PIPELINE_DEPTH_EVIDENCE", reporter)
-        self.assertNotIn("--delta64-lz4-acceleration", loaded)
-        self.assertNotIn("--delta64-rescue", loaded)
-        self.assertNotIn("--no-delta64-rescue", loaded)
-        self.assertNotIn("START_DELTA64_RESCUE=", loaded)
-        self.assertNotIn("PASS_DELTA64_RESCUE=", loaded)
         self.assertIn("START_STORAGE_ENVELOPE=%s", loaded)
         self.assertLess(loaded.index("tests/tools/deploy-nullblk.sh"),
                         loaded.index("tests/tools/benchmark-owned-pair.sh"))

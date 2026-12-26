@@ -223,7 +223,6 @@ static int verify_raw_page(swapz_u32 logical)
 /*
  * Mirror swapz_gc_move_raw(): authenticate the current source bytes before
  * reserving one destination block, then publish only after lower completion.
- * verify_after_write is disabled in this native fixture, matching setup().
  */
 static int relocate_raw_page(swapz_u32 logical)
 {
@@ -437,14 +436,13 @@ static int test_delayed_gc_completion_fences_mutation(void)
 	previous = maps[0].start_block;
 	CHECK(write_one(1) == 0);
 	CHECK(swapz_gc_begin_rotation(&a, 0) == 0);
-	e.bulk_enabled = 1;
 	e.bulk_scratch = bulk_scratch;
 	e.bulk_txs = bulk_txs;
 	p = (struct swapz_compressed_page) {
 		.logical_page = 0, .payload = contents[0], .length = 2072,
 	};
 	CHECK(swapz_engine_prepare_batched_run(&e, &p, 1, &run,
-					       &prepared, 0) == 0);
+					       &prepared) == 0);
 	CHECK(prepared == 1 && a.batch_pending && !a.in_flight);
 	CHECK(maps[0].start_block == previous);
 	/* Model a delayed owned lower completion. Until completion is replayed,
@@ -531,7 +529,6 @@ static int test_torn_lower_run_quarantines_unpublished_prefix(void)
 	CHECK(setup() == 0);
 	CHECK(write_one(0) == 0);
 	original = maps[0];
-	e.bulk_enabled = 1;
 	e.bulk_scratch = bulk_scratch;
 	e.bulk_txs = bulk_txs;
 	e.io.write_run = lower_write_run;
@@ -589,7 +586,6 @@ static int test_late_replay_failure_reports_committed_prefix(void)
 	unsigned int i;
 
 	CHECK(setup() == 0);
-	e.bulk_enabled = 1;
 	e.bulk_scratch = bulk_scratch;
 	e.bulk_txs = bulk_txs;
 	e.io.write_run = lower_write_run;
@@ -695,7 +691,6 @@ static int test_gc_torn_run_resumes_same_destination(void)
 
 	CHECK(setup_gc_bulk_victim(original, &filler_generation) == 0);
 	prepare_gc_bulk_pages(pages);
-	e.bulk_enabled = 1;
 	e.bulk_scratch = bulk_scratch;
 	e.bulk_txs = bulk_txs;
 	e.io.write_run = lower_write_run;
@@ -744,7 +739,6 @@ static int test_gc_publication_prefix_is_not_republished(void)
 
 	CHECK(setup_gc_bulk_victim(original, &filler_generation) == 0);
 	prepare_gc_bulk_pages(pages);
-	e.bulk_enabled = 1;
 	e.bulk_scratch = bulk_scratch;
 	e.bulk_txs = bulk_txs;
 	e.io.write_run = lower_write_run;
@@ -954,7 +948,6 @@ static int test_mixed_raw_gc_uncertain_completion_recovery(void)
 		int expected_error;
 
 		CHECK(setup() == 0);
-		e.bulk_enabled = 1;
 		e.bulk_scratch = bulk_scratch;
 		e.bulk_txs = bulk_txs;
 		e.io.write_run = lower_write_run;
@@ -1117,7 +1110,6 @@ static int test_gc_replay_cleanup_failure_fences_foreground(void)
 
 	CHECK(setup_gc_bulk_victim(original, &filler_generation) == 0);
 	prepare_gc_bulk_pages(pages);
-	e.bulk_enabled = 1;
 	e.bulk_scratch = bulk_scratch;
 	e.bulk_txs = bulk_txs;
 	e.io.write_run = lower_write_run;
@@ -1127,7 +1119,7 @@ static int test_gc_replay_cleanup_failure_fences_foreground(void)
 	      a.open_segment == destination);
 
 	CHECK(swapz_engine_prepare_batched_run(
-		      &e, pages, 5U, &run, &prepared, 0U) == 0);
+		      &e, pages, 5U, &run, &prepared) == 0);
 	CHECK(prepared == 5U && run.extent_count >= 2U);
 	pending_before = a.batch_pending;
 	completed_blocks_before = e.completed_blocks;
@@ -1277,7 +1269,6 @@ static int test_gc_read_eio_after_published_prefix_resume(void)
 		      4U, 32U) == 0);
 	/* The initial RAW fixture page uses the supported batched setup path.
 	 * GC relocation below mirrors swapz_gc_move_raw() directly. */
-	e.bulk_enabled = 1;
 	e.bulk_scratch = bulk_scratch;
 	e.bulk_txs = bulk_txs;
 	e.io.write_run = lower_write_run;
@@ -1416,8 +1407,8 @@ static int test_gc_read_eio_after_published_prefix_resume(void)
 			.length = length,
 		};
 	}
-	CHECK(swapz_engine_plan_bounded(
-		      remaining_pages, 3U, 0U, planned_classes, planned_takes,
+	CHECK(swapz_engine_plan(
+		      remaining_pages, 3U, planned_classes, planned_takes,
 		      &planned_extents) == 0);
 	CHECK(planned_extents == 1U && planned_classes[0] == 2U &&
 	      planned_takes[0] == 3U);
@@ -1508,7 +1499,6 @@ static int test_gc_compressed_tail_staging_exhaustion(void)
 	CHECK(swapz_enable_segment_page_lists(
 		      &a, first_page, last_page, previous_page, next_page,
 		      4U, 32U) == 0);
-	e.bulk_enabled = 1;
 	e.bulk_scratch = bulk_scratch;
 	e.bulk_txs = bulk_txs;
 	e.io.write_run = lower_write_run;
@@ -1551,8 +1541,8 @@ static int test_gc_compressed_tail_staging_exhaustion(void)
 	      blocked_destination * SWAPZ_SEGMENT_BLOCKS);
 	CHECK(verify_raw_page(8U) == 0);
 
-	CHECK(swapz_engine_plan_bounded(
-		      compressed_pages, 3U, 0U, planned_classes, planned_takes,
+	CHECK(swapz_engine_plan(
+		      compressed_pages, 3U, planned_classes, planned_takes,
 		      &planned_extents) == 0);
 	CHECK(planned_extents == 1U && planned_classes[0] == 2U &&
 	      planned_takes[0] == 3U);
@@ -1755,25 +1745,25 @@ static int test_aborted_prepare_preserves_generation_and_cursor(void)
 	swapz_u16 completed = 0;
 
 	CHECK(setup() == 0);
-	e.bulk_enabled = 1;
 	e.bulk_scratch = bulk_scratch;
 	e.bulk_txs = bulk_txs;
 	CHECK(write_one(0) == 0);
 	prior = maps[0];
 	CHECK(swapz_engine_prepare_batched_run(
-		      &e, &page, 1, &run, &prepared, 0) == 0);
+		      &e, &page, 1, &run, &prepared) == 0);
 	CHECK(prepared == 1 && run.blocks == 1 && a.batch_pending == 1);
 	canceled_end = run.start_block + run.blocks;
 	CHECK(maps[0].start_block == prior.start_block &&
 	      maps[0].generation == prior.generation);
-	CHECK(swapz_engine_abort_batched_run_tail(&e, &run) == 0);
+	CHECK(swapz_engine_complete_batched_run(
+		      &e, &run, 0, -EIO, &committed) == -EIO);
 	CHECK(!a.batch_pending && !a.in_flight && !live[canceled_end - 1U]);
 	CHECK(a.abandoned_blocks == 1U && a.next_block == canceled_end);
 	CHECK(verify_page(0) == 0);
 
 	memset(bulk_scratch, 0x5b, sizeof(bulk_scratch));
 	CHECK(swapz_engine_prepare_batched_run(
-		      &e, &page, 1, &run, &prepared, 0) == 0);
+		      &e, &page, 1, &run, &prepared) == 0);
 	CHECK(prepared == 1 && run.start_block >= canceled_end);
 	CHECK(lower_write_run(NULL, run.start_block, run.blocks,
 			      run.bytes, &completed) == 0);

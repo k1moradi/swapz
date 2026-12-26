@@ -1928,7 +1928,7 @@ static int swapz_primary_mapper_layout(
 		return -1;
 	}
 	length = snprintf(table, 128U,
-			  "0 %llu swapz %u:%u 0 64 0 2 0 1 0 0",
+			  "0 %llu swapz %u:%u",
 			  (unsigned long long)*logical_sectors,
 			  manifest->target.device_major,
 			  manifest->target.device_minor);
@@ -2026,7 +2026,7 @@ static int swapz_primary_dm_table_load_buffer(
 					expected_table, &logical_sectors) < 0)
 		return -1;
 	length = snprintf(parameters, sizeof(parameters),
-			   "%u:%u 0 64 0 2 0 1 0 0",
+			   "%u:%u",
 			   manifest->target.device_major,
 			   manifest->target.device_minor);
 	if (length < 0 || (size_t)length >= sizeof(parameters)) {
@@ -2094,7 +2094,7 @@ static int swapz_primary_dm_table_status_matches(
 		return 0;
 	expected_parameters_length = snprintf(
 		expected_parameters, sizeof(expected_parameters),
-		"%u:%u 0 64 0 2 0 1 0 0",
+		"%u:%u",
 		manifest->target.device_major,
 		manifest->target.device_minor);
 	if (expected_parameters_length < 0 ||

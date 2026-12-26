@@ -53,10 +53,10 @@ PASS_LOADED_CONSTRUCTOR_FAILURE_CLEANUP=stages:8 lower_io_delta:0
 PASS_LOADED_COMPOUND_BIO=written_pages:384 verified_pages:384 segs_gt1:2 segs_max:3 nonzero_off:1 compound_pages:128 copy_fallbacks:1 failed:0
 PASS_LOADED_LIVE_GC=victims:2 rotations:2 pages:64 read_bytes:262144 write_bytes:131072 read_reqs:64 write_reqs:32 distinct:3 victim_min:1 victim_max:2 last:1->2 discards:2 discard_sectors:4096 discard_unsupported:0 discard_failed:0 verified_pages:4096
 PASS_LOADED_DISCARD_TRIM=pages:256 immediate_discards:1 immediate_sectors:2048 reuse_skips:1 verified_pages:4096
-PASS_LOADED_SUSPEND_DRAIN=retain_ms:64 observed_open:1 verified_pages:128
-PASS_RETAINED_SYNTHETIC_WRITE_FAULT=retain_ms:2 injected:1 syscall_errno:EIO lower_write_delta:0
+PASS_LOADED_SUSPEND_DRAIN=cycles:8 verified_pages:128
+PASS_LOADED_SYNTHETIC_WRITE_FAULT=injected:1 syscall_errno:EIO lower_write_delta:0
 PASS_LOADED_SYNTHETIC_READ_FAULT=page:2048 injected:1 syscall_errno:EIO lower_read_delta:0 submitted_delta:0
-PASS_RETAINED_SYNTHETIC_FLUSH_FAULT=retain_ms:2 injected:1 data_write_reached_lower:1
+PASS_LOADED_SYNTHETIC_FLUSH_FAULT=injected:1 data_write_reached_lower:1
 PASS_LOADED_CODEC_ERROR_PATHS=owners:3 injected:3 inline_lower_write_delta:0 submitter_lower_write_delta:0 background_error_completions:1
 PASS_LOADED_COMPLETION_HANDOFF=offloaded:2 verified_pages:128 completed_writes:16512 active_after:0 fault_offloaded:1 fault_injected:1 post_failure_eio:1
 BOOT_ID={BOOT_ID}
@@ -1608,9 +1608,9 @@ exit 0
             "PASS_LOADED_LIVE_GC",
             "PASS_LOADED_DISCARD_TRIM",
             "PASS_LOADED_SUSPEND_DRAIN",
-            "PASS_RETAINED_SYNTHETIC_WRITE_FAULT",
+            "PASS_LOADED_SYNTHETIC_WRITE_FAULT",
             "PASS_LOADED_SYNTHETIC_READ_FAULT",
-            "PASS_RETAINED_SYNTHETIC_FLUSH_FAULT",
+            "PASS_LOADED_SYNTHETIC_FLUSH_FAULT",
             "PASS_LOADED_CODEC_ERROR_PATHS",
             "PASS_LOADED_COMPLETION_HANDOFF",
             "PASS: loaded isolated swapz byte-exact I/O, clean teardown",

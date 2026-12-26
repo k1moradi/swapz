@@ -64,21 +64,20 @@ static void test_mixed_foreground_ratio_excludes_gc(void)
 	const char *status =
 		"physical_write_reqs=99 logical_write=32768 physical_write=20480 "
 		"compressed=4 raw=2 zero_elided=2 gc_write=4096 "
-		"bulk_mode=1 bulk_padding=0 failed=0 error=0";
+		"failed=0 error=0";
 	struct swapz_ratio_status ratio;
 
 	assert(parse_swapz_ratio_status(status, &ratio) == 0);
 	assert(ratio.compressed_logical_bytes == 16384ULL);
 	assert(ratio.compressed_extent_bytes == 8192ULL);
 	assert(ratio.overall_physical_bytes == 16384ULL);
-	assert(ratio.compressed_extent_ratio_exact == 1);
 }
 
 static void test_raw_only_ratio(void)
 {
 	const char *status =
 		"logical_write=8192 physical_write=8192 gc_write=0 "
-		"compressed=0 raw=2 zero_elided=0 bulk_mode=1 bulk_padding=0 failed=0 error=0";
+		"compressed=0 raw=2 zero_elided=0 failed=0 error=0";
 	struct swapz_ratio_status ratio;
 
 	assert(parse_swapz_ratio_status(status, &ratio) == 0);
@@ -91,7 +90,7 @@ static void test_zero_elision_increases_overall_ratio(void)
 {
 	const char *status =
 		"logical_write=16384 physical_write=4096 gc_write=0 "
-		"compressed=1 raw=0 zero_elided=3 bulk_mode=1 bulk_padding=0 failed=0 error=0";
+		"compressed=1 raw=0 zero_elided=3 failed=0 error=0";
 	struct swapz_ratio_status ratio;
 
 	assert(parse_swapz_ratio_status(status, &ratio) == 0);
@@ -103,7 +102,7 @@ static void test_zero_only_overall_ratio_has_no_lower_bytes(void)
 {
 	const char *status =
 		"logical_write=12288 physical_write=0 gc_write=0 "
-		"compressed=0 raw=0 zero_elided=3 bulk_mode=1 bulk_padding=0 failed=0 error=0";
+		"compressed=0 raw=0 zero_elided=3 failed=0 error=0";
 	struct swapz_ratio_status ratio;
 
 	assert(parse_swapz_ratio_status(status, &ratio) == 0);
@@ -111,39 +110,11 @@ static void test_zero_only_overall_ratio_has_no_lower_bytes(void)
 	assert(ratio.compressed_extent_bytes == 0ULL);
 }
 
-static void test_padding_refuses_compressed_extent_estimate(void)
-{
-	const char *status =
-		"logical_write=16384 physical_write=12288 gc_write=0 "
-		"compressed=4 raw=0 zero_elided=0 bulk_mode=2 bulk_padding=1 failed=0 error=0";
-	const char *raw_with_padding =
-		"logical_write=4096 physical_write=8192 gc_write=0 "
-		"compressed=0 raw=1 zero_elided=0 bulk_mode=2 bulk_padding=1 failed=0 error=0";
-	struct swapz_ratio_status ratio;
-	struct status_problem problem;
-
-	assert(parse_swapz_ratio_status(status, &ratio) == STATUS_READY);
-	assert(ratio.compressed_extent_ratio_exact == 0);
-	assert(ratio.compressed_extent_bytes == 0ULL);
-	assert(ratio.overall_physical_bytes == 12288ULL);
-	assert(parse_swapz_ratio_status(raw_with_padding, &ratio) == STATUS_READY);
-	assert(ratio.compressed_extent_ratio_exact == 0);
-	assert(ratio.compressed_extent_bytes == 0ULL);
-	assert(ratio.overall_physical_bytes == 8192ULL);
-	assert(parse_swapz_ratio_status_diagnostic(
-		"logical_write=0 physical_write=4096 gc_write=0 "
-		"compressed=0 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=1 "
-		"failed=0 error=0",
-		&ratio, &problem) == STATUS_BLOCKED);
-	assert(!strcmp(problem.field, "bulk_padding"));
-	assert(strstr(problem.observed, "non-padding mode"));
-}
-
 static void test_inconsistent_live_snapshot_retries(void)
 {
 	const char *status =
 		"logical_write=12288 physical_write=8192 gc_write=0 "
-		"compressed=4 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0 failed=0 error=0";
+		"compressed=4 raw=0 zero_elided=0 failed=0 error=0";
 	struct swapz_ratio_status ratio;
 
 	assert(parse_swapz_ratio_status(status, &ratio) == 1);
@@ -155,18 +126,18 @@ static void test_missing_or_overflowing_fields_fail(void)
 
 	assert(parse_swapz_ratio_status(
 		"logical_write=0 physical_write=0 compressed=0 raw=0 "
-		"zero_elided=0 bulk_mode=1 bulk_padding=0 failed=0 error=0", &ratio) == -1);
+		"zero_elided=0 failed=0 error=0", &ratio) == -1);
 	assert(parse_swapz_ratio_status(
 		"logical_write=0 physical_write=0 gc_write=0 "
 		"compressed=18446744073709551616 raw=0 zero_elided=0 "
-		"bulk_mode=1 bulk_padding=0 failed=0 error=0", &ratio) == -1);
+		"failed=0 error=0", &ratio) == -1);
 }
 
 static void test_failed_target_refuses_ratio(void)
 {
 	const char *status =
 		"logical_write=4096 physical_write=8192 gc_write=0 "
-		"compressed=1 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0 failed=1 error=-5";
+		"compressed=1 raw=0 zero_elided=0 failed=1 error=-5";
 	struct swapz_ratio_status ratio;
 	struct status_problem problem = { 0 };
 
@@ -182,7 +153,7 @@ static void test_ratio_snapshot_equality_covers_all_inputs(void)
 {
 	const char *status =
 		"logical_write=8192 physical_write=4096 gc_write=0 "
-		"compressed=2 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0 failed=0 error=0";
+		"compressed=2 raw=0 zero_elided=0 failed=0 error=0";
 	struct swapz_ratio_status first;
 	struct swapz_ratio_status second;
 
@@ -195,7 +166,7 @@ static void test_ratio_snapshot_equality_covers_all_inputs(void)
 
 static const char *const fixture_valid_status =
 	"logical_write=8192 physical_write=4096 gc_write=0 "
-	"compressed=2 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0 "
+	"compressed=2 raw=0 zero_elided=0 "
 	"failed=0 error=0";
 
 static void assert_status_problem(const char *status, int expected_result,
@@ -246,9 +217,9 @@ static void test_unsigned_decimal_parser_bounds(void)
 static void test_required_tokens_duplicates_and_canonical_numbers(void)
 {
 	const char *reordered =
-		"error=0 raw=1 bulk_padding=0 logical_write=12288 "
+		"error=0 raw=1 logical_write=12288 "
 		"zero_elided=1 failed=0 physical_write=8192 compressed=1 "
-		"bulk_mode=1 gc_write=0 ignored_future_counter=7";
+		"gc_write=0 ignored_future_counter=7";
 	struct swapz_ratio_status ratio;
 
 	assert(parse_swapz_ratio_status(reordered, &ratio) == STATUS_READY);
@@ -300,39 +271,29 @@ static void test_required_tokens_duplicates_and_canonical_numbers(void)
 	assert_status_problem(
 		"status_snapshot_error=0", STATUS_BLOCKED,
 		"status_snapshot_error", "zero is not");
-	assert_status_problem(
-		"failed=0 error=0 logical_write=0 physical_write=0 gc_write=0 "
-		"compressed=0 raw=0 zero_elided=0 bulk_mode=3 bulk_padding=0",
-		STATUS_BLOCKED, "bulk_mode", "out-of-range");
-	assert_status_problem(
-		"failed=0 error=0 logical_write=0 physical_write=0 gc_write=0 "
-		"compressed=0 raw=0 zero_elided=0 bulk_mode=2 bulk_padding=4294967296",
-		STATUS_BLOCKED, "bulk_padding", "out-of-range");
 }
 
 static void test_checked_counter_arithmetic(void)
 {
 	assert_status_problem(
 		"failed=0 error=0 logical_write=0 physical_write=0 gc_write=0 "
-		"compressed=18446744073709551615 raw=1 zero_elided=0 "
-		"bulk_mode=1 bulk_padding=0",
+		"compressed=18446744073709551615 raw=1 zero_elided=0",
 		STATUS_BLOCKED, "compressed+raw+zero_elided", "addition overflow");
 	assert_status_problem(
 		"failed=0 error=0 logical_write=0 physical_write=0 gc_write=0 "
-		"compressed=4503599627370496 raw=0 zero_elided=0 "
-		"bulk_mode=1 bulk_padding=0",
+		"compressed=4503599627370496 raw=0 zero_elided=0",
 		STATUS_BLOCKED, "compressed+raw+zero_elided", "multiplication overflow");
 	assert_status_problem(
 		"failed=0 error=0 logical_write=8192 physical_write=0 gc_write=1 "
-		"compressed=2 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0",
+		"compressed=2 raw=0 zero_elided=0",
 		STATUS_RETRY, "gc_write", "exceed");
 	assert_status_problem(
 		"failed=0 error=0 logical_write=8192 physical_write=2048 gc_write=0 "
-		"compressed=1 raw=1 zero_elided=0 bulk_mode=1 bulk_padding=0",
+		"compressed=1 raw=1 zero_elided=0",
 		STATUS_RETRY, "physical_write-gc_write", "smaller");
 	assert_status_problem(
 		"failed=0 error=0 logical_write=4096 physical_write=0 gc_write=0 "
-		"compressed=1 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0",
+		"compressed=1 raw=0 zero_elided=0",
 		STATUS_RETRY, "physical_write-gc_write-raw*4096",
 		"no lower bytes remain for committed compressed pages");
 }
@@ -853,8 +814,8 @@ static void test_status_report_groups_live_swapz_counts(void)
 	/* Reproduce the actual Lubuntu mapper's cumulative foreground counters. */
 	const char *const status =
 		"logical_write=589369344 physical_write=570134528 gc_write=0 "
-		"compressed=7860 raw=136020 zero_elided=9 bulk_mode=1 "
-		"bulk_padding=0 failed=0 error=0";
+		"compressed=7860 raw=136020 zero_elided=9 "
+		"failed=0 error=0";
 	struct swapz_ratio_status ratio;
 	FILE *capture = tmpfile();
 	int saved_stdout = dup(STDOUT_FILENO);
@@ -909,20 +870,20 @@ static void test_status_report_handles_zero_and_expansion_cases(void)
 	} cases[] = {
 		{
 			"logical_write=0 physical_write=0 gc_write=0 "
-			"compressed=0 raw=0 zero_elided=0 bulk_mode=1 "
-			"bulk_padding=0 failed=0 error=0",
+			"compressed=0 raw=0 zero_elided=0 "
+			"failed=0 error=0",
 			"n/a", "PAGE CLASSIFICATION"
 		},
 		{
 			"logical_write=12288 physical_write=0 gc_write=0 "
-			"compressed=0 raw=0 zero_elided=3 bulk_mode=1 "
-			"bulk_padding=0 failed=0 error=0",
+			"compressed=0 raw=0 zero_elided=3 "
+			"failed=0 error=0",
 			"infinite", "100.00% of logical"
 		},
 		{
 			"logical_write=4096 physical_write=8192 gc_write=0 "
-			"compressed=1 raw=0 zero_elided=0 bulk_mode=1 "
-			"bulk_padding=0 failed=0 error=0",
+			"compressed=1 raw=0 zero_elided=0 "
+			"failed=0 error=0",
 			"0.50:1", "Net WRITE overhead"
 		},
 	};
@@ -954,38 +915,6 @@ static void test_status_report_handles_zero_and_expansion_cases(void)
 		fclose(capture);
 		close(saved_stdout);
 	}
-}
-
-static void test_padding_output_has_no_fabricated_compressed_ratio(void)
-{
-	const char *const padded_status =
-		"logical_write=16384 physical_write=12288 gc_write=0 "
-		"compressed=4 raw=0 zero_elided=0 bulk_mode=2 bulk_padding=1 "
-		"failed=0 error=0";
-	struct swapz_ratio_status ratio;
-	FILE *capture = tmpfile();
-	int saved_stdout = dup(STDOUT_FILENO);
-	char output[2048] = { 0 };
-	size_t bytes;
-
-	assert(capture && saved_stdout >= 0);
-	assert(parse_swapz_ratio_status(padded_status, &ratio) == STATUS_READY);
-	fflush(stdout);
-	assert(dup2(fileno(capture), STDOUT_FILENO) >= 0);
-	report_swapz_target("fixture", 0, &ratio);
-	fflush(stdout);
-	assert(dup2(saved_stdout, STDOUT_FILENO) >= 0);
-	rewind(capture);
-	bytes = fread(output, 1, sizeof(output) - 1U, capture);
-	output[bytes] = '\0';
-	assert(strstr(output, "SWZ extents"));
-	assert(strstr(output, "'bulk_padding'"));
-	assert(strstr(output, "nonzero staged padding"));
-	assert(!strstr(output, "cumulative padding"));
-	assert(strstr(output, "Overall"));
-	assert(!strstr(output, "SWZ extents       1.33:1"));
-	close(saved_stdout);
-	fclose(capture);
 }
 
 struct status_reader_fixture {
@@ -1048,16 +977,16 @@ static void test_snapshot_retry_exhaustion_and_failures(void)
 {
 	const char *const changing[] = {
 		"logical_write=8192 physical_write=4096 gc_write=0 "
-		"compressed=2 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0 "
+		"compressed=2 raw=0 zero_elided=0 "
 		"failed=0 error=0",
 		"logical_write=12288 physical_write=8192 gc_write=0 "
-		"compressed=3 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0 "
+		"compressed=3 raw=0 zero_elided=0 "
 		"failed=0 error=0"
 	};
 	const char *const failed[] = { fixture_valid_status, "failed=1 error=-5" };
 	const char *const torn[] = {
 		"logical_write=4096 physical_write=4096 gc_write=0 "
-		"compressed=2 raw=0 zero_elided=0 bulk_mode=1 bulk_padding=0 "
+		"compressed=2 raw=0 zero_elided=0 "
 		"failed=0 error=0"
 	};
 	struct status_reader_fixture fixture = {
@@ -1167,42 +1096,6 @@ static void test_complete_snapshot_before_output(void)
 	free(report.targets);
 }
 
-
-static void test_saturated_staged_padding_is_unavailable(void)
-{
-	const char *status =
-		"logical_write=16384 physical_write=12288 gc_write=0 "
-		"compressed=4 raw=0 zero_elided=0 bulk_mode=2 "
-		"bulk_padding=4294967295 failed=0 error=0";
-	struct swapz_ratio_status ratio;
-	struct status_problem problem;
-	FILE *capture = tmpfile();
-	int saved_stdout = dup(STDOUT_FILENO);
-	char output[2048] = { 0 };
-	size_t bytes;
-
-	assert(capture && saved_stdout >= 0);
-	assert(parse_swapz_ratio_status_diagnostic(status, &ratio, &problem) ==
-	       STATUS_READY);
-	assert(ratio.bulk_padding_blocks == UINT_MAX);
-	assert(!ratio.compressed_extent_ratio_exact);
-	assert(ratio.compressed_extent_bytes == 0);
-	assert(ratio.overall_physical_bytes == 12288);
-	fflush(stdout);
-	assert(dup2(fileno(capture), STDOUT_FILENO) >= 0);
-	report_swapz_target("fixture", 0, &ratio);
-	fflush(stdout);
-	assert(dup2(saved_stdout, STDOUT_FILENO) >= 0);
-	rewind(capture);
-	bytes = fread(output, 1, sizeof(output) - 1U, capture);
-	output[bytes] = '\0';
-	assert(strstr(output, "SWZ extents"));
-	assert(strstr(output, "nonzero staged padding"));
-	assert(strstr(output, "Overall"));
-	assert(!strstr(output, "SWZ extents       1.33:1"));
-	close(saved_stdout);
-	fclose(capture);
-}
 
 enum fake_inventory_change {
 	FAKE_INVENTORY_STABLE,
@@ -2217,8 +2110,7 @@ static void test_swapz_observation_views(void)
 				   .compressed_pages = 4,
 				   .compressed_logical_bytes = 16384,
 				   .compressed_extent_bytes = 8192,
-				   .overall_physical_bytes = 8192,
-				   .compressed_extent_ratio_exact = 1 }
+				   .overall_physical_bytes = 8192 }
 		},
 		{
 			.name = "swapz-other-fixture",
@@ -2256,7 +2148,6 @@ static void test_swapz_observation_views(void)
 	assert(strstr(output, "\"command\":\"list\""));
 	assert(strstr(output, "\"dm_major\":253,\"dm_minor\":7"));
 	assert(strstr(output, "\"logical_capacity_bytes\":4194304"));
-	assert(strstr(output, "\"compressed_extent_bytes_exact\":true"));
 	assert(strstr(output, "},{\"name\":\"swapz-other-fixture\""));
 	assert(strstr(output, "\"logical_capacity_bytes\":8388608"));
 	assert(strstr(output, "\"ownership\":\"unverified\""));
@@ -2723,8 +2614,7 @@ static void test_swapz_human_option_views(void)
 				.compressed_pages = 4,
 				.compressed_logical_bytes = 16384,
 				.compressed_extent_bytes = 8192,
-				.overall_physical_bytes = 8192,
-				.compressed_extent_ratio_exact = 1
+				.overall_physical_bytes = 8192
 			}
 		},
 		{
@@ -2954,8 +2844,8 @@ static int swapz_test_read_mixed_table(void *context, const char *name,
 		case SWAPZ_TEST_MIXED_SWAPZ_COUNTER_CHANGE:
 			statuses[fixture->swapz_target_index] =
 				"logical_write=8192 physical_write=8192 gc_write=0 "
-				"compressed=2 raw=0 zero_elided=0 bulk_mode=1 "
-				"bulk_padding=0 failed=0 error=0";
+				"compressed=2 raw=0 zero_elided=0 "
+				"failed=0 error=0";
 			break;
 		case SWAPZ_TEST_MIXED_SECOND_SWAPZ_CHANGE:
 			types[1] = "swapz";
@@ -3122,7 +3012,7 @@ static void test_swapz_mixed_full_table_identity_guards(void)
 #define STRESS_STATUS(compressed, raw) \
 	"logical_write=8192 physical_write=8192 gc_write=0 " \
 	"compressed=" compressed " raw=" raw " zero_elided=0 " \
-	"bulk_mode=1 bulk_padding=0 failed=0 error=0"
+	"failed=0 error=0"
 
 /*
  * Deterministic stress of the actual two-INFO DM status reader.
@@ -3180,13 +3070,13 @@ static int stress_read_observation(
 	static const char *const raw_two = STRESS_STATUS("0", "2");
 	static const char *const empty =
 		"logical_write=0 physical_write=0 gc_write=0 compressed=0 raw=0 "
-		"zero_elided=0 bulk_mode=1 bulk_padding=0 failed=0 error=0";
+		"zero_elided=0 failed=0 error=0";
 	static const char *const malformed = STRESS_STATUS("1", "01");
 	static const char *const overflowing =
 		STRESS_STATUS("1", "18446744073709551616");
 	static const char *const partial =
 		"logical_write=8192 physical_write=8192 gc_write=0 "
-		"compressed=1 raw=1 bulk_mode=1 bulk_padding=0 failed=0 error=0";
+		"compressed=1 raw=1 failed=0 error=0";
 	const char *const types[2] = { "swapz", "swapz" };
 	const char *texts[2] = { raw_one, raw_one };
 	int target_statuses[2] = { 0, 0 };
@@ -3452,7 +3342,6 @@ int main(void)
 	test_raw_only_ratio();
 	test_zero_elision_increases_overall_ratio();
 	test_zero_only_overall_ratio_has_no_lower_bytes();
-	test_padding_refuses_compressed_extent_estimate();
 	test_inconsistent_live_snapshot_retries();
 	test_missing_or_overflowing_fields_fail();
 	test_failed_target_refuses_ratio();
@@ -3471,8 +3360,6 @@ int main(void)
 	test_page_count_grouping();
 	test_status_report_groups_live_swapz_counts();
 	test_status_report_handles_zero_and_expansion_cases();
-	test_padding_output_has_no_fabricated_compressed_ratio();
-	test_saturated_staged_padding_is_unavailable();
 	test_snapshot_retry_exhaustion_and_failures();
 	test_complete_snapshot_before_output();
 	test_reader_atomicity_stress();

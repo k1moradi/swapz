@@ -1875,7 +1875,7 @@ def parse_manifest(text: str) -> dict:
     if values["mapper_name"] != MAPPER_NAME or \
             values["mapper_uuid"] != f"SWAPZ-PRIMARY-{values['run_id']}":
         raise Blocked("primary manifest mapper identity is not run-bound")
-    expected_table = f"0 {logical_sectors} swapz {major}:{minor} 0 64 0 2 0 1 0 0"
+    expected_table = f"0 {logical_sectors} swapz {major}:{minor}"
     if values["dm_table"] != expected_table:
         raise Blocked("primary manifest Device Mapper table is not canonical")
     values.update({
@@ -2020,7 +2020,7 @@ def parse_dm_table(text: str, manifest: dict,
         raise QualificationFailure("Device Mapper table query is not unique")
     observed = lines[0].split(" ")
     expected = manifest["dm_table"].split(" ")
-    if len(observed) != len(expected) or len(observed) < 5:
+    if len(observed) != len(expected) or len(observed) != 4:
         raise QualificationFailure("Device Mapper table geometry is malformed")
     if observed[:3] != expected[:3] or observed[4:] != expected[4:]:
         raise QualificationFailure("Device Mapper table parameters differ from manifest")

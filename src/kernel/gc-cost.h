@@ -67,7 +67,7 @@ static inline swapz_u32 swapz_gc_estimated_io_cost_with_bytes(
  * Raw: one lower 4KiB read + a 4KiB copy; compressed: one or two lower
  * payload-block reads plus payload-only write cost. Explicitly penalizing
  * PER-MAPPING reads corrects the three-tiny-payloads versus one-large-payload
- * counterexample found by loaded alpha.4 tests.
+ * counterexample found by loaded tests.
  */
 static inline swapz_u32 swapz_gc_estimated_io_cost(const struct swapz_map *m)
 {

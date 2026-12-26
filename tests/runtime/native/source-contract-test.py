@@ -21,6 +21,7 @@ HANG_GUARD_SECONDS = 180
 ROOT = Path(__file__).resolve().parents[3]
 DM = (ROOT / "src/kernel/dm-target.c").read_text()
 ENGINE = (ROOT / "src/kernel/engine.c").read_text()
+WINDOW_POLICY = (ROOT / "src/kernel/window-policy.h").read_text()
 AUTH = (ROOT / "src/kernel/authority.c").read_text()
 CODEC = (ROOT / "src/kernel/codec.c").read_text()
 MK = (ROOT / "src/kernel/Makefile").read_text()
@@ -458,10 +459,7 @@ int main(void)
 	for (swapz_u32 b = 0; b < 2048; ++b) check_read(b, 1);
 	assert(chunk_commands >= 2048 / 32 - 2);
 
-	/* Verification after a WRITE always asks the device; without memory too. */
-	setup(); ctx.engine.verify_after_write = 1;
-	for (swapz_u32 b = 0; b < 64; ++b) check_read(b, 1);
-	assert(commands == 64 && !ctx.readahead.chunks);
+	/* Without memory every read asks the device. */
 	setup();
 	for (unsigned n = 0; n < SWAPZ_READAHEAD_KEPT_ENTRIES; ++n) swapz_readahead_remove(&ctx.readahead, n);
 	assert(!pages_out); ctx.readahead.pages = NULL;
@@ -1073,22 +1071,6 @@ class SwapzProductionSourceQualification(unittest.TestCase):
         self.assertIn("length != 36U", normalize_uuid)
         self.assertIn("!nonzero", normalize_uuid)
 
-    def test_native_make_stage_keeps_analyzer_contract_discovered(self):
-        relative_path = (
-            "tests/runtime/native/codec/anon-page-analyzer-test.py")
-        suites = (ROOT / "tests/suites/Makefile").read_text(
-            encoding="utf-8")
-        self.assertTrue((ROOT / relative_path).is_file())
-        self.assertEqual(
-            suites.count(
-                'python3 -B "$(NATIVE)/codec/anon-page-analyzer-test.py" '
-                '"$(OUT)/anon-page-analyzer"'),
-            1)
-        self.assertIn(
-            "test-predictor: $(OUT)/predictor-qualification "
-            "test-anon-page-analyzer", suites)
-        self.assertIn("test-all: test-codec test-predictor", suites)
-
     def test_native_compilation_shares_objects_without_merging_tests(self):
         suites = (ROOT / "tests/suites/Makefile").read_text(encoding="utf-8")
         self.assertIn("native_production_objects = ", suites)
@@ -1444,8 +1426,6 @@ class SwapzProductionSourceQualification(unittest.TestCase):
                       body("swapz_map"))
         self.assertIn("entry->lane_owned_ns = owned_ns;",
                       body("swapz_worker_pass"))
-        self.assertIn("entry->lane_owned_ns = ktime_get_ns();",
-                      body("swapz_submitter_dispatch"))
         self.assertIn("ctx->write_admit_worker_samples++;",
                       body("swapz_worker_pass"))
         self.assertIn("ctx->write_admit_worker_wall_ns +=",
@@ -1465,8 +1445,6 @@ class SwapzProductionSourceQualification(unittest.TestCase):
         self.assertIn("mutex_lock(&ctx->ordered_owner)", worker)
         self.assertIn("swapz_worker_pass(ctx)", worker)
         self.assertIn("mutex_unlock(&ctx->ordered_owner)", worker)
-        submitter = body("swapz_submitter_dispatch")
-        self.assertIn("mutex_unlock(&ctx->ordered_owner)", submitter)
         completion = body("swapz_async_lower_write_done")
         self.assertNotIn("lane_prev_", completion)
         complete = body("swapz_complete")
@@ -1951,16 +1929,6 @@ int main(void)
         self.assertIn("SWAPZ_PREPARATION_READY_RAW", ready)
         self.assertNotIn("wait_for_completion(", ready)
 
-    def test_retained_read_bypass_requires_open_window(self):
-        concurrent = body("swapz_try_concurrent_read_slots")
-        coalesced = body("swapz_try_parallel_read_batch")
-        self.assertIn("if (missing_slots < 2U)", concurrent)
-        self.assertIn(
-            "retained_bypass = ctx->batch_count && ctx->retain_ms;", concurrent)
-        self.assertIn("ctx->batch_count || skipped_write_count", concurrent)
-        self.assertIn(
-            "retained_bypass = ctx->batch_count && ctx->retain_ms;", coalesced)
-
     def test_source_body_extracts_u16_definition_after_prototype(self):
         source = """
 static swapz_u16 swapz_probe_set(swapz_u32 block);
@@ -2095,7 +2063,6 @@ static swapz_u16 swapz_probe_set(
                          r"swapz_trim_batch_segments\(ctx->logical_pages\);")
         self.assertNotIn("swapz_packed_placement", DM)
         self.assertNotIn("module_param_named(packed_placement", DM)
-        self.assertIn("packed_placement=%u", status)
         engine = (ROOT / "src/kernel/engine.c").read_text()
         self.assertNotIn("packed_placement", engine)
         self.assertIn("alignment_cursor % SWAPZ_SEGMENT_BLOCKS", engine)
@@ -2104,7 +2071,6 @@ static swapz_u16 swapz_probe_set(
         self.assertIn("segment_tail_waste_blocks_gc", status)
         self.assertIn("alloc_probe_full_scans", status)
         self.assertIn("segment_program_sum", status)
-        self.assertIn("logical_open_balance=%u", status)
         self.assertNotIn("module_param_named(logical_open_balance", DM)
         self.assertNotIn("swapz_logical_open_balance", DM)
         self.assertIn("swapz_enable_segment_page_lists", DM)
@@ -2191,44 +2157,28 @@ static swapz_u16 swapz_probe_set(
             "if (( !LINEAR_CALIBRATION )); then\n# Capture the freshly created")
         end = pair.index("\nfi\ndmsetup deps ", start) + len("\nfi")
         guard = pair[start:end]
-        self.assertEqual(guard.count("check_owned_dm_status "), 18)
+        self.assertEqual(guard.count("check_owned_dm_status "), 6)
         self.assertEqual(guard.count('dmsetup status "$DMNAME"'), 1)
 
         values_and_failures = (
-            ("retain_ms=2", "unexpected swapz retained policy"),
-            ("lz4_acceleration=1", "ordinary LZ4 policy"),
-            ("delta64_lz4_acceleration=4", "second-LZ4 acceleration"),
-            ("write_pipeline_depth=1", "pipeline depth"),
             ("async_prepare=1", "async preparation does not match"),
             ("submitter_prepare=1", "submitter preparation does not match"),
-            ("work_conserving_hand_records=8", "hand threshold"),
             ("delta64_rescue=1", "rescue is not"),
             ("delta64_prepare_workers=1", "preparation width"),
-            ("guard_inflight_zero_shrink=0", "ID64 compatibility"),
-            ("packed_placement=1", "packed-placement invariant"),
-            ("logical_open_balance=0", "logical-open balance"),
-            ("read_grouping_enabled=1", "read-grouping gate"),
             ("read_coalescing_enabled=1", "read-coalescing gate"),
             ("read_coalesce_max_blocks=8", "coalescing cap"),
-            ("k1_allow_after_read_bypass=0", "read-bypass override"),
-            ("invalidate_cache_on_write_admit=0", "write-admission cache policy"),
-            ("parallel_reads_enabled=1", "independent lower-READ"),
         )
-        self.assertEqual(len(values_and_failures), 18)
+        self.assertEqual(len(values_and_failures), 6)
         normal_status = "0 8192 swapz 253:0 " + " ".join(
             value for value, _ in values_and_failures)
         mock_prefix = r"""
 set -Eeuo pipefail
 LINEAR_CALIBRATION=0
 DMNAME=owned-fixture
-RETAIN_MS=2
-DELTA64_LZ4_ACCELERATION=4
 ASYNC_PREPARE=$MOCK_ASYNC
 SUBMITTER_PREPARE=1
-HAND_RECORDS=8
 DELTA64_RESCUE=1
 READ_COALESCE=1
-INVALIDATE_CACHE_ON_WRITE_ADMIT=0
 fail() { printf 'BLOCKED: %s\n' "$*" >&2; exit 1; }
 dmsetup() {
     printf '1' >> "$STATUS_CALLS"
@@ -2268,8 +2218,8 @@ dmsetup() {
             # Prefix collisions, query errors, and the synchronous arm
             # cannot silently pass fixed-policy admission.
             boundary_status = normal_status.replace(
-                "retain_ms=2", "not_retain_ms=2", 1)
-            self.assertIn("unexpected swapz retained policy",
+                "delta64_rescue=1", "not_delta64_rescue=1", 1)
+            self.assertIn("rescue is not",
                           check_status(boundary_status).stderr)
             self.assertIn("owned DM target status unavailable",
                           check_status(normal_status, failed_query=True).stderr)
@@ -2323,7 +2273,7 @@ dmsetup() {
         self.assertLess(accept.index("length = swapz_compress_page("),
                         accept.index("ctx->lz4_attempts++"))
         self.assertLess(accept.index("ctx->lz4_size_bins[5]++"),
-                        accept.index("if (length <= 0 && bulk_raw_eligible)"))
+                        accept.index("if (!length) {"))
         self.assertIn("lz4_attempts=%llu lz4_accepted_bytes=%llu", status)
         self.assertIn("lz4_size_3073_3568=%llu lz4_raw_fallback=%llu", status)
         self.assertIn("ctx->lz4_size_bins[5]", status)
@@ -2489,12 +2439,10 @@ dmsetup() {
         self.assertIn("raw_series == 2", roundtrip)
         pair = (ROOT / "tests/tools/benchmark-owned-pair.sh").read_text()
         self.assertIn("\nDELTA64_RESCUE=1\n", pair)
-        self.assertIn("\nDELTA64_LZ4_ACCELERATION=4\n", pair)
         self.assertNotIn("--no-delta64-rescue", pair)
         self.assertNotIn("--delta64-rescue", pair)
         self.assertNotIn("DELTA64_POSITIVE_EXPERIMENT", pair)
         self.assertNotIn('"delta64_rescue=$DELTA64_RESCUE" \\\\n', pair)
-        self.assertNotIn('"delta64_lz4_acceleration=$DELTA64_LZ4_ACCELERATION" \\\\n', pair)
         loaded = (ROOT / "tests/tools/test-loaded.sh").read_text()
         self.assertNotIn("--no-delta64-rescue", loaded)
         self.assertNotIn("--delta64-rescue", loaded)
@@ -2511,17 +2459,8 @@ dmsetup() {
                          "benchmark.md", "ROADMAP.md"):
             doc = (ROOT / "docs" / doc_name).read_text()
             self.assertIn("DELTA64_SHUF8", doc)
-        striped = (ROOT / "tests/tools/benchmark-striped-owned.sh").read_text()
-        self.assertIn('STRIPED_PAIR = "tests/tools/benchmark-striped-owned.sh"', fast)
-        self.assertIn("--run-owned-striped", striped)
-        self.assertIn('fast:4)  LOWER_MBPS=20;', striped)
-        self.assertIn('OFFERED_QD="${WORKLOAD: -1}"', striped)
-        self.assertIn('report.get("replay_mode") != expected_mode', striped)
-        self.assertIn('report.get("qd") != offered_qd // stripes', striped)
-        self.assertIn('STRIPED_WRITE_QDS = (4, 8)', fast)
         self.assertIn('arguments += ["--submitter-prepare", "0"]', fast)
         self.assertNotIn("START_SERIAL_QUEUE_CONTROL=", loaded)
-        self.assertNotIn("benchmark-striped-owned.sh", loaded)
         pair = (ROOT / "tests/tools/benchmark-owned-pair.sh").read_text()
         self.assertIn("SUBMITTER_PREPARE_EXPLICIT=0", pair)
         self.assertIn("== --submitter-prepare", pair)
@@ -2531,12 +2470,10 @@ dmsetup() {
         # ID161 is retired; ordinary qualification never varies submitter placement.
         self.assertEqual(loaded.count("--submitter-prepare 0"), 0)
         self.assertIn('"host_load_profile": args.host_load_profile', fast)
-        self.assertIn("reject_raw_drift(striped_rows)", fast)
 
-    def test_reclaim_scratch_uses_kvmalloc_and_read_bypass_is_window_local(self):
+    def test_reclaim_scratch_uses_kvmalloc(self):
         ctor = body("swapz_ctr")
         freeing = body("swapz_free")
-        flush = body("swapz_flush_window")
         self.assertIn("ctx->lz4_workmem = kvmalloc(LZ4_MEM_COMPRESS, GFP_KERNEL)", ctor)
         self.assertIn("lane->lz4_workmem = kvmalloc(LZ4_MEM_COMPRESS, GFP_KERNEL)", ctor)
         self.assertIn("ctx->predictor_page = kvmalloc(SWAPZ_BLOCK_BYTES, GFP_KERNEL)", ctor)
@@ -2545,9 +2482,7 @@ dmsetup() {
         self.assertIn("kvfree(ctx->lz4_workmem)", freeing)
         self.assertIn("kvfree(ctx->predictor_page)", freeing)
         self.assertIn("kvfree(ctx->delta64_candidate_page)", freeing)
-        reset = flush.rindex("ctx->retained_window_read_bypasses = 0;")
-        policy = flush.rindex("if (!ctx->retain_ms || hard_boundary ||")
-        self.assertLess(reset, policy)
+
 
     def test_exact_zero_write_elides_lower_io_without_losing_ordering(self):
         accept = body("swapz_accept_write")
@@ -2591,7 +2526,7 @@ dmsetup() {
         accept = body("swapz_accept_write")
         bounds = body("swapz_map_extent_bounds_valid")
         start = accept.index("if (length > 0 && length <= 64 &&")
-        end = accept.index("if (length <= 0 && bulk_raw_eligible)", start)
+        end = accept.index("if (!length) {", start)
         zero = accept[start:end]
         self.assertIn("blocks <= ctx->physical_blocks - start", bounds)
         self.assertIn(
@@ -2649,10 +2584,6 @@ dmsetup() {
         self.assertIn("read_full_extent_cache_hits", header)
         self.assertIn("engine->read_full_extent_requests++", engine)
         self.assertIn("engine->read_full_extent_cache_hits++", engine)
-        self.assertIn(
-            "single_block_read_mode = engine->max_read_blocks_per_record == 1U",
-            engine_read)
-        self.assertIn("if (!single_block_read_mode)", engine_read)
         self.assertIn("engine->read_metadata_cache_hits++", engine)
         self.assertIn("engine->read_metadata_lru_hits++", engine)
         self.assertIn("swapz_read_metadata_lru_lookup(", engine)
@@ -2707,10 +2638,6 @@ dmsetup() {
         self.assertLess(range_pos, write_pos)
         self.assertNotIn("swapz_engine_invalidate_read_cache(engine)",
                          planned[:stage_pos])
-        self.assertIn("if (engine->verify_after_write)",
-                      planned[stage_pos:write_pos])
-        self.assertIn("swapz_engine_invalidate_read_cache(engine)",
-                      planned[stage_pos:write_pos])
         self.assertIn("if (engine->read_metadata_lru_clock)", invalidate)
         self.assertIn("swapz_read_metadata_advance_epoch(engine)", invalidate)
         self.assertNotIn("memset(engine->read_metadata_tags", invalidate)
@@ -2796,27 +2723,6 @@ dmsetup() {
         self.assertIn(
             "def test_reused_lz4_buffers_are_pass_local_and_byte_equivalent",
             tests)
-
-    def test_representative_fixture_never_crosses_unprotected_copy_process(self):
-        owned_pair = (ROOT / "tests/tools/benchmark-owned-pair.sh").read_text()
-        striped_pair = (ROOT / "tests/tools/benchmark-striped-owned.sh").read_text()
-        fast_test = (ROOT / "tests/tools/fast-test.py").read_text()
-        self.assertGreaterEqual(
-            fast_test.count('args.content == "representative"'), 3)
-        for helper in (owned_pair, striped_pair):
-            self.assertNotIn(
-                'cp -- "$SHARED_PLAN/fixture.bin" "$SESSION/fixture.bin"', helper)
-            self.assertIn("--private-fixture", helper)
-            self.assertIn("SWAPZ_PRIVATE_FIXTURE=1", helper)
-            self.assertIn(
-                "tests/runtime/benchmark/private_memory.py copy-fixture", helper)
-            self.assertIn('--source "$SHARED_PLAN/fixture.bin"', helper)
-            self.assertIn('--destination "$SESSION/fixture.bin"', helper)
-            self.assertIn('FIXTURE_PATH="$SESSION/fixture.bin"', helper)
-            self.assertIn('--fixture "$FIXTURE_PATH"', helper)
-        self.assertIn(
-            '-f $SHARED_PLAN/fixture.json && ! -L $SHARED_PLAN/fixture.json',
-            striped_pair)
 
     def test_physical_benchmark_entrypoints_keep_executable_mode(self):
         # Invoked directly by qualification tooling as well as by Python.
@@ -2952,11 +2858,12 @@ dmsetup() {
                  " (case='PRIVATE_VALUE') ... FAIL\n"),
              "status=exit-error exit_status=1", f"first_failed_test={method}"),
             (subprocess.CompletedProcess(command, 1, private,
-                 "test_striped_helper_targets_satisfy_replay_owned_checks "
-                 "(__main__.PairReplayContract.test_striped_helper_targets_satisfy_replay_owned_checks)\n"
-                 "The loaded swapz arm validates UUID shape and exact mapped size. ... FAIL\n"),
+                 "test_loaded_pair_qualification_requires_distinct_backing_and_rate "
+                 "(__main__.PairReplayContract."
+                 "test_loaded_pair_qualification_requires_distinct_backing_and_rate)\n"
+                 "A loaded pair uses two separate devices of the same rate. ... FAIL\n"),
              "status=exit-error exit_status=1",
-             "first_failed_test=test_striped_helper_targets_satisfy_replay_owned_checks"),
+             "first_failed_test=test_loaded_pair_qualification_requires_distinct_backing_and_rate"),
             (OSError(13, private), "status=launch-error errno=13", "first_failed_test=unknown"),
         )
         for response, status, first in cases:
@@ -3615,7 +3522,6 @@ descendant.wait()
         relocate = body("swapz_gc_relocate_one")
         ctor = body("swapz_ctr")
         self.assertIn("swapz_gc_compact_one(ctx)", body("swapz_flush_window"))
-        self.assertIn("swapz_gc_compact_one(ctx)", body("swapz_raw_write"))
         self.assertIn("swapz_gc_choose_victim(ctx,", compact)
         self.assertIn("live_total += a->live_records[start + off]", AUTH)
         self.assertIn("a->segment_mapped_pages[segment]", AUTH)
@@ -3635,12 +3541,6 @@ descendant.wait()
             ctor.index("ctx->map_chunks = kvmalloc_array"))
         self.assertIn("swapz_gc_flush(ctx)", compact)
         gc_flush = body("swapz_gc_flush")
-        gc_raw = body("swapz_gc_move_raw")
-        self.assertIn("finish_error = swapz_finish_raw(&ctx->authority", gc_raw)
-        self.assertIn(
-            "error = swapz_preserve_first_error(error, finish_error);", gc_raw)
-        self.assertIn('"gc-raw-finalization"', gc_raw)
-        self.assertIn("ctx->authority.in_flight", gc_raw)
         self.assertIn("ctx->authority.in_flight", gc_flush)
         self.assertIn("ctx->authority.batch_replaying", gc_flush)
         self.assertIn("ctx->authority.batch_pending", gc_flush)
@@ -3871,13 +3771,12 @@ int main(void) {
         flush = body("swapz_flush_window")
         lower_extent = body("swapz_lower_write")
         lower_run = body("swapz_lower_write_run")
-        raw = body("swapz_raw_write")
         accept = body("swapz_accept_write")
 
         # Packed FUA publication is gated inside the synchronous lower adapter,
         # and the target-wide callback flag exists only across that engine call.
         engine_call = flush.index(
-            "error = swapz_engine_write_window_batched_read_cap")
+            "error = swapz_engine_write_window_batched(")
         scope_set = flush.rfind(
             "ctx->prepublication_fua = needs_fua;", 0, engine_call)
         scope_clear = flush.index(
@@ -3894,31 +3793,13 @@ int main(void) {
         self.assertLess(engine_call, scope_clear)
         self.assertLess(scope_clear, gc_after)
         self.assertLess(terminal_guard, capacity_retry)
-        self.assertGreaterEqual(
-            compact_process.count(
-                "op == REQ_OP_READ && error == -ENOSPC && "
-                "!smp_load_acquire(&ctx->failed)"),
-            2)
-        self.assertIn("!needs_fua && ctx->engine.bulk_enabled", flush)
+        self.assertIn("op == REQ_OP_READ && error == -ENOSPC && "
+                      "!smp_load_acquire(&ctx->failed)", compact_process)
+        self.assertIn("!needs_fua &&", flush)
 
         for lower in (lower_extent, lower_run):
             gate = lower.index("swapz_write_flush_before_publish(")
             self.assertLess(gate, lower.index("*completed = blocks;"))
-
-        # Standalone RAW applies FUA only after any ENOSPC/GC recovery and
-        # clears the gate before authority publication or another operation.
-        raw_set = raw.index(
-            "ctx->prepublication_fua = !!(bio->bi_opf & REQ_FUA);")
-        raw_write = raw.index("error = swapz_lower_write(", raw_set)
-        raw_clear = raw.index("ctx->prepublication_fua = false;", raw_write)
-        raw_publish = raw.index("finish_error = swapz_finish_raw(", raw_clear)
-        raw_precedence = raw.index(
-            "error = swapz_preserve_first_error(error, finish_error);",
-            raw_publish)
-        self.assertLess(raw_set, raw_write)
-        self.assertLess(raw_write, raw_clear)
-        self.assertLess(raw_clear, raw_publish)
-        self.assertLess(raw_publish, raw_precedence)
 
         # Zero elision has no lower data write; its required FUA must still
         # succeed before discard_page advances the logical generation.
@@ -3941,10 +3822,7 @@ int main(void) {
             complete.count(
                 "return swapz_preserve_first_error(error, cleanup);"), 2)
         self.assertNotIn("return cleanup ? cleanup : error;", complete)
-        self.assertIn(
-            "error = swapz_preserve_first_error(older_error,",
-            flush)
-        self.assertNotIn("error = cleanup ? cleanup : older_error;", flush)
+        self.assertIn("if (complete_error && !error)", flush)
 
     def test_valid_empty_flush_protocol_and_failure_accounting(self):
         # REQ_OP_FLUSH as a BIO is rejected in Linux blk-core itself.
@@ -4006,7 +3884,7 @@ int main(void) {
         self.assertLess(inline_fault, ordered.index("if (unlikely(length < 0))"))
         self.assertIn("swapz_fail(ctx, length)", ordered)
 
-        self.assertIn("argc < 1 || argc > 11", ctor)
+        self.assertIn("argc < 1 || argc > 5", ctor)
         self.assertIn("codec_fault_owner > SWAPZ_CODEC_FAULT_INLINE", ctor)
         self.assertIn("ctx->codec_fault_owner = codec_fault_owner", ctor)
         self.assertIn("flush_fail_nth || write_fail_nth || codec_fault_owner",
@@ -4025,7 +3903,7 @@ int main(void) {
         self.assertIn(
             'insmod "$MODULE" async_prepare=1 submitter_prepare=0', deploy)
         self.assertIn(
-            '--table "0 32768 swapz $LOWER 0 64 0 2 0 1 0 2 2"', deploy)
+            '--table "0 32768 swapz $LOWER 0 0 2 0"', deploy)
         self.assertIn(
             'after[4] == before[4] && after[6] == before[6]', deploy)
 
@@ -4104,7 +3982,7 @@ int main(void) {
         status = body("swapz_status")
         deploy = (ROOT / "tests/tools/deploy-nullblk.sh").read_text()
 
-        self.assertIn("argc < 1 || argc > 11", ctor)
+        self.assertIn("argc < 1 || argc > 5", ctor)
         self.assertIn("read_fail_nth > 65535U", ctor)
         self.assertIn("ctx->read_fault_nth = read_fail_nth", ctor)
         self.assertIn("read_fail_nth", ctor)
@@ -4133,7 +4011,7 @@ int main(void) {
         # synthetic READ-fault mapper; this preserves the one-shot oracle.
         read_fault_phase = deploy.split(
             'note "START_LOADED_SYNTHETIC_READ_FAULT"', 1)[1].split(
-            'note "START_LOADED_RETAINED_FLUSH_FAULT"', 1)[0]
+            'note "START_LOADED_SYNTHETIC_FLUSH_FAULT"', 1)[0]
         self.assertIn(
             'dmsetup --noudevrules create "$DMNAME" --uuid "$UUID"'
             ' --addnodeoncreate',
@@ -4167,7 +4045,7 @@ int main(void) {
         self.assertIn('physical:$read_fault_seed_physical', deploy)
         self.assertIn('lower:req$read_fault_seed_lower_reqs', deploy)
         self.assertIn(
-            '--table "0 32768 swapz $LOWER 0 64 0 2 0 1 0 2 0 1"', deploy)
+            '--table "0 32768 swapz $LOWER 0 0 0 1"', deploy)
         self.assertIn(
             'read_fault_lower_after[2] == read_fault_lower_before[2]', deploy)
         self.assertIn(
@@ -4201,7 +4079,7 @@ int main(void) {
         lower = body("swapz_lower")
         status = body("swapz_status")
         self.assertIn('disk_name, "nullb", 5', ctor)
-        self.assertIn("argc < 1 || argc > 11", ctor)
+        self.assertIn("argc < 1 || argc > 5", ctor)
         self.assertIn("write_fail_nth > 65535U", ctor)
         self.assertIn("ctx->write_fault_nth = write_fail_nth", ctor)
         self.assertIn("op == REQ_OP_WRITE", lower)
@@ -4219,7 +4097,7 @@ int main(void) {
         self.assertIn("ctx->write_fault_injected++", async_submit)
         self.assertIn("write_fault_nth=%u write_fault_calls=%llu "
                       "write_fault_injected=%llu", status)
-        self.assertIn("ctx->engine.bulk_enabled, ctx->write_fault_nth", status)
+        self.assertIn("ctx->write_fault_nth, ctx->codec_fault_owner", status)
 
     def test_failed_target_cannot_complete_new_upper_write_success(self):
         complete = body("swapz_complete")
@@ -4261,7 +4139,7 @@ int main(void) {
         self.assertIn('status_u64 "$write_fault_status_after" endio_write_seen_err',
                       deploy)
 
-    def test_retained_write_fault_uses_exact_direct_syscall_oracle(self):
+    def test_write_fault_uses_exact_direct_syscall_oracle(self):
         mk = (ROOT / "Makefile").read_text()
         deploy = (ROOT / "tests/tools/deploy-nullblk.sh").read_text()
         probe = (ROOT / "tests/tools/direct-write-probe.c").read_text()
@@ -4273,8 +4151,8 @@ int main(void) {
         self.assertIn('"$WRITE_PROBE" "/dev/mapper/$DMNAME"', deploy)
         self.assertIn("write_fault_probe_rc", deploy)
         self.assertIn("did not observe EIO", deploy)
-        write_fault = deploy.split("START_LOADED_RETAINED_WRITE_FAULT", 1)[1].split(
-            "START_LOADED_RETAINED_FLUSH_FAULT", 1)[0]
+        write_fault = deploy.split("START_LOADED_SYNTHETIC_WRITE_FAULT", 1)[1].split(
+            "START_LOADED_SYNTHETIC_FLUSH_FAULT", 1)[0]
         self.assertIn('"$WRITE_PROBE" "/dev/mapper/$DMNAME"', write_fault)
         self.assertNotIn("dd if=/dev/urandom", write_fault)
         self.assertIn("O_DIRECT", probe)
@@ -4304,18 +4182,18 @@ int main(void) {
     def test_bounded_lower_run_aggregation_preserves_commit_gate(self):
         engine = (ROOT / "src/kernel/engine.c").read_text()
         authority = (ROOT / "src/kernel/authority.c").read_text()
-        writer = source_body("swapz_engine_write_window_batched_read_cap", engine)
+        writer = source_body("swapz_engine_write_window_batched", engine)
         prepare = source_body("swapz_engine_prepare_batched_run", engine)
         complete = source_body("swapz_engine_complete_batched_run", engine)
         pause = source_body("swapz_batch_pause_representation", authority)
         resume = source_body("swapz_batch_resume", authority)
         self.assertIn("SWAPZ_BULK_BLOCKS 64U",
                       (ROOT / "src/kernel/engine.h").read_text())
-        self.assertIn("swapz_engine_write_window_batched_read_cap(&ctx->engine", DM)
+        self.assertIn("swapz_engine_write_window_batched(&ctx->engine", DM)
         self.assertIn("ctx->engine.io.write_run = swapz_lower_write_run", DM)
         self.assertIn("swapz_batch_pause_run(e->authority, tx, raw)", prepare)
         self.assertIn("swapz_engine_prepare_batched_run(", writer)
-        planner = source_body("swapz_engine_plan_bounded_policy", engine)
+        planner = source_body("swapz_engine_plan_policy", engine)
         self.assertIn("swapz_u32 alignment_cursor", engine)
         self.assertIn("candidate_objective != objectives[position]", planner)
         self.assertIn("hole == best_hole && blocks > chosen_class", planner)
@@ -4333,14 +4211,7 @@ int main(void) {
         self.assertIn("a->batch_pending++", pause)
         self.assertIn("a->batch_replaying = 1", resume)
         self.assertIn("ctx->engine.bulk_writes", body("swapz_status"))
-        self.assertIn("bulk_mode=%u", body("swapz_status"))
-        ctor = body("swapz_ctr")
-        self.assertIn("lower_bulk = 1", ctor)
-        self.assertIn("lower_bulk > 2U", ctor)
-        self.assertIn("ctx->engine.bulk_enabled = lower_bulk", ctor)
-        self.assertIn("e->bulk_enabled == 1", prepare)
         self.assertIn("placed = e->authority->next_block;", prepare)
-        self.assertIn("(e->bulk_enabled == 1 && placed != run_end)", prepare)
         self.assertIn("tx->start_block != run_start + run_blocks", prepare)
         self.assertNotIn("e->run_splits_by_hole++", prepare)
         self.assertIn("swapz_stage_batch_unique(e->authority", prepare)
@@ -4370,19 +4241,8 @@ int main(void) {
                       read)
         payload_read = read.index("engine->io.read_blocks",
                                   read.index("if (last >= start)"))
-        residency_gate = read.index(
-            "if (!single_block_read_mode)", payload_read)
-        self.assertLess(payload_read, residency_gate)
-        self.assertIn("cached_mask |= (swapz_u8)(1U << block)",
-                      read[residency_gate:residency_gate + 300])
-        self.assertLess(residency_gate,
-                        read.index("cached_mask |=", residency_gate))
-        # The one-block policy must not promote raw lower bytes into cache.
-        self.assertIn("reusable_mask = single_block_read_mode ?",
-                      read)
-        self.assertIn("0U : cached_mask", read)
-        self.assertIn("engine->read_cached_block_mask = reusable_mask", read)
-        self.assertIn("engine->read_cached_full = reusable_mask ==", read)
+        self.assertLess(payload_read, read.index(
+            "cached_mask |= (swapz_u8)(1U << block)", payload_read))
         self.assertIn("!engine->read_coalesced_block_mask", read)
         self.assertIn("lru_commit_mask = reusable_mask &", read)
         self.assertIn("swapz_read_extent_lru_commit(", read)
@@ -4390,9 +4250,6 @@ int main(void) {
         # Physical WRITE submission remains the mutation boundary.
         self.assertNotIn("op != REQ_OP_READ", process)
         self.assertIn("op == REQ_OP_DISCARD", process)
-        self.assertIn(
-            "op == REQ_OP_WRITE && ctx->invalidate_cache_on_write_admit",
-            process)
         self.assertIn("REQ_PREFLUSH | REQ_FUA", process)
         self.assertIn("swapz_invalidate_read_caches_range(ctx,", lower)
         self.assertIn("swapz_invalidate_read_caches_range(ctx,", submit)
@@ -4425,14 +4282,12 @@ int main(void) {
 
     def test_mixed_raw_lower_run_preserves_authority_and_barriers(self):
         engine = (ROOT / "src/kernel/engine.c").read_text()
-        writer = source_body("swapz_engine_write_window_batched_read_cap", engine)
+        writer = source_body("swapz_engine_write_window_batched", engine)
         prepare = source_body("swapz_engine_prepare_batched_run", engine)
         engine_complete = source_body("swapz_engine_complete_batched_run", engine)
         accept = body("swapz_accept_write")
         dm_complete = body("swapz_flush_window")
         process = body("swapz_process")
-        self.assertIn("!ctx->engine.verify_after_write", accept)
-        self.assertIn("ctx->engine.bulk_enabled", accept)
         self.assertIn("ctx->batch_count++", accept)
         self.assertIn(".raw = 1", accept)
         self.assertIn("ctx->batch[index].raw", body("swapz_order_window"))
@@ -4451,10 +4306,8 @@ int main(void) {
         self.assertLess(
             lower_run.index("swapz_write_flush_before_publish("),
             lower_run.index("*completed = blocks;"))
-        self.assertIn("!needs_fua && ctx->engine.bulk_enabled", dm_complete)
         self.assertIn("swapz_flush_window(ctx)", process)
         self.assertIn("REQ_PREFLUSH", process)
-        self.assertIn("swapz_raw_write(ctx, bio, logical)", accept)
 
     def test_gc_refuses_any_unpublished_lower_group(self):
         compact = body("swapz_gc_compact_one_inner")
@@ -4503,14 +4356,11 @@ int main(void) {
 
         zero_write = accept_write[
             accept_write.index("if (length > 0 && length <= 64"):
-            accept_write.index("if (length <= 0 && bulk_raw_eligible)")]
-        standalone_raw = accept_write[
-            accept_write.index("if (length <= 0) {"):
-            accept_write.index("/* batch_bytes now owns")]
+            accept_write.index("if (!length) {")]
         write_case = process[
             process.index("case REQ_OP_WRITE:"):
             process.index("case REQ_OP_READ:")]
-        for propagated_owner in (zero_write, standalone_raw, write_case):
+        for propagated_owner in (zero_write, write_case):
             normalized_owner = re.sub(r"\s+", " ", propagated_owner)
             self.assertIn(
                 "swapz_gc_recovery_retryable_propagated_write_error( "
@@ -4584,15 +4434,10 @@ int main(void) {
         self.assertIn("ctx->authority.gc_reserve_missing &&", choose)
         self.assertIn("ctx->gc_min_live_blocks = kvmalloc_array", ctr)
 
-    def test_gc_io_aware_default_retains_old_control_policies(self):
+    def test_gc_victim_choice_estimates_device_work(self):
         choose = body("swapz_gc_choose_victim")
-        ctor = body("swapz_ctr")
-        self.assertIn("gc_policy = 2", ctor)
-        self.assertIn("gc_policy > 2U", ctor)
         self.assertIn("swapz_gc_estimated_io_cost(m)", AUTH)
         self.assertIn("a->segment_gc_io_cost[segment] += io_cost", AUTH)
-        self.assertIn("case 0:", choose)
-        self.assertIn("case 1:", choose)
         self.assertIn("score = ctx->gc_io_scores[segment]", choose)
         self.assertIn("gc_selected_io_estimate", body("swapz_status"))
 
@@ -4632,16 +4477,9 @@ int main(void) {
         self.assertLess(finalize.index("swapz_deliver_upper_completions(ctx);"),
                         finalize.index("wait_for_completion(&inflight->lower_done)"))
         success = finalize[finalize.rindex("for (index = 0; index < inflight->count"):]
-        self.assertIn("defer_for_successor =\n"
-                      "\t\tctx->batch_count || !list_empty(&ctx->incoming);",
-                      finalize)
         self.assertIn("defer = ctx->defer_upper_completions &&\n"
-                      "\t\t(defer_for_successor || submitter_dispatched);",
+                      "\t\t(ctx->batch_count || !list_empty(&ctx->incoming));",
                       finalize)
-        # The ID175 marker is consumed exactly once, before either outcome.
-        self.assertLess(finalize.index(
-                            "inflight->submitter_dispatched = false;"),
-                        finalize.index("if (error || committed != inflight->count)"))
         self.assertIn("if (defer)", success)
         self.assertIn("swapz_defer_upper_completion(ctx,", success)
         # Failed runs are still acknowledged immediately with their error.
@@ -4905,46 +4743,6 @@ int main(void) {
             ran = subprocess.run([str(path / "probe")],
                                  capture_output=True, text=True)
             self.assertEqual(ran.returncode, 0, ran.stderr)
-
-    def test_striped_plans_are_shared_by_same_workload_models(self):
-        """Build the real plan split once for two models and clean failures."""
-        import json
-        import runpy
-        import shutil
-        import tempfile
-
-        fast = runpy.run_path(str(ROOT / "tests/tools/fast-test.py"))
-        directory = tempfile.TemporaryDirectory(prefix="swapz-striped-contract-")
-        self.addCleanup(directory.cleanup)
-        plan = fast["prepare_plan"]("medium", need_stripes=True,
-                                    plan_parent=Path(directory.name))
-        try:
-            fast["prepare_striped_workload_plans"](
-                plan, (1, 2, 4), (("nvme5", "mixed"), ("sata", "mixed")))
-            parent_manifest = json.loads(
-                (plan / "plan-striped-base" / "manifest.json").read_text())
-            for stripe_count in (1, 2, 4):
-                stripe_root = plan / f"striped-{stripe_count}"
-                self.assertTrue(stripe_root.is_dir())
-                for stripe_index in range(stripe_count):
-                    child = stripe_root / f"stripe-{stripe_index}"
-                    manifest = json.loads(
-                        (child / "manifest.json").read_text())
-                    self.assertEqual(manifest["stripe_count"], stripe_count)
-                    self.assertEqual(manifest["stripe_index"], stripe_index)
-                    self.assertEqual(manifest["parent_trace_sha256"],
-                                     parent_manifest["trace_sha256"])
-        finally:
-            shutil.rmtree(plan, ignore_errors=True)
-
-        with tempfile.TemporaryDirectory(prefix="swapz-striped-plan-") as temp:
-            owned_plan = Path(temp) / "plan"
-            owned_plan.mkdir()
-            with self.assertRaisesRegex(ValueError,
-                                        "unsupported striped workload"):
-                fast["prepare_striped_workload_plans"](
-                    owned_plan, (1,), (("nvme5", "invalid"),))
-            self.assertFalse(owned_plan.exists())
 
     def test_rootless_plan_parent_is_private_isolated_and_cleans_failures(self):
         import os
@@ -5379,7 +5177,8 @@ static void bio_endio(struct bio *b) {
         # dispatch threshold accidentally gating completion handoff as well.
         for name in ("SWAPZ_WORK_CONSERVING_HAND_RECORDS",
                      "SWAPZ_COMPLETION_HANDOFF_MIN_BIOS"):
-            definition = re.search(r"^#define " + name + r" .+$", DM, re.M)
+            definition = re.search(r"^#define " + name + r" .+$",
+                                   DM + WINDOW_POLICY, re.M)
             self.assertIsNotNone(definition, name)
             source = definition.group(0) + "\n" + source
         for name, signature in (
@@ -5488,20 +5287,19 @@ int main(void) {
         completion_fault = deploy.split(
             "# The preceding mapping independently proves", 1)[1].split(
             'PASS_LOADED_COMPLETION_HANDOFF=', 1)[0]
-        self.assertIn("completion_fault_window=4", completion_fault)
-        self.assertIn("completion_fault_nth=65535", completion_fault)
+        self.assertIn("completion_fault_nth=4096", completion_fault)
         self.assertIn("completion_fault_max_passes=16", completion_fault)
         self.assertIn(
-            '--table "0 32768 swapz $LOWER 0 $completion_fault_window 0 2 0 1 $completion_fault_nth 2"',
+            '--table "0 32768 swapz $LOWER 0 $completion_fault_nth 0 0"',
             completion_fault)
         self.assertIn("fault_calls == completion_fault_nth", completion_fault)
-        # Eight known zero elisions leave 16,504 nonzero WRITEs. A four-record
-        # window therefore guarantees ceil(16,504 / 4) = 4,126 lower attempts
-        # per pass, so 16 bounded passes always reach fault ordinal 65,535.
+        # Eight known zero elisions leave 16,504 nonzero WRITEs. A window holds
+        # at most 64, so a pass makes at least 258 lower attempts and sixteen
+        # bounded passes always reach fault ordinal 4,096.
         self.assertIn(
             "for ((fault_pass = 1; fault_pass <= completion_fault_max_passes; ++fault_pass)); do",
             completion_fault)
-        self.assertGreaterEqual(16 * 4126, 65535)
+        self.assertGreaterEqual(16 * (-(-16504 // 64)), 4096)
         self.assertIn("(( fault_writer_rc == 0 )) || break", completion_fault)
         self.assertIn("(( fault_writer_rc == 1 )) ||", completion_fault)
         self.assertIn(">>\"$SESSION/completion-fault-writer.log\"",
@@ -5861,8 +5659,6 @@ int main(void)
                         observed_authority.index("current_map->payload_offset"))
         self.assertIn("swapz_verify_raw(&ctx->authority, logical, ctx->read_page)",
                       body("swapz_read"))
-        self.assertIn("swapz_verify_raw(&ctx->authority, logical, ctx->input_page)",
-                      body("swapz_gc_move_raw"))
 
     def test_gc_explicitly_forbids_paused_open_and_victim(self):
         authority = (ROOT / "src/kernel/authority.c").read_text()
@@ -5919,19 +5715,6 @@ int main(void)
         self.assertIn("a->segment_foreground[dest] = 1", commit)
         self.assertIn("a->segment_foreground[victim] = 0", commit)
 
-    def test_optional_write_verify_before_raw_publication(self):
-        ctor = body("swapz_ctr")
-        verifier = body("swapz_verify_raw_write")
-        for name in ("swapz_gc_move_raw", "swapz_raw_write"):
-            raw = body(name)
-            self.assertLess(raw.index("swapz_verify_raw_write(ctx"),
-                            raw.index("swapz_finish_raw(&ctx->authority"))
-        self.assertIn("engine.verify_after_write = verify", ctor)
-        self.assertIn("verify > 1U", ctor)
-        self.assertIn("if (!ctx->engine.verify_after_write)", verifier)
-        self.assertIn("return memcmp(", verifier)
-        self.assertIn("-EBADMSG", verifier)
-
     def test_attempted_and_completed_lower_io_are_distinct(self):
         lower = body("swapz_lower")
         self.assertLess(lower.index("ctx->lower_write_submitted_reqs++"),
@@ -5957,25 +5740,10 @@ int main(void)
                       body("swapz_flush_window"))
         self.assertIn("win1_read_conflict=%llu win1_read_unrelated=%llu",
                       body("swapz_status"))
-        self.assertIn("win1_deadline=%llu win1_pack_ready=%llu",
-                      body("swapz_status"))
-        for field in ("win1_pack_tail_target=%llu",
-                      "win1_pack_read_bypass=%llu",
-                      "win1_pack_wave_interrupted=%llu"):
-            self.assertIn(field, body("swapz_status"))
-        flush = body("swapz_flush_window")
-        self.assertIn("win1_pack_tail_target = count == 1U", flush)
-        self.assertIn("ctx->retained_tail_target == 1U", flush)
-        self.assertIn("win1_pack_read_bypass = count == 1U", flush)
-        self.assertIn("ctx->retained_window_read_bypasses", flush)
-        self.assertIn("win1_pack_wave_interrupted = count == 1U", flush)
-        self.assertIn("ctx->retained_wave_interrupted", flush)
-        self.assertIn("ctx->win1_pack_tail_target++", flush)
-        self.assertIn("ctx->win1_pack_read_bypass++", flush)
-        self.assertIn("ctx->win1_pack_wave_interrupted++", flush)
         self.assertIn("ctx->window_bins[0]++", body("swapz_flush_window"))
         self.assertIn("ctx->window_bins[5]++", body("swapz_flush_window"))
-        self.assertIn("gc_read_reqs=%llu gc_write_reqs=%llu", DM)
+        self.assertIn("gc_read_reqs=%llu", body("swapz_status"))
+        self.assertIn("gc_write_reqs=%llu", body("swapz_status"))
         self.assertIn("ctx->gc_read_reqs += ctx->physical_read_reqs - before_read_reqs",
                       body("swapz_gc_compact_one_inner"))
         self.assertIn("flush_delayed_work(&ctx->worker)", drain)
@@ -5988,7 +5756,6 @@ int main(void)
         self.assertIn(".payload_length = payload_lengths[index]", authority)
         self.assertIn(".payload_length = SWAPZ_BLOCK_BYTES", authority)
         self.assertIn("peeked->payload_length != current_map->payload_length", authority)
-        self.assertIn("ctx->gc_cost_policy", body("swapz_gc_choose_victim"))
         self.assertIn("gc_selected_live_bytes", body("swapz_gc_choose_victim"))
         # READ coalescing telemetry may appear in global status; GC cost must
         # still expose no synthetic/coalesced GC-byte estimator.
@@ -6008,14 +5775,14 @@ int main(void)
         self.assertLess(flush.index("if (!count)"),
                         flush.index("ctx->window_close_reasons[close_reason]++"))
         self.assertIn("ctx->window_gc_pressure++", flush)
-        for cause in ("FULL", "DUPLICATE", "ZERO", "FUA", "RAW"):
+        for cause in ("FULL", "DUPLICATE", "ZERO", "FUA"):
             self.assertIn("SWAPZ_CLOSE_" + cause, write)
         for cause in ("PREFLUSH", "READ_CONFLICT", "READ_UNRELATED", "DISCARD"):
             self.assertIn("SWAPZ_CLOSE_" + cause, process)
         for cause in ("QUANTUM", "IDLE", "SHUTDOWN"):
             self.assertIn("SWAPZ_CLOSE_" + cause, worker)
-        for status_key in ("close_unknown", "close_full", "close_duplicate",
-                           "close_zero", "close_fua", "close_raw",
+        for status_key in ("close_full", "close_duplicate",
+                           "close_zero", "close_fua",
                            "close_read_conflict", "close_read_unrelated",
                            "close_discard", "close_preflush", "close_quantum",
                            "close_idle", "close_shutdown", "close_other",
@@ -6066,239 +5833,8 @@ int main(void)
         self.assertNotIn("swapz_worker_can_inline_drain", worker)
         self.assertNotIn("swapz_worker_can_inline_drain", header)
         self.assertNotIn("worker_inline_drains", status)
-        self.assertIn("hrtimer_cancel(&ctx->retention_timer)", body("swapz_drain"))
         self.assertIn("drain_workqueue(ctx->workqueue)", body("swapz_drain"))
         self.assertIn("swapz_flush_window(ctx)", worker)
-
-    def test_retained_burst_target_learns_only_from_admitted_tail(self):
-        flush = body("swapz_flush_window")
-        worker = body("swapz_worker_pass")
-        sample = body("swapz_sample_pack_tail_locked")
-        status = body("swapz_status")
-        policy = (ROOT / "src/kernel/window-policy.h").read_text()
-        self.assertIn("swapz_window_initial_burst_target", policy)
-        self.assertIn("swapz_window_grow_burst_target", policy)
-        self.assertIn("swapz_window_shrink_burst_target", policy)
-        self.assertIn("swapz_window_burst_close_ready", policy)
-        self.assertIn("ctx->retained_chain_completed", flush)
-        self.assertIn("if (chain_continues)", flush)
-        self.assertIn("unsigned int chain = packed_close ?", flush)
-        self.assertIn("count : (unsigned int)ctx->retained_chain_completed + count", flush)
-        self.assertIn("ctx->pack_close_pending_tail_sample = packed_close", flush)
-        self.assertIn("list_for_each_entry(entry, local, list)", sample)
-        self.assertIn("list_for_each_entry(entry, &ctx->incoming, list)", sample)
-        self.assertLess(sample.index("list_for_each_entry(entry, local, list)"),
-                        sample.index("list_for_each_entry(entry, &ctx->incoming, list)"))
-        self.assertIn("swapz_plain_retained_write(entry->bio)", sample)
-        self.assertIn("if (!ctx->pack_close_pending_tail_sample)", sample)
-        self.assertIn("if (swapz_has_inflight(ctx))", sample)
-        self.assertLess(sample.index("if (swapz_has_inflight(ctx))"),
-                        sample.index("room = ctx->retained_chain_completed"))
-        self.assertIn("staged_tail = min_t(swapz_u8, ctx->batch_count, room)", sample)
-        self.assertLess(sample.index("staged_tail = min_t(swapz_u8, ctx->batch_count, room)"),
-                        sample.index("list_for_each_entry(entry, local, list)"))
-        self.assertIn("queued_tail++", sample)
-        self.assertIn("ctx->retained_chain_completed,\n\t\t\tstaged_tail, ctx->max_window", sample)
-        self.assertNotIn("ctx->retained_chain_completed,\n\t\t\ttail, ctx->max_window", sample)
-        self.assertNotIn("swapz_window_post_pack_sample_ready", policy)
-        self.assertNotIn("swapz_window_post_pack_learning_tail", policy)
-        self.assertNotIn("swapz_window_post_pack_close_target", policy)
-        self.assertNotIn("base_completed", sample)
-        self.assertIn("if (tail == 1U)", sample)
-        self.assertIn("ctx->retained_tail_target = 0", sample)
-        self.assertIn("ctx->single_tail_deferrals++", sample)
-        self.assertIn("ctx->retained_single_tail_deferred = true", sample)
-        self.assertIn("ctx->single_tail_other_clears++", sample)
-        self.assertIn("tail, queued_tail,", sample)
-        self.assertIn("swapz_window_sampled_tail_target(", policy)
-        self.assertIn("tail < SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS", policy)
-        self.assertIn("ctx->retained_single_tail_deferred = false", sample)
-        self.assertNotIn("ctx->single_pack_deferred && !ctx->retained_tail_target", sample)
-        map_body = body("swapz_map")
-        process_body = body("swapz_process")
-        parallel_slots = body("swapz_try_concurrent_read_slots")
-        parallel_batch = body("swapz_try_parallel_read_batch")
-        self.assertNotIn("closed_small_tail_target", DM)
-        self.assertNotIn("closed_small_tail_deadline_ns", DM)
-        self.assertNotIn("swapz_note_closed_small_tail_companion_locked", DM)
-        self.assertNotIn("swapz_arm_closed_small_tail_observation", DM)
-        self.assertNotIn("suppressed_tail_", DM)
-        self.assertNotIn("SWAPZ_SUPPRESSED_TAIL_RESUBMIT_NS", policy)
-        self.assertIn("!prefix_open || saw_independent_read", sample)
-        self.assertIn("queued_tail && ctx->retained_wave_read_seen", sample)
-        self.assertIn("scan_truncated ? 0 :", sample)
-        self.assertIn("scanned_bios++ >= SWAPZ_WORK_QUANTUM_BIOS", sample)
-        self.assertIn("swapz_tail_read_is_independent_locked(", sample)
-        independent = body("swapz_tail_read_is_independent_locked")
-        self.assertIn("ctx->batch[index].logical == logical", independent)
-        self.assertIn("queued_writes[index] == logical", independent)
-        self.assertIn("bio_sectors(bio) != SWAPZ_SECTORS", independent)
-        self.assertIn("ctx->authority.batch_pending", independent)
-        self.assertNotIn("ctx->retained_wave_read_seen = true", sample)
-        self.assertIn("prefix_open = false", sample)
-        self.assertIn("ctx->retained_wave_read_seen = true", process_body)
-        self.assertIn("ctx->retained_wave_read_seen = true", parallel_slots)
-        self.assertIn("ctx->retained_wave_read_seen = true", parallel_batch)
-        self.assertNotIn("retained_wave_read_seen", map_body)
-        replay = (ROOT / "tests/runtime/benchmark/io-replay.py").read_text()
-        runner = (ROOT / "tests/tools/run-tests.py").read_text()
-        self.assertNotIn("SUPPRESSED_TAIL_FIELDS", replay)
-        self.assertNotIn("SUPPRESSED_TAIL_FIELDS", runner)
-        self.assertNotIn("suppressed_tail_", replay)
-        self.assertNotIn("suppressed_tail_", runner)
-        for field in ("pack_close_tail_target_2", "pack_close_tail_target_3",
-                      "pack_close_tail_target_4"):
-            self.assertIn(field + "=%llu", status)
-            self.assertIn("ctx->" + field, status)
-            self.assertIn(f'"{field}"', replay)
-            self.assertIn(f'"{field}"', runner)
-        self.assertIn("swapz_sample_pack_tail_locked(ctx, &local)", worker)
-        top_finalize = worker.index("while (swapz_has_inflight(ctx))")
-        top_sample = worker.index("swapz_sample_pack_tail_locked(ctx, &local)",
-                                  top_finalize)
-        top_splice = worker.index("list_splice_init(&ctx->incoming, &local)",
-                                  top_sample)
-        self.assertLess(top_sample, top_splice)
-        processed = worker.index("processed_bio:")
-        processed_finalize = worker.index(
-            "swapz_finalize_inflight_write(ctx, false)", processed)
-        processed_sample = worker.index(
-            "swapz_sample_pack_tail_locked(ctx, &local)", processed_finalize)
-        processed_tail = worker.index(
-            "if (remaining > 1U && list_empty(&local))", processed_sample)
-        self.assertLess(processed_finalize, processed_sample)
-        self.assertLess(processed_sample, processed_tail)
-        self.assertIn("if (!ctx->batch_count && !swapz_has_inflight(ctx))", worker)
-        self.assertIn("swapz_window_shrink_burst_target(", worker)
-        self.assertNotIn("!ctx->retained_chain_completed", worker)
-        close_ready = body("swapz_retained_pack_close_ready")
-        service_dry = body("swapz_service_proven_dry_pack")
-        self.assertNotIn("swapz_retained_target_close_ready", DM)
-        self.assertIn("swapz_window_service_close_ready(", service_dry)
-        self.assertIn("swapz_window_service_close_ready(", policy)
-        self.assertNotIn("pack_close_pending_tail_sample", close_ready)
-        self.assertIn("ctx->retained_single_tail_deferred && ctx->batch_count == 1U",
-                      close_ready)
-        self.assertIn("swapz_service_proven_dry_pack(ctx)", close_ready)
-        self.assertIn("ctx->batch_count", service_dry)
-        self.assertIn("ctx->retained_chain_completed", service_dry)
-        self.assertIn("ctx->retained_window_read_bypasses", service_dry)
-        self.assertIn("ctx->retained_wave_interrupted", service_dry)
-        self.assertIn("swapz_window_post_pack_read_boundary_ready(", service_dry)
-        self.assertIn("ctx->retained_post_pack_read_boundary", service_dry)
-        boundary_observer = body("swapz_note_post_pack_read_boundary")
-        admit_clock = body("swapz_window_admit_clock")
-        self.assertIn("ctx->retained_post_pack_read_boundary = true;",
-                      boundary_observer)
-        self.assertIn("swapz_window_post_pack_read_boundary_observed(",
-                      boundary_observer)
-        self.assertNotIn("pack_close_pending_tail_sample", boundary_observer)
-        self.assertIn("ctx->retained_post_pack_read_boundary = false;",
-                      admit_clock)
-        self.assertIn("ctx->retained_post_pack_read_boundary = false;",
-                      body("swapz_flush_window"))
-        self.assertIn("swapz_note_post_pack_read_boundary(ctx);", process_body)
-        self.assertIn("swapz_note_post_pack_read_boundary(ctx);", parallel_slots)
-        self.assertIn("swapz_note_post_pack_read_boundary(ctx);", parallel_batch)
-        self.assertLess(parallel_slots.rfind("if (batch_error)"),
-                        parallel_slots.rfind("swapz_note_post_pack_read_boundary(ctx)"))
-        self.assertLess(parallel_batch.rfind("if (batch_error)"),
-                        parallel_batch.rfind("swapz_note_post_pack_read_boundary(ctx)"))
-        boundary_policy = source_body(
-            "swapz_window_post_pack_read_boundary_ready", policy)
-        self.assertIn("read_serviced_after_tail && !tail_sample_pending",
-                      boundary_policy)
-        self.assertIn("count < SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS",
-                      boundary_policy)
-        self.assertIn("!swapz_has_inflight(ctx)", service_dry)
-        service_policy = source_body("swapz_window_service_close_ready", policy)
-        self.assertIn("if (count < 2U || sampled_tail_target)", service_policy)
-        self.assertIn("count >= SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS && lower_idle", service_policy)
-        self.assertIn("if (!valid_pack)", service_policy)
-        self.assertLess(service_policy.index("if (count < 2U || sampled_tail_target)"),
-                        service_policy.index("count >= SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS && lower_idle"))
-        self.assertIn("count < SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS",
-                      service_policy)
-        self.assertIn("return read_bypasses || wave_interrupted",
-                      service_policy)
-        self.assertIn("return chain_completed || read_bypasses", service_policy)
-        self.assertIn("swapz_window_burst_close_ready(", close_ready)
-        self.assertIn("retained_burst_target=%u", status)
-        self.assertIn("#define SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS 4U", policy)
-        self.assertIn("int has_valid_pack", policy)
-        self.assertIn("next_local_is_plain_write || admitted_tail_target", policy)
-        self.assertIn("count >= SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS", policy)
-        self.assertIn("if (count < 2U)", policy)
-        accept = body("swapz_accept_write")
-        companion = body("swapz_resolve_single_tail_companion")
-        self.assertIn("swapz_resolve_single_tail_companion(ctx)", accept)
-        self.assertIn("ctx->single_tail_companions++", companion)
-        self.assertIn("ctx->retained_single_tail_deferred = false", companion)
-        self.assertIn("bool deferred_single_tail = ctx->retained_single_tail_deferred", flush)
-        self.assertIn("ctx->win1_deadline_deferred_tail++", flush)
-        self.assertIn("ctx->win1_idle_deferred_tail++", flush)
-        self.assertIn("ctx->single_tail_other_clears++", flush)
-        self.assertIn("ctx->single_tail_other_clears++", worker)
-        for field in ("single_tail_deferrals", "single_tail_companions",
-                      "win1_deadline_deferred_tail", "win1_idle_deferred_tail",
-                      "single_tail_other_clears"):
-            self.assertIn(field + "=%llu", status)
-            self.assertIn("ctx->" + field, status)
-        terminal = body("swapz_account_single_tail_terminal")
-        finalize = body("swapz_finalize_inflight_write")
-        process = body("swapz_process")
-        parallel_batch = body("swapz_try_parallel_read_batch")
-        self.assertIn("ctx->single_tail_deferred_start_ns = ktime_get_ns()", sample)
-        self.assertNotIn("SWAPZ_SINGLE_TAIL_CUTOFF_NS", DM)
-        self.assertNotIn("swapz_window_single_tail_deadline_ns(", DM)
-        self.assertNotIn("single_tail_age_cutoff_closes", DM)
-        self.assertNotIn("single_tail_cutoff_late_companions", DM)
-        self.assertNotIn("single_tail_cutoff_original_deadline_ns", DM)
-        deadline = body("swapz_first_record_deadline_ns")
-        self.assertIn("swapz_window_retention_deadline_ns(", deadline)
-        self.assertNotIn("single_tail_deferred_start_ns", deadline)
-        self.assertNotIn("single_tail_deferred_start_ns",
-                         body("swapz_retention_deadline_ns"))
-        self.assertIn("!ctx->retained_single_tail_deferred", worker)
-        self.assertIn("ctx->single_tail_lower_done_seen = false", sample)
-        self.assertIn("ctx->single_tail_read_bypass_seen = false", sample)
-        self.assertIn("elapsed <= 250000ULL", terminal)
-        self.assertIn("elapsed <= 500000ULL", terminal)
-        self.assertIn("elapsed <= 1000000ULL", terminal)
-        self.assertIn("elapsed <= 1250000ULL", terminal)
-        self.assertIn("elapsed <= 1500000ULL", terminal)
-        self.assertIn("elapsed <= 1750000ULL", terminal)
-        self.assertIn("single_tail_companion_age_1001_1250us", terminal)
-        self.assertIn("single_tail_companion_age_1251_1500us", terminal)
-        self.assertIn("single_tail_companion_age_1501_1750us", terminal)
-        self.assertIn("single_tail_companion_age_gt1750us", terminal)
-        self.assertIn("single_tail_companion_after_lower_done", terminal)
-        self.assertIn("single_tail_deadline_after_read_bypass", terminal)
-        self.assertIn("single_tail_deadline_after_both", terminal)
-        self.assertIn("ctx->single_tail_lower_done_seen = true", finalize)
-        self.assertIn("swapz_note_single_tail_read_bypass(ctx)", process)
-        self.assertIn("swapz_note_single_tail_read_bypass(ctx)", parallel_batch)
-        for label, member in (
-                ("single_tail_comp_age_le250us", "single_tail_companion_age_le250us"),
-                ("single_tail_comp_age_251_500us", "single_tail_companion_age_251_500us"),
-                ("single_tail_comp_age_501_1000us", "single_tail_companion_age_501_1000us"),
-                ("single_tail_comp_age_gt1000us", "single_tail_companion_age_gt1000us"),
-                ("single_tail_comp_age_1001_1250us", "single_tail_companion_age_1001_1250us"),
-                ("single_tail_comp_age_1251_1500us", "single_tail_companion_age_1251_1500us"),
-                ("single_tail_comp_age_1501_1750us", "single_tail_companion_age_1501_1750us"),
-                ("single_tail_comp_age_gt1750us", "single_tail_companion_age_gt1750us"),
-                ("single_tail_deadline_age_le250us", "single_tail_deadline_age_le250us"),
-                ("single_tail_deadline_age_251_500us", "single_tail_deadline_age_251_500us"),
-                ("single_tail_deadline_age_501_1000us", "single_tail_deadline_age_501_1000us"),
-                ("single_tail_deadline_age_gt1000us", "single_tail_deadline_age_gt1000us"),
-                ("single_tail_comp_after_lower_done", "single_tail_companion_after_lower_done"),
-                ("single_tail_comp_after_read_bypass", "single_tail_companion_after_read_bypass"),
-                ("single_tail_comp_after_both", "single_tail_companion_after_both"),
-                ("single_tail_deadline_after_lower_done", "single_tail_deadline_after_lower_done"),
-                ("single_tail_deadline_after_read_bypass", "single_tail_deadline_after_read_bypass"),
-                ("single_tail_deadline_after_both", "single_tail_deadline_after_both")):
-            self.assertIn(label + "=%llu", status)
-            self.assertIn("ctx->" + member, status)
 
     def test_worker_wall_and_scheduler_cpu_attribution_are_separate(self):
         policy = (ROOT / "src/kernel/window-policy.h").read_text()
@@ -6353,9 +5889,9 @@ int main(void)
                     "engine_publish_crc_wall_ns",
                     "lower_read_wall_ns", "lower_write_wall_ns",
                     "ordered_worker_wall_ns", "ordered_worker_cpu_ns",
-                    "read_worker_cpu_ns", "gc_wall_ns",
+                    "gc_wall_ns",
                     "gc_choose_wall_ns", "gc_choose_calls",
-                    "gc_choose_map_entries", "gc_choose_segment_entries",
+                    "gc_choose_segment_entries",
                     "gc_relocation_map_entries", "ordered_crc_wall_ns",
                     "prep_lower_write_samples",
                     "prep_lower_write_start_queued",
@@ -6367,9 +5903,7 @@ int main(void)
         self.assertIn("prep_crc_wall_ns=%llu", status)
         self.assertIn("prep->crc_wall_ns", status)
 
-    def test_id61_native_gc_scan_scaling_is_bounded_and_reported(self):
-        scale = (ROOT / "tests/runtime/native/gc/scan-scaling.c").read_text()
-        suites = (ROOT / "tests/suites/Makefile").read_text()
+    def test_reporter_uses_one_numbered_progress_table(self):
         runner = (ROOT / "tests/tools/run-tests.py").read_text()
         # The reporter now uses one globally numbered table for all phases.
         self.assertIn("class QualificationProgressTable:", runner)
@@ -6387,19 +5921,7 @@ int main(void)
         self.assertIn("loaded_phase_table_row(", runner)
         self.assertNotIn('sys.stdout.write("       " + progress + "\\n")', runner)
         self.assertNotIn('sys.stdout.write("       " + line)', runner)
-        authority = (ROOT / "src/kernel/authority.h").read_text()
 
-        self.assertIn(
-            "262144U, 1048576U, 4194304U, 27080192U", scale)
-        self.assertIn("legacy_score_scan", scale)
-        self.assertIn("incremental_select", scale)
-        self.assertIn("relocation_scan", scale)
-        self.assertIn("SWAPZ_GC_SCAN_SCALE_EVIDENCE=", scale)
-        self.assertIn("gc-scan-scaling", suites)
-        self.assertIn("def parse_gc_scan_scale_evidence", runner)
-        self.assertIn("OFFLINE_NATIVE_GC_SCALE_ONLY", runner)
-        self.assertNotIn("reverse_index", authority)
-        self.assertNotIn("logical_backref", authority)
 
     def test_id63_read_coalescing_is_cache_coherent(self):
         header = (ROOT / "src/kernel/engine.h").read_text()
@@ -6442,7 +5964,6 @@ int main(void)
         self.assertIn("engine->read_coalesced_block_mask", engine)
         self.assertIn("read_extent_lru_valid",
                       source_body("swapz_engine_invalidate_read_cache", engine))
-        self.assertIn("!ctx->read_grouping_enabled", batch)
         self.assertIn("!ctx->read_coalescing_enabled", batch)
         self.assertLess(batch.index("!ctx->read_coalescing_enabled"),
                         batch.index("head_range_error = swapz_engine_required_read_range_cached("))
@@ -6509,14 +6030,10 @@ int main(void)
         self.assertIn("module_param_named(read_coalesce, swapz_read_coalesce, bool, 0444)", DM)
         self.assertNotIn("module_param_named(read_coalesce_max_blocks,", DM)
         self.assertNotIn("module_param_named(k1_allow_after_read_bypass,", DM)
-        self.assertIn("k1_allow_after_read_bypass=0", status)
-        self.assertIn("module_param_named(invalidate_cache_on_write_admit,", DM)
-        self.assertIn("ctx->read_grouping_enabled = true;", ctor)
         self.assertIn("ctx->read_coalescing_enabled = swapz_read_coalesce;", ctor)
         self.assertNotIn("ctx->read_coalesce_max_blocks", DM)
         self.assertIn("#define SWAPZ_READ_COALESCE_MAX_BLOCKS (2U * SWAPZ_MAX_BLOCKS)", DM)
         self.assertNotIn("bdev_get_queue(ctx->backing->bdev)->nr_requests > 1U", ctor)
-        self.assertIn("if (ctx->read_grouping_enabled)", ctor)
         self.assertIn("SWAPZ_READ_EXTENT_CACHE_ENTRIES * SWAPZ_MAX_EXTENT_BYTES", ctor)
         self.assertNotIn('"swapz-read"', ctor)
         self.assertIn("slot->engine.read_scratch = vzalloc(SWAPZ_MAX_EXTENT_BYTES)", ctor)
@@ -6525,10 +6042,7 @@ int main(void)
         self.assertIn("vfree(ctx->engine.read_extent_cache)", freeing)
         self.assertIn("vfree(ctx->read_pages_store)", freeing)
         self.assertNotIn("vfree(ctx->read_slots[slot].read_pages)", freeing)
-        self.assertIn("read_worker_cpu_ns=%llu", status)
-        self.assertIn("read_grouping_enabled=%u", status)
         self.assertIn("read_coalescing_enabled=%u", status)
-        self.assertIn("parallel_reads_enabled=%u", status)
         self.assertIn("parallel_read_pairs=%llu", status)
         self.assertIn("parallel_read_same_extent_pairs=%llu", status)
         self.assertIn("parallel_read_async_batches=%llu", status)
@@ -6555,22 +6069,13 @@ int main(void)
         self.assertNotIn("--read-coalesce-max-blocks", pair)
         self.assertNotIn("--k1-allow-after-read-bypass", pair)
         self.assertNotIn("$K1_ALLOW_AFTER_READ_BYPASS", pair)
-        self.assertIn("--invalidate-cache-on-write-admit 0|1", pair)
-        self.assertIn("PARALLEL_READS=1", pair)
         self.assertNotIn("$PARALLEL_READS", pair)
         self.assertIn('"read_coalesce=$READ_COALESCE"', pair)
         self.assertIn("read_coalesce_max_blocks=8", pair)
-        self.assertIn("k1_allow_after_read_bypass=0", pair)
-        self.assertIn('"invalidate_cache_on_write_admit=$INVALIDATE_CACHE_ON_WRITE_ADMIT"', pair)
-        self.assertIn("expected_grouping=1", pair)
-        self.assertIn("expected_coalescing=$READ_COALESCE", pair)
-        self.assertIn("expected_parallel=1", pair)
-        self.assertIn("parallel_reads_enabled=$expected_parallel", pair)
         self.assertNotIn('for parallel_reads in "${directional_modes[@]}"', loaded)
         self.assertNotIn("START_BURST_GUARD_AB=", loaded)
         self.assertNotIn("PASS_BURST_GUARD_AB=", loaded)
         self.assertNotIn("--guard-inflight-zero-shrink", pair)
-        self.assertIn("guard_inflight_zero_shrink=0", pair)
         self.assertNotIn("START_PARALLEL_READ_AB=", loaded)
         self.assertNotIn("PASS_PARALLEL_READ_AB=", loaded)
         self.assertNotIn('for parallel_reads in "${confirmation_modes[@]}"', loaded)
@@ -6581,9 +6086,6 @@ int main(void)
         self.assertIn("START_SD_READ_COALESCE_AB=", loaded)
         self.assertIn("--lower-mbps 10 --hw-queue-depth 1 --completion-nsec 1000000",
                       loaded)
-        self.assertIn("def parse_parallel_read_ab", runner)
-        self.assertIn("def parallel_read_ab_verdict", runner)
-        self.assertIn("PASS_PARALLEL_READ_AB_EVIDENCE", runner)
         self.assertIn("parallel_read_async_batches", runner)
         self.assertIn("parallel_read_async_slots", runner)
         self.assertNotIn("PASS_PARALLEL_READ_DIRECTIONAL_CONTROL", runner)
@@ -6595,10 +6097,6 @@ int main(void)
         self.assertNotIn("PASS_SD_READ_GROUPING_DIRECTIONAL_CONTROL", runner)
         self.assertIn("def parse_sd_read_coalesce_ab", runner)
         self.assertIn("PASS_SD_READ_COALESCE_AB_CONFIRMATION", runner)
-        self.assertIn("def parse_k1_read_bypass_ab", runner)
-        self.assertIn("PASS_K1_READ_BYPASS_AB_EVIDENCE", runner)
-        self.assertIn("def parse_read_coalesce_cap_ab", runner)
-        self.assertIn("PASS_READ_COALESCE_CAP_EVIDENCE", runner)
         self.assertNotIn("START_K1_READ_BYPASS_AB=", loaded)
         self.assertNotIn("--k1-allow-after-read-bypass", loaded)
         self.assertIn("--async-prepare", loaded)
@@ -6621,8 +6119,6 @@ int main(void)
         self.assertNotIn("START_WRITE_PIPELINE_DEPTH=", loaded)
         self.assertNotIn("PASS_WRITE_PIPELINE_DEPTH=", loaded)
         self.assertNotIn("--write-pipeline-depth", loaded)
-        self.assertIn("def parse_write_pipeline_depth", runner)
-        self.assertIn("PASS_WRITE_PIPELINE_DEPTH_EVIDENCE", runner)
         self.assertNotIn("read_coalesce_cap_sequence=", loaded)
         self.assertIn("CONFIRMATION_SEQUENCE = (0, 1, 1, 0, 0, 1, 1, 0, 0, 1)",
                       runner)
@@ -6632,8 +6128,6 @@ int main(void)
         self.assertIn('p["kernel_read_path"][field]', runner)
         self.assertIn("parallel_read_coalesced_reqs_saved", runner)
         self.assertIn("parallel_read_coalesce_extra_blocks", runner)
-        self.assertIn('"seq MB/s"', runner)
-        self.assertIn('"rnd MB/s"', runner)
         self.assertNotIn('not row["read_coalesce"] and kernel["parallel_read_pairs"]',
                          runner)
 
@@ -6644,24 +6138,11 @@ int main(void)
         self.assertIn("missing_slots < 2U", concurrent)
         self.assertNotIn("parallel_reads_enabled", concurrent)
         self.assertNotIn("!ctx->read_coalescing_enabled", concurrent)
-        self.assertIn("ctx->retain_ms &&", concurrent)
-        self.assertIn("swapz_plain_retained_write(bio)", concurrent)
-        self.assertIn("ctx->batch_count && ctx->retain_ms", concurrent)
-        self.assertNotIn(
-            "(ctx->batch_count || skipped_write_count) && ctx->retain_ms",
-            concurrent)
         self.assertNotIn("swapz_lower_read_overlap_begin(ctx)", concurrent)
         self.assertNotIn("swapz_lower_read_overlap_end(ctx)", concurrent)
-        self.assertIn("skipped_writes[SWAPZ_MAX_RECORDS]", concurrent)
-        self.assertIn("skipped_write_count", concurrent)
-        self.assertIn("write_conflict", concurrent)
-        self.assertIn("skipped_writes[write_index] == logical", concurrent)
         self.assertIn("entry = list_first_entry(local, struct swapz_bio_ref, list)",
                       concurrent)
         self.assertIn("if (bio_op(entry->bio) != REQ_OP_READ)", concurrent)
-        self.assertNotIn(
-            "else if (ctx->retain_ms && ctx->worker_has_immediate_followup)",
-            concurrent)
         self.assertIn(".fn = swapz_async_lower_read_done", submit_read)
         self.assertIn(".context = slot", submit_read)
         self.assertIn("complete(&slot->lower_done)", done_read)
@@ -6885,36 +6366,6 @@ int main(void)
         self.assertNotIn("payload_filter", codec)
         self.assertNotIn("policy_length", DM)
 
-    def test_id64_is_retired_after_completion_aware_zero_tail_sampling(self):
-        policy = (ROOT / "src/kernel/window-policy.h").read_text()
-        pair = (ROOT / "tests/tools/benchmark-owned-pair.sh").read_text()
-        loaded = (ROOT / "tests/tools/test-loaded.sh").read_text()
-        worker = body("swapz_worker_pass")
-        flush = body("swapz_flush_window")
-        status = body("swapz_status")
-        self.assertNotIn("module_param_named(guard_inflight_zero_shrink", DM)
-        self.assertNotIn("swapz_window_guard_burst_target_shrink", policy)
-        self.assertNotIn("ctx->burst_shrink_inflight_zero_skips++", worker)
-        self.assertNotIn("ctx->last_pack_tail_zero_inflight", DM)
-        self.assertNotIn("ctx->burst_shrink_after_inflight_zero++", worker)
-        self.assertIn("if (swapz_has_inflight(ctx))",
-                      body("swapz_sample_pack_tail_locked"))
-        self.assertIn("guard_inflight_zero_shrink=%u", status)
-        self.assertIn("burst_shrink_inflight_zero_skips=%llu", status)
-        self.assertIn("burst_shrink_after_inflight_zero=%llu", status)
-        self.assertNotIn("--guard-inflight-zero-shrink", pair)
-        self.assertNotIn("START_BURST_GUARD_AB=", loaded)
-        detach_start = flush.index("async_detach_ready =")
-        detach_end = flush.index("/*", detach_start)
-        detach = flush[detach_start:detach_end]
-        self.assertIn(
-            "(count > SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS ||", detach)
-        self.assertIn("READ_ONCE(ctx->preparation_queued) > 0U", detach)
-        self.assertIn("close_reason == SWAPZ_CLOSE_PACK_READY", detach)
-        self.assertIn("close_reason == SWAPZ_CLOSE_IDLE", detach)
-        self.assertIn("close_reason == SWAPZ_CLOSE_DEADLINE", detach)
-        self.assertNotIn("count > 1U && !needs_fua", detach)
-
     def test_alpha17_uniform_compressed_windows_skip_greedy_reordering(self):
         policy = (ROOT / "src/kernel/window-policy.h").read_text()
         reorder = body("swapz_order_window")
@@ -6935,277 +6386,7 @@ int main(void)
                       greedy)
         self.assertIn("if (index != position)", reorder)
         self.assertIn("swapz_order_window(ctx)", flush)
-        self.assertIn("swapz_engine_write_window_batched_read_cap", flush)
-
-    def test_retention_timer_keeps_ordinary_pinned_deadline(self):
-        policy = (ROOT / "src/kernel/window-policy.h").read_text()
-        worker = body("swapz_worker_pass")
-        status = body("swapz_status")
-        self.assertIn("swapz_retention_timer_needs_arm(", policy)
-        self.assertIn("swapz_window_timer_enabled(retain_ms) && !queued", policy)
-        self.assertNotIn("swapz_retention_timer_needs_rearm(", policy)
-        # A queued timer may move earlier (idle bound), never later.
-        self.assertIn("ktime_to_ns(hrtimer_get_expires(", worker)
-        self.assertIn("swapz_retention_deadline_ns(ctx)) {", worker)
-        self.assertIn("Earlier only: never extend a queued deadline.", worker)
-        self.assertIn("hrtimer_is_queued(&ctx->retention_timer)", worker)
-        self.assertNotIn("swapz_effective_wait_deadline_ns", DM)
-        self.assertIn("ns_to_ktime(swapz_retention_deadline_ns(ctx))", worker)
-        self.assertLess(worker.index("hrtimer_is_queued(&ctx->retention_timer)"),
-                        worker.index("hrtimer_start(&ctx->retention_timer"))
-        self.assertIn("ctx->retain_timer_arms++", worker)
-        self.assertIn("ctx->retain_timer_arm_skips++", worker)
-        self.assertIn("HRTIMER_MODE_ABS", worker)
-        self.assertIn("retain_timer_arm_skips=%llu", status)
-        self.assertIn("ctx->retain_timer_arm_skips", status)
-        self.assertIn("hrtimer_cancel(&ctx->retention_timer)", body("swapz_drain"))
-        self.assertIn("hrtimer_cancel(&ctx->retention_timer)", body("swapz_free"))
-
-    def test_alpha15_nonretained_hot_path_skips_unarmed_timer_cancel(self):
-        window = (ROOT / "src/kernel/window-policy.h").read_text()
-        flush = body("swapz_flush_window")
-        worker = body("swapz_worker_pass")
-        drain = body("swapz_drain")
-        free = body("swapz_free")
-        self.assertIn("static inline int swapz_window_timer_enabled", window)
-        self.assertIn("return retain_ms != 0;", window)
-        self.assertIn("if (swapz_window_timer_enabled(ctx->retain_ms))", flush)
-        self.assertIn("hrtimer_cancel(&ctx->retention_timer);", flush)
-        self.assertLess(
-            flush.index("if (swapz_window_timer_enabled(ctx->retain_ms))"),
-            flush.index("hrtimer_cancel(&ctx->retention_timer);"))
-        self.assertIn("swapz_window_timer_enabled(ctx->retain_ms)", worker)
-        self.assertIn("hrtimer_start(&ctx->retention_timer", worker)
-        # Drain and free always cancel, even if admission was disabled.
-        self.assertIn("hrtimer_cancel(&ctx->retention_timer);", drain)
-        self.assertIn("hrtimer_cancel(&ctx->retention_timer);", free)
-
-    def test_alpha21_geometry_early_closure_only_after_valid_admission(self):
-        policy = (ROOT / "src/kernel/window-policy.h").read_text()
-        writer = body("swapz_accept_write")
-        flush = body("swapz_flush_window")
-        status = body("swapz_status")
-        self.assertIn("swapz_window_pack_ready(", policy)
-        self.assertIn("extent_bytes += pending[i].length", policy)
-        self.assertNotIn("sizeof(struct swapz_header)", policy)
-        self.assertIn("static inline int swapz_window_compressed_extent_fits(", policy)
-        compressed = source_body("swapz_window_compressed_extent_fits", policy)
-        self.assertIn("pending[count - 1U].raw", compressed)
-        self.assertIn("if (pending[i].raw)", compressed)
-        self.assertIn("if (++compressed > compressed_target)", compressed)
-        self.assertIn("extent_bytes = 0", compressed)
-        self.assertIn("extent_bytes >", compressed)
-        self.assertIn("return compressed == compressed_target", compressed)
-        self.assertNotIn("sizeof(struct swapz_record)", compressed)
-        self.assertIn("static inline int swapz_window_first_compressed_extent_fits(", policy)
-        first = source_body("swapz_window_first_compressed_extent_fits", policy)
-        self.assertIn("if (++compressed == compressed_target)", first)
-        self.assertNotIn("sizeof(struct swapz_record)", first)
-        self.assertIn("static inline int swapz_window_single_pack_ready(", policy)
-        self.assertIn("static inline int swapz_window_prior_single_pack_ready(", policy)
-        self.assertIn("static inline int swapz_window_pack_ready(", policy)
-        single = source_body("swapz_window_single_pack_ready", policy)
-        pack = source_body("swapz_window_pack_ready", policy)
-        self.assertIn("if (count == 4U)", single)
-        self.assertLess(single.index("if (count == 4U)"),
-                        single.index("swapz_window_compressed_extent_fits("))
-        self.assertIn("read_budget, 2U, 1U", single)
-        self.assertNotIn("read_budget, 2U, 2U", single)
-        self.assertIn("read_budget, 3U, 2U", single)
-        self.assertIn("swapz_window_first_compressed_extent_fits(", single)
-        self.assertNotIn("for (prefix", single)
-        self.assertNotIn("read_budget, 4U", single)
-        prior = source_body("swapz_window_prior_single_pack_ready", policy)
-        self.assertIn("count <= SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS", prior)
-        self.assertIn("pending, count, 2U, 1U", prior)
-        self.assertNotIn("pending, count, 2U, 2U", prior)
-        self.assertIn("pending, count, 3U, 2U", prior)
-        self.assertIn("read_budget, 4U, 2U", pack)
-        self.assertIn("read_budget, 6U, 4U", pack)
-        self.assertIn("swapz_window_compressed_extent_fits(", policy)
-        self.assertIn("!retain_ms || read_budget || !pending", policy)
-        self.assertIn("extent_blocks * SWAPZ_BLOCK_BYTES", policy)
-        record_geometry = body("swapz_record_pack_geometry")
-        self.assertIn("swapz_window_single_pack_ready(", record_geometry)
-        self.assertIn("swapz_window_prior_single_pack_ready(", record_geometry)
-        self.assertIn("swapz_window_pack_ready(", record_geometry)
-        self.assertEqual(DM.count("swapz_record_pack_geometry(ctx)"), 2)
-        self.assertLess(writer.index("if (bio->bi_opf & REQ_FUA)",
-                                     writer.index("ctx->batch_count++")),
-                        writer.rindex("swapz_record_pack_geometry(ctx)"))
-        worker = body("swapz_worker_pass")
-        # Admission records finite pack geometry only. Every PACK_READY close
-        # is owned by the serialized worker after accepted-tail refresh.
-        self.assertNotIn("ctx->next_window_close = SWAPZ_CLOSE_PACK_READY", writer)
-        self.assertIn("swapz_close_worker_pack(ctx)", worker)
-        self.assertNotIn("worker_followup_bios", DM)
-        refresh = body("swapz_refresh_accepted_followup")
-        self.assertIn("spin_lock_irqsave(&ctx->queue_lock, flags)", refresh)
-        self.assertIn("!list_empty(&ctx->incoming)", refresh)
-        self.assertIn("ctx->worker_has_immediate_followup = true", refresh)
-        self.assertIn("swapz_refresh_accepted_followup(ctx)", writer)
-        self.assertLess(writer.index("ctx->batch_count++"),
-                        writer.index("swapz_refresh_accepted_followup(ctx)"))
-        self.assertLess(writer.index("swapz_refresh_accepted_followup(ctx)"),
-                        writer.rindex("swapz_record_pack_geometry(ctx)"))
-        local_successor = worker.index("entry->list.next != &local")
-        initial_refresh = worker.index("swapz_refresh_accepted_followup(ctx)",
-                                       local_successor)
-        list_delete = worker.index("list_del_init(&entry->list)")
-        self.assertLess(local_successor, initial_refresh)
-        self.assertLess(initial_refresh, list_delete)
-        post_process = worker.index("swapz_process(ctx, entry->bio)")
-        tail_guard = worker.index(
-            "if (remaining > 1U && list_empty(&local))", post_process)
-        tail_splice = worker.index(
-            "list_splice_tail_init(&ctx->incoming, &local)", tail_guard)
-        self.assertLess(post_process, tail_guard)
-        self.assertLess(tail_guard, tail_splice)
-        self.assertNotIn("!ctx->worker_has_immediate_followup",
-                         worker[post_process:tail_guard])
-        self.assertIn("ctx->accepted_burst_pack_ready = true", record_geometry)
-        self.assertIn("ctx->accepted_burst_extensions++", record_geometry)
-        self.assertIn("ctx->single_pack_deferred = true", record_geometry)
-        self.assertNotIn("swapz_window_admission_burst_close_ready(", policy)
-        self.assertNotIn("swapz_retained_target_close_ready", DM)
-        self.assertNotIn("swapz_retained_pack_close_ready(ctx)", writer)
-        ready = body("swapz_worker_pack_close_ready")
-        close = body("swapz_close_worker_pack_cause")
-        close_wrapper = body("swapz_close_worker_pack")
-        self.assertIn("swapz_close_worker_pack_cause(ctx, SWAPZ_PACK_CLOSE_NONE)",
-                      close_wrapper)
-        self.assertIn("swapz_retained_pack_close_ready(ctx)", ready)
-        self.assertIn("!ctx->worker_has_immediate_followup", ready)
-        self.assertIn("!swapz_retention_expired(ctx)", ready)
-        self.assertIn("SWAPZ_PACK_CLOSE_SERVICE_DRY", close)
-        self.assertIn("SWAPZ_PACK_CLOSE_TAIL_TARGET", close)
-        self.assertIn("SWAPZ_PACK_CLOSE_BURST_TARGET", close)
-        self.assertIn("SWAPZ_BURST_CLOSE_WORKER", close)
-        self.assertLess(worker.index("swapz_process(ctx, entry->bio)"),
-                        worker.index("list_splice_tail_init(&ctx->incoming, &local)"))
-        self.assertLess(worker.index("list_splice_tail_init(&ctx->incoming, &local)"),
-                        worker.index("swapz_close_worker_pack(ctx)"))
-        self.assertLess(worker.index("swapz_sample_pack_tail_locked(ctx, &local)"),
-                        worker.index("list_splice_tail_init(&ctx->incoming, &local)"))
-        post_finalize = worker.rindex("swapz_finalize_inflight_write(ctx, false)")
-        post_sample = worker.index(
-            "swapz_sample_pack_tail_locked(ctx, &local)", post_finalize)
-        post_requeue = worker.index(
-            "list_splice_init(&local, &ctx->incoming)", post_sample)
-        post_ready = worker.index(
-            "swapz_worker_pack_close_ready(ctx)", post_requeue)
-        post_unlock = worker.index(
-            "spin_unlock_irqrestore(&ctx->queue_lock, flags)", post_ready)
-        post_close = worker.index("swapz_close_worker_pack(ctx)", post_unlock)
-        timer_arm = worker.index("hrtimer_start(&ctx->retention_timer", post_close)
-        self.assertLess(post_finalize, post_sample)
-        self.assertLess(post_sample, post_requeue)
-        self.assertLess(post_requeue, post_ready)
-        self.assertLess(post_ready, post_unlock)
-        self.assertLess(post_unlock, post_close)
-        self.assertLess(post_close, timer_arm)
-        self.assertLess(close.index("ctx->accepted_burst_tail_flushes++"),
-                        close.index("swapz_flush_window(ctx)"))
-        self.assertIn("ctx->accepted_burst_pack_ready = false", flush)
-        self.assertIn("ctx->single_pack_deferred = false", flush)
-        self.assertIn("ctx->single_pack_deferrals++", record_geometry)
-        self.assertNotIn("ctx->packed_early_commits++", writer)
-        self.assertIn("ctx->packed_early_commits++", close)
-        self.assertIn("swapz_flush_window(ctx)", writer)
-        self.assertIn("swapz_flush_window(ctx)", worker)
-        self.assertIn("close_pack_ready=%llu", status)
-        for field in ("pack_close_tail_target", "pack_close_tail_target_le4",
-                      "pack_close_burst_target", "pack_close_service_dry",
-                      "pack_close_burst_admission", "pack_close_burst_worker",
-                      "pack_close_burst_target_le4", "pack_close_burst_target_5_8",
-                      "pack_close_burst_target_9_16", "pack_close_burst_target_17_64",
-                      "pack_close_burst_count_le4", "pack_close_burst_count_5_8",
-                      "pack_close_burst_count_9_16", "pack_close_burst_count_17_64",
-                      "pack_close_burst_overshoot",
-                      "pack_tail_samples", "pack_tail_zero_inflight",
-                      "pack_tail_zero_idle", "pack_tail_one_inflight",
-                      "pack_tail_one_idle", "pack_tail_many_inflight",
-                      "pack_tail_many_idle", "burst_target_grows",
-                      "burst_target_shrinks",
-                      "burst_shrink_after_read_bypass",
-                      "burst_shrink_other",
-                      "burst_shrink_target_le8",
-                      "burst_shrink_target_9_32",
-                      "burst_shrink_target_gt32",
-                      "k1_ready_wait_windows", "k1_ready_wait_records",
-                      "k1_ready_wait_wall_ns", "k1_ready_wait_max_records",
-                      "k1_ready_wait_pack_ready", "k1_ready_wait_full",
-                      "k1_ready_wait_deadline", "k1_ready_wait_fence",
-                      "k1_ready_wait_other"):
-            self.assertIn(field + "=%llu", status)
-            self.assertIn("ctx->" + field, status)
-        for retired in ("burst_shrink_inflight_zero_skips",
-                        "burst_shrink_after_inflight_zero"):
-            self.assertIn(retired + "=%llu", status)
-            self.assertNotIn("ctx->" + retired, DM)
-        self.assertNotIn("SWAPZ_PACK_CLOSE_TAIL_TARGET", writer)
-        self.assertNotIn("SWAPZ_PACK_CLOSE_BURST_TARGET", writer)
-        self.assertIn("SWAPZ_PACK_CLOSE_SERVICE_DRY", close)
-        self.assertIn("pack_close_cause", flush)
-        self.assertIn("ctx->pack_close_tail_target++", flush)
-        self.assertIn("ctx->pack_close_tail_target_le4++", flush)
-        self.assertIn("ctx->pack_close_burst_target++", flush)
-        self.assertIn("ctx->pack_close_service_dry++", flush)
-        self.assertIn("ctx->pack_close_burst_admission++", flush)
-        self.assertIn("ctx->pack_close_burst_worker++", flush)
-        self.assertIn("ctx->pack_close_burst_target_le4++", flush)
-        self.assertIn("ctx->pack_close_burst_count_le4++", flush)
-        self.assertIn("ctx->pack_close_burst_overshoot++", flush)
-        sample = body("swapz_sample_pack_tail_locked")
-        self.assertIn("swapz_has_inflight(ctx)", sample)
-        self.assertNotIn("ctx->inflight_write", sample)
-        # Sampling is completion-only: the direct K1 guard returns before
-        # accounting, so the historical inflight sample buckets stay passive.
-        self.assertLess(sample.index("if (swapz_has_inflight(ctx))"),
-                        sample.index("ctx->pack_tail_samples++"))
-        self.assertIn("ctx->pack_tail_samples++", sample)
-        for field in ("pack_tail_zero_idle", "pack_tail_one_idle",
-                      "pack_tail_many_idle", "burst_target_grows"):
-            self.assertIn("ctx->" + field + "++", sample)
-        for field in ("pack_tail_one_inflight", "pack_tail_many_inflight"):
-            self.assertNotIn("ctx->" + field + "++", sample)
-        self.assertNotIn("ctx->pack_tail_zero_inflight++", sample)
-        self.assertNotIn("swapz_window_guard_burst_target_shrink(", worker)
-        self.assertNotIn("ctx->burst_shrink_inflight_zero_skips++", worker)
-        self.assertNotIn("ctx->last_pack_tail_zero_inflight", DM)
-        self.assertNotIn("ctx->burst_shrink_after_inflight_zero++", worker)
-        self.assertIn("ctx->burst_shrink_after_read_bypass++", worker)
-        self.assertIn("ctx->burst_shrink_other++", worker)
-        self.assertIn("ctx->burst_shrink_target_le8++", worker)
-        self.assertIn("ctx->burst_shrink_target_9_32++", worker)
-        self.assertIn("ctx->burst_shrink_target_gt32++", worker)
-        self.assertNotIn("pack_tail_zero_deferred", DM)
-        self.assertNotIn("pack_ready_busy_deferrals", DM)
-        self.assertNotIn("hold_zero_after_finalize", DM)
-        self.assertNotIn("swapz_inflight_write_busy", DM)
-        self.assertIn("ctx->k1_ready_wait_windows++", flush)
-        self.assertIn("head && !completion_done(&head->lower_done)", flush)
-        self.assertIn("SWAPZ_WRITE_PIPELINE_DEPTH == 1U", flush)
-        self.assertNotIn("ctx->write_pipeline_depth", DM)
-        self.assertIn("ctx->pipeline_finalize_wait_wall_ns", flush)
-        self.assertNotIn("SWAPZ_BURST_CLOSE_ADMISSION", writer)
-        self.assertIn("SWAPZ_BURST_CLOSE_WORKER", close)
-        self.assertNotIn("ctx->next_burst_close_target =", writer)
-        self.assertIn("ctx->next_burst_close_target =", close)
-        self.assertIn("packed_early_commits=%llu", status)
-        self.assertIn("single_pack_deferrals=%llu accepted_burst_extensions=%llu", status)
-        self.assertIn("accepted_burst_tail_flushes=%llu", status)
-        self.assertIn("accepted_burst_read_caps=%llu", status)
-        self.assertIn("bool accepted_burst_extended = ctx->accepted_burst_pack_ready", flush)
-        self.assertIn("swapz_u8 planning_read_cap = ctx->engine.max_read_blocks_per_record", flush)
-        self.assertIn("if (accepted_burst_extended && !planning_read_cap)", flush)
-        self.assertIn("planning_read_cap = 2U", flush)
-        self.assertIn("ctx->accepted_burst_read_caps++", flush)
-        self.assertIn("swapz_engine_write_window_batched_read_cap(&ctx->engine", flush)
-        self.assertIn("planning_read_cap);", flush)
-        self.assertNotIn("swapz_engine_plan_stats(", flush)
-        self.assertNotIn("cap3", flush)
-        self.assertIn("ctx->window_close_reasons[close_reason]++", flush)
+        self.assertIn("swapz_engine_write_window_batched(", flush)
 
     def test_dead_segment_trim_is_post_deadness_and_advisory(self):
         authority = (ROOT / "src/kernel/authority.c").read_text()
@@ -7257,30 +6438,10 @@ int main(void)
         self.assertIn('if not after["delta64_rescue"] and any(', replay)
         self.assertIn("TIMED_WINDOW_COUNTER_FIELDS", runner)
         self.assertIn("def timed_window_error", runner)
-        self.assertIn("PACK_CLOSE_PRIMARY_FIELDS", runner)
-        self.assertIn("BURST_CLOSE_DETAIL_FIELDS", runner)
-        self.assertIn("TAIL_SAMPLE_FIELDS", runner)
-        self.assertIn("burst_shrink_inflight_zero_skips", runner)
-        self.assertIn("burst_shrink_after_inflight_zero", runner)
         self.assertIn("parallel_read_coalesce_skip_noncontig_slot", runner)
         self.assertIn("K1_READY_WAIT_FIELDS", runner)
-        self.assertIn("burst_close_detail_delta_paired_95pct_ci", runner)
-        self.assertIn("Mixed burst-close split", runner)
-        self.assertIn("Mixed post-PACK tail samples", runner)
-        self.assertIn("K=1 ready wait win/records/ms", runner)
-        self.assertIn("pack_close_burst_admission", replay)
-        self.assertIn("pack_tail_zero_inflight", replay)
         self.assertIn("k1_ready_wait_windows", replay)
         self.assertIn("pipeline_finalize_wait_wall_ns", replay)
-        self.assertIn("accepted_work_lower_idle_events", replay)
-        self.assertIn("accepted_work_lower_idle_ns", replay)
-        self.assertIn("accepted_work_lower_idle_undersized_batch_ns", replay)
-        self.assertIn("accepted_work_lower_idle_worker_unscheduled_ns", replay)
-        self.assertIn("accepted_work_lower_idle_preparing_head_ns", replay)
-        self.assertIn("accepted_work_lower_idle_no_ready_work_ns", replay)
-        self.assertIn("accepted_work_lower_idle_post_lower_ns", replay)
-        self.assertIn("inconsistent accepted lower-idle attribution", replay)
-        self.assertIn("inconsistent accepted lower-idle attribution", runner)
         for field in ("write_admit_worker_samples",
                       "write_admit_worker_wall_ns", "sync4_windows",
                       "sync4_wall_ns", "sync4_lower_write_ns",
@@ -7289,10 +6450,7 @@ int main(void)
             self.assertIn(field, replay)
             self.assertIn(field, runner)
         self.assertIn("inconsistent synchronous four-record attribution", replay)
-        self.assertIn("pack_close_burst_target_5_8", replay)
-        self.assertIn("single_tail_comp_age_1001_1250us", runner)
         self.assertIn("ordered_worker_cpu_ns", runner)
-        self.assertIn("read_worker_cpu_ns", runner)
         self.assertIn('"kernel_write_path": obj.get("kernel_write_path")',
                       runner)
         self.assertIn(
@@ -7388,235 +6546,23 @@ int main(void)
                                       capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
             self.assertEqual(executed.returncode, 0, executed.stderr)
 
-    def test_alpha12_retention_has_absolute_timer_and_drain(self):
-        deadline = body("swapz_first_record_deadline_ns")
-        effective = body("swapz_retention_deadline_ns")
-        expiry = body("swapz_retention_expired")
-        wake = body("swapz_retention_wake")
-        process = body("swapz_process")
-        worker = body("swapz_worker_pass")
-        flush = body("swapz_flush_window")
-        mapping = body("swapz_map")
-        drain = body("swapz_drain")
-        ctr = body("swapz_ctr")
-        status = body("swapz_status")
-        self.assertIn("ctx->window_first_ns", deadline)
-        self.assertIn("swapz_window_retention_deadline_ns", deadline)
-        # The device-relative idle bound may only make the first-record
-        # deadline earlier while no lower WRITE is in flight.
-        self.assertIn("swapz_first_record_deadline_ns(ctx)", effective)
-        self.assertIn("swapz_window_effective_deadline_ns(", effective)
-        self.assertIn("swapz_window_idle_bound_ns(ctx->lower_write_service_ewma_ns",
-                      effective)
-        self.assertIn("swapz_has_inflight(ctx) ? 0 :", effective)
-        self.assertIn("ctx->accepted_work_lower_idle_start_ns", effective)
-        self.assertNotIn("swapz_window_single_tail_deadline_ns", deadline)
-        self.assertNotIn("SWAPZ_SINGLE_TAIL_CUTOFF_NS", DM)
-        self.assertNotIn("single_tail_deferred_start_ns", deadline)
-        self.assertIn("swapz_window_deadline_expired", expiry)
-        self.assertIn("swapz_retention_deadline_ns(ctx)", expiry)
-        self.assertIn("ktime_get_ns()", expiry)
-        self.assertNotIn("nsecs_to_jiffies64", DM)
-        self.assertNotIn("swapz_retention_delay", DM)
-        self.assertIn("hrtimer_start(&ctx->retention_timer", worker)
-        self.assertIn("swapz_retention_timer_needs_arm(", worker)
-        self.assertIn("ns_to_ktime(swapz_retention_deadline_ns(ctx))",
-                      worker)
-        self.assertIn("HRTIMER_MODE_ABS", worker)
-        self.assertIn("spin_lock_irqsave(&ctx->queue_lock", wake)
-        self.assertIn("if (ctx->accepting)", wake)
-        self.assertIn("mod_delayed_work(ctx->workqueue, &ctx->worker, 0)", wake)
-        self.assertIn("return HRTIMER_NORESTART", wake)
-        for forbidden in ("swapz_flush_window(", "swapz_complete(", "swapz_lower(",
-                          "ctx->batch", "ctx->authority", "ctx->window_first_ns"):
-            self.assertNotIn(forbidden, wake)
-        self.assertIn("SWAPZ_CLOSE_DEADLINE", process)
-        before_deadline = process.index("ctx->deadline_before_bio++")
-        before_gate = process.rfind("!ctx->worker_has_immediate_followup",
-                                    0, before_deadline)
-        self.assertGreaterEqual(before_gate, 0)
-        after_deadline = process.index("ctx->deadline_after_read++")
-        after_gate = process.rfind("!ctx->worker_has_immediate_followup",
-                                   before_deadline, after_deadline)
-        self.assertGreater(after_gate, before_deadline)
-        self.assertIn("ctx->deadline_worker_with_local++", worker)
-        self.assertIn("ctx->deadline_worker_empty++", worker)
-        self.assertIn("!list_empty(&local)", worker)
-        self.assertIn("#define SWAPZ_SINGLETON_DEADLINE_STREAK 2U", DM)
-        self.assertIn("ctx->singleton_deadline_streak++", worker)
-        self.assertIn("ctx->singleton_fast_close = true", worker)
-        self.assertIn("ctx->singleton_fast_close = false", worker)
-        self.assertIn("ctx->singleton_fast_close && ctx->batch_count == 1U",
-                      worker)
-        learned_close = worker.index(
-            "ctx->singleton_fast_close && ctx->batch_count == 1U")
-        timer_arm = worker.index("hrtimer_start(&ctx->retention_timer",
-                                 learned_close)
-        self.assertLess(learned_close, timer_arm)
-        self.assertIn("ctx->next_window_close = SWAPZ_CLOSE_IDLE",
-                      worker[learned_close:timer_arm])
-        self.assertIn("ctx->singleton_deadline_streak = 0", flush)
-        self.assertIn("ctx->singleton_fast_close = false", flush)
-        self.assertIn("bool ordering_boundary =", flush)
-        ordering_start = flush.index("bool ordering_boundary =")
-        hard_start = flush.index("bool hard_boundary =")
-        ordering_reset = flush.index("if (ordering_boundary)")
-        empty_flush = flush.index("if (!count)")
-        self.assertLess(ordering_start, hard_start)
-        self.assertLess(ordering_reset, empty_flush)
-        ordering_definition = flush[ordering_start:hard_start]
-        for reason in ("SWAPZ_CLOSE_FUA", "SWAPZ_CLOSE_PREFLUSH",
-                       "SWAPZ_CLOSE_DISCARD", "SWAPZ_CLOSE_SHUTDOWN",
-                       "SWAPZ_CLOSE_OTHER"):
-            self.assertIn(reason, ordering_definition)
-        self.assertNotIn("SWAPZ_CLOSE_IDLE", ordering_definition)
-        self.assertNotIn("SWAPZ_CLOSE_DEADLINE", ordering_definition)
-        ordering_reset_block = flush[ordering_reset:empty_flush]
-        self.assertIn("ctx->singleton_deadline_streak = 0",
-                      ordering_reset_block)
-        self.assertIn("ctx->singleton_fast_close = false",
-                      ordering_reset_block)
-        self.assertIn("swapz_flush_window(ctx)", process)
-        self.assertIn("ctx->retain_worker_passes++", worker)
-        self.assertIn("ctx->retain_timer_arms++", worker)
-        self.assertIn("SWAPZ_CLOSE_SHUTDOWN", worker)
-        self.assertIn("ctx->batch_count >= ctx->max_window", worker)
-        self.assertIn("mod_delayed_work(ctx->workqueue, &ctx->worker, 0)", mapping)
-        self.assertIn("WRITE_ONCE(ctx->accepting, false)", drain)
-        self.assertLess(drain.index("WRITE_ONCE(ctx->accepting, false)"),
-                        drain.index("hrtimer_cancel(&ctx->retention_timer)"))
-        self.assertLess(drain.index("spin_unlock_irqrestore"),
-                        drain.index("hrtimer_cancel(&ctx->retention_timer)"))
-        self.assertLess(drain.index("hrtimer_cancel(&ctx->retention_timer)"),
-                        drain.index("flush_delayed_work(&ctx->worker)"))
-        freeing = body("swapz_free")
-        self.assertLess(freeing.index("hrtimer_cancel(&ctx->retention_timer)"),
-                        freeing.index("destroy_workqueue(ctx->workqueue)"))
-        self.assertLess(ctr.index("hrtimer_setup(&ctx->retention_timer"),
-                        ctr.index("error = dm_get_device("))
-        self.assertIn("KERNEL_VERSION(6, 13, 0)", ctr)
-        self.assertIn("hrtimer_init(&ctx->retention_timer", ctr)
-        self.assertIn("flush_delayed_work(&ctx->worker)", drain)
-        self.assertIn("drain_workqueue(ctx->workqueue)", drain)
-        self.assertIn("argc > 11", ctr)
-        self.assertIn("retain > SWAPZ_NULLBLK_TEST_MAX_RETAIN_MS", ctr)
-        self.assertIn("!is_nullb && retain > SWAPZ_MAX_RETAIN_MS", ctr)
-        self.assertIn("ctx->retain_ms = retain", ctr)
-        for field in ("retain_ms=%u", "retain_passes=%llu",
-                      "retain_timer_arms=%llu", "close_deadline=%llu",
-                      "deadline_before_bio=%llu",
-                      "deadline_after_read=%llu",
-                      "deadline_worker_with_local=%llu",
-                      "deadline_worker_empty=%llu"):
-            self.assertIn(field, status)
-        self.assertIn("SWAPZ_CLOSE_DEADLINE", DM)
-        self.assertIn("if (bio->bi_opf & REQ_FUA)", body("swapz_accept_write"))
-
-    def test_retained_writes_prepare_before_the_deadline(self):
-        mapping = body("swapz_map")
-        self.assertIn("!bio_sectors(bio) || ctx->retain_ms", mapping)
-        self.assertLess(mapping.index("!bio_sectors(bio) || ctx->retain_ms"),
-                        mapping.index("mod_delayed_work(ctx->workqueue, &ctx->worker, 0)"))
-        self.assertIn("queue_delayed_work(ctx->workqueue, &ctx->worker, 0)", mapping)
-        self.assertNotIn("msecs_to_jiffies", mapping)
-        self.assertNotIn("window_first_ns", mapping)
-        self.assertNotIn("hrtimer_start", mapping)
-
-    def test_retained_reads_require_independence_and_abort_on_failure(self):
-        self.assertNotIn("swapz_read_is_independentstatic bool", DM)
-        independent = body("swapz_read_is_independent")
+    def test_reads_and_failed_windows_keep_their_fences(self):
         process = body("swapz_process")
         flush = body("swapz_flush_window")
-        for fence in ("!READ_ONCE(ctx->accepting)", "ctx->failed",
-                      "ctx->authority.in_flight", "ctx->authority.batch_replaying",
-                      "REQ_PREFLUSH | REQ_FUA"):
-            self.assertIn(fence, independent)
-        self.assertIn("ctx->authority.batch_pending && !inflight_active", independent)
         run_fence = body("swapz_inflight_run_touches_logical")
         self.assertIn(
             "ctx->authority.batch_pending != run->extent_count", run_fence)
         self.assertIn("struct swapz_inflight_write *inflight = &ctx->inflight_write",
                       run_fence)
-        self.assertNotIn("slot_index", run_fence)
         self.assertIn("tx->records[record].logical_page == logical", run_fence)
-        self.assertIn("swapz_inflight_run_touches_logical(ctx, logical)", independent)
-        self.assertIn("swapz_window_read_independent(ctx->batch, ctx->batch_count",
-                      independent)
-        self.assertIn("logical, ctx->retain_ms, blocked", independent)
-        # A dispatched K=1 run with no open window must not force a drain:
-        # only an empty batch with an idle lane stays a dependency.
-        self.assertIn("(!ctx->batch_count && !inflight_active)", independent)
-        self.assertNotIn("!ctx->retain_ms || !ctx->batch_count ||", independent)
-        self.assertLess(independent.index("if (!ctx->batch_count)\n\t\treturn !blocked;"),
-                        independent.index("swapz_window_read_independent("))
-        independent_read = process.index(
-            "if (op == REQ_OP_READ && swapz_read_is_independent(ctx, bio))")
-        bypass = process[independent_read:
-                         process.index("if (op != REQ_OP_WRITE ||",
-                                       independent_read)]
-        self.assertIn("swapz_read_is_independent(ctx, bio)", bypass)
-        self.assertIn("ctx->retained_wave_read_seen = true", bypass)
-        read_position = bypass.index("error = swapz_read(ctx, bio);")
-        self.assertLess(read_position,
-                        bypass.index("ctx->retained_wave_read_seen = true"))
-        self.assertLess(read_position,
-                        bypass.index('swapz_fail_at(ctx, error, "read"'))
-        self.assertIn('"independent-read"', bypass)
-        self.assertLess(bypass.index('swapz_fail_at(ctx, error, "read"'),
-                        bypass.index("swapz_flush_window(ctx)"))
-        self.assertIn("u64 read_start_ns = ktime_get_ns()", bypass)
-        self.assertIn("u64 lower_reqs_before = ctx->lower_read_submitted_reqs", bypass)
-        self.assertIn("u64 read_end_ns = ktime_get_ns()", bypass)
-        self.assertIn("bool had_lower_io =", bypass)
-        self.assertIn("ctx->lower_read_submitted_reqs != lower_reqs_before", bypass)
-        self.assertIn("if (had_lower_io && ctx->batch_count)", bypass)
-        self.assertIn("swapz_note_single_tail_read_bypass(ctx)", bypass)
-        self.assertIn("ctx->window_first_ns += read_elapsed", bypass)
-        self.assertIn("ctx->window_first_ns = read_end_ns", bypass)
-        had_lower_io = bypass.index("if (had_lower_io && ctx->batch_count)")
-        wave_read_seen = bypass.index("ctx->retained_wave_read_seen = true")
-        note_bypass = bypass.index("swapz_note_single_tail_read_bypass(ctx)")
-        service_shift = bypass.index("ctx->window_first_ns += read_elapsed")
-        completion = bypass.index("swapz_complete(bio, error)")
-        self.assertLess(read_position, had_lower_io)
-        self.assertLess(wave_read_seen, had_lower_io)
-        self.assertLess(had_lower_io, note_bypass)
-        self.assertIn("ctx->batch_count || ctx->retained_chain_completed", bypass)
-        self.assertLess(note_bypass, service_shift)
-        self.assertLess(service_shift, completion)
-        # An empty batch has a zero (always expired) deadline; never turn a
-        # dispatched-run READ into an empty flush that waits for the lane.
-        self.assertIn("if (!error && ctx->batch_count &&\n\t\t    "
-                      "!ctx->worker_has_immediate_followup &&", bypass)
-        deadline_gate = bypass.index("!ctx->worker_has_immediate_followup",
-                                     completion)
-        deadline_expiry = bypass.index("swapz_retention_expired(ctx)",
-                                       deadline_gate)
-        self.assertLess(completion, deadline_gate)
-        self.assertLess(deadline_gate, deadline_expiry)
-        self.assertLess(flush.index("if (!count)"),
-                        flush.index("ctx->single_pack_deferred = false"))
-        batch_reset = flush.index("ctx->batch_count = 0;")
-        wave_read_reset = flush.index(
-            "ctx->retained_wave_read_seen = false;", batch_reset)
-        self.assertLess(batch_reset, wave_read_reset)
-        self.assertIn("error || committed != count || !chain_continues", flush)
-        self.assertIn("ctx->retained_wave_interrupted", flush)
-        reset_pos = flush.rindex("ctx->retained_window_read_bypasses = 0;")
-        policy_pos = flush.rindex("if (!ctx->retain_ms")
-        self.assertLess(reset_pos, policy_pos)
-        evidence_reset = flush[policy_pos:flush.rindex("return 0;")]
-        self.assertIn("packed_close && !ctx->worker_has_immediate_followup",
-                      evidence_reset)
-        self.assertIn("close_reason == SWAPZ_CLOSE_DUPLICATE", evidence_reset)
-        self.assertIn("ctx->retained_wave_interrupted = false", evidence_reset)
-        self.assertIn("swapz_refresh_accepted_followup(ctx)", process)
-        normal_read = process[process.index("case REQ_OP_READ:"):
-                              process.index("case REQ_OP_DISCARD:")]
-        self.assertEqual(normal_read.count("error = swapz_read(ctx, bio);"), 1)
-        self.assertIn("swapz_refresh_accepted_followup(ctx)", normal_read)
-        self.assertNotIn("ctx->retained_window_read_bypasses++", normal_read)
-        self.assertNotIn("swapz_note_single_tail_read_bypass(ctx)", normal_read)
+        self.assertIn("swapz_inflight_run_touches_logical(ctx, logical)",
+                      body("swapz_read_can_parallel"))
+        # A single READ is ordered behind every staged and detached WRITE.
+        fence = process.index("if (op != REQ_OP_WRITE ||")
+        self.assertLess(process.index("error = swapz_flush_window(ctx);", fence),
+                        process.index("error = swapz_read(ctx, bio);"))
+        self.assertEqual(process.count("error = swapz_read(ctx, bio);"), 1)
+        # Failure completes each staged BIO once and submits nothing.
         abort = flush[flush.index("if (smp_load_acquire(&ctx->failed))"):
                       flush.index("swapz_order_window(ctx)")]
         self.assertIn("swapz_complete(ctx->batch[index].bio, error)", abort)
@@ -7624,7 +6570,20 @@ int main(void)
         self.assertNotIn("planned_to_batch", abort)
         self.assertNotIn("swapz_engine_write", abort)
         self.assertLess(flush.index("accounted:"), flush.index("ctx->batch_count = 0"))
-        self.assertIn("retained_read_bypasses=%llu", body("swapz_status"))
+
+    def test_only_a_real_multi_page_window_is_detached(self):
+        flush = body("swapz_flush_window")
+        start = flush.index("async_detach_ready =")
+        detach = flush[start:flush.index(";", start)]
+        self.assertIn("(count > SWAPZ_WINDOW_DETACH_MIN_RECORDS ||", detach)
+        self.assertIn("READ_ONCE(ctx->preparation_queued) > 0U", detach)
+        self.assertIn("!needs_fua", detach)
+        for reason in ("FULL", "DUPLICATE", "QUANTUM", "IDLE"):
+            self.assertIn("close_reason == SWAPZ_CLOSE_" + reason, detach)
+        # The worker closes the window when its queues are empty; no timer.
+        worker = body("swapz_worker_pass")
+        self.assertIn("SWAPZ_CLOSE_QUANTUM : SWAPZ_CLOSE_IDLE", worker)
+        self.assertNotIn("hrtimer", DM)
 
     def test_id61_foreground_gc_pressure_evidence_is_observational(self):
         choose = body("swapz_gc_choose_victim")
@@ -7637,7 +6596,6 @@ int main(void)
         ctor = body("swapz_ctr")
 
         self.assertIn("ctx->gc_choose_calls++", choose)
-        self.assertNotIn("ctx->gc_choose_map_entries++", choose)
         self.assertIn("ctx->segment_mapped_pages[segment]", choose)
         self.assertIn("ctx->gc_scores[segment]", choose)
         self.assertNotIn("balance_segment_opens", choose)
@@ -7657,7 +6615,7 @@ int main(void)
         self.assertIn("swapz_gc_compact_one_inner(ctx)", compact)
         for name in (
                 "gc_choose_wall_ns", "gc_choose_calls",
-                "gc_choose_map_entries", "gc_choose_segment_entries",
+                "gc_choose_segment_entries",
                 "gc_relocation_map_entries"):
             self.assertIn(name + "=%llu", status)
             self.assertIn("ctx->" + name, status)
@@ -7667,7 +6625,6 @@ int main(void)
         self.assertIn("write_p99_ns", oracle)
         self.assertIn("PASS_LOADED_GC_PRESSURE=", deploy)
         self.assertIn("gc_fraction_ppm", deploy)
-        self.assertIn("gc_choose_map_entries == 0", deploy)
         self.assertIn("gc_relocation_map_entries == gc_pages", deploy)
         self.assertIn('"gc_pressure": re.compile(', runner)
         self.assertIn('"gc_fraction_ppm": gc_fraction_ppm', runner)
@@ -7680,9 +6637,8 @@ int main(void)
         self.assertNotIn("kthread", compact_inner)
 
     def test_gc_status_is_truthful(self):
-        self.assertIn("mode=alpha-live-gc", body("swapz_status"))
+        self.assertIn("mode=live-gc", body("swapz_status"))
         self.assertNotIn("mode=alpha-no-gc", body("swapz_status"))
-        self.assertIn("experimental live GC", DM)
 
     def test_first_physical_psi_refusal_reports_pending_lower_io_without_locking_owner(self):
         kernel_status = body("swapz_status")
@@ -7714,10 +6670,7 @@ int main(void)
         flush = body("swapz_flush_window")
         worker = body("swapz_worker_pass")
         drain = body("swapz_drain")
-        authority = (ROOT / "src/kernel/authority.c").read_text()
-        engine = (ROOT / "src/kernel/engine.c").read_text()
         status = body("swapz_status")
-        self.assertIn("#define SWAPZ_WRITE_PIPELINE_DEPTH 1U", DM)
         self.assertIn("struct swapz_inflight_write inflight_write;", DM)
         self.assertNotIn("inflight_writes[", DM)
         self.assertNotIn("module_param_named(write_pipeline_depth,", DM)
@@ -7745,8 +6698,6 @@ int main(void)
             finalize.index("swapz_engine_complete_batched_run"))
         self.assertNotIn("ctx->inflight_head", DM)
         self.assertNotIn("ctx->inflight_tail", DM)
-        self.assertNotIn("% SWAPZ_WRITE_PIPELINE_DEPTH", submit)
-        self.assertNotIn("% SWAPZ_WRITE_PIPELINE_DEPTH", finalize)
         self.assertIn("ctx->pipeline_active_wall_ns +=", finalize)
         self.assertIn("ctx->pipeline_post_lower_wall_ns +=", finalize)
         self.assertIn("pipeline_post_lower_wall_ns=%llu", status)
@@ -7755,15 +6706,9 @@ int main(void)
         self.assertNotIn("append_second", flush)
         self.assertIn("prepared == count", flush)
         self.assertIn("swapz_inflight_tail_slot(ctx)", flush)
-        self.assertIn("swapz_engine_abort_batched_run_tail", flush)
         self.assertIn("detached_inflight->bios[index] = bio", flush)
         self.assertIn("swapz_finalize_all_inflight(ctx, true)", flush)
-        self.assertIn("swapz_batch_abort_tail", authority)
-        self.assertIn("!a->batch_pending || a->batch_consumed", authority)
-        self.assertIn("swapz_engine_abort_batched_run_tail", engine)
-        self.assertIn("initial_batch_pending ?", engine)
         self.assertIn("pipeline_collected_pages", DM)
-        self.assertIn("write_pipeline_depth=%u pipeline_active_max=%u", status)
         self.assertIn("while (swapz_has_inflight(ctx))", worker)
         self.assertIn("while (swapz_has_inflight(ctx))", drain)
 
@@ -7925,28 +6870,22 @@ int main(void)
         self.assertNotIn("swapz_lower_read_overlap_end(ctx)", lower)
         self.assertIn("ctx->prep_lower_write_start_queued", lower)
         self.assertIn("ctx->prep_lower_write_end_queued", lower)
-        self.assertIn("prep_lower_read_overlap_starts=%llu", status)
-        self.assertIn("prep_lower_read_overlap_ns=%llu", status)
         self.assertRegex(status, r"prep->prepared_during_lower_write,\s*"
-                         r"prep->lower_write_overlap_ns,\s*0ULL,\s*0ULL,")
+                         r"prep->lower_write_overlap_ns,")
         self.assertLess(lower.index("atomic_set(&ctx->lower_write_active, 1)"),
                         lower.index("swapz_queue_preparation_workers(ctx)"))
         self.assertLess(lower.index("swapz_queue_preparation_workers(ctx)"),
                         lower.index("error = swapz_dm_io("))
         self.assertIn("&entry->preparation_snapshot_ready", ordered)
         self.assertIn("entry->preparation_force_raw = true", ordered)
-        self.assertIn("bool raw_pressure_hand_dispatchable;", ordered)
-        self.assertIn("swapz_window_raw_pressure_hand_dispatchable(", ordered)
         # RAW for latency only when measured inline LZ4 costs more lower idle
         # than the extra RAW block costs lower service.
         self.assertRegex(ordered,
-            r"ctx->batch_count >=\s*SWAPZ_WINDOW_DRY_PACK_MIN_RECORDS - 1U\s*&&"
-            r"\s*raw_pressure_hand_dispatchable\s*&&"
+            r"ctx->batch_count >=\s*SWAPZ_WINDOW_DETACH_MIN_RECORDS - 1U\s*&&"
             r"\s*swapz_window_raw_hand_pays\(\s*ctx->ordered_lz4_page_ewma_ns,"
             r"\s*ctx->lower_write_block_service_ewma_ns\)\s*&&"
             r"\s*!lower_write_busy && accepted_backlog")
         self.assertIn("ctx->preparation_ordered_raw++", ordered)
-        self.assertIn("ctx->work_conserving_hand_records", ordered)
         self.assertIn("swapz_next_local_write_ready(ctx, &local)", ordered)
         self.assertIn("static bool swapz_next_local_write_ready", DM)
         self.assertIn("completion_done(&next_entry->preparation_snapshot_ready)", DM)
@@ -7959,17 +6898,9 @@ int main(void)
         self.assertIn("!lower_write_busy && accepted_backlog", ordered)
         self.assertIn("ctx->batch_count <", ordered)
         self.assertIn("ctx->batch_count + ctx->preparation_queued >=", ordered)
-        self.assertIn("swapz_window_work_conserving_close_ready(", ordered)
-        dry_pack_call = re.compile(
-            r"swapz_window_work_conserving_close_ready\(\s*ctx->retain_ms,\s*"
-            r"ctx->single_pack_deferred \|\|\s*"
-            r"ctx->accepted_burst_pack_ready,")
-        self.assertEqual(len(dry_pack_call.findall(ordered)), 2)
-        self.assertIn("ctx->batch_count >= ctx->work_conserving_hand_records",
+        self.assertIn("ctx->batch_count >= SWAPZ_WORK_CONSERVING_HAND_RECORDS",
                       ordered)
         self.assertIn("if (list_empty(&ctx->incoming))", ordered)
-        self.assertIn("swapz_local_head_is_plain_write(&local)", ordered)
-        self.assertIn("swapz_close_worker_pack_cause(", ordered)
         self.assertIn("queue_work() is only a request, not an ownership", ordered)
         self.assertIn("swapz_preparation_read_state(", ordered)
         self.assertIn("atomic_read_acquire(state)", prep_slots)
@@ -7984,8 +6915,6 @@ int main(void)
         self.assertNotIn("ordered_worker_busy", DM)
         self.assertIn("atomic_set(&ctx->preparation_tail_credit, 1)", ordered)
         self.assertIn("atomic_set(&ctx->preparation_tail_credit, 0)", ordered)
-        self.assertIn("bool inline_preparation = false", ordered)
-        self.assertIn("inline_preparation = true", ordered)
         self.assertIn("ctx->preparation_ordered_inline++", ordered)
         self.assertIn("ctx->preparation_ordered_handoffs++", ordered)
         self.assertIn("ctx->preparation_ordered_waits++", ordered)
@@ -8001,9 +6930,6 @@ int main(void)
         self.assertIn("swapz_preparation_select_raw(&prepared->state)", accept)
         self.assertGreaterEqual(
             accept.count("ctx->work_conserving_window = true"), 4)
-        self.assertIn("accepted_work_lower_idle_events=%llu", status)
-        self.assertIn("accepted_work_lower_idle_ns=%llu", status)
-        self.assertIn("swapz_end_accepted_lower_idle(ctx", DM)
         self.assertIn("ctx->lz4_workmem", accept)
         self.assertIn("swapz_release_prepared(bio)", finish)
         self.assertLess(finish.index("swapz_release_prepared(bio)"),
@@ -8030,7 +6956,6 @@ int main(void)
         self.assertIn("delta64_prepare_workers=%u", status)
         self.assertIn("delta64_prepare_active_max=%u", status)
         self.assertIn("delta64_prepare_pages=%llu", status)
-        self.assertIn("delta64_prepare_parallel_starts=%llu", status)
         self.assertIn("atomic_read(&ctx->preparation_workers_active_max)", status)
         self.assertNotIn("preparation_parallel_starts", DM)
         self.assertNotIn("atomic64_inc(", producer)
@@ -8047,14 +6972,6 @@ int main(void)
             producer.rindex("complete_all(&entry->preparation_snapshot_ready)"))
         self.assertIn("async_prepare=%u delta64_prepare_workers=%u", status)
         self.assertNotIn('"delta64_rescue=$DELTA64_RESCUE"', benchmark)
-        self.assertNotIn('"delta64_lz4_acceleration=$DELTA64_LZ4_ACCELERATION"',
-                         benchmark)
-        self.assertRegex(benchmark, r"(?m)^DELTA64_LZ4_ACCELERATION=4$")
-        self.assertRegex(
-            DM, r"static unsigned int swapz_delta64_lz4_acceleration =\s*"
-            r"SWAPZ_LZ4_DELTA64_ACCELERATION_DEFAULT;")
-        self.assertIn("PRODUCTION_DELTA64_LZ4_ACCELERATION = 4",
-                      (ROOT / "tests/tools/run-tests.py").read_text())
         self.assertNotRegex(benchmark, r"(?m)^PARALLEL_READS=")
         self.assertNotIn("DELTA64_PARALLEL_READS", benchmark)
         self.assertNotIn("$DELTA64_PREPARE_WORKERS", benchmark)
@@ -8064,10 +6981,6 @@ int main(void)
         self.assertNotIn("START_DELTA64_PREPARE_WORKERS=", loaded)
         self.assertNotIn("--weights delta64=100", loaded)
         self.assertIn('"delta64"', fixture)
-        self.assertIn("def parse_delta64_prepare_sessions", runner)
-        self.assertIn("PASS_DELTA64_PREPARE_AB", runner)
-        self.assertIn("matched_value_pairs(sessions, \"workers\", 1, 2)", runner)
-        self.assertIn("delta64_prepare_parallel_starts", runner)
         self.assertNotIn('for delta64_mode in "${confirmation_modes[@]}"', loaded)
         self.assertNotIn("for delta64_workers in 1 2 4", loaded)
         self.assertRegex(benchmark, r"(?m)^ASYNC_PREPARE=0$")
@@ -8935,19 +7848,17 @@ int main(void)
             'BLOCKED: loaded module; refusing DKMS removal',
             package)
 
-    def test_owned_nullblk_smoke_qualifies_retained_synthetic_faults(self):
+    def test_owned_nullblk_smoke_qualifies_synthetic_faults(self):
         deploy = (ROOT / "tests/tools/deploy-nullblk.sh").read_text()
         # These are deliberately pre-submission injections on the already
         # authenticated RAM null_blk lower, not claims about torn/device faults.
         self.assertIn('echo 2 > "$CONFIG/queue_mode"', deploy)
         self.assertIn('echo 1 > "$CONFIG/submit_queues"', deploy)
         self.assertIn('echo 1 > "$CONFIG/hw_queue_depth"', deploy)
-        self.assertIn("PASS_RETAINED_SYNTHETIC_WRITE_FAULT=", deploy)
-        self.assertIn("PASS_RETAINED_SYNTHETIC_FLUSH_FAULT=", deploy)
-        self.assertIn('--table "0 32768 swapz $LOWER 0 64 1 2 0 1 1 2"', deploy)
-        self.assertIn('--table "0 32768 swapz $LOWER 0 64 1 2 1 1 0 2"', deploy)
-        self.assertIn('status_u64 "$write_fault_status_before" retain_ms', deploy)
-        self.assertIn('status_u64 "$flush_fault_status_before" retain_ms', deploy)
+        self.assertIn("PASS_LOADED_SYNTHETIC_WRITE_FAULT=", deploy)
+        self.assertIn("PASS_LOADED_SYNTHETIC_FLUSH_FAULT=", deploy)
+        self.assertIn('--table "0 32768 swapz $LOWER 0 1 0 0"', deploy)
+        self.assertIn('--table "0 32768 swapz $LOWER 1 0 0 0"', deploy)
         self.assertIn('write_fault_lower_after[6] == write_fault_lower_before[6]',
                       deploy)
         self.assertIn('status_u64 "$write_fault_status_after" write_fault_injected',
@@ -8965,7 +7876,7 @@ int main(void)
         self.assertIn('"$(< "$sysfs_device/name")" == "$DMNAME"', deploy)
         self.assertGreaterEqual(deploy.count('swapz_verify_owned_dm_node\n'), 7)
         self.assertLess(deploy.index('swapz_verify_owned_dm_node\n',
-                                     deploy.index('START_LOADED_RETAINED_WRITE_FAULT')),
+                                     deploy.index('START_LOADED_SYNTHETIC_WRITE_FAULT')),
                         deploy.index('write_fault_status_before='))
         self.assertIn('write_fault_unexpected_status="$(dmsetup status "$DMNAME")"',
                       deploy)
@@ -9022,18 +7933,12 @@ int main(void)
         self.assertNotIn("packed_placement_ab_verdict", runner)
         self.assertIn("GC_PRESSURE_ROUND=", (ROOT / "tests/tools/device-roundtrip.c").read_text())
         self.assertIn("START_LOADED_SUSPEND_DRAIN", deploy)
-        self.assertIn('--table "0 32768 swapz $LOWER 0 64 1 2 0 1 0 64"', deploy)
-        self.assertIn("SWAPZ_NULLBLK_TEST_MAX_RETAIN_MS 64U", DM)
-        self.assertIn("SWAPZ_MAX_RETAIN_MS 4U", DM)
-        self.assertIn("timer_arms > lifecycle_windows", deploy)
         self.assertIn('while kill -0 "$writer_pid" 2>/dev/null', deploy)
         self.assertNotIn("for i in {1..400}", deploy)
         self.assertLess(deploy.index('>"$SESSION/suspend-writer.log" 2>&1 &'),
                         deploy.index('while kill -0 "$writer_pid" 2>/dev/null'))
         self.assertIn('dmsetup suspend "$DMNAME"', deploy)
         self.assertIn('dmsetup resume "$DMNAME"', deploy)
-        self.assertIn("observed_open:$open_window", deploy)
-        self.assertIn("lifecycle_failed == 0", deploy)
         self.assertIn("PASS_LOADED_SUSPEND_DRAIN=", deploy)
         self.assertNotIn("shutdown_after > shutdown_before", deploy)
         self.assertIn("SUSPENDED=0", deploy)
@@ -9208,9 +8113,9 @@ int main(void)
         self.assertIn("logical_pages_unique", engine)
         prepare = source_body("swapz_engine_prepare_batched_run", engine)
         self.assertIn("&extent_count, 1, 1,", prepare)
-        public_plan = source_body("swapz_engine_plan_bounded", engine)
-        self.assertIn("extent_count, 0, 0, 0", public_plan)
-        planner = source_body("swapz_engine_plan_bounded_policy", engine)
+        public_plan = source_body("swapz_engine_plan", engine)
+        self.assertRegex(public_plan, r"extent_count,\s*0, 0, 0\)")
+        planner = source_body("swapz_engine_plan_policy", engine)
         self.assertNotIn("cached_takes", planner)
         self.assertNotIn("cached_reads", planner)
         self.assertIn("swapz_u8 previous_take = 0", planner)
@@ -9235,7 +8140,7 @@ int main(void)
         self.assertNotIn("sizeof(struct swapz_header)", fit)
         self.assertNotIn("sizeof(struct swapz_record)", fit)
         batched_write = source_body(
-            "swapz_engine_write_window_batched_read_cap", engine)
+            "swapz_engine_write_window_batched", engine)
         self.assertIn("run.bytes = e->bulk_scratch", batched_write)
         self.assertIn("for (index = count; index > 0; --index)", batched_write)
         self.assertNotIn("run = (struct swapz_io_run)", batched_write)
@@ -9319,16 +8224,14 @@ int main(void)
         # First-pass LZ4 can be qualified at 1/2/3/4 without changing the
         # delta64 rescue LZ4 setting. Zero recognition stays inside the shared
         # compressor so producer and ordered paths cannot diverge.
-        self.assertNotIn("module_param_named(lz4_acceleration,", DM)
         predictor_header = (ROOT / "src/kernel/predictor.h").read_text()
         self.assertIn("SWAPZ_LZ4_ORDINARY_ACCELERATION_DEFAULT 1U",
                       predictor_header)
         self.assertIn("SWAPZ_LZ4_DELTA64_ACCELERATION_DEFAULT 4U",
                       predictor_header)
         self.assertNotIn("#define SWAPZ_ORDINARY_LZ4_ACCELERATION", DM)
-        self.assertNotIn("ctx->lz4_acceleration", DM)
         self.assertIn("SWAPZ_LZ4_ORDINARY_ACCELERATION_DEFAULT", compressor)
-        self.assertIn("ctx->delta64_lz4_acceleration", compressor)
+        self.assertIn("SWAPZ_LZ4_DELTA64_ACCELERATION_DEFAULT", compressor)
         high_score_start = compressor.index("if (high_score)")
         ordinary_start = compressor.index("\nordinary:")
         high_score = compressor[high_score_start:ordinary_start]
@@ -9386,11 +8289,6 @@ int main(void)
         loaded = (ROOT / "tests/tools/test-loaded.sh").read_text()
         replay = (ROOT / "tests/runtime/benchmark/io-replay.py").read_text()
         runner = (ROOT / "tests/tools/run-tests.py").read_text()
-        self.assertNotIn("--lz4-acceleration", pair)
-        self.assertIn("lz4_acceleration=1", pair)
-        self.assertNotIn('for acceleration_mode in "${confirmation_modes[@]}"', loaded)
-        self.assertNotIn("START_LZ4_ACCELERATION=", loaded)
-        self.assertIn('"lz4_acceleration"', replay)
         self.assertIn("delta64_transform_wall_ns", replay)
         self.assertIn("kernel_read_before = kernel_read_snapshot(path, identity)",
                       replay)
@@ -9398,8 +8296,6 @@ int main(void)
                       replay)
         self.assertIn('"kernel_read_path": kernel_read_delta(', replay)
         self.assertIn("LZ4_ACCELERATIONS = (1, 2, 3, 4)", runner)
-        self.assertIn("PASS_LZ4_ACCELERATION_AB", runner)
-        self.assertIn('matched_value_pairs(\n            sessions, "lz4_acceleration", 1, 4)', runner)
 
     def test_owned_ram_fixture_copy_reports_raw_class_in_one_process(self):
         pair = (ROOT / "tests/tools/benchmark-owned-pair.sh").read_text()
@@ -9615,8 +8511,6 @@ int main(void)
             "\ndef prepare_write_qd_variants(", 1)[0]
         self.assertIn("writer_lane_choices = args.writer_pages // args.qd",
                       generator)
-        self.assertIn("reader_lane_choices = args.reader_pages // args.qd",
-                      generator)
         # Exactly one local set is reused across independent waves. Clear
         # must precede the source-order admissions for each fresh wave.
         self.assertEqual(generator.count("used = set()"), 1)
@@ -9683,19 +8577,8 @@ int main(void)
         self.assertEqual(
             python_fallback.count("for page in range(logical_pages):"), 2)
         self.assertIn('logical_pages = mf["logical_pages"]', prefill)
-        self.assertIn(
-            'prefill_stride = mf.get("prefill_fixture_stride", 1)', prefill)
-        self.assertIn(
-            'prefill_offset = mf.get("prefill_fixture_offset", 0)', prefill)
         self.assertEqual(
-            prefill.count(
-                "fixture_index = (page * prefill_stride + prefill_offset) % count"),
-            3)
-        self.assertEqual(
-            python_fallback.count(
-                "fixture_index = (page * prefill_stride + prefill_offset) % count"),
-            2)
-        self.assertNotIn("prefill_fixture_index(mf, page, count)", prefill)
+            python_fallback.count("fixture_index = page % count"), 2)
         self.assertLess(
             prefill.index("run_native_prefill("),
             prefill.index("prefill_digest.update(chunks[fixture_index])"))
@@ -9705,9 +8588,6 @@ int main(void)
             python_fallback.index("prefill_digest.update(chunks[fixture_index])"))
         self.assertIn(
             "def test_streamed_plan_hashes_match_canonical_images_and_prefill_gate",
-            tests)
-        self.assertIn(
-            "def test_prefill_mapping_cached_per_arm_preserves_all_page_oracles",
             tests)
 
     def test_latency_reporting_reuses_one_sort_per_operation_class(self):
@@ -9730,7 +8610,7 @@ int main(void)
         native = (ROOT / "tests/runtime/benchmark/io-replay-native.c").read_text()
         replay = (ROOT / "tests/runtime/benchmark/io-replay.py").read_text()
         tests = (ROOT / "tests/runtime/benchmark/io-replay-test.py").read_text()
-        self.assertIn('argc == 7 && strcmp(argv[1], "prefill") == 0', native)
+        self.assertIn('argc == 5 && strcmp(argv[1], "prefill") == 0', native)
         self.assertIn("static int run_native_prefill(", native)
         self.assertIn("retry_pwrite(device_fd, expected,", native)
         self.assertIn("fsync(device_fd)", native)
@@ -9938,33 +8818,6 @@ int main(void)
                       suites)
         self.assertIn('off.get("replay_engine") != "native-c"', runner)
 
-    def test_work_conserving_hand_width_is_bounded_nullblk_only(self):
-        ctor = body("swapz_ctr")
-        status = body("swapz_status")
-        fast = (ROOT / "tests/tools/fast-test.py").read_text()
-        pair = (ROOT / "tests/tools/benchmark-owned-pair.sh").read_text()
-        loaded = (ROOT / "tests/tools/test-loaded.sh").read_text()
-        runner = (ROOT / "tests/tools/run-tests.py").read_text()
-        policy = (ROOT / "src/kernel/window-policy.h").read_text()
-        makefile = (ROOT / "Makefile").read_text()
-        self.assertIn("module_param_named(work_conserving_hand_records,", DM)
-        self.assertIn("swapz_work_conserving_hand_records != 16U", ctor)
-        self.assertIn("swapz_work_conserving_hand_records != 64U", ctor)
-        self.assertIn(
-            "nondefault hand threshold requires async_prepare=1 retain_ms>0",
-            ctor)
-        self.assertIn("nondefault hand threshold is restricted to null_blk", ctor)
-        self.assertIn("ctx->work_conserving_hand_records", body("swapz_worker_pass"))
-        self.assertIn("ctx->work_conserving_hand_records,", status)
-        self.assertIn('default=int(os.environ.get("HAND_RECORDS", "8"))', fast)
-        self.assertIn('choices=(8, 16, 64)', fast)
-        self.assertIn('--hand-records', pair)
-        self.assertIn('work_conserving_hand_records=$HAND_RECORDS', pair)
-        self.assertIn("HAND_RECORDS=8|16|64", makefile)
-        for retired_surface in (DM, policy, pair, fast, loaded, runner, makefile):
-            self.assertNotIn("lone_raw", retired_surface)
-            self.assertNotIn("LONE_RAW", retired_surface)
-
     def test_a_write_has_memory_for_its_mapping_before_it_is_accepted(self):
         """Without memory only this WRITE is refused, never the whole target."""
         process = body("swapz_process")
@@ -9974,12 +8827,6 @@ int main(void)
         self.assertNotIn("swapz_fail", process[reserve:accept])
         self.assertIn("swapz_complete(bio, error);\n\t\t\treturn;",
                       process[reserve:accept])
-        # Inside ->map nothing may wait; the ordered worker takes over then.
-        dispatch = body("swapz_submitter_dispatch")
-        self.assertNotIn("swapz_reserve_map", dispatch)
-        self.assertLess(dispatch.index("mapped = !swapz_map_prepare("),
-                        dispatch.index("spin_lock_irqsave(&ctx->queue_lock"))
-        self.assertIn("dispatch = mapped &&", dispatch)
         get = DM.split("*swapz_map_chunk_get(void *opaque)\n{", 1)[1].split(
             "\n}\n", 1)[0]
         self.assertIn("GFP_NOWAIT | __GFP_NOWARN", get)
@@ -10160,7 +9007,7 @@ int main(void) {
         # This counter is the final argument in its DMEMIT chunk.
         self.assertRegex(status, r"ctx->ordered_direct_lz4_pages\s*\)")
         ordered = body("swapz_accept_write")
-        force_raw = ordered.index("if (force_raw && bulk_raw_eligible)")
+        force_raw = ordered.index("if (force_raw) {")
         direct = ordered.index("ctx->ordered_direct_lz4_pages++")
         self.assertGreater(direct, force_raw)
         self.assertLess(direct, ordered.index("length = swapz_compress_page(", force_raw))
@@ -10232,12 +9079,7 @@ int main(void) {
                       "submitter-owned admission must skip the owner wake")
         skip_wake = mapper.index("if (submitter_lane >= 0) {")
         self.assertLess(skip_wake, mapper.index(
-            "mod_delayed_work(ctx->workqueue, &ctx->worker, 0)"))
-        self.assertLess(skip_wake, mapper.index(
             "queue_delayed_work(ctx->workqueue, &ctx->worker, 0)"))
-        self.assertLess(skip_wake, mapper.index(
-            "spin_unlock_irqrestore(&ctx->queue_lock, flags);\n"
-            "\tif (ordered_owned && !submitter_dispatch)"))
 
         active_gate = re.search(
             r"atomic_read_acquire\(\s*&entry->preparation_submitter_active\s*\)",
@@ -10265,11 +9107,7 @@ int main(void) {
         self.assertNotIn("entry->", submitter[release:])
         self.assertNotIn("prepared->", submitter[release:])
         after_release = submitter[release:]
-        # The owner wake follows the release, mirrors swapz_map()'s retained
-        # policy, and the drain-visible active count is the final ctx access.
-        self.assertIn("if (ctx->retain_ms)", after_release)
-        self.assertIn("mod_delayed_work(ctx->workqueue, &ctx->worker, 0)",
-                      after_release)
+        # The owner wake follows the release, and the drain-visible active count is the final ctx access.
         self.assertIn("queue_delayed_work(ctx->workqueue, &ctx->worker, 0)",
                       after_release)
         # The active count is left while the lane is still held, so its peak
@@ -10311,112 +9149,10 @@ int main(void) {
                 "submitter_prepare_pages", "submitter_prepare_wall_ns",
                 "submitter_prepare_cpu_ns", "submitter_lz4_wall_ns",
                 "submitter_copy_wall_ns", "submitter_copy_bytes",
-                "submitter_crc_wall_ns", "submitter_dispatches",
-                "submitter_dispatch_declines"):
+                "submitter_crc_wall_ns"):
             self.assertRegex(status, rf"{field}=%[ul]+")
             self.assertIn(f'"{field}"', replay)
             self.assertIn(f'"{field}"', reporter)
-
-    def test_idle_lane_submitter_dispatch_never_waits_inside_map(self):
-        """ID175: a submitter may own the ordered domain only I/O-wait-free."""
-        mapper = body("swapz_map")
-        dispatch = body("swapz_submitter_dispatch")
-        flush = body("swapz_flush_window")
-        policy = (ROOT / "src/kernel/window-policy.h").read_text()
-        authority = (ROOT / "src/kernel/authority.c").read_text()
-        fits = authority[authority.index("int swapz_open_segment_fits("):
-                         authority.index("int swapz_stage(")]
-
-        # Mapper: never sleeps for ownership; a trylock precedes queue_lock and
-        # every non-dispatch or closed-admission path releases it.
-        self.assertIn("mutex_trylock(&ctx->ordered_owner)", mapper)
-        self.assertNotIn("mutex_lock(&ctx->ordered_owner)", mapper)
-        self.assertLess(mapper.index("mutex_trylock(&ctx->ordered_owner)"),
-                        mapper.index("spin_lock_irqsave(&ctx->queue_lock, flags);"))
-        hint = mapper[mapper.index("ID175 hint"):
-                      mapper.index("mutex_trylock(&ctx->ordered_owner)")]
-        for gate in ("in_task()", "!irqs_disabled()", "REQ_NOWAIT",
-                     "REQ_PREFLUSH | REQ_FUA", "ctx->submitter_prepare",
-                     "ctx->retain_ms",
-                     "READ_ONCE(ctx->singleton_fast_close)",
-                     "!atomic_read(&ctx->lower_write_active)"):
-            self.assertIn(gate, hint)
-        closed = mapper[mapper.index("if (!ctx->accepting) {"):]
-        closed = closed[:closed.index("}")]
-        self.assertIn("mutex_unlock(&ctx->ordered_owner);", closed)
-        unlink = mapper[mapper.index("if (submitter_lane >= 0 && ordered_owned &&"):]
-        unlink = unlink[:unlink.index("}")]
-        for gate in ("list_is_singular(&ctx->incoming)",
-                     "list_empty(&ctx->preparation_incoming)",
-                     "!ctx->preparation_queued", "list_del_init(&entry->list);"):
-            self.assertIn(gate, unlink)
-        tail = mapper[mapper.rindex("spin_unlock_irqrestore(&ctx->queue_lock, flags);"):]
-        self.assertLess(tail.index("if (ordered_owned && !submitter_dispatch)"),
-                        tail.index("swapz_submitter_dispatch(ctx, entry"))
-        self.assertIn("mutex_unlock(&ctx->ordered_owner);", tail)
-
-        # Dispatch: the payload is prepared before eligibility is re-proved
-        # under the owner mutex and queue_lock; every proof is explicit.
-        self.assertLess(dispatch.index("swapz_submitter_prepare_payload(ctx, entry,"),
-                        dispatch.index("spin_lock_irqsave(&ctx->queue_lock, flags);"))
-        for proof in ("swapz_window_submitter_dispatch_ready(",
-                      "swapz_open_segment_fits(&ctx->authority, SWAPZ_MAX_BLOCKS)",
-                      "!prepared->zero", "SWAPZ_PREPARATION_READY_RAW",
-                      "ctx->engine.bulk_enabled",
-                      "!ctx->engine.verify_after_write",
-                      "!atomic_read(&ctx->lower_write_active)",
-                      "swapz_has_inflight(ctx)", "ctx->accepting",
-                      "!READ_ONCE(ctx->failed)"):
-            self.assertIn(proof, dispatch)
-        self.assertIn("list_add(&entry->list, &ctx->incoming);", dispatch)
-        self.assertNotIn("list_add_tail(&entry->list", dispatch)
-        active = dispatch.index("ctx->submitter_dispatch_active = true;")
-        self.assertLess(active, dispatch.index("swapz_flush_window(ctx);"))
-        self.assertLess(dispatch.index("swapz_flush_window(ctx);"),
-                        dispatch.index("ctx->submitter_dispatch_active = false;"))
-        self.assertLess(dispatch.index("swapz_process(ctx, bio);"), active)
-        self.assertLess(dispatch.rindex("mutex_unlock(&ctx->ordered_owner);"),
-                        dispatch.index("atomic_dec(&ctx->submitter_preparation_active)"))
-        lane_release = ("swapz_preparation_release_slot("
-                        "&ctx->submitter_lane_free_mask, lane_slot);")
-        self.assertEqual(dispatch[dispatch.index(lane_release):]
-                         .strip().rstrip("}").strip(), lane_release)
-        declined = dispatch[dispatch.index("ctx->submitter_dispatch_declines++"):]
-        self.assertLess(declined.index("mutex_unlock(&ctx->ordered_owner);"),
-                        declined.index(
-                            "atomic_set_release(&entry->preparation_submitter_active, 0)"))
-        for forbidden in ("wait_for_completion", "swapz_issue_flush",
-                          "swapz_gc_compact_one", "swapz_finalize",
-                          "mutex_lock(", "msleep", "schedule", "swapz_raw_write",
-                          "swapz_trim_when_quiet", "blkdev_issue_discard"):
-            self.assertNotIn(forbidden, dispatch)
-
-        # Flush: dispatch detaches, records its marker and never falls back to
-        # the synchronous loop or GC retry from ->map.
-        detach = flush[flush.index("async_detach_ready ="):]
-        detach = detach[:detach.index(";")]
-        self.assertIn("ctx->submitter_dispatch_active", detach)
-        self.assertIn("inflight->submitter_dispatched =\n"
-                      "\t\t\t\t\tctx->submitter_dispatch_active;", flush)
-        guard = flush.index(
-            "if (ctx->submitter_dispatch_active && !async_submitted && !error)")
-        self.assertLess(guard, flush.index("while (!async_submitted && committed < count)"))
-        self.assertIn("error = -EUCLEAN;", flush[guard:guard + 200])
-
-        # Policy and placement proofs stay pure and read-only.
-        ready = policy[policy.index("swapz_window_submitter_dispatch_ready("):]
-        ready = ready[:ready.index("}")]
-        for term in ("retain_ms", "singleton_fast_close", "!single_tail_deferred",
-                     "!pending_tail_sample", "!batch_count",
-                     "!lower_write_inflight", "!queued_followers"):
-            self.assertIn(term, ready)
-        for term in ("a->in_flight", "a->batch_pending", "a->gc_allocation",
-                     "a->open_segment", "SWAPZ_SEGMENT_BLOCKS"):
-            self.assertIn(term, fits)
-        for mutation in ("a->next_block =", "swapz_pick_dead_segment",
-                         "dead_segment_recycle", "++", "+="):
-            self.assertNotIn(mutation, fits)
-        self.assertIn("mutex_init(&ctx->ordered_owner);", body("swapz_ctr"))
 
 
 class CapacityMemoryAccountingContracts(unittest.TestCase):
@@ -10803,7 +9539,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
             "SWAPZ_CONSTRUCTOR_FAIL_AFTER_CORE_SCRATCH", core_start)
         core = constructor[core_start:core_end]
         read_start = constructor.index(
-            "for (read_slot = 0; ctx->read_grouping_enabled", core_end)
+            "for (read_slot = 0; read_slot < SWAPZ_PARALLEL_READ_SLOTS", core_end)
         read_end = constructor.index(
             "SWAPZ_CONSTRUCTOR_FAIL_AFTER_READ_SLOTS", read_start)
         read_slots = constructor[read_start:read_end]
@@ -10853,15 +9589,10 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         self.assertLess(
             constructor.index("INIT_DELAYED_WORK(&ctx->worker"),
             constructor.index("dm_get_device("))
-        self.assertLess(
-            constructor.index("hrtimer_init(&ctx->retention_timer"),
-            constructor.index("dm_get_device("))
         first_failure = constructor.index("goto fail;")
         for initialized_before_failure in (
                 "INIT_DELAYED_WORK(&ctx->worker",
-                "INIT_WORK(&ctx->completion_work",
-                "hrtimer_setup(&ctx->retention_timer",
-                "hrtimer_init(&ctx->retention_timer"):
+                "INIT_WORK(&ctx->completion_work"):
             self.assertLess(
                 constructor.index(initialized_before_failure), first_failure,
                 f"{initialized_before_failure} must precede cleanup")

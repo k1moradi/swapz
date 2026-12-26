@@ -494,7 +494,8 @@ if (( ! MAX_BOUNDARY_PROBE && ! GC_RECOVERY_FAULT_PROBE )); then
 		OWN_MODULE=1
 		dmsetup targets | grep -Eq '^swapz[[:space:]]' ||
 			fail "swapz target missing during constructor failure stage $constructor_stage"
-		if dmsetup create "$DMNAME" --uuid "$UUID" 		    --table "0 32768 swapz $LOWER 0 64 1 2 0 1 0" 		    >/dev/null 2>&1; then
+		if dmsetup create "$DMNAME" --uuid "$UUID" \
+		    --table "0 32768 swapz $LOWER" >/dev/null 2>&1; then
 			OWN_DM=1
 			fail "constructor failure stage $constructor_stage unexpectedly created a mapper"
 		fi
@@ -550,7 +551,7 @@ if (( MAX_BOUNDARY_PROBE )); then
 	# Capture the failure's own kernel-log window before creating the mapper.
 	capacity_create_since_epoch="$(date +%s)"
 	if dmsetup create "$DMNAME" --uuid "$UUID" \
-		--table "0 $MAX_LOGICAL_SECTORS swapz $LOWER 0 64 1 2 0 1 0"; then
+		--table "0 $MAX_LOGICAL_SECTORS swapz $LOWER"; then
 		OWN_DM=1
 	else
 		capacity_create_rc=$?
@@ -565,16 +566,11 @@ if (( MAX_BOUNDARY_PROBE )); then
 	capacity_table="$(dmsetup table "$DMNAME")" ||
 		fail "cannot inspect maximum-capacity DM table"
 	read -r table_start table_sectors table_target table_lower \
-		table_budget table_window table_verify table_gc table_flush \
-		table_bulk table_write_fail table_retain table_extra <<< "$capacity_table"
+		table_extra <<< "$capacity_table"
 	[[ "$table_start" == 0 && "$table_sectors" == "$MAX_LOGICAL_SECTORS" &&
 	   "$table_target" == swapz &&
 	   ( "$table_lower" == "$LOWER" || "$table_lower" == "$DEVNO" ||
 	     "$table_lower" == "$DISK" ) &&
-	   "$table_budget" == 0 && "$table_window" == 64 &&
-	   "$table_verify" == 1 && "$table_gc" == 2 &&
-	   "$table_flush" == 0 && "$table_bulk" == 1 &&
-	   "$table_write_fail" == 0 && "$table_retain" == 0 &&
 	   -z "${table_extra:-}" ]] ||
 		fail "maximum-capacity DM table mismatch"
 	[[ "$(blockdev --getsize64 "/dev/mapper/$DMNAME")" == \
@@ -713,7 +709,7 @@ if (( GC_RECOVERY_FAULT_PROBE )); then
 		fail "GC recovery null_blk lower geometry mismatch"
 	note "START_LOADED_GC_ROLL_FORWARD_RECOVERY"
 	dmsetup create "$DMNAME" --uuid "$UUID" \
-		--table "0 $GC_LOGICAL_SECTORS swapz $LOWER 0 1 0 2 0 0 $GC_FAULT_WRITE 0" ||
+		--table "0 $GC_LOGICAL_SECTORS swapz $LOWER 0 $GC_FAULT_WRITE 0 0" ||
 		fail "cannot create GC roll-forward recovery mapping"
 	OWN_DM=1
 	[[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" 2>/dev/null |
@@ -725,17 +721,15 @@ if (( GC_RECOVERY_FAULT_PROBE )); then
 	gc_recovery_table="$(dmsetup table "$DMNAME")" ||
 		fail "cannot inspect GC recovery DM table"
 	read -r table_start table_sectors table_target table_lower \
-		table_budget table_window table_verify table_gc table_flush \
-		table_bulk table_write_fail table_retain table_extra <<< "$gc_recovery_table"
+		table_flush_fail table_write_fail table_codec_owner table_read_fail \
+		table_extra <<< "$gc_recovery_table"
 	[[ "$table_start" == 0 && "$table_sectors" == "$GC_LOGICAL_SECTORS" &&
 	   "$table_target" == swapz &&
 	   ( "$table_lower" == "$LOWER" || "$table_lower" == "$DEVNO" ||
 	     "$table_lower" == "$DISK" ) &&
-	   "$table_budget" == 0 && "$table_window" == 1 &&
-	   "$table_verify" == 0 && "$table_gc" == 2 &&
-	   "$table_flush" == 0 && "$table_bulk" == 0 &&
-	   "$table_write_fail" == "$GC_FAULT_WRITE" &&
-	   "$table_retain" == 0 && -z "${table_extra:-}" ]] ||
+	   "$table_flush_fail" == 0 && "$table_write_fail" == "$GC_FAULT_WRITE" &&
+	   "$table_codec_owner" == 0 && "$table_read_fail" == 0 &&
+	   -z "${table_extra:-}" ]] ||
 		fail "GC recovery DM table mismatch"
 	gc_recovery_before="$(dmsetup status "$DMNAME")" ||
 		fail "cannot read GC recovery status before I/O"
@@ -777,13 +771,13 @@ if (( GC_RECOVERY_FAULT_PROBE )); then
 	(( $(status_u64 "$gc_recovery_after" failed) == 0 &&
 	   $(status_u64 "$gc_recovery_after" write_fault_calls) > GC_FAULT_WRITE &&
 	   $(status_u64 "$gc_recovery_after" write_fault_injected) == 1 &&
-	   gc_recovery_roll_forwards == 1 &&
-	   gc_recovery_advances == 0 &&
+	   gc_recovery_roll_forwards == 0 &&
+	   gc_recovery_advances == 1 &&
 	   gc_recovery_reserve_initial == 2 &&
 	   gc_recovery_reserve_current == 2 &&
-	   gc_recovery_pages == 510 &&
+	   gc_recovery_pages >= 255 &&
 	   $(status_u64 "$gc_recovery_after" gc_role_rotations) >= 1 )) ||
-		fail "GC recovery did not prove bounded full-destination roll-forward"
+		fail "GC recovery did not claim one more reserve and refill it: roll_forwards:$gc_recovery_roll_forwards advances:$gc_recovery_advances reserve:$gc_recovery_reserve_current/$gc_recovery_reserve_initial pages:$gc_recovery_pages"
 	note "PASS_LOADED_GC_ROLL_FORWARD_RECOVERY=foreground_writes:$GC_FOREGROUND_WRITES fault_nth:$GC_FAULT_WRITE injected:1 retry_attempts:2 roll_forwards:$gc_recovery_roll_forwards destination_advances:$gc_recovery_advances reserve_initial:$gc_recovery_reserve_initial reserve_current:$gc_recovery_reserve_current relocated_pages:$gc_recovery_pages verified_pages:$GC_LOGICAL_PAGES"
 	timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" ||
 		fail "cannot remove GC roll-forward recovery mapping"
@@ -793,7 +787,7 @@ fi
 
 # 16 MiB upper table; current constructor arguments, no injected errors.
 dmsetup create "$DMNAME" --uuid "$UUID" \
-	--table "0 32768 swapz $LOWER 0 64 1 2 0 1 0" ||
+	--table "0 32768 swapz $LOWER" ||
 	fail "test-only DM mapping creation failed"
 OWN_DM=1
 [[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" | tr -d '[:space:]')" == "$UUID" ]] ||
@@ -895,10 +889,10 @@ lower_write_bytes="$(((lower_after[6] - lower_before[6]) * 512))"
 # increments exactly one primary closing reason. Never sum GC pressure
 # encounters or admission coalescing into this independent invariant.
 close_total=0
-for close_reason in close_unknown close_full close_duplicate close_zero \
-                    close_fua close_raw close_read_conflict \
-                    close_read_unrelated close_discard close_preflush \
-                    close_quantum close_idle close_deadline close_pack_ready close_shutdown close_other; do
+for close_reason in close_full close_duplicate close_zero close_fua \
+                    close_read_conflict close_read_unrelated close_discard \
+                    close_preflush close_quantum close_idle close_shutdown \
+                    close_other; do
     close_delta="$(status_delta "$close_reason")"
     (( close_total += close_delta )) || true
 done
@@ -1020,7 +1014,7 @@ timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fa
 OWN_DM=0
 UUID="SWAPZ-TEST-$TOKEN-gc"
 dmsetup create "$DMNAME" --uuid "$UUID" \
-    --table "0 32768 swapz $LOWER 0 64 0 2 0 1 0 2" ||
+    --table "0 32768 swapz $LOWER" ||
     fail "cannot create live-GC qualification mapping"
 OWN_DM=1
 [[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" | tr -d '[:space:]')" == "$UUID" ]] ||
@@ -1098,10 +1092,6 @@ gc_choose_calls_before="$(status_u64 "$gc_before" gc_choose_calls)" ||
     fail "live-GC baseline lacks choose calls"
 gc_choose_calls_after="$(status_u64 "$gc_after" gc_choose_calls)" ||
     fail "live-GC status lacks choose calls"
-gc_choose_map_before="$(status_u64 "$gc_before" gc_choose_map_entries)" ||
-    fail "live-GC baseline lacks choose map entries"
-gc_choose_map_after="$(status_u64 "$gc_after" gc_choose_map_entries)" ||
-    fail "live-GC status lacks choose map entries"
 gc_choose_segment_before="$(status_u64 "$gc_before" gc_choose_segment_entries)" ||
     fail "live-GC baseline lacks choose segment entries"
 gc_choose_segment_after="$(status_u64 "$gc_after" gc_choose_segment_entries)" ||
@@ -1113,7 +1103,6 @@ gc_relocation_map_after="$(status_u64 "$gc_after" gc_relocation_map_entries)" ||
 gc_wall_ns=$((gc_wall_after - gc_wall_before))
 gc_choose_wall_ns=$((gc_choose_wall_after - gc_choose_wall_before))
 gc_choose_calls=$((gc_choose_calls_after - gc_choose_calls_before))
-gc_choose_map_entries=$((gc_choose_map_after - gc_choose_map_before))
 gc_choose_segment_entries=$((gc_choose_segment_after - gc_choose_segment_before))
 gc_relocation_map_entries=$((gc_relocation_map_after - gc_relocation_map_before))
 if (( gc_write_wall_ns > 0 )); then
@@ -1160,7 +1149,7 @@ segment_program_max="$(status_u64 "$gc_after" segment_program_max)" ||
 segment_program_segments="$(status_u64 "$gc_after" segment_program_segments)" ||
     fail "live-GC status lacks segment-open population"
 note "LIVE_GC_EVIDENCE=victims:$gc_victims rotations:$gc_rotations distinct:$gc_distinct victim_min:$gc_victim_min victim_max:$gc_victim_max pages:$gc_pages read_reqs:$gc_read_reqs write_reqs:$gc_write_reqs dead_reuses:$gc_dead_reuses no_headroom:$gc_no_headroom last:$gc_victim->$gc_destination"
-note "LIVE_GC_PRESSURE=rounds:$gc_round_count write_wall_ns:$gc_write_wall_ns baseline_p99_ns:$gc_baseline_p99_ns pressure_p99_ns:$gc_pressure_p99_ns gc_wall_ns:$gc_wall_ns gc_fraction_ppm:$gc_fraction_ppm choose_wall_ns:$gc_choose_wall_ns choose_calls:$gc_choose_calls choose_map_entries:$gc_choose_map_entries choose_segment_entries:$gc_choose_segment_entries relocation_map_entries:$gc_relocation_map_entries no_headroom_skips:$gc_no_headroom"
+note "LIVE_GC_PRESSURE=rounds:$gc_round_count write_wall_ns:$gc_write_wall_ns baseline_p99_ns:$gc_baseline_p99_ns pressure_p99_ns:$gc_pressure_p99_ns gc_wall_ns:$gc_wall_ns gc_fraction_ppm:$gc_fraction_ppm choose_wall_ns:$gc_choose_wall_ns choose_calls:$gc_choose_calls choose_segment_entries:$gc_choose_segment_entries relocation_map_entries:$gc_relocation_map_entries no_headroom_skips:$gc_no_headroom"
 (( $(status_u64 "$gc_after" failed) == 0 &&
    gc_victims >= 2 && gc_rotations == gc_victims &&
    gc_distinct >= 3 && gc_victim_min > 0 &&
@@ -1176,7 +1165,6 @@ note "LIVE_GC_PRESSURE=rounds:$gc_round_count write_wall_ns:$gc_write_wall_ns ba
    gc_baseline_p99_ns > 0 && gc_pressure_p99_ns > 0 &&
    gc_wall_ns > 0 && gc_choose_wall_ns > 0 &&
    gc_choose_calls >= gc_victims &&
-   gc_choose_map_entries == 0 &&
    gc_choose_segment_entries > 0 &&
    gc_relocation_map_entries == gc_pages &&
    tail_waste_fg == alignment_hole_fg &&
@@ -1191,7 +1179,7 @@ note "LIVE_GC_PRESSURE=rounds:$gc_round_count write_wall_ns:$gc_write_wall_ns ba
    gc_discard_skipped <= gc_discards_eligible )) ||
     fail "loaded live-GC did not prove repeated distributed live evacuation and rotation"
 note "PASS_LOADED_LIVE_GC=victims:$gc_victims rotations:$gc_rotations pages:$gc_pages read_bytes:$gc_read write_bytes:$gc_write read_reqs:$gc_read_reqs write_reqs:$gc_write_reqs distinct:$gc_distinct victim_min:$gc_victim_min victim_max:$gc_victim_max last:$gc_victim->$gc_destination discards:$gc_discards_completed discard_sectors:$gc_discard_sectors discard_unsupported:$gc_discards_unsupported discard_failed:$gc_discards_failed verified_pages:4096"
-note "PASS_LOADED_GC_PRESSURE=rounds:$gc_round_count write_wall_ns:$gc_write_wall_ns baseline_p99_ns:$gc_baseline_p99_ns pressure_p99_ns:$gc_pressure_p99_ns gc_wall_ns:$gc_wall_ns gc_fraction_ppm:$gc_fraction_ppm choose_wall_ns:$gc_choose_wall_ns choose_calls:$gc_choose_calls choose_map_entries:$gc_choose_map_entries choose_segment_entries:$gc_choose_segment_entries relocation_map_entries:$gc_relocation_map_entries no_headroom_skips:$gc_no_headroom alignment_hole_fg:$alignment_hole_fg alignment_hole_gc:$alignment_hole_gc tail_waste_fg:$tail_waste_fg tail_waste_gc:$tail_waste_gc run_splits_by_hole:$run_splits_by_hole alloc_probe_segments:$alloc_probe_segments alloc_probe_full_scans:$alloc_probe_full_scans alloc_probe_wall_ns:$alloc_probe_wall_ns trim_skipped:$gc_discard_skipped segment_program_min:$segment_program_min segment_program_sum:$segment_program_sum segment_program_max:$segment_program_max segment_program_segments:$segment_program_segments"
+note "PASS_LOADED_GC_PRESSURE=rounds:$gc_round_count write_wall_ns:$gc_write_wall_ns baseline_p99_ns:$gc_baseline_p99_ns pressure_p99_ns:$gc_pressure_p99_ns gc_wall_ns:$gc_wall_ns gc_fraction_ppm:$gc_fraction_ppm choose_wall_ns:$gc_choose_wall_ns choose_calls:$gc_choose_calls choose_segment_entries:$gc_choose_segment_entries relocation_map_entries:$gc_relocation_map_entries no_headroom_skips:$gc_no_headroom alignment_hole_fg:$alignment_hole_fg alignment_hole_gc:$alignment_hole_gc tail_waste_fg:$tail_waste_fg tail_waste_gc:$tail_waste_gc run_splits_by_hole:$run_splits_by_hole alloc_probe_segments:$alloc_probe_segments alloc_probe_full_scans:$alloc_probe_full_scans alloc_probe_wall_ns:$alloc_probe_wall_ns trim_skipped:$gc_discard_skipped segment_program_min:$segment_program_min segment_program_sum:$segment_program_sum segment_program_max:$segment_program_max segment_program_segments:$segment_program_segments"
 timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fail "cannot remove live-GC qualification mapping"
 OWN_DM=0
 
@@ -1201,7 +1189,7 @@ OWN_DM=0
 note "START_LOADED_READ_AHEAD"
 UUID="SWAPZ-TEST-$TOKEN-readahead"
 dmsetup create "$DMNAME" --uuid "$UUID" \
-    --table "0 32768 swapz $LOWER 0 64 0 2 0 1 0 2" ||
+    --table "0 32768 swapz $LOWER" ||
     fail "cannot create read-ahead mapping"
 OWN_DM=1
 [[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" | tr -d '[:space:]')" == "$UUID" ]] ||
@@ -1239,7 +1227,7 @@ note "START_LOADED_FULL_DEVICE"
 # The test program accepts exactly this name in its --full-device mode.
 UUID="SWAPZ-TEST-$TOKEN"
 dmsetup create "$DMNAME" --uuid "$UUID" \
-    --table "0 114688 swapz $LOWER 0 64 0 2 0 1 0 2" ||
+    --table "0 114688 swapz $LOWER" ||
     fail "cannot create full-device mapping"
 OWN_DM=1
 swapz_verify_owned_dm_node
@@ -1277,7 +1265,7 @@ OWN_DM=0
 note "START_LOADED_DISCARD_TRIM"
 UUID="SWAPZ-TEST-$TOKEN-discardtrim"
 dmsetup create "$DMNAME" --uuid "$UUID" \
-    --table "0 32768 swapz $LOWER 0 64 1 2 0 1 0" ||
+    --table "0 32768 swapz $LOWER" ||
     fail "cannot create discard-time TRIM mapping"
 OWN_DM=1
 [[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" | tr -d '[:space:]')" == "$UUID" ]] ||
@@ -1355,142 +1343,99 @@ if ! timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME";
 fi
 OWN_DM=0
 
-# Retained lifecycle qualification. Use a null_blk-only 64ms observation
-# interval so even very slow SSE2-era hosts can complete one dmsetup status
-# round-trip while the retained window is still open. Physical/production
-# retain_ms remains capped at 4ms, and the real performance policy remains
-# owner-qualified retain_ms=2. The private writer
-# deliberately omits O_SYNC/FUA so a successful timer arm can represent a
-# genuinely retained upper write.
+# Suspend must drain every accepted WRITE and resume must continue, whatever the
+# target is doing at that moment. Cut into a running writer several times.
 note "START_LOADED_SUSPEND_DRAIN"
 UUID="SWAPZ-TEST-$TOKEN-suspend"
 dmsetup create "$DMNAME" --uuid "$UUID" \
-    --table "0 32768 swapz $LOWER 0 64 1 2 0 1 0 64" ||
-    fail "cannot create retained suspend mapping"
+    --table "0 32768 swapz $LOWER" ||
+    fail "cannot create suspend mapping"
 OWN_DM=1
 [[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" | tr -d '[:space:]')" == "$UUID" ]] ||
-    fail "retained suspend DM UUID mismatch"
+    fail "suspend DM UUID mismatch"
 swapz_verify_owned_dm_node
-suspend_before="$(dmsetup status "$DMNAME")"
-(( $(status_u64 "$suspend_before" retain_ms) == 64 &&
-   $(status_u64 "$suspend_before" failed) == 0 )) ||
-    fail "retained suspend mapping policy mismatch"
-# Arm the status sampler before releasing the bounded private writer. Starting
-# the writer first can let a child consume the initial retained window
-# before the separately scheduled sampler runs. The writer therefore blocks on
-# a private FIFO until the sampler has completed one valid status read and
-# announced READY. Poll without sleep so adaptive singleton fast-close cannot
-# hide the initial full-retention opportunity; timer_arms > windows still
-# proves a window is open NOW rather than historical timer activity.
-lifecycle_probe="$SESSION/retained-open-probe"
-lifecycle_ready="$SESSION/retained-probe-ready"
-lifecycle_start="$SESSION/retained-writer-start"
-: >"$lifecycle_probe"
-mkfifo "$lifecycle_ready" "$lifecycle_start" ||
-    fail "cannot create retained lifecycle synchronization FIFOs"
+suspend_cycles=8
+suspend_stop="$SESSION/suspend-stop"
+suspend_round="$SESSION/suspend-round"
 (
-    lifecycle_start_token="$(cat "$lifecycle_start")" || exit 5
-    [[ "$lifecycle_start_token" == START ]] || exit 6
-    exec timeout --signal=TERM --kill-after=2s 30s "$ORACLE" \
-        "/dev/mapper/$DMNAME" --write-series 128 2
+    round=0
+    while [[ ! -e $suspend_stop ]] || (( round == 0 )); do
+        round=$((round % 200 + 1))
+        timeout --signal=TERM --kill-after=2s 30s "$ORACLE" \
+            "/dev/mapper/$DMNAME" --parallel-write-series 128 "$round" || exit
+    done
+    printf '%s\n' "$round" >"$suspend_round"
 ) >"$SESSION/suspend-writer.log" 2>&1 &
 writer_pid=$!
-(
-    ready_sent=0
-    while kill -0 "$writer_pid" 2>/dev/null; do
-        lifecycle_status="$(dmsetup status "$DMNAME")" || exit 2
-        timer_arms="$(status_u64 "$lifecycle_status" retain_timer_arms)" || exit 3
-        lifecycle_windows="$(status_u64 "$lifecycle_status" windows)" || exit 4
-        if (( !ready_sent )); then
-            printf 'READY\n' >"$lifecycle_ready" || exit 5
-            ready_sent=1
-        fi
-        if (( timer_arms > lifecycle_windows )); then
-            printf 'OPEN\n' >"$lifecycle_probe"
-            exit 0
-        fi
-    done
-    exit 1
-) &
-probe_pid=$!
-# Both limits only guard against a hang. Starting a program can wait for a slow
-# root disk.
-probe_ready="$(timeout --signal=TERM --kill-after=1s 180s cat "$lifecycle_ready")" || {
-    kill "$probe_pid" "$writer_pid" 2>/dev/null || true
-    wait "$probe_pid" "$writer_pid" 2>/dev/null || true
-    fail "retained lifecycle sampler did not become ready"
-}
-if [[ "$probe_ready" != READY ]] ||
-   ! kill -0 "$probe_pid" 2>/dev/null ||
-   ! kill -0 "$writer_pid" 2>/dev/null; then
-    kill "$probe_pid" "$writer_pid" 2>/dev/null || true
-    wait "$probe_pid" "$writer_pid" 2>/dev/null || true
-    fail "retained lifecycle synchronization failed before writer release"
-fi
-if ! timeout --signal=TERM --kill-after=1s 180s sh -c \
-    'printf "START\\n" >"$1"' sh "$lifecycle_start"; then
-    kill "$probe_pid" "$writer_pid" 2>/dev/null || true
-    wait "$probe_pid" "$writer_pid" 2>/dev/null || true
-    fail "retained lifecycle writer release failed"
-fi
-rm -f "$lifecycle_ready" "$lifecycle_start"
-probe_rc=0
-wait "$probe_pid" || probe_rc=$?
-open_window=0
-if (( probe_rc == 0 )) && [[ $(cat "$lifecycle_probe") == OPEN ]]; then
-    open_window=1
-fi
-if (( !open_window )); then
+stop_suspend_writer() {
+    : >"$suspend_stop"
     wait "$writer_pid" 2>/dev/null || true
-    fail "retained lifecycle writer never exposed an open timed window"
-fi
-timeout --signal=TERM --kill-after=2s 10s dmsetup suspend "$DMNAME" ||
-    fail "owned retained mapping did not suspend/drain"
-SUSPENDED=1
-timeout --signal=TERM --kill-after=2s 10s dmsetup resume "$DMNAME" ||
-    fail "owned retained mapping did not resume"
-SUSPENDED=0
+}
+suspend_written="$(status_u64 "$(dmsetup status "$DMNAME")" logical_write)" || {
+    stop_suspend_writer
+    fail "suspend status lacks written bytes"
+}
+for (( suspend_cycle=1; suspend_cycle<=suspend_cycles; ++suspend_cycle )); do
+    # New completed WRITEs since the last cycle prove that the writer runs now.
+    while kill -0 "$writer_pid" 2>/dev/null; do
+        suspend_now="$(status_u64 "$(dmsetup status "$DMNAME")" logical_write)" || break
+        (( suspend_now > suspend_written )) && break
+    done
+    if ! kill -0 "$writer_pid" 2>/dev/null; then
+        cat "$SESSION/suspend-writer.log" >&2
+        fail "suspend writer stopped before cycle $suspend_cycle"
+    fi
+    timeout --signal=TERM --kill-after=2s 10s dmsetup suspend "$DMNAME" || {
+        stop_suspend_writer
+        fail "mapping did not suspend/drain in cycle $suspend_cycle"
+    }
+    SUSPENDED=1
+    suspend_status="$(dmsetup status --noflush "$DMNAME")" || suspend_status=
+    timeout --signal=TERM --kill-after=2s 10s dmsetup resume "$DMNAME" || {
+        fail "mapping did not resume in cycle $suspend_cycle"
+    }
+    SUSPENDED=0
+    if ! (( $(status_u64 "$suspend_status" lower_write_inflight) == 0 &&
+            $(status_u64 "$suspend_status" completion_active) == 0 &&
+            $(status_u64 "$suspend_status" ordered_queue_pending) == 0 &&
+            $(status_u64 "$suspend_status" failed) == 0 )); then
+        stop_suspend_writer
+        fail "suspend left accepted work behind in cycle $suspend_cycle"
+    fi
+    suspend_written="$(status_u64 "$suspend_status" logical_write)"
+done
+: >"$suspend_stop"
 writer_rc=0
 wait "$writer_pid" || writer_rc=$?
 if (( writer_rc != 0 )); then
-    [[ -f "$SESSION/suspend-writer.log" ]] && cat "$SESSION/suspend-writer.log" >&2
-    lifecycle_failure_status="$(dmsetup status "$DMNAME" 2>/dev/null || true)"
-    fail "retained lifecycle writer failed across suspend/resume: writer_rc=$writer_rc status=$lifecycle_failure_status"
+    cat "$SESSION/suspend-writer.log" >&2
+    fail "suspend writer failed across suspend/resume: writer_rc=$writer_rc"
 fi
 timeout --signal=TERM --kill-after=2s 30s "$ORACLE" \
-    "/dev/mapper/$DMNAME" --verify-series 128 2 ||
-    fail "retained lifecycle bytes changed across suspend/resume"
-suspend_after="$(dmsetup status "$DMNAME")"
-lifecycle_failed="$(status_u64 "$suspend_after" failed)" ||
-    fail "retained lifecycle status lacks fail state"
-(( lifecycle_failed == 0 )) ||
-    fail "suspend/resume left retained lifecycle target failed"
-# The sampled open lifecycle window can legally expire between the status
-# command and the separate dmsetup suspend process. Do not require a particular close
-# reason across that userspace race. The safety contract is that an open
-# retained window was observed, suspend/resume completed, every accepted write
-# completed exactly once, and all 128 pages verify byte-exact afterwards.
-note "PASS_LOADED_SUSPEND_DRAIN=retain_ms:64 observed_open:$open_window verified_pages:128"
-timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fail "cannot remove retained suspend mapping"
+    "/dev/mapper/$DMNAME" --verify-series 128 "$(< "$suspend_round")" ||
+    fail "bytes changed across suspend/resume"
+(( $(status_u64 "$(dmsetup status "$DMNAME")" failed) == 0 )) ||
+    fail "suspend/resume left the target failed"
+note "PASS_LOADED_SUSPEND_DRAIN=cycles:$suspend_cycles verified_pages:128"
+timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fail "cannot remove suspend mapping"
 OWN_DM=0
 
-# Retained-policy synthetic WRITE failure qualification. Reuse only this
+# Synthetic WRITE failure qualification. Reuse only this
 # already-owned RAM lower, but recreate the DM target so fault counters and
 # fail-closed state are isolated from the ordinary byte-exact oracle.
-note "START_LOADED_RETAINED_WRITE_FAULT"
+note "START_LOADED_SYNTHETIC_WRITE_FAULT"
 UUID="SWAPZ-TEST-$TOKEN-writefault"
 dmsetup create "$DMNAME" --uuid "$UUID" \
-    --table "0 32768 swapz $LOWER 0 64 1 2 0 1 1 2" ||
-    fail "cannot create retained WRITE-fault mapping"
+    --table "0 32768 swapz $LOWER 0 1 0 0" ||
+    fail "cannot create WRITE-fault mapping"
 OWN_DM=1
 [[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" | tr -d '[:space:]')" == "$UUID" ]] ||
-    fail "retained WRITE-fault DM UUID mismatch"
+    fail "WRITE-fault DM UUID mismatch"
 swapz_verify_owned_dm_node
 write_fault_status_before="$(dmsetup status "$DMNAME")"
-(( $(status_u64 "$write_fault_status_before" retain_ms) == 2 &&
-   $(status_u64 "$write_fault_status_before" write_fault_nth) == 1 &&
+(( $(status_u64 "$write_fault_status_before" write_fault_nth) == 1 &&
    $(status_u64 "$write_fault_status_before" failed) == 0 )) ||
-    fail "retained WRITE-fault mapping policy mismatch"
+    fail "WRITE-fault mapping policy mismatch"
 read -r -a write_fault_lower_before < "/sys/block/$DISK/stat"
 # Use an exact syscall oracle rather than a utility's process-level exit policy.
 # The helper exits zero ONLY when one aligned O_DIRECT pwrite(2) returns
@@ -1505,7 +1450,7 @@ if (( write_fault_probe_rc != 0 )); then
     write_fault_unexpected_status="$(dmsetup status "$DMNAME")" ||
         fail "cannot read status after unexpected direct WRITE syscall result"
     write_fault_probe_output="${write_fault_probe_output//$'\n'/;}"
-    fail "synthetic retained WRITE syscall probe did not observe EIO: probe_rc=$write_fault_probe_rc probe=$write_fault_probe_output calls=$(status_u64 "$write_fault_unexpected_status" write_fault_calls) injected=$(status_u64 "$write_fault_unexpected_status" write_fault_injected) failed=$(status_u64 "$write_fault_unexpected_status" failed) zero_pages=$(status_u64 "$write_fault_unexpected_status" zero_elided) upper_write_ok=$(status_u64 "$write_fault_unexpected_status" upper_write_completed_ok) upper_write_err=$(status_u64 "$write_fault_unexpected_status" upper_write_completed_err) endio_seen_ok=$(status_u64 "$write_fault_unexpected_status" endio_write_seen_ok) endio_seen_err=$(status_u64 "$write_fault_unexpected_status" endio_write_seen_err) endio_forced_err=$(status_u64 "$write_fault_unexpected_status" endio_write_forced_err) logical_write_bytes=$(status_u64 "$write_fault_unexpected_status" logical_write)"
+    fail "synthetic WRITE syscall probe did not observe EIO: probe_rc=$write_fault_probe_rc probe=$write_fault_probe_output calls=$(status_u64 "$write_fault_unexpected_status" write_fault_calls) injected=$(status_u64 "$write_fault_unexpected_status" write_fault_injected) failed=$(status_u64 "$write_fault_unexpected_status" failed) zero_pages=$(status_u64 "$write_fault_unexpected_status" zero_elided) upper_write_ok=$(status_u64 "$write_fault_unexpected_status" upper_write_completed_ok) upper_write_err=$(status_u64 "$write_fault_unexpected_status" upper_write_completed_err) endio_seen_ok=$(status_u64 "$write_fault_unexpected_status" endio_write_seen_ok) endio_seen_err=$(status_u64 "$write_fault_unexpected_status" endio_write_seen_err) endio_forced_err=$(status_u64 "$write_fault_unexpected_status" endio_write_forced_err) logical_write_bytes=$(status_u64 "$write_fault_unexpected_status" logical_write)"
 fi
 write_fault_status_after="$(dmsetup status "$DMNAME")"
 read -r -a write_fault_lower_after < "/sys/block/$DISK/stat"
@@ -1516,17 +1461,17 @@ read -r -a write_fault_lower_after < "/sys/block/$DISK/stat"
    $(status_u64 "$write_fault_status_after" upper_write_completed_err) == 1 &&
    $(status_u64 "$write_fault_status_after" endio_write_seen_err) +
    $(status_u64 "$write_fault_status_after" endio_write_forced_err) == 1 )) ||
-    fail "retained WRITE fault did not fail-close exactly once"
+    fail "WRITE fault did not fail-close exactly once"
 (( write_fault_lower_after[4] == write_fault_lower_before[4] &&
    write_fault_lower_after[6] == write_fault_lower_before[6] )) ||
     fail "pre-submission WRITE fault reached the owned lower device"
-note "PASS_RETAINED_SYNTHETIC_WRITE_FAULT=retain_ms:2 injected:1 syscall_errno:EIO lower_write_delta:0"
+note "PASS_LOADED_SYNTHETIC_WRITE_FAULT=injected:1 syscall_errno:EIO lower_write_delta:0"
 
-timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fail "cannot remove retained WRITE-fault mapping"
+timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fail "cannot remove WRITE-fault mapping"
 OWN_DM=0
 
 # Pre-submission lower READ failure qualification. Seed one committed nonzero
-# high logical page without verify-after-write. Suppress only the ordinary
+# high logical page. Suppress only the ordinary
 # udev rule processing for this disposable null_blk mapper: external blkid/
 # filesystem probes can otherwise consume the one-shot READ fault between
 # mapper publication and the explicitly controlled O_DIRECT verification.
@@ -1540,19 +1485,18 @@ OWN_DM=0
 note "START_LOADED_SYNTHETIC_READ_FAULT"
 UUID="SWAPZ-TEST-$TOKEN-readfault"
 dmsetup --noudevrules create "$DMNAME" --uuid "$UUID" --addnodeoncreate \
-    --table "0 32768 swapz $LOWER 0 64 0 2 0 1 0 2 0 1" ||
-    fail "cannot create retained READ-fault mapping"
+    --table "0 32768 swapz $LOWER 0 0 0 1" ||
+    fail "cannot create READ-fault mapping"
 OWN_DM=1
 [[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" | tr -d '[:space:]')" == "$UUID" ]] ||
-    fail "retained READ-fault DM UUID mismatch"
+    fail "READ-fault DM UUID mismatch"
 swapz_publish_read_fault_node
 read_fault_before="$(dmsetup status "$DMNAME")"
-(( $(status_u64 "$read_fault_before" retain_ms) == 2 &&
-   $(status_u64 "$read_fault_before" read_fault_nth) == 1 &&
+(( $(status_u64 "$read_fault_before" read_fault_nth) == 1 &&
    $(status_u64 "$read_fault_before" read_fault_calls) == 0 &&
    $(status_u64 "$read_fault_before" read_fault_injected) == 0 &&
    $(status_u64 "$read_fault_before" failed) == 0 )) ||
-    fail "retained READ-fault mapping policy mismatch"
+    fail "READ-fault mapping policy mismatch"
 read_fault_token_low="${TOKEN: -3}"
 read_fault_seed_page=$((2048 + (16#$read_fault_token_low % 2048)))
 read -r -a read_fault_lower_preseed < "/sys/block/$DISK/stat"
@@ -1610,7 +1554,7 @@ read -r -a read_fault_lower_after < "/sys/block/$DISK/stat"
 (( $(status_u64 "$read_fault_after" read_fault_calls) == 1 &&
    $(status_u64 "$read_fault_after" read_fault_injected) == 1 &&
    $(status_u64 "$read_fault_after" failed) == 1 )) ||
-    fail "retained READ fault did not fail-close"
+    fail "READ fault did not fail-close"
 (( read_fault_lower_after[0] == read_fault_lower_before[0] &&
    read_fault_lower_after[2] == read_fault_lower_before[2] )) ||
     fail "pre-submission READ fault reached the owned lower device"
@@ -1619,30 +1563,29 @@ read_fault_submitted_delta=$((read_fault_submitted_after - read_fault_submitted_
     fail "pre-submission READ fault was counted as submitted lower I/O"
 note "PASS_LOADED_SYNTHETIC_READ_FAULT=page:$read_fault_seed_page injected:1 syscall_errno:EIO lower_read_delta:0 submitted_delta:$read_fault_submitted_delta"
 timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" ||
-    fail "cannot remove retained READ-fault mapping"
+    fail "cannot remove READ-fault mapping"
 OWN_DM=0
 
-# Retained-policy synthetic FLUSH failure qualification. The data WRITE must
+# Synthetic FLUSH failure qualification. The data WRITE must
 # reach the owned RAM lower first; only the subsequent explicit fsync/PREFLUSH
 # is injected. This is not a device-originated or torn-completion test.
-note "START_LOADED_RETAINED_FLUSH_FAULT"
+note "START_LOADED_SYNTHETIC_FLUSH_FAULT"
 UUID="SWAPZ-TEST-$TOKEN-flushfault"
 dmsetup create "$DMNAME" --uuid "$UUID" \
-    --table "0 32768 swapz $LOWER 0 64 1 2 1 1 0 2" ||
-    fail "cannot create retained FLUSH-fault mapping"
+    --table "0 32768 swapz $LOWER 1 0 0 0" ||
+    fail "cannot create FLUSH-fault mapping"
 OWN_DM=1
 [[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" | tr -d '[:space:]')" == "$UUID" ]] ||
-    fail "retained FLUSH-fault DM UUID mismatch"
+    fail "FLUSH-fault DM UUID mismatch"
 swapz_verify_owned_dm_node
 flush_fault_status_before="$(dmsetup status "$DMNAME")"
-(( $(status_u64 "$flush_fault_status_before" retain_ms) == 2 &&
-   $(status_u64 "$flush_fault_status_before" flush_fault_nth) == 1 &&
+(( $(status_u64 "$flush_fault_status_before" flush_fault_nth) == 1 &&
    $(status_u64 "$flush_fault_status_before" failed) == 0 )) ||
-    fail "retained FLUSH-fault mapping policy mismatch"
+    fail "FLUSH-fault mapping policy mismatch"
 read -r -a flush_fault_lower_before < "/sys/block/$DISK/stat"
 if timeout --signal=TERM --kill-after=5s 20s dd if=/dev/urandom \
         of="/dev/mapper/$DMNAME" bs=4096 count=1 oflag=direct conv=fsync status=none; then
-    fail "synthetic retained FLUSH fault unexpectedly completed successfully"
+    fail "synthetic FLUSH fault unexpectedly completed successfully"
 fi
 flush_fault_status_after="$(dmsetup status "$DMNAME")"
 read -r -a flush_fault_lower_after < "/sys/block/$DISK/stat"
@@ -1650,12 +1593,12 @@ read -r -a flush_fault_lower_after < "/sys/block/$DISK/stat"
    $(status_u64 "$flush_fault_status_after" flush_injected) == 1 &&
    $(status_u64 "$flush_fault_status_after" flush_err) == 1 &&
    $(status_u64 "$flush_fault_status_after" write_fault_injected) == 0 )) ||
-    fail "retained FLUSH fault did not propagate and fail-close"
+    fail "FLUSH fault did not propagate and fail-close"
 (( flush_fault_lower_after[6] > flush_fault_lower_before[6] )) ||
-    fail "retained FLUSH-fault setup did not first complete a lower data WRITE"
-note "PASS_RETAINED_SYNTHETIC_FLUSH_FAULT=retain_ms:2 injected:1 data_write_reached_lower:1"
+    fail "FLUSH-fault setup did not first complete a lower data WRITE"
+note "PASS_LOADED_SYNTHETIC_FLUSH_FAULT=injected:1 data_write_reached_lower:1"
 
-timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fail "cannot remove retained FLUSH-fault mapping"
+timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fail "cannot remove FLUSH-fault mapping"
 OWN_DM=0
 
 # Codec errno injection exercises the three real foreground compression owners.
@@ -1674,7 +1617,7 @@ run_codec_fault_direct_case() {
 	insmod "$MODULE" "$@" || fail "swapz $label codec-fault module reload rejected"
 	OWN_MODULE=1
 	UUID="SWAPZ-TEST-$TOKEN-codec-$label"
-	dmsetup create "$DMNAME" --uuid "$UUID" --table "0 32768 swapz $LOWER 0 64 1 2 0 1 0 2 $owner" ||
+	dmsetup create "$DMNAME" --uuid "$UUID" --table "0 32768 swapz $LOWER 0 0 $owner 0" ||
 		fail "cannot create $label codec-fault mapping"
 	OWN_DM=1
 	swapz_verify_owned_dm_node
@@ -1728,7 +1671,7 @@ insmod "$MODULE" async_prepare=1 submitter_prepare=0 ||
 	fail "swapz background codec-fault module reload rejected"
 OWN_MODULE=1
 UUID="SWAPZ-TEST-$TOKEN-codec-background"
-dmsetup create "$DMNAME" --uuid "$UUID" --table "0 32768 swapz $LOWER 0 64 0 2 0 1 0 2 2" ||
+dmsetup create "$DMNAME" --uuid "$UUID" --table "0 32768 swapz $LOWER 0 0 2 0" ||
 	fail "cannot create background codec-fault mapping"
 OWN_DM=1
 swapz_verify_owned_dm_node
@@ -1760,8 +1703,7 @@ timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" ||
 OWN_DM=0
 note "PASS_LOADED_CODEC_ERROR_PATHS=owners:3 injected:3 inline_lower_write_delta:$inline_codec_lower_delta submitter_lower_write_delta:$submitter_codec_lower_delta background_error_completions:$background_codec_errors"
 
-# ID69 packed placement is canonical. Reload the already-owned module without
-# any placement override, then prove the default path remains byte-exact and
+# Reload the already-owned module, then prove the default path is byte-exact and
 # generates no avoidable internal holes or hole-induced lower-run splits.
 rmmod dm_swapz || fail "cannot reload swapz for packed-placement smoke"
 OWN_MODULE=0
@@ -1771,7 +1713,7 @@ OWN_MODULE=1
 note "START_LOADED_PACKED_PLACEMENT"
 UUID="SWAPZ-TEST-$TOKEN-packed"
 dmsetup create "$DMNAME" --uuid "$UUID" \
-    --table "0 32768 swapz $LOWER 0 64 1 2 0 1 0" ||
+    --table "0 32768 swapz $LOWER" ||
     fail "cannot create packed-placement mapping"
 OWN_DM=1
 [[ "$(dmsetup info -c --noheadings -o uuid "$DMNAME" | tr -d '[:space:]')" == "$UUID" ]] ||
@@ -1780,7 +1722,6 @@ swapz_verify_owned_dm_node
 packed_before="$(dmsetup status "$DMNAME")"
 (( $(status_u64 "$packed_before" async_prepare) == 1 &&
    $(status_u64 "$packed_before" delta64_rescue) == 1 &&
-   $(status_u64 "$packed_before" packed_placement) == 1 &&
    $(status_u64 "$packed_before" failed) == 0 )) ||
 	fail "packed-placement/default-async canonical status invariant mismatch"
 timeout --signal=TERM --kill-after=5s 30s "$ORACLE" "/dev/mapper/$DMNAME" ||
@@ -1793,19 +1734,18 @@ packed_splits="$(status_u64 "$packed_after" run_splits_by_hole)" ||
     fail "packed-placement status lacks hole-split count"
 packed_failed="$(status_u64 "$packed_after" failed)" ||
     fail "packed-placement status lacks failure state"
-(( $(status_u64 "$packed_after" packed_placement) == 1 &&
-   packed_holes == 0 && packed_splits == 0 && packed_failed == 0 )) ||
+(( packed_holes == 0 && packed_splits == 0 && packed_failed == 0 )) ||
     fail "packed-placement smoke violated the zero-internal-hole invariant"
-note "PASS_LOADED_PACKED_PLACEMENT=enabled:1 verified_pages:128 holes:$packed_holes run_splits:$packed_splits failed:$packed_failed"
+note "PASS_LOADED_PACKED_PLACEMENT=verified_pages:128 holes:$packed_holes run_splits:$packed_splits failed:$packed_failed"
 timeout --signal=TERM --kill-after=2s 10s dmsetup remove --retry "$DMNAME" || fail "cannot remove packed-placement mapping"
 OWN_DM=0
 
-# The ordinary verify-after-write oracle uses synchronous lower I/O. Exercise
-# the separate published-ACK owner on the same newly owned timed RAM backing.
+# Exercise the separate published-ACK owner on the same newly owned timed RAM
+# backing.
 note "START_LOADED_COMPLETION_HANDOFF"
 UUID="SWAPZ-TEST-$TOKEN-completion"
 dmsetup create "$DMNAME" --uuid "$UUID" \
-    --table "0 32768 swapz $LOWER 0 64 0 2 0 1 0 2" ||
+    --table "0 32768 swapz $LOWER" ||
     fail "cannot create completion-handoff mapping"
 OWN_DM=1
 swapz_verify_owned_dm_node
@@ -1872,21 +1812,16 @@ OWN_DM=0
 # The preceding mapping independently proves a real published-ACK handoff and
 # safe suspend/drain. This fresh mapping isolates terminal lower-WRITE failure;
 # requiring another handoff here would make correctness depend on scheduling.
-# Handoffs are timing-dependent. Keep the ordinary no-fault probe above at the
-# product 64-record window, while this correctness-only fault mapping retains
-# the minimum handoff-capable four-record window and its deterministic
-# lower-attempt floor. Each 16,512-WRITE series has only eight known zero
-# elisions, so at most four records per lower run guarantees at least
-# ceil(16,504 / 4) = 4,126 lower WRITE attempts. Sixteen bounded passes therefore
-# guarantee 66,016 attempts, which reaches the latest supported test ordinal
-# 65,535. Any fault-session handoffs remain diagnostic only; native controlled
-# interleaving separately covers failure while an offloaded batch is delivered.
-completion_fault_window=4
-completion_fault_nth=65535
+# Each 16,512-WRITE series has only eight known zero elisions and one window
+# holds at most 64 records, so a pass makes at least ceil(16,504 / 64) = 258 lower
+# WRITE attempts and sixteen passes reach any ordinal up to 4,128. Any
+# fault-session handoffs are diagnostic only; native controlled interleaving
+# separately covers failure while an offloaded batch is delivered.
+completion_fault_nth=4096
 completion_fault_max_passes=16
 UUID="SWAPZ-TEST-$TOKEN-completionfault"
 dmsetup create "$DMNAME" --uuid "$UUID" \
-    --table "0 32768 swapz $LOWER 0 $completion_fault_window 0 2 0 1 $completion_fault_nth 2" ||
+    --table "0 32768 swapz $LOWER 0 $completion_fault_nth 0 0" ||
     fail "cannot create completion-handoff fault mapping"
 OWN_DM=1
 swapz_verify_owned_dm_node

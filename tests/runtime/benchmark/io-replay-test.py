@@ -772,71 +772,6 @@ class PairReplayContract(unittest.TestCase):
                 shutil.rmtree(plan)
         self.assertEqual(len(set(fixtures.values())), 3)
 
-    def test_representative_content_is_private_matched_and_analyzed(self):
-        import hashlib
-        import importlib.util
-        import shutil
-        import struct
-
-        spec = importlib.util.spec_from_file_location(
-            "swapz_fast_representative", SCRIPT.parents[2] / "tools/fast-test.py")
-        fast = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(fast)
-        fast.ANON_PAGE_ANALYZER = self.require_native_tool(
-            "anon-page-analyzer", "representative")
-
-        marker = b"PRIVATE_REPRESENTATIVE_PAGE_5d741fc2"
-        zero = bytes(PAGE)
-        same = bytes([0x6b]) * PAGE
-        counter = b"".join(struct.pack("<Q", 0x8317 + index)
-                            for index in range(PAGE // 8))
-        varied = marker + bytes((index * 47 + 31) & 0xff
-                                for index in range(PAGE - len(marker)))
-        sample_bytes = b"".join((zero, same, counter, varied) * 32)
-
-        with tempfile.TemporaryDirectory(prefix="swapz-page-sample-") as temp:
-            sample = Path(temp) / "pages.bin"
-            sample.write_bytes(sample_bytes)
-            sample.chmod(0o600)
-            try:
-                plan = fast.prepare_plan("representative", sample_path=sample,
-                                         plan_parent=self.fixture_root)
-            except ValueError as exc:
-                if "representative page protection unavailable" not in str(exc):
-                    raise
-                # CI frequently lacks sufficient RLIMIT_MEMLOCK even for the
-                # Python interpreter. This is an expected fail-closed BLOCKED,
-                # never authorization to run representative pages unprotected.
-                self.skipTest("representative plan BLOCKED: mlockall budget unavailable")
-            try:
-                fixture = (plan / "fixture.bin").read_bytes()
-                metadata_text = (plan / "fixture.json").read_text()
-                metadata = json.loads(metadata_text)
-                self.assertEqual(fixture, sample_bytes)
-                self.assertEqual(metadata["pages"], 128)
-                self.assertEqual(metadata["profile_pages"], {"representative": 128})
-                self.assertEqual(metadata["fixture_sha256"],
-                                 hashlib.sha256(sample_bytes).hexdigest())
-                self.assertEqual(metadata["offline_page_analysis"]["zero_pages"], 32)
-                self.assertEqual(
-                    metadata["offline_page_analysis"]["nonzero_same_filled_pages"], 32)
-                self.assertEqual(metadata["offline_page_analysis"]["pages"], 128)
-                self.assertNotIn(str(sample), metadata_text)
-                self.assertNotIn(marker.decode(), metadata_text)
-                for name in ("plan", "plan-write-qd4"):
-                    manifest = json.loads((plan / name / "manifest.json").read_text())
-                    self.assertEqual(manifest["fixture_sha256"],
-                                     metadata["fixture_sha256"])
-                    self.assertEqual(manifest["fixture_pages"], 128)
-            finally:
-                shutil.rmtree(plan)
-
-            symlink = Path(temp) / "sample-link"
-            symlink.symlink_to(sample)
-            with self.assertRaisesRegex(ValueError, "open representative page sample"):
-                fast.prepare_plan("representative", sample_path=symlink,
-                                  plan_parent=self.fixture_root)
-
     def test_long_mixed_development_plan_preserves_prefix_and_oracle(self):
         import hashlib
         import importlib.util
@@ -889,7 +824,7 @@ class PairReplayContract(unittest.TestCase):
             "swapz_fast_long_scope", SCRIPT.parents[2] / "tools/fast-test.py")
         fast = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(fast)
-        for scenario, extra in (("fast-w8", []), ("fast-stripes-w4", []),
+        for scenario, extra in (("fast-w8", []),
                                 ("fast-mixed", ["--calibration", "linear"])):
             parser_stderr = io.StringIO()
             with contextlib.redirect_stderr(parser_stderr), \
@@ -902,7 +837,7 @@ class PairReplayContract(unittest.TestCase):
                 self.assertEqual(error.exception.code, 2)
                 privileged.assert_not_called()
                 build.assert_not_called()
-            self.assertIn("MIXED_OPS=65536 requires ordinary mixed-only scenarios",
+            self.assertIn("MIXED_OPS=65536 requires mixed-only scenarios",
                           parser_stderr.getvalue())
 
     def test_host_cpu_boundaries_expose_contention_without_idle_inference(self):
@@ -1237,7 +1172,7 @@ class PairReplayContract(unittest.TestCase):
                 self.assertIn("executor startup", record["mixed_timed_scope"])
                 self.assertEqual(read["qualification"], "ROOTLESS_NO_PACK_PROOF")
                 self.assertEqual(read["logical_bytes"], 4194304)
-                self.assertIsNone(read["packed_close_delta"])
+                self.assertIsNone(read["packed_saved_blocks"])
                 for mode in ("sequential", "seeded_random"):
                     phase = read["passes"][mode]
                     self.assertEqual(phase["logical_bytes"], 4194304)
@@ -1350,16 +1285,6 @@ class PairReplayContract(unittest.TestCase):
                     measured["passes"]["seeded_random"]["verified_image_sha256"],
                     measured["logical_image_sha256"])
 
-    def test_id63_read_coalescing_uses_same_cold_cache_setup_in_both_arms(self):
-        loaded = (ROOT / "tests/tools/test-loaded.sh").read_text(
-            encoding="utf-8")
-        start = loaded.index("# ID63 adjacent distinct-extent confirmation")
-        end = loaded.index("# ID63 depth-one adjacent coalescing confirmation", start)
-        fast_ab = loaded[start:end]
-        self.assertIn("--invalidate-cache-on-write-admit 1", fast_ab)
-        self.assertEqual(fast_ab.count("--invalidate-cache-on-write-admit 1"), 1)
-        self.assertIn('--read-coalesce "$read_coalesce"', fast_ab)
-
     def test_timed_swapz_read_counters_fail_closed_and_skip_rootless(self):
         import importlib.util
         from unittest.mock import patch
@@ -1391,7 +1316,6 @@ class PairReplayContract(unittest.TestCase):
             "read_meta_copy_bytes": 0,
             "read_full_extent_reqs": 1,
             "read_full_cache_hits": 1,
-            "read_worker_cpu_ns": 1000,
         })
         after = dict(before)
         after.update({
@@ -1433,7 +1357,6 @@ class PairReplayContract(unittest.TestCase):
             "parallel_read_coalesce_skip_noncontig_slot": 4,
             "parallel_read_coalesce_skip_gap": 5,
             "parallel_read_coalesce_skip_other": 0,
-            "read_worker_cpu_ns": 101000,
         })
         result = subprocess.CompletedProcess(
             ["dmsetup"], 0, stdout="0 8192 swapz " +
@@ -1479,7 +1402,6 @@ class PairReplayContract(unittest.TestCase):
             measured["parallel_read_coalesce_skip_noncontig_slot"], 4)
         self.assertEqual(measured["parallel_read_coalesce_skip_gap"], 5)
         self.assertEqual(measured["parallel_read_coalesce_skip_other"], 0)
-        self.assertEqual(measured["read_worker_cpu_ns"], 100000)
         # Payload reads are valid with zero physical metadata requests:
         # descriptor authority is RAM-only even when full extents are read.
         # Independent legacy metadata telemetry must not bound payload reads.
@@ -1554,12 +1476,7 @@ class PairReplayContract(unittest.TestCase):
         before = {key: 0 for key in module.KERNEL_WRITE_FIELDS}
         before.update({
             "physical_write_reqs": 2,
-            "lz4_acceleration": 1,
-            "delta64_lz4_acceleration": 1,
-            "write_pipeline_depth": 1,
-            "pipeline_active_max": 0,
             "read_coalesce_max_blocks": 8,
-            "work_conserving_hand_records": 8,
             "submitter_prepare": 1,
             "submitter_prepare_lanes": 8,
             "submitter_prepare_active": 0,
@@ -1603,16 +1520,10 @@ class PairReplayContract(unittest.TestCase):
             "prep_worker_wall_ns": 40,
             "ordered_worker_cpu_ns": 100,
             "prep_worker_cpu_ns": 20,
-            "read_worker_cpu_ns": 10,
             "prep_wait_wall_ns": 10,
             "prep_lower_write_overlap_ns": 20,
             "windows": 1,
-            "close_pack_ready": 1,
-            "pack_close_tail_target": 1,
-            "pack_close_tail_target_le4": 1,
-            "pack_close_burst_target": 0,
-            "pack_close_service_dry": 0,
-            "retained_burst_target": 4,
+            "close_idle": 1,
             "prep_lower_write_samples": 2,
             "prep_lower_write_start_queued": 1,
             "prep_lower_write_start_nonempty": 1,
@@ -1664,42 +1575,16 @@ class PairReplayContract(unittest.TestCase):
             "prep_worker_wall_ns": 4040,
             "ordered_worker_cpu_ns": 30100,
             "prep_worker_cpu_ns": 2020,
-            "read_worker_cpu_ns": 1010,
             "prep_wait_wall_ns": 510,
             "prep_lower_write_overlap_ns": 5020,
-            "pipeline_read_bypass_skips": 4,
             "pipeline_finalize_wait_wall_ns": 9000,
             "k1_ready_wait_windows": 1,
             "k1_ready_wait_records": 8,
             "k1_ready_wait_wall_ns": 7000,
             "k1_ready_wait_max_records": 8,
-            "k1_ready_wait_pack_ready": 1,
+            "k1_ready_wait_full": 1,
             "windows": 4,
-            "close_pack_ready": 4,
-            "pack_close_tail_target": 2,
-            "pack_close_tail_target_le4": 2,
-            "pack_close_burst_target": 1,
-            "pack_close_service_dry": 1,
-            "pack_close_burst_admission": 1,
-            "pack_close_burst_worker": 0,
-            "pack_close_burst_target_5_8": 1,
-            "pack_close_burst_count_5_8": 1,
-            "pack_close_burst_overshoot": 0,
-            "pack_tail_samples": 3,
-            "pack_tail_zero_inflight": 1,
-            "pack_tail_zero_idle": 1,
-            "pack_tail_many_idle": 1,
-            "burst_target_grows": 1,
-            "burst_target_shrinks": 1,
-            "burst_shrink_inflight_zero_skips": 2,
-            "burst_shrink_after_inflight_zero": 1,
-            "burst_shrink_after_read_bypass": 0,
-            "burst_shrink_other": 0,
-            "burst_shrink_target_le8": 1,
-            "burst_shrink_target_9_32": 0,
-            "burst_shrink_target_gt32": 0,
-            "packed_early_commits": 2,
-            "retained_burst_target": 8,
+            "close_idle": 4,
             "prep_lower_write_samples": 7,
             "prep_lower_write_start_queued": 5,
             "prep_lower_write_start_nonempty": 4,
@@ -1708,25 +1593,6 @@ class PairReplayContract(unittest.TestCase):
             "write_wait_le1ms": 3,
             "write_wait_1to4ms": 3,
             "write_wait_gt4ms": 1,
-            "single_tail_deferrals": 4,
-            "single_tail_companions": 2,
-            "win1_deadline_deferred_tail": 0,
-            "win1_idle_deferred_tail": 0,
-            "single_tail_other_clears": 2,
-            "single_tail_comp_age_le250us": 1,
-            "single_tail_comp_age_251_500us": 1,
-            "single_tail_comp_age_501_1000us": 0,
-            "single_tail_comp_age_gt1000us": 0,
-            "single_tail_deadline_age_le250us": 0,
-            "single_tail_deadline_age_251_500us": 0,
-            "single_tail_deadline_age_501_1000us": 0,
-            "single_tail_deadline_age_gt1000us": 0,
-            "single_tail_comp_after_lower_done": 1,
-            "single_tail_comp_after_read_bypass": 1,
-            "single_tail_comp_after_both": 1,
-            "single_tail_deadline_after_lower_done": 0,
-            "single_tail_deadline_after_read_bypass": 0,
-            "single_tail_deadline_after_both": 0,
         })
         fake = subprocess.CompletedProcess(
             ["dmsetup"], 0, stdout="0 8192 swapz " +
@@ -1805,23 +1671,6 @@ class PairReplayContract(unittest.TestCase):
             module.kernel_write_delta(
                 submitter_disabled_before,
                 dict(submitter_disabled_after, submitter_prepare_claims=1))
-        for selected in (16, 64):
-            before_hand = dict(submitter_disabled_before,
-                               work_conserving_hand_records=selected)
-            hand_delta = module.kernel_write_delta(before_hand, before_hand)
-            self.assertEqual(hand_delta["work_conserving_hand_records"], selected)
-        for selected in (0, 9, 65):
-            with self.assertRaisesRegex(ValueError, "hand threshold"):
-                module.kernel_write_delta(
-                    dict(submitter_disabled_before,
-                         work_conserving_hand_records=selected),
-                    dict(submitter_disabled_before,
-                         work_conserving_hand_records=selected))
-        with self.assertRaisesRegex(ValueError, "hand threshold"):
-            module.kernel_write_delta(
-                submitter_disabled_before,
-                dict(submitter_disabled_before,
-                     work_conserving_hand_records=16))
         with self.assertRaisesRegex(ValueError, "disabled.*delta64"):
             module.kernel_write_delta(disabled_before,
                                       dict(disabled_after, delta64_wall_ns=1))
@@ -1879,35 +1728,11 @@ class PairReplayContract(unittest.TestCase):
         self.assertEqual(delta["prep_worker_wall_ns"], 4000)
         self.assertEqual(delta["ordered_worker_cpu_ns"], 30000)
         self.assertEqual(delta["prep_worker_cpu_ns"], 2000)
-        self.assertEqual(delta["read_worker_cpu_ns"], 1000)
         self.assertEqual(delta["engine_prehashed_records"], 100)
         self.assertEqual(delta["batch_snapshot_crc_wall_ns"], 250000)
         self.assertEqual(delta["batch_pause_crc_wall_ns"], 100000)
         self.assertEqual(delta["batch_resume_crc_wall_ns"], 150000)
-        self.assertEqual(delta["retained_burst_target"], 8)
         self.assertEqual(delta["windows"], 3)
-        self.assertEqual(delta["close_pack_ready"], 3)
-        self.assertEqual(delta["pack_close_tail_target"], 1)
-        self.assertEqual(delta["pack_close_tail_target_le4"], 1)
-        self.assertEqual(delta["pack_close_burst_target"], 1)
-        self.assertEqual(delta["pack_close_service_dry"], 1)
-        self.assertEqual(delta["pack_close_burst_admission"], 1)
-        self.assertEqual(delta["pack_close_burst_worker"], 0)
-        self.assertEqual(delta["pack_close_burst_target_5_8"], 1)
-        self.assertEqual(delta["pack_close_burst_count_5_8"], 1)
-        self.assertEqual(delta["pack_tail_samples"], 3)
-        self.assertEqual(delta["pack_tail_zero_inflight"], 1)
-        self.assertEqual(delta["pack_tail_zero_idle"], 1)
-        self.assertEqual(delta["pack_tail_many_idle"], 1)
-        self.assertEqual(delta["burst_target_grows"], 1)
-        self.assertEqual(delta["burst_target_shrinks"], 1)
-        self.assertEqual(delta["burst_shrink_inflight_zero_skips"], 2)
-        self.assertEqual(delta["burst_shrink_after_inflight_zero"], 1)
-        self.assertEqual(delta["burst_shrink_after_read_bypass"], 0)
-        self.assertEqual(delta["burst_shrink_other"], 0)
-        self.assertEqual(delta["burst_shrink_target_le8"], 1)
-        self.assertEqual(delta["burst_shrink_target_9_32"], 0)
-        self.assertEqual(delta["burst_shrink_target_gt32"], 0)
         self.assertEqual(delta["prep_crc_wall_ns"], 500)
         self.assertEqual(delta["ordered_crc_wall_ns"], 700)
         self.assertEqual(delta["engine_publish_crc_wall_ns"], 1000)
@@ -1919,18 +1744,11 @@ class PairReplayContract(unittest.TestCase):
         self.assertEqual(delta["prep_lower_write_end_nonempty"], 2)
         self.assertEqual(delta["prep_wait_wall_ns"], 500)
         self.assertEqual(delta["prep_lower_write_overlap_ns"], 5000)
-        self.assertEqual(delta["pipeline_read_bypass_skips"], 4)
         self.assertEqual(delta["pipeline_finalize_wait_wall_ns"], 9000)
         self.assertEqual(delta["k1_ready_wait_windows"], 1)
         self.assertEqual(delta["k1_ready_wait_records"], 8)
         self.assertEqual(delta["k1_ready_wait_wall_ns"], 7000)
-        self.assertEqual(delta["k1_ready_wait_pack_ready"], 1)
-        self.assertEqual(delta["single_tail_deferrals"], 4)
-        self.assertEqual(delta["single_tail_companions"], 2)
-        self.assertEqual(delta["single_tail_other_clears"], 2)
-        self.assertEqual(delta["single_tail_comp_age_le250us"], 1)
-        self.assertEqual(delta["single_tail_comp_age_251_500us"], 1)
-        self.assertEqual(delta["single_tail_comp_after_both"], 1)
+        self.assertEqual(delta["k1_ready_wait_full"], 1)
 
         with self.assertRaisesRegex(ValueError, "reset"):
             module.kernel_write_delta(after, before)
@@ -1952,46 +1770,15 @@ class PairReplayContract(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "queue attribution"):
             module.kernel_write_delta(
                 before, dict(after, prep_lower_write_start_nonempty=8))
-        with self.assertRaisesRegex(ValueError, "deferred singleton"):
-            module.kernel_write_delta(
-                before, dict(after, single_tail_companions=1))
-        with self.assertRaisesRegex(ValueError, "deferred singleton"):
-            module.kernel_write_delta(
-                before, dict(after, win1_deadline_deferred_tail=2))
-        with self.assertRaisesRegex(ValueError, "companion age"):
-            module.kernel_write_delta(
-                before, dict(after, single_tail_comp_age_le250us=2))
-        with self.assertRaisesRegex(ValueError, "service attribution"):
-            module.kernel_write_delta(
-                before, dict(after, single_tail_comp_after_both=2))
-        with self.assertRaisesRegex(ValueError, "PACK_READY"):
-            module.kernel_write_delta(
-                before, dict(after, pack_close_burst_target=2))
-        with self.assertRaisesRegex(ValueError, "burst-target"):
-            module.kernel_write_delta(
-                before, dict(after, pack_close_burst_worker=1))
-        with self.assertRaisesRegex(ValueError, "tail-sample"):
-            module.kernel_write_delta(
-                before, dict(after, pack_tail_zero_idle=2))
-        with self.assertRaisesRegex(ValueError, "burst-shrink"):
-            module.kernel_write_delta(
-                before, dict(after, burst_shrink_after_inflight_zero=0))
         with self.assertRaisesRegex(ValueError, "K=1/post-lower"):
             module.kernel_write_delta(
                 before, dict(after, k1_ready_wait_full=2))
-        with self.assertRaisesRegex(ValueError, "upper-tail"):
-            module.kernel_write_delta(
-                before, dict(after, single_tail_comp_age_251_500us=0,
-                             single_tail_comp_age_gt1000us=1))
-        with self.assertRaisesRegex(ValueError, "retained burst target"):
-            module.kernel_write_delta(
-                before, dict(after, retained_burst_target=0))
         with self.assertRaisesRegex(ValueError, "READ coalescing cap"):
             module.kernel_write_delta(
                 before, dict(after, read_coalesce_max_blocks=4))
         with self.assertRaisesRegex(ValueError, "close-reason"):
             module.kernel_write_delta(
-                before, dict(after, close_idle=1))
+                before, dict(after, close_idle=5))
         with self.assertRaisesRegex(ValueError, "incomplete"):
             module.kernel_write_delta(None, after)
         with patch.object(module.subprocess, "run",
@@ -2099,64 +1886,58 @@ class PairReplayContract(unittest.TestCase):
             original_manifest = json.loads((plan / "manifest.json").read_text())
             rows = [json.loads(line) for line in
                     (plan / "trace.jsonl").read_text().splitlines()]
-            def check_stride(case):
-                stride, offset = case
-                initial = [(page * stride + offset) % len(pages)
-                           for page in range(64)]
-                final = initial.copy()
-                for row in rows:
-                    final[row["page"]] = row["fixture"]
-                before_digest = hashlib.sha256(b"".join(
-                    pages[index] for index in initial)).hexdigest()
-                after_digest = hashlib.sha256(b"".join(
-                    pages[index] for index in final)).hexdigest()
-                manifest = dict(
-                    original_manifest,
-                    prefill_fixture_stride=stride,
-                    prefill_fixture_offset=offset,
-                    prefill_sha256=before_digest,
-                    expected_post_sha256=after_digest)
-                manifest_path = root / f"manifest-{stride}.json"
-                manifest_path.write_text(json.dumps(manifest))
-                reports = []
-                for native_prefill in (False, True):
-                    label = "native" if native_prefill else "python"
-                    target = root / f"swapz-replay-prefill-{stride}-{label}.bin"
-                    with target.open("wb") as handle:
-                        handle.truncate(64 * PAGE)
-                    result = root / f"result-{stride}-{label}.json"
-                    opts = ("--native-prefill",) if native_prefill else ()
-                    self.run_cmd(
-                        "run", "--fixture", fixture,
-                        "--trace", plan / "trace.jsonl",
-                        "--manifest", manifest_path,
-                        "--device", target, "--candidate", "off",
-                        "--source-sha", "rootless-no-module",
-                        "--regular-file-test", "--native-replay",
-                        "--result", result, *opts)
-                    report = json.loads(result.read_text())
-                    self.assertEqual(report["verdict"], "PASS")
-                    self.assertEqual(
-                        report["prefill_engine"],
-                        "native-c-opt-in" if native_prefill else "python")
-                    self.assertIsInstance(report["prefill_wall_s"], float)
-                    self.assertGreaterEqual(report["prefill_wall_s"], 0.0)
-                    self.assertLess(report["prefill_wall_s"], 600.0)
-                    self.assertEqual(report["prefill_sha256"], before_digest)
-                    self.assertEqual(report["verified_post_sha256"], after_digest)
-                    self.assertEqual(
-                        hashlib.sha256(target.read_bytes()).hexdigest(),
-                        after_digest)
-                    reports.append(report)
-                for field in (
-                        "fixture_sha256", "trace_sha256",
-                        "write_payload_stream_sha256", "prefill_sha256",
-                        "expected_post_sha256", "verified_post_sha256",
-                        "write_ops", "read_ops"):
-                    self.assertEqual(reports[0][field], reports[1][field])
-            self.check_independent_cases(((1, 0), (2, 1), (17, 3)), check_stride, "stride_offset")
+            initial = [page % len(pages) for page in range(64)]
+            final = initial.copy()
+            for row in rows:
+                final[row["page"]] = row["fixture"]
+            before_digest = hashlib.sha256(b"".join(
+                pages[index] for index in initial)).hexdigest()
+            after_digest = hashlib.sha256(b"".join(
+                pages[index] for index in final)).hexdigest()
+            manifest = dict(
+                original_manifest,
+                prefill_sha256=before_digest,
+                expected_post_sha256=after_digest)
+            manifest_path = root / "manifest-prefill.json"
+            manifest_path.write_text(json.dumps(manifest))
+            reports = []
+            for native_prefill in (False, True):
+                label = "native" if native_prefill else "python"
+                target = root / f"swapz-replay-prefill-{label}.bin"
+                with target.open("wb") as handle:
+                    handle.truncate(64 * PAGE)
+                result = root / f"result-{label}.json"
+                opts = ("--native-prefill",) if native_prefill else ()
+                self.run_cmd(
+                    "run", "--fixture", fixture,
+                    "--trace", plan / "trace.jsonl",
+                    "--manifest", manifest_path,
+                    "--device", target, "--candidate", "off",
+                    "--source-sha", "rootless-no-module",
+                    "--regular-file-test", "--native-replay",
+                    "--result", result, *opts)
+                report = json.loads(result.read_text())
+                self.assertEqual(report["verdict"], "PASS")
+                self.assertEqual(
+                    report["prefill_engine"],
+                    "native-c-opt-in" if native_prefill else "python")
+                self.assertIsInstance(report["prefill_wall_s"], float)
+                self.assertGreaterEqual(report["prefill_wall_s"], 0.0)
+                self.assertLess(report["prefill_wall_s"], 600.0)
+                self.assertEqual(report["prefill_sha256"], before_digest)
+                self.assertEqual(report["verified_post_sha256"], after_digest)
+                self.assertEqual(
+                    hashlib.sha256(target.read_bytes()).hexdigest(),
+                    after_digest)
+                reports.append(report)
+            for field in (
+                    "fixture_sha256", "trace_sha256",
+                    "write_payload_stream_sha256", "prefill_sha256",
+                    "expected_post_sha256", "verified_post_sha256",
+                    "write_ops", "read_ops"):
+                self.assertEqual(reports[0][field], reports[1][field])
 
-            target = root / "swapz-replay-prefill-1-native.bin"
+            target = root / "swapz-replay-prefill-native.bin"
             forbidden = root / "forbidden-result.json"
             rejected = self.run_cmd(
                 "run", "--fixture", fixture,
@@ -2195,7 +1976,7 @@ class PairReplayContract(unittest.TestCase):
             with fixture.open("rb") as source, target.open("rb") as readonly:
                 command = [
                     str(native), "prefill", str(readonly.fileno()),
-                    str(source.fileno()), "64", "1", "0",
+                    str(source.fileno()), "64",
                 ]
                 failed = subprocess.run(
                     command, pass_fds=(readonly.fileno(), source.fileno()),
@@ -2204,104 +1985,11 @@ class PairReplayContract(unittest.TestCase):
                 self.assertIn("short prefill WRITE", failed.stderr)
                 self.assertNotIn("PREFILL_VERIFIED", failed.stdout)
                 bad_geometry = subprocess.run(
-                    command[:-2] + ["0", "0"],
+                    command[:-1] + ["0"],
                     pass_fds=(readonly.fileno(), source.fileno()),
                     capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
                 self.assertNotEqual(bad_geometry.returncode, 0)
                 self.assertNotIn("PREFILL_VERIFIED", bad_geometry.stdout)
-
-    def test_prefill_mapping_cached_per_arm_preserves_all_page_oracles(self):
-        # READs and WRITEs must use the same validated stride/offset while
-        # avoiding a per-page manifest lookup or extra indices allocation.
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            fixture_pages = [
-                bytes((index * 17 + offset) % 256 for offset in range(PAGE))
-                for index in range(7)
-            ]
-            fixture = root / "fixture.bin"
-            fixture.write_bytes(b"".join(fixture_pages))
-            plan = root / "plan"
-            self.run_cmd(
-                "prepare", "--fixture", fixture, "--output-dir", plan,
-                "--qd", 4, "--logical-pages", 64, "--writer-pages", 16,
-                "--reader-start", 32, "--reader-pages", 16,
-                "--warmup-ops", 8, "--measure-ops", 32,
-                "--read-pct", 0, "--iops", 0)
-            original_manifest = json.loads(
-                (plan / "manifest.json").read_text())
-            events = [
-                json.loads(line) for line in
-                (plan / "trace.jsonl").read_text().splitlines()
-            ]
-            def check_stride(case):
-                stride, offset = case
-                initial = [
-                    (page * stride + offset) % len(fixture_pages)
-                    for page in range(64)
-                ]
-                final = initial.copy()
-                for event in events:
-                    self.assertEqual(event["op"], "W")
-                    final[event["page"]] = event["fixture"]
-                prefill_hash = hashlib.sha256(b"".join(
-                    fixture_pages[index] for index in initial)).hexdigest()
-                final_hash = hashlib.sha256(b"".join(
-                    fixture_pages[index] for index in final)).hexdigest()
-                manifest = dict(
-                    original_manifest,
-                    prefill_fixture_stride=stride,
-                    prefill_fixture_offset=offset,
-                    prefill_sha256=prefill_hash,
-                    expected_post_sha256=final_hash,
-                )
-                custom_manifest = root / f"manifest-{stride}.json"
-                custom_manifest.write_text(json.dumps(manifest))
-                device = root / f"swapz-replay-stride-{stride}.bin"
-                with device.open("wb") as handle:
-                    handle.truncate(64 * PAGE)
-                result = root / f"result-{stride}.json"
-                self.run_cmd(
-                    "run", "--fixture", fixture,
-                    "--trace", plan / "trace.jsonl",
-                    "--manifest", custom_manifest,
-                    "--device", device, "--candidate", "off",
-                    "--source-sha", "rootless-no-module",
-                    "--regular-file-test", "--result", result)
-                report = json.loads(result.read_text())
-                self.assertEqual(report["verdict"], "PASS")
-                self.assertEqual(report["prefill_sha256"], prefill_hash)
-                self.assertEqual(report["verified_post_sha256"], final_hash)
-                self.assertEqual(
-                    hashlib.sha256(device.read_bytes()).hexdigest(),
-                    final_hash)
-            self.check_independent_cases(((1, 0), (2, 1), (17, 3), (33, 32)),
-                                         check_stride, "stride_offset")
-
-            for invalid_stride, invalid_offset in ((2, 2), (0, 0), ("2", 1)):
-                with self.subTest(invalid=(invalid_stride, invalid_offset)):
-                    invalid = dict(
-                        original_manifest,
-                        prefill_fixture_stride=invalid_stride,
-                        prefill_fixture_offset=invalid_offset,
-                    )
-                    invalid_file = root / "invalid-manifest.json"
-                    invalid_file.write_text(json.dumps(invalid))
-                    forbidden = root / "forbidden-result.json"
-                    rejected = self.run_cmd(
-                        "run", "--fixture", fixture,
-                        "--trace", plan / "trace.jsonl",
-                        "--manifest", invalid_file,
-                        "--device", root / "swapz-replay-stride-1.bin",
-                        "--candidate", "off",
-                        "--source-sha", "rootless-no-module",
-                        "--regular-file-test", "--result", forbidden,
-                        success=False)
-                    self.assertIn("invalid striped prefill mapping",
-                                  rejected.stderr)
-                    self.assertNotIn("BENCH_IO_PHASE=off:prefill",
-                                     rejected.stderr)
-                    self.assertFalse(forbidden.exists())
 
     def test_preparation_fixture_single_pass_hash_matches_exact_bytes(self):
         import runpy
@@ -2384,11 +2072,6 @@ class PairReplayContract(unittest.TestCase):
             ("mixed-persistent-qd32", 32, 25, "disjoint",
              ("--mixed-lanes", "persistent"), (
                 "4791ee73ce7247fd089106946e9225a344d963d705c58b9e545ae8654a97e120",
-                "61d597d68a081b95016d5696b36bf8a28f50b1d38ac72ce9c6f9537f88423ea2",
-                "5ee4a922a9ad394da87011f2d9effd604f0f278843a1845eb0e073cf959080cb")),
-            ("mixed-stripe-qd32", 32, 25, "disjoint",
-             ("--mixed-lanes", "persistent", "--stripe-partitionable"), (
-                "bf7f0501d0d3ac55b22184d776a0b12d1a6524bf3aec77485f7224aded87928c",
                 "61d597d68a081b95016d5696b36bf8a28f50b1d38ac72ce9c6f9537f88423ea2",
                 "5ee4a922a9ad394da87011f2d9effd604f0f278843a1845eb0e073cf959080cb")),
         )
@@ -2676,20 +2359,13 @@ class PairReplayContract(unittest.TestCase):
         spec.loader.exec_module(module)
         lower = "251:7"
         name = "nullb-swapz-0123456789abcdef"
-        tokens = f"0 32768 swapz {lower} 0 64 0 2 0 1 0 0"
-        self.assertEqual(module.validate_swapz_table(tokens, 4096, lower, name)["window"], 64)
-        self.assertEqual(module.validate_swapz_table(tokens, 4096, lower, name)["retain_ms"], 0)
-        retained = tokens.rsplit(" ", 1)[0] + " 2"
-        self.assertEqual(module.validate_swapz_table(
-            retained, 4096, lower, name
-        )["retain_ms"], 2)
+        tokens = f"0 32768 swapz {lower}"
+        module.validate_swapz_table(tokens, 4096, lower, name)
         fake_block = SimpleNamespace(st_mode=__import__("stat").S_IFBLK,
                                      st_rdev=os.makedev(251, 7))
         with patch.object(module.Path, "stat", return_value=fake_block):
-            path_table = tokens.replace(lower, "/dev/" + name)
-            self.assertEqual(module.validate_swapz_table(
-                path_table, 4096, lower, name
-            )["lower_bulk"], 1)
+            module.validate_swapz_table(
+                tokens.replace(lower, "/dev/" + name), 4096, lower, name)
         for broken in (
             tokens.replace("251:7", "251:8"),
             tokens.replace("251:7", "/dev/sda1"),
@@ -2697,16 +2373,14 @@ class PairReplayContract(unittest.TestCase):
             tokens.replace("swapz", "linear"),
             tokens + "\n" + tokens,
             tokens + " 0",
-            tokens.rsplit(" ", 1)[0] + " 5",
-            tokens.rsplit(" ", 1)[0] + " -1",
-            tokens.replace(" 0 64 0 2 0 1 0 0", " 0 64 0 2 1 1 0 0"),
-            tokens.replace(" 0 64 0 2 0 1 0 0", " 0 64 0 2 0 1 1 0"),
-            tokens.replace(" 0 64 0 2 0 1 0 0", " 0 64 0 2 0 3 0 0"),
+            tokens + " 0 1 0 0",
+            tokens + " 0 0 0 1",
         ):
             with self.subTest(table=broken), self.assertRaises(ValueError):
                 module.validate_swapz_table(broken, 4096, lower, name)
 
     def test_loaded_pair_qualification_requires_distinct_backing_and_rate(self):
+        """A loaded pair uses two separate devices of the same rate."""
         import contextlib
         import importlib.util
         import io
@@ -2873,13 +2547,12 @@ class PairReplayContract(unittest.TestCase):
             evidence["final_live_nonzero_same_filled_pages"],
             sum(page == repeated for page in latest))
 
-        # The optimization must not newly inspect an unused invalid fixture
-        # slot or move its size error ahead of the original active oracle.
+        # An unused invalid fixture slot is not inspected.
         with mock.patch.object(
                 module, "nonzero_same_filled_page",
                 wraps=module.nonzero_same_filled_page) as classification:
             unused = module.workload_opportunity(
-                [], [repeated, b"short"], 1, prefill_indices=[0])
+                [], [repeated, b"short"], 1)
         self.assertEqual(classification.call_count, 1)
         self.assertEqual(unused["final_live_nonzero_same_filled_pages"], 1)
 
@@ -2896,8 +2569,7 @@ class PairReplayContract(unittest.TestCase):
             bytes((index * 71 + 19) % 256 for index in range(PAGE)),
         ]
         logical_pages = 64
-        prefill = [(index * 5 + 1) % len(pages)
-                   for index in range(logical_pages)]
+        prefill = [index % len(pages) for index in range(logical_pages)]
         generator = random.Random(0x51A0A9)
         events = [
             {"op": "W" if index % 5 else "R",
@@ -2954,11 +2626,7 @@ class PairReplayContract(unittest.TestCase):
             }
 
         expected = reference()
-        self.assertEqual(
-            opportunity(events, pages, logical_pages, prefill), expected)
-        self.assertEqual(
-            opportunity(events, pages, logical_pages,
-                        list(prefill)), expected)
+        self.assertEqual(opportunity(events, pages, logical_pages), expected)
 
         # Force the hot WRITE path to repeat fixture slots many times, and
         # count full-byte hashes. Once a slot is resolved, no full-page hash
@@ -2971,21 +2639,21 @@ class PairReplayContract(unittest.TestCase):
                 return super().__hash__()
 
         counted_pages = [CountedPage(page) for page in pages]
-        result = opportunity(events, counted_pages, logical_pages, prefill)
+        result = opportunity(events, counted_pages, logical_pages)
         self.assertEqual(result, expected)
         self.assertLessEqual(hash_calls[0], 4 * len(counted_pages))
 
         # Unused malformed fixture slots must remain unevaluated. An active
         # invalid 4KiB classification still fails with the original reason.
         self.assertEqual(
-            opportunity([], [repeated_a, b"short"], 1, [0])[
+            opportunity([], [repeated_a, b"short"], 1)[
                 "final_live_nonzero_same_filled_pages"], 1)
         with self.assertRaisesRegex(
                 ValueError, "opportunity analysis requires complete pages"):
             opportunity(
                 [{"op": "W", "phase": "measure",
                   "page": 0, "fixture": 1}],
-                [repeated_a, b"short"], 1, [0])
+                [repeated_a, b"short"], 1)
 
     def test_throughput_invalid_times_counts_and_lower_sectors_fail_closed(self):
         import importlib.util
@@ -3512,216 +3180,12 @@ class PairReplayContract(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "mixed-lane ownership"):
                     replay["check_plan"](bad_path, {**manifest, "trace_sha256": replay["sha"](data)}, 16)
 
-    def test_stripe_partitionable_mixed_plan_and_prefill_mapping(self):
-        import runpy
-        replay = runpy.run_path(str(SCRIPT))
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            fixture = root / "fixture.bin"
-            fixture.write_bytes(b"".join(bytes([i + 1]) * PAGE for i in range(16)))
-            plan = root / "plan"
-            self.run_cmd(
-                "prepare", "--fixture", fixture, "--output-dir", plan,
-                "--qd", 4, "--logical-pages", 64, "--writer-pages", 16,
-                "--reader-start", 32, "--reader-pages", 16,
-                "--warmup-ops", 8, "--measure-ops", 32, "--read-pct", 50,
-                "--iops", 0, "--mixed-lanes", "persistent",
-                "--stripe-partitionable")
-            manifest = json.loads((plan / "manifest.json").read_text())
-            rows = [json.loads(line) for line in
-                    (plan / "trace.jsonl").read_text().splitlines()]
-            self.assertTrue(manifest["stripe_partitionable"])
-            self.assertTrue(all(row["page"] % 4 == row["lane"] for row in rows))
-            child = {**manifest, "prefill_fixture_stride": 2,
-                     "prefill_fixture_offset": 1}
-            self.assertEqual(replay["prefill_fixture_index"](child, 3, 16), 7)
-            child["prefill_fixture_offset"] = 2
-            with self.assertRaisesRegex(ValueError, "striped prefill"):
-                replay["prefill_fixture_index"](child, 3, 16)
-
-    def test_external_start_gate_uses_private_owned_directory(self):
-        import runpy
-        import threading
-        import time
-        replay = runpy.run_path(str(SCRIPT))
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            root.chmod(0o700)
-            ready = root / "ready"
-            start = root / "start"
-
-            def release():
-                time.sleep(0.02)
-                start.write_text("GO\n")
-
-            worker = threading.Thread(target=release)
-            worker.start()
-            try:
-                replay["wait_for_external_start_gate"](ready, start)
-            finally:
-                worker.join()
-            self.assertEqual(ready.read_text(), "READY\n")
-            open_dir = root / "open"
-            open_dir.mkdir(mode=0o755)
-            open_dir.chmod(0o755)
-            with self.assertRaisesRegex(ValueError, "private and owned"):
-                replay["wait_for_external_start_gate"](
-                    open_dir / "ready", open_dir / "start")
-
-    def test_striped_helper_targets_satisfy_replay_owned_checks(self):
-        """The loaded swapz arm validates UUID shape and exact mapped size.
-
-        CI cannot run the privileged striped helper, so pin the helper's
-        mapper contract against the replay's own validators instead.
-        """
-        import re
-        import runpy
-        replay = runpy.run_path(str(SCRIPT))
-        source = SCRIPT.read_text()
-        helper = (SCRIPT.parents[2] / "tools/benchmark-striped-owned.sh").read_text()
-        uuid_pattern = re.search(
-            r're\.fullmatch\(\s*r"(SWAPZ-TEST-[^"]+)",\s*args\.expected_dm_uuid',
-            source).group(1)
-        template = re.search(r'^\s*uuid="([^"]+)"', helper, re.M).group(1)
-        self.assertIsNotNone(re.fullmatch(
-            uuid_pattern, template.replace("$token", "0123456789abcdef")))
-        self.assertNotIn("0 8192 swapz", helper)
-        table = re.search(r'^\s*table="([^"]+)"', helper, re.M).group(1)
-        self.assertTrue(table.startswith("0 $STRIPE_SECTORS swapz "))
-        self.assertIn('["logical_pages"]', helper)
-        # The replay's own table validator accepts one stripe of each count.
-        for stripes in (1, 2, 4):
-            pages = 1024 // stripes
-            row = table.replace("$STRIPE_SECTORS", str(pages * 8)).replace(
-                "${LOWERS[lower_index]}", "251:7")
-            replay["validate_swapz_table"](row, pages, "251:7", "nullb7")
-
-    def test_external_start_gate_follows_all_pre_measurement_work(self):
-        import ast
-        tree = ast.parse(SCRIPT.read_text())
-        body = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
-                    and node.name == "run_native_replay")
-        calls = [node.func.id if isinstance(node.func, ast.Name) else
-                 node.func.attr for node in ast.walk(body)
-                 if isinstance(node, ast.Call) and
-                 isinstance(node.func, (ast.Name, ast.Attribute))]
-        lines = {name: min(node.lineno for node in ast.walk(body)
-                           if isinstance(node, ast.Call) and
-                           getattr(node.func, "id", getattr(node.func, "attr", None)) == name)
-                 for name in ("wait_for_external_start_gate",
-                              "kernel_write_profile_epoch",
-                              "kernel_write_snapshot", "kernel_read_snapshot",
-                              "host_cpu_snapshot", "begin")}
-        self.assertEqual(calls.count("wait_for_external_start_gate"), 1)
-        for earlier in ("kernel_write_profile_epoch", "kernel_write_snapshot",
-                        "kernel_read_snapshot", "host_cpu_snapshot"):
-            self.assertLess(lines[earlier], lines["wait_for_external_start_gate"])
-        self.assertLess(lines["wait_for_external_start_gate"], lines["begin"])
-
-    def test_fast_striped_plan_split_reconstructs_parent_trace(self):
-        import importlib.util
-        import runpy
-        replay = runpy.run_path(str(SCRIPT))
-        spec = importlib.util.spec_from_file_location(
-            "swapz_striped_fast", SCRIPT.parents[2] / "tools/fast-test.py")
-        fast = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(fast)
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            fixture = root / "fixture.bin"
-            fixture.write_bytes(b"".join(bytes([i + 1]) * PAGE for i in range(16)))
-            base = root / "plan-striped-base"
-            self.run_cmd(
-                "prepare", "--fixture", fixture, "--output-dir", base,
-                "--qd", 32, "--logical-pages", 128, "--writer-pages", 64,
-                "--reader-start", 64, "--reader-pages", 64,
-                "--warmup-ops", 64, "--measure-ops", 128, "--read-pct", 50,
-                "--iops", 0, "--mixed-lanes", "persistent",
-                "--stripe-partitionable")
-            fast.prepare_striped_plans(root, (1, 2, 4))
-            parent = [json.loads(line) for line in
-                      (base / "trace.jsonl").read_text().splitlines()]
-            parent_projection = sorted(
-                (row["wave"], row["lane"], row["op"], row["page"],
-                 row["fixture"], row["phase"]) for row in parent)
-            for stripe_count in (1, 2, 4):
-                rebuilt = []
-                total_ops = 0
-                for stripe_index in range(stripe_count):
-                    child_dir = root / f"striped-{stripe_count}" / f"stripe-{stripe_index}"
-                    manifest = json.loads((child_dir / "manifest.json").read_text())
-                    child, _ = replay["check_plan"](
-                        child_dir / "trace.jsonl", manifest, 16)
-                    total_ops += len(child)
-                    rebuilt.extend(
-                        (row["wave"], row["lane"] * stripe_count + stripe_index,
-                         row["op"], row["page"] * stripe_count + stripe_index,
-                         row["fixture"], row["phase"]) for row in child)
-                self.assertEqual(total_ops, len(parent))
-                self.assertEqual(sorted(rebuilt), parent_projection)
-
-    def test_fast_striped_sustained_write_conserves_every_operation(self):
-        import importlib.util
-        import runpy
-        replay = runpy.run_path(str(SCRIPT))
-        spec = importlib.util.spec_from_file_location(
-            "swapz_striped_write_fast", SCRIPT.parents[2] / "tools/fast-test.py")
-        fast = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(fast)
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            fixture = root / "fixture.bin"
-            fixture.write_bytes(b"".join(bytes([i + 1]) * PAGE for i in range(16)))
-            for qd in (4, 8):
-                workload = f"write-q{qd}"
-                base = root / f"plan-striped-write-qd{qd}"
-                self.run_cmd(
-                    "prepare", "--fixture", fixture, "--output-dir", base,
-                    "--qd", qd, "--logical-pages", 128, "--writer-pages", 64,
-                    "--reader-start", 64, "--reader-pages", 64,
-                    "--warmup-ops", 64, "--measure-ops", 128, "--read-pct", 0,
-                    "--iops", 0, "--sustained-write", "--stripe-partitionable")
-                fast.prepare_striped_plans(root, (1, 2, 4), workload)
-                parent = [json.loads(line) for line in
-                          (base / "trace.jsonl").read_text().splitlines()]
-                projection = sorted(
-                    (row["wave"], row["lane"], row["op"], row["page"],
-                     row["fixture"], row["phase"]) for row in parent)
-                for stripe_count in (1, 2, 4):
-                    rebuilt = []
-                    for stripe_index in range(stripe_count):
-                        child_dir = (root / f"striped-{workload}-{stripe_count}" /
-                                     f"stripe-{stripe_index}")
-                        manifest = json.loads(
-                            (child_dir / "manifest.json").read_text())
-                        self.assertEqual(manifest["qd"], qd // stripe_count)
-                        self.assertEqual(manifest["replay_mode"], "persistent-write")
-                        self.assertEqual(manifest["read_pct"], 0)
-                        child, _ = replay["check_plan"](
-                            child_dir / "trace.jsonl", manifest, 16)
-                        rebuilt.extend(
-                            (row["wave"], row["lane"] * stripe_count + stripe_index,
-                             row["op"], row["page"] * stripe_count + stripe_index,
-                             row["fixture"], row["phase"]) for row in child)
-                    self.assertEqual(sorted(rebuilt), projection)
-                    self.assertEqual(len(rebuilt), len(parent))
-                    self.assertTrue(all(row[2] == "W" for row in rebuilt))
-                invalid = dict(json.loads((base / "manifest.json").read_text()))
-                invalid["replay_mode"] = "qd-waves"
-                with self.assertRaisesRegex(ValueError, "stripe-partitionable manifest"):
-                    replay["check_plan"](base / "trace.jsonl", invalid, 16)
-
     def test_fast_submitter_switch_is_explicit_development_only(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location(
             "swapz_submitter_fast", SCRIPT.parents[2] / "tools/fast-test.py")
         fast = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(fast)
-        self.assertEqual(fast.striped_scenario("fast-stripes-w4"),
-                         ("fast", "write-q4"))
-        self.assertEqual(fast.striped_scenario("fast-stripes-w8"),
-                         ("fast", "write-q8"))
-        self.assertIsNone(fast.striped_scenario("fast-stripes-w32"))
         arguments = fast.scenario_arguments(
             "fast-w4", "/plan", submitter_prepare=0)
         self.assertEqual(
@@ -3729,14 +3193,6 @@ class PairReplayContract(unittest.TestCase):
                              "--shared-plan", "/plan"])
         self.assertNotIn("--submitter-prepare", fast.scenario_arguments(
             "fast-w4", "/plan"))
-        self.assertEqual(fast.STRIPED_WRITE_QDS, (4, 8))
-        hand = fast.scenario_arguments("fast-w32", "/plan",
-                                       submitter_prepare=0, hand_records=16)
-        self.assertEqual(
-            hand[-7:], ["--async-prepare", "--submitter-prepare", "0",
-                        "--hand-records", "16", "--shared-plan", "/plan"])
-        self.assertNotIn("--hand-records", fast.scenario_arguments(
-            "fast-w32", "/plan"))
         arms = {
             "off": {
                 "throughput_mbps": {
@@ -3766,7 +3222,6 @@ class PairReplayContract(unittest.TestCase):
                 "seconds": 1.0,
                 "kernel_write_path": {
                     "windows": 390,
-                    "work_conserving_hand_records": 16,
                     "work_conserving_hand_closes": 200,
                     "lower_write_service_ewma_ns": 300000,
                     "lower_write_block_service_ewma_ns": 150000,
@@ -3774,7 +3229,6 @@ class PairReplayContract(unittest.TestCase):
             },
         }
         summary = fast.summarize("fast-w32", arms, 2.0)
-        self.assertEqual(summary["hand_records"], 16)
         self.assertEqual(summary["hand_closes"], 200)
         self.assertAlmostEqual(summary["pages_per_lower_write"], 10.24)
         self.assertEqual(summary["service_us"], 300.0)

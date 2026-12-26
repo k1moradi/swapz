@@ -117,8 +117,7 @@ jobs:
           grep -Fq 'python3 -B tests/runtime/native/primary-real-swap-test.py -v' tests/tools/test-rootless.sh
           grep -Fq 'python3 -B tests/runtime/native/production-readiness-test.py -v' tests/tools/test-rootless.sh
           grep -Fq 'python3 -B tests/runtime/native/systemd/swapz-primary-systemd-test.py -v' tests/tools/test-rootless.sh
-          grep -Fq 'test-predictor: $(OUT)/predictor-qualification test-anon-page-analyzer' tests/suites/Makefile
-          grep -Fq 'anon-page-analyzer-test.py' tests/suites/Makefile
+          grep -Fxq 'test-predictor: $(OUT)/predictor-qualification' tests/suites/Makefile
           grep -Fq 'tests/tools/test-loaded.sh' tests/tools/run-tests.py
           grep -Fq 'sudo -n true' tests/tools/test-loaded.sh
           grep -Fq 'BLOCKED_LOADED_QUALIFICATION' tests/tools/test-loaded.sh
@@ -235,8 +234,6 @@ jobs:
               grep -vE '^(src/|tests/)' || true
             exit 1
           fi
-          test -s tests/tools/request-plateau.py
-          python3 -B tests/tools/request-plateau.py --bandwidth 20 --sizes 4,8             --latencies 1 --ratios 1 | grep -Fq 'first_plateau_kib=8'
           SWAPZ_CI_SCRIPT
           python3 -B tests/tools/product_goals.py ci-run --suite documentation-policy -- bash build/ci-documentation-policy.sh
       - name: Regression-test repository policy on synthetic main-only histories

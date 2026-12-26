@@ -247,10 +247,10 @@ class RuntimeHealthDiagnosticTests(unittest.TestCase):
     def test_invalid_mapper_table_contract_is_attributed(self) -> None:
         dmsetup_mock = self.fixture.bin / "dmsetup"
         original_mock = dmsetup_mock.read_text(encoding="utf-8")
-        valid_table = "0 216641536 swapz 8:1 0 64 0 2 0 1 0 0"
+        valid_table = "0 216641536 swapz 8:1"
         self.assertIn(valid_table, original_mock)
         dmsetup_mock.write_text(
-            original_mock.replace(valid_table, valid_table[:-1] + "1"),
+            original_mock.replace(valid_table, valid_table + " 0 0 0 1"),
             encoding="utf-8",
         )
         result = self.fixture.run_helper("once")
@@ -261,7 +261,7 @@ class RuntimeHealthDiagnosticTests(unittest.TestCase):
     def test_mapper_backing_identity_mismatch_is_attributed(self) -> None:
         dmsetup_mock = self.fixture.bin / "dmsetup"
         original_mock = dmsetup_mock.read_text(encoding="utf-8")
-        valid_table = "0 216641536 swapz 8:1 0 64 0 2 0 1 0 0"
+        valid_table = "0 216641536 swapz 8:1"
         self.assertIn(valid_table, original_mock)
         dmsetup_mock.write_text(
             original_mock.replace(valid_table, valid_table.replace("8:1", "8:2")),

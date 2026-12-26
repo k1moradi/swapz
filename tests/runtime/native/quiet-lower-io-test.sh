@@ -27,7 +27,6 @@ status_source = source[start:end]
 fields = re.findall(r"([A-Za-z0-9_]+)=%(?:[0-9.*]*)(?:[A-Za-z]+)", status_source)
 fields = [field for field in fields if field != "status_snapshot_error"]
 # Include fixed numeric key/value tokens as well as printf-backed fields.
-# The production INFO schema has a compatibility token emitted as a literal.
 literal_fields = re.findall(r"([A-Za-z0-9_]+)=([0-9]+)", status_source)
 tokens = []
 for field, value in literal_fields:
@@ -35,14 +34,14 @@ for field, value in literal_fields:
         tokens.append(f"{field}={value}")
 for field in fields:
     if field == "version":
-        tokens.extend(("version=1", "mode=alpha-live-gc"))
+        tokens.extend(("version=1", "mode=live-gc"))
     else:
         tokens.append(f"{field}=0")
 print("0 32768 swapz " + " ".join(tokens))
 PY
 )" || fail 'cannot construct production status fixture'
 LONG_FIELD="$(printf '%065d' 0 | tr '0' 'a')"
-[[ $(wc -w <<< "$EXPECTED_STATUS") == 497 &&
+[[ $(wc -w <<< "$EXPECTED_STATUS") == 378 &&
    $EXPECTED_STATUS == *' lower_write_inflight=0 '* &&
    $EXPECTED_STATUS == *' lower_write_age_ms=0 '* &&
    $EXPECTED_STATUS == *' ordered_worker_running=0 '* &&
@@ -174,7 +173,7 @@ dmsetup() {
     fi
     case $mode in
         truncated_status) status_text="${status_text% endio_write_forced_err=0}" ;;
-        partial_status) status_text='0 32768 swapz version=1 mode=alpha-live-gc physical_read=0' ;;
+        partial_status) status_text='0 32768 swapz version=1 mode=live-gc physical_read=0' ;;
         internal_truncated_status) status_text="${status_text/ gc_pages=0 / }" ;;
         duplicate_status) status_text="${status_text/ gc_pages=0 / physical_read=0 }" ;;
         malformed_status) status_text="${status_text/ endio_write_forced_err=0/ opaque=invalid endio_write_forced_err=0}" ;;
@@ -302,11 +301,11 @@ expect_unavailable final-lower lower-counter-width-changed initial+final
 reset_case width_change_later
 expect_unavailable initial-lower lower-counter-width-changed initial
 reset_case missing_status_field
-expect_unavailable initial-status incomplete-status none 3 'field-count:expected=497:actual=496'
+expect_unavailable initial-status incomplete-status none 3 'field-count:expected=378:actual=377'
 reset_case truncated_status
-expect_unavailable initial-status incomplete-status none 3 'field-count:expected=497:actual=496'
+expect_unavailable initial-status incomplete-status none 3 'field-count:expected=378:actual=377'
 reset_case partial_status
-expect_unavailable initial-status incomplete-status none 3 'field-count:expected=497:actual=6'
+expect_unavailable initial-status incomplete-status none 3 'field-count:expected=378:actual=6'
 reset_case internal_truncated_status
 expect_unavailable initial-status incomplete-status none
 reset_case duplicate_status

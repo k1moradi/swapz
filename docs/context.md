@@ -78,7 +78,7 @@ a large folio can still be recognized while its BIO is alive.
 
 **Inside `->map`.** The block layer queues any BIO submitted during `->map` and
 dispatches it only after `->map` returns. Waiting there for lower I/O can never finish.
-This is why the idle-lane dispatch first proves that nothing on its path can wait.
+swapz therefore only queues and prepares a page there; the worker does all device I/O.
 
 **What swapz keeps in RAM:** the mapping, generations, extent sequences, payload offsets,
 lengths, encodings, CRCs, segment accounting and GC lists. Also a 64-slot preparation

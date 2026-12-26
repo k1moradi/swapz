@@ -34,7 +34,7 @@ swapz_quiet_observe_dmsetup() {
 swapz_quiet_parse_status() {
     local status_text="$1" token key value required_field
     local -n parsed_values="$2"
-    local expected_field_count=497
+    local expected_field_count=378
     local token_index=0
     local -a fields=()
     local -A seen_fields=()
@@ -60,8 +60,8 @@ swapz_quiet_parse_status() {
         return 1
     }
     read -r -a fields <<< "$status_text"
-    # Current production INFO has three DM header fields plus 492 complete
-    # key/value fields, including the mutually exclusive carrier capability.
+    # Current production INFO has three DM header fields plus 375 complete
+    # key/value fields.
     # Schema drift blocks qualification until this oracle and its
     # source-derived rootless fixture are updated together.
     if (( ${#fields[@]} < expected_field_count )); then

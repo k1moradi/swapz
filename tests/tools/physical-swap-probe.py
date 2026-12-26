@@ -1006,7 +1006,6 @@ def _development_unrelated_canonical_path(path):
         "tests/tools/run-tests.py",
         "tests/tools/native-resume.py",
         "tests/tools/benchmark-owned-pair.sh",
-        "tests/tools/benchmark-striped-owned.sh",
     }
 
 
@@ -2864,8 +2863,7 @@ def _expected_dm_table(target):
     logical_sectors = target.get("swapz_logical_sectors")
     if type(logical_sectors) is not int or logical_sectors <= 0:
         raise ProbeError("target lacks valid full-capacity swapz geometry")
-    return (f"0 {logical_sectors} swapz {target['device']} "
-            "0 64 0 2 0 1 0 0")
+    return f"0 {logical_sectors} swapz {target['device']}"
 
 
 def _verify_owned_mapper(state, target):

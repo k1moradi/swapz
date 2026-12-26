@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * Exact kernel-C tests for optional V3 read-after-write verification.
+ * Exact kernel-C tests of failed, short and corrupted WRITEs, of the read
+ * caches and of prepared runs.
  * All lower calls are in-memory, bounded and fault-injectable: NO real I/O.
  */
 #include <errno.h>
@@ -131,28 +132,6 @@ static int setup(void)
 	return 0;
 }
 
-static int test_good_full_readback_publishes(void)
-{
-	swapz_u8 committed = 99;
-	swapz_u8 result[2072];
-	swapz_u16 size = 0;
-	unsigned int i;
-
-	CHECK(setup() == 0);
-	engine.verify_after_write = 1;
-	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == 0);
-	CHECK(committed == 3 && writes == 1 && reads == 2);
-	CHECK(auth.committed_blocks == 2 && auth.abandoned_blocks == 0);
-	CHECK(engine.completed_blocks == 2 && engine.write_verify_read_blocks == 2);
-	for (i = 0; i < 3; ++i) {
-		CHECK(map[i].valid && map[i].generation == 1);
-		CHECK(swapz_engine_read_page(&engine, i, result,
-					   sizeof(result), &size) == 0);
-		CHECK(size == 2072 && !memcmp(payloads[i], result, size));
-	}
-	return 0;
-}
-
 static int test_compressed_engine_reader_rejects_raw_map_before_io(void)
 {
 	const swapz_u32 logical_page = 7;
@@ -171,37 +150,7 @@ static int test_compressed_engine_reader_rejects_raw_map_before_io(void)
 	return 0;
 }
 
-static int test_silent_media_corruption_rejected_before_publication(void)
-{
-	swapz_u8 committed = 99;
-
-	CHECK(setup() == 0);
-	engine.verify_after_write = 1;
-	corrupt_after_write = 1;
-	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == -EBADMSG);
-	CHECK(committed == 0 && writes == 1 && reads == 2);
-	CHECK(engine.completed_blocks == 2 && engine.write_verify_read_blocks == 2);
-	CHECK(!map[0].valid && !map[1].valid && !map[2].valid);
-	CHECK(auth.abandoned_blocks == 2 && !auth.in_flight);
-	return 0;
-}
-
-static int test_readback_io_failure_preserves_unmapped(void)
-{
-	swapz_u8 committed = 99;
-
-	CHECK(setup() == 0);
-	engine.verify_after_write = 1;
-	fail_read = 1;
-	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == -EIO);
-	CHECK(committed == 0 && writes == 1 && reads == 2);
-	CHECK(engine.completed_blocks == 2 && engine.write_verify_read_blocks == 0);
-	CHECK(!map[0].valid && !map[1].valid && !map[2].valid);
-	CHECK(auth.abandoned_blocks == 2 && !auth.in_flight);
-	return 0;
-}
-
-static int test_unverified_mode_detects_corruption_later(void)
+static int test_corruption_on_the_device_is_detected_by_the_read(void)
 {
 	swapz_u8 committed = 99, result[2072];
 	swapz_u16 size = 99;
@@ -210,24 +159,22 @@ static int test_unverified_mode_detects_corruption_later(void)
 	corrupt_after_write = 1;
 	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == 0);
 	CHECK(committed == 3 && writes == 1 && reads == 0);
-	CHECK(map[0].valid && engine.write_verify_read_blocks == 0);
+	CHECK(map[0].valid);
 	CHECK(swapz_engine_read_page(&engine, 0, result,
 				   sizeof(result), &size) == -EBADMSG);
 	CHECK(size == 0);
 	return 0;
 }
 
-static int test_impossible_completion_never_fakes_write_or_readback(void)
+static int test_impossible_completion_never_fakes_a_write(void)
 {
 	swapz_u8 committed = 99;
 
 	CHECK(setup() == 0);
-	engine.verify_after_write = 1;
 	lie_about_completion = 1;
 	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == -EUCLEAN);
 	CHECK(committed == 0 && writes == 1 && reads == 0);
 	CHECK(engine.submitted_blocks == 2 && engine.completed_blocks == 0);
-	CHECK(engine.write_verify_read_blocks == 0);
 	CHECK(auth.abandoned_blocks == 2 && !map[0].valid && !auth.in_flight);
 	return 0;
 }
@@ -242,7 +189,6 @@ static int test_partial_or_short_write_never_publishes(void)
 		size_t byte_index;
 
 		CHECK(setup() == 0);
-		engine.verify_after_write = 1;
 		partial_write_error = mode == 0U;
 		short_success = mode == 1U;
 		CHECK(swapz_engine_write_window_batched(
@@ -261,26 +207,9 @@ static int test_partial_or_short_write_never_publishes(void)
 		     ++byte_index)
 			CHECK(disk[lower_write_offset + SWAPZ_BLOCK_BYTES +
 				   byte_index] == 0);
-		CHECK(engine.write_verify_read_blocks == 0);
 		CHECK(auth.abandoned_blocks == 2 && !auth.in_flight);
 		CHECK(!map[0].valid && !map[1].valid && !map[2].valid);
 	}
-	return 0;
-}
-
-static int test_preflight_requires_distinct_readback_buffers(void)
-{
-	swapz_u8 committed = 99;
-
-	CHECK(setup() == 0);
-	engine.verify_after_write = 1;
-	engine.read_scratch = engine.write_scratch;
-	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == -EINVAL);
-	CHECK(committed == 0 && writes == 0 && !auth.in_flight);
-	engine.read_scratch = scratch_r;
-	engine.io.read_blocks = NULL;
-	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == -EINVAL);
-	CHECK(committed == 0 && writes == 0 && !auth.in_flight);
 	return 0;
 }
 
@@ -291,11 +220,10 @@ static int test_failed_overwrite_keeps_prior_generation(void)
 	struct swapz_map old;
 
 	CHECK(setup() == 0);
-	engine.verify_after_write = 1;
 	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == 0);
 	old = map[0];
-	corrupt_after_write = 1;
-	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == -EBADMSG);
+	injected_write_error = -EIO;
+	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == -EIO);
 	CHECK(map[0].start_block == old.start_block &&
 	      map[0].generation == old.generation);
 	CHECK(auth.committed_blocks == 2 && auth.abandoned_blocks == 2);
@@ -375,42 +303,6 @@ static int test_same_extent_read_cache_reuse_and_fail_closed(void)
 	CHECK(engine.read_full_extent_requests == 1);
 	CHECK(size == sizeof(result) &&
 	      !memcmp(result, payloads[0], size));
-	return 0;
-}
-
-/*
- * The explicit one-block read budget must not be bypassed by prefetch.
- * A failed selective payload read forces a fresh lower payload read;
- * there is no serialized metadata block to fetch or cache.
- */
-static int test_one_block_read_budget_remains_selective(void)
-{
-	swapz_u8 committed = 0, result[2072];
-	swapz_u16 size = 0;
-
-	CHECK(setup() == 0);
-	CHECK(swapz_engine_write_window_batched(&engine, pages, 3, &committed) == 0);
-	CHECK(committed == 3 && map[0].extent_blocks == 2);
-	/* The fixture's first record spans a second physical block. */
-	engine.max_read_blocks_per_record = 1;
-	CHECK(swapz_engine_read_page(&engine, 0, result,
-					   sizeof(result), &size) == 0);
-	CHECK(size == sizeof(result) && !memcmp(result, payloads[0], size));
-	CHECK(engine.read_metadata_requests == 0);
-	CHECK(engine.read_full_extent_requests == 0);
-	CHECK(engine.read_payload_requests == 1);
-	CHECK(engine.physical_read_blocks == 1);
-	CHECK(!engine.read_cached_full && !engine.read_cache_valid);
-	fail_read = 1;
-	CHECK(swapz_engine_read_page(&engine, 0, result,
-					   sizeof(result), &size) == -EIO);
-	CHECK(!engine.read_cache_valid && size == 0);
-	fail_read = 0;
-	CHECK(swapz_engine_read_page(&engine, 0, result,
-					   sizeof(result), &size) == 0);
-	CHECK(engine.read_metadata_requests == 0);
-	CHECK(engine.read_full_extent_requests == 0);
-	CHECK(size == sizeof(result) && !memcmp(result, payloads[0], size));
 	return 0;
 }
 
@@ -496,7 +388,6 @@ static int test_lower_rejection_retry_rebuilds_scratch(void)
 		unsigned int logical;
 
 		CHECK(setup() == 0);
-		engine.verify_after_write = 1;
 		CHECK(swapz_engine_write_window_batched(
 			      &engine, pages, 3, &committed) == 0);
 		CHECK(committed == 3);
@@ -662,7 +553,6 @@ static int proof_initialize_run(struct swapz_io_run *run)
 	/* A one-page prefix allows legal left-edge contact and straddling. */
 	run->bytes = proof_run_storage + SWAPZ_BLOCK_BYTES;
 	run->txs = proof_transactions;
-	engine.bulk_enabled = 1;
 	engine.bulk_scratch = run->bytes;
 	engine.bulk_txs = run->txs;
 	engine.io.write_run = proof_write_run;
@@ -691,7 +581,7 @@ static int proof_prepare_and_complete(struct swapz_io_run *run,
 
 	*published = 0;
 	error = swapz_engine_prepare_batched_run(&engine, input, count, run,
-						  &prepared, 0);
+						  &prepared);
 	if (error)
 		return error;
 	if (prepared != count)
@@ -1071,7 +961,7 @@ static int test_engine_prepare_alias_validation_before_crc(void)
 #endif
 		published = 99;
 		error = swapz_engine_prepare_batched_run(&engine, &input, 1, &run,
-							&published, 0);
+							&published);
 #ifdef SWAPZ_NATIVE_ASAN
 		__asan_unpoison_memory_region(poisoned, 8);
 #endif
@@ -1150,7 +1040,7 @@ static int test_engine_prepare_boundary_contact_and_packed_siblings(void)
 				input[index].payload, input[index].length);
 	}
 	error = swapz_engine_prepare_batched_run(&engine, input, 3,
-						  &run, &prepared, 0);
+						  &run, &prepared);
 	diagnostic.actual_errno = error;
 	PROOF_CHECK(&diagnostic, !error && prepared == 3 &&
 		    run.extent_count == 1 && run.takes[0] == 3 &&
@@ -1341,7 +1231,7 @@ static int test_engine_prepare_preflight_never_submits(void)
 		input.raw = cases[index].raw;
 		committed = 99;
 		error = swapz_engine_prepare_batched_run(&engine, &input, 1,
-						      &run, &committed, 0);
+						      &run, &committed);
 		diagnostic.actual_errno = error;
 		PROOF_CHECK(&diagnostic, error == cases[index].expected &&
 			    committed == 0 && proof_reservations_clear() &&
@@ -1357,7 +1247,7 @@ static int test_engine_prepare_preflight_never_submits(void)
 	map[33].generation = ~(swapz_u32)0;
 	committed = 99;
 	error = swapz_engine_prepare_batched_run(&engine, &input, 1,
-						      &run, &committed, 0);
+						      &run, &committed);
 	diagnostic.actual_errno = error;
 	PROOF_CHECK(&diagnostic, error == -EOVERFLOW && committed == 0 &&
 		    proof_reservations_clear() && !map[33].valid &&
@@ -1372,7 +1262,7 @@ static int test_engine_prepare_preflight_never_submits(void)
 	auth.next_block = NPHYS;
 	committed = 99;
 	error = swapz_engine_prepare_batched_run(&engine, &input, 1,
-						      &run, &committed, 0);
+						      &run, &committed);
 	diagnostic.actual_errno = error;
 	PROOF_CHECK(&diagnostic, error == -ENOSPC && committed == 0 &&
 		    proof_reservations_clear() && !map[33].valid &&
@@ -1387,22 +1277,17 @@ int main(void)
 	int passed = 0;
 
 	CHECK(test_compressed_engine_reader_rejects_raw_map_before_io() == 0); passed++;
-	CHECK(test_good_full_readback_publishes() == 0); passed++;
-	CHECK(test_silent_media_corruption_rejected_before_publication() == 0); passed++;
-	CHECK(test_readback_io_failure_preserves_unmapped() == 0); passed++;
-	CHECK(test_unverified_mode_detects_corruption_later() == 0); passed++;
-	CHECK(test_impossible_completion_never_fakes_write_or_readback() == 0); passed++;
+	CHECK(test_corruption_on_the_device_is_detected_by_the_read() == 0); passed++;
+	CHECK(test_impossible_completion_never_fakes_a_write() == 0); passed++;
 	CHECK(test_partial_or_short_write_never_publishes() == 0); passed++;
-	CHECK(test_preflight_requires_distinct_readback_buffers() == 0); passed++;
 	CHECK(test_failed_overwrite_keeps_prior_generation() == 0); passed++;
 	CHECK(test_lower_rejection_retry_rebuilds_scratch() == 0); passed++;
 	CHECK(test_same_extent_read_cache_reuse_and_fail_closed() == 0); passed++;
-	CHECK(test_one_block_read_budget_remains_selective() == 0); passed++;
 	CHECK(test_two_block_payload_offset_skips_unneeded_second_block() == 0); passed++;
 	CHECK(test_raw_run_source_overlap_preserves_authority() == 0); passed++;
 	CHECK(test_engine_prepare_alias_validation_before_crc() == 0); passed++;
 	CHECK(test_engine_prepare_boundary_contact_and_packed_siblings() == 0); passed++;
 	CHECK(test_engine_prepare_preflight_never_submits() == 0); passed++;
-	printf("SWAPZ_VERIFY_AFTER_WRITE_TESTS_PASS=%d\n", passed);
+	printf("SWAPZ_ENGINE_WRITE_TESTS_PASS=%d\n", passed);
 	return 0;
 }

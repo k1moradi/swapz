@@ -19,8 +19,8 @@ CFLAGS += -fsanitize=thread -fno-omit-frame-pointer
 endif
 CPPFLAGS += -I$(KERNEL)
 
-.PHONY: test-all test-codec test-mapping test-gc test-lower-io test-concurrency test-predictor test-anon-page-analyzer test-userspace test-replay-helper clean
-PROGRAMS := io-replay-native codec-roundtrip ram-extent extent-geometry anon-page-analyzer zero-write-elision mapping-authority authority-throughput transaction-publication write-verification dead-segment-reclamation dead-proofs map-chunks raw-discard online-packing randomized-authority allocator-admission gc-forbidden-victim gc-cost-accounting gc-recovery-policy gc-scan-scaling gc-rotation gc-engine-rotation gc-high-occupancy flush-ordering lower-write-aggregation window-policy preparation-slots preparation-codec-result preparation-publication-lifetime lane-gap superblock swapzctl-status swapz-primary-policy swapz-primary-mount-namespace
+.PHONY: test-all test-codec test-mapping test-gc test-lower-io test-concurrency test-predictor test-userspace test-replay-helper clean
+PROGRAMS := io-replay-native codec-roundtrip ram-extent zero-write-elision mapping-authority authority-throughput transaction-publication write-verification dead-segment-reclamation dead-proofs map-chunks raw-discard online-packing randomized-authority gc-forbidden-victim gc-cost-accounting gc-recovery-policy gc-rotation gc-engine-rotation gc-high-occupancy flush-ordering lower-write-aggregation window-policy preparation-slots preparation-codec-result preparation-publication-lifetime lane-gap superblock swapzctl-status swapz-primary-policy swapz-primary-mount-namespace
 
 io-replay-native_SRC := $(BENCHMARK)/io-replay-native.c
 io-replay-native_LDLIBS := -pthread
@@ -28,8 +28,6 @@ codec-roundtrip_SRC := $(NATIVE)/codec/roundtrip.c $(CODEC)
 codec-roundtrip_HDR := $(KERNEL)/codec.h $(KERNEL)/authority.h
 ram-extent_SRC := $(NATIVE)/codec/ram-extent.c $(CODEC)
 ram-extent_HDR := $(KERNEL)/codec.h
-extent-geometry_SRC := $(NATIVE)/codec/extent-geometry.c
-extent-geometry_HDR := $(KERNEL)/codec.h $(KERNEL)/authority.h
 PREDICTOR_CORE_OBJ := $(OUT)/predictor-core.o
 PREDICTOR_ARCH_OBJS :=
 UNAME_M := $(shell uname -m)
@@ -52,14 +50,10 @@ raw-discard_SRC := $(NATIVE)/mapping/raw-discard.c $(AUTH) $(CODEC)
 online-packing_SRC := $(NATIVE)/mapping/online-packing.c $(ENGINE) $(AUTH) $(CODEC)
 randomized-authority_SRC := $(NATIVE)/mapping/randomized-authority.c $(ENGINE) $(AUTH) $(CODEC)
 # Test-only private planner/authority proof includes exact source directly.
-allocator-admission_SRC := $(NATIVE)/mapping/allocator-admission.c $(CODEC)
-allocator-admission_HDR := $(NATIVE)/mapping/online-packing.c $(ENGINE) $(AUTH) $(KERNEL)/engine.h $(KERNEL)/authority.h $(KERNEL)/codec.h $(KERNEL)/gc-cost.h $(KERNEL)/window-policy.h $(KERNEL)/flush-qual.h
 gc-forbidden-victim_SRC := $(NATIVE)/gc/forbidden-victim.c $(AUTH) $(CODEC)
 gc-cost-accounting_SRC := $(NATIVE)/gc/cost-accounting.c $(AUTH) $(CODEC)
 gc-recovery-policy_SRC := $(NATIVE)/gc/recovery-policy.c
 gc-recovery-policy_HDR := $(KERNEL)/gc-recovery-policy.h
-gc-scan-scaling_SRC := $(NATIVE)/gc/scan-scaling.c
-gc-scan-scaling_HDR := $(KERNEL)/gc-cost.h $(KERNEL)/authority.h $(KERNEL)/codec.h
 gc-rotation_SRC := $(NATIVE)/gc/rotation.c $(AUTH) $(CODEC)
 gc-engine-rotation_SRC := $(NATIVE)/gc/engine-rotation.c $(ENGINE) $(AUTH) $(CODEC)
 gc-high-occupancy_SRC := $(NATIVE)/gc/high-occupancy.c $(AUTH) $(CODEC)
@@ -86,9 +80,6 @@ swapz-primary-policy_SRC := $(NATIVE)/userspace/swapz-primary-policy.c
 swapz-primary-policy_HDR := $(USERSPACE)/swapz-primary.c $(USERSPACE)/swapz-primary.h
 swapz-primary-mount-namespace_SRC := $(NATIVE)/userspace/swapz-primary-mount-namespace.c
 swapz-primary-mount-namespace_HDR := $(USERSPACE)/swapz-primary.c $(USERSPACE)/swapz-primary.h
-anon-page-analyzer_SRC := $(NATIVE)/codec/anon-page-analyzer.c $(ENGINE) $(AUTH) $(CODEC) $(PREDICTOR_CORE_OBJ) $(PREDICTOR_ARCH_OBJS)
-anon-page-analyzer_HDR := $(KERNEL)/engine.h $(KERNEL)/predictor-route.h $(KERNEL)/predictor.h $(KERNEL)/predictor-internal.h $(KERNEL)/codec.h
-anon-page-analyzer_LDLIBS := -llz4
 
 # Compile exact production C once per native configuration, then link its
 # objects into independent test executables. Dependency files track headers.
@@ -158,14 +149,12 @@ $(OUT)/predictor-qualification: $(NATIVE)/codec/predictor-qualification.c \
 		$(PRODUCTION_OBJECTS) $(PREDICTOR_CORE_OBJ) $(PREDICTOR_ARCH_OBJS) \
 		-o "$@" -llz4
 
-test-codec: $(OUT)/codec-roundtrip $(OUT)/ram-extent $(OUT)/extent-geometry $(OUT)/superblock
-	@set -e; "$(OUT)/codec-roundtrip"; "$(OUT)/ram-extent"; "$(OUT)/extent-geometry"; "$(OUT)/superblock"
+test-codec: $(OUT)/codec-roundtrip $(OUT)/ram-extent $(OUT)/superblock
+	@set -e; "$(OUT)/codec-roundtrip"; "$(OUT)/ram-extent"; "$(OUT)/superblock"
 	@python3 -B "$(NATIVE)/ram-metadata-admission-test.py"
 
-test-anon-page-analyzer: $(OUT)/anon-page-analyzer
-	@python3 -B "$(NATIVE)/codec/anon-page-analyzer-test.py" "$(OUT)/anon-page-analyzer"
 
-test-predictor: $(OUT)/predictor-qualification test-anon-page-analyzer
+test-predictor: $(OUT)/predictor-qualification
 	@set -e; \
 	  python3 -B "$(ROOT)/tests/runtime/benchmark/anon-page-fixture.py" \
 	    --output-prefix "$(OUT)/predictor-entropy" --pages 64 --weights entropy=100 >/dev/null; \
@@ -184,17 +173,15 @@ test-predictor: $(OUT)/predictor-qualification test-anon-page-analyzer
 
 # All shared native objects and target binaries remain explicit Make
 # prerequisites. Only output-independent native execution may resume after byte-exact checks.
-test-mapping: $(OUT)/zero-write-elision $(OUT)/mapping-authority $(OUT)/authority-throughput $(OUT)/transaction-publication $(OUT)/write-verification $(OUT)/dead-segment-reclamation $(OUT)/dead-proofs $(OUT)/map-chunks $(OUT)/raw-discard $(OUT)/online-packing $(OUT)/randomized-authority $(OUT)/allocator-admission
+test-mapping: $(OUT)/zero-write-elision $(OUT)/mapping-authority $(OUT)/authority-throughput $(OUT)/transaction-publication $(OUT)/write-verification $(OUT)/dead-segment-reclamation $(OUT)/dead-proofs $(OUT)/map-chunks $(OUT)/raw-discard $(OUT)/online-packing $(OUT)/randomized-authority
 	@python3 -B "$(ROOT)/tests/tools/native-resume.py" mapping \
 	  $(OUT)/zero-write-elision $(OUT)/mapping-authority $(OUT)/authority-throughput \
 	  $(OUT)/transaction-publication $(OUT)/write-verification \
 	  $(OUT)/dead-segment-reclamation $(OUT)/dead-proofs $(OUT)/map-chunks $(OUT)/raw-discard \
 	  $(OUT)/online-packing $(OUT)/randomized-authority
-	@"$(OUT)/allocator-admission"
 
-# GC scan-scaling emits required native qualification evidence: always run.
-test-gc: $(OUT)/gc-forbidden-victim $(OUT)/gc-cost-accounting $(OUT)/gc-recovery-policy $(OUT)/gc-scan-scaling $(OUT)/gc-rotation $(OUT)/gc-engine-rotation $(OUT)/gc-high-occupancy
-	@set -e; "$(OUT)/gc-forbidden-victim"; "$(OUT)/gc-cost-accounting"; "$(OUT)/gc-recovery-policy"; "$(OUT)/gc-scan-scaling"; "$(OUT)/gc-rotation"; "$(OUT)/gc-engine-rotation"; "$(OUT)/gc-high-occupancy"
+test-gc: $(OUT)/gc-forbidden-victim $(OUT)/gc-cost-accounting $(OUT)/gc-recovery-policy $(OUT)/gc-rotation $(OUT)/gc-engine-rotation $(OUT)/gc-high-occupancy
+	@set -e; "$(OUT)/gc-forbidden-victim"; "$(OUT)/gc-cost-accounting"; "$(OUT)/gc-recovery-policy"; "$(OUT)/gc-rotation"; "$(OUT)/gc-engine-rotation"; "$(OUT)/gc-high-occupancy"
 
 # Keep the original failed executable's status, not a later Make exit.
 # Direct/sanitizer CI retains the original recipe; only official algorithm

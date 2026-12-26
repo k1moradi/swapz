@@ -43,10 +43,10 @@ REQUIRED_RECORDS = (
     r"PASS_LOADED_COMPOUND_BIO=written_pages:384 verified_pages:384 .* failed:0",
     r"PASS_LOADED_LIVE_GC=victims:[1-9][0-9]* .* verified_pages:4096",
     r"PASS_LOADED_DISCARD_TRIM=pages:256 .* verified_pages:4096",
-    r"PASS_LOADED_SUSPEND_DRAIN=retain_ms:64 .* verified_pages:128",
-    r"PASS_RETAINED_SYNTHETIC_WRITE_FAULT=retain_ms:2 injected:1 syscall_errno:EIO lower_write_delta:0",
+    r"PASS_LOADED_SUSPEND_DRAIN=cycles:8 verified_pages:128",
+    r"PASS_LOADED_SYNTHETIC_WRITE_FAULT=injected:1 syscall_errno:EIO lower_write_delta:0",
     r"PASS_LOADED_SYNTHETIC_READ_FAULT=page:[0-9]+ injected:1 syscall_errno:EIO lower_read_delta:0 submitted_delta:0",
-    r"PASS_RETAINED_SYNTHETIC_FLUSH_FAULT=retain_ms:2 injected:1 data_write_reached_lower:1",
+    r"PASS_LOADED_SYNTHETIC_FLUSH_FAULT=injected:1 data_write_reached_lower:1",
     r"PASS_LOADED_CODEC_ERROR_PATHS=owners:3 injected:3 .*",
     r"PASS_LOADED_COMPLETION_HANDOFF=offloaded:[1-9][0-9]* verified_pages:128 completed_writes:16512 active_after:0 fault_offloaded:[1-9][0-9]* fault_injected:1 post_failure_eio:1",
     r"PASS: loaded isolated swapz byte-exact I/O, clean teardown",
@@ -71,17 +71,17 @@ REQUIRED_RECORD_KEYS = {
         "verified_pages",
     ),
     "PASS_LOADED_SUSPEND_DRAIN": (
-        "retain_ms", "observed_open", "verified_pages",
+        "cycles", "verified_pages",
     ),
-    "PASS_RETAINED_SYNTHETIC_WRITE_FAULT": (
-        "retain_ms", "injected", "syscall_errno", "lower_write_delta",
+    "PASS_LOADED_SYNTHETIC_WRITE_FAULT": (
+        "injected", "syscall_errno", "lower_write_delta",
     ),
     "PASS_LOADED_SYNTHETIC_READ_FAULT": (
         "page", "injected", "syscall_errno", "lower_read_delta",
         "submitted_delta",
     ),
-    "PASS_RETAINED_SYNTHETIC_FLUSH_FAULT": (
-        "retain_ms", "injected", "data_write_reached_lower",
+    "PASS_LOADED_SYNTHETIC_FLUSH_FAULT": (
+        "injected", "data_write_reached_lower",
     ),
     "PASS_LOADED_CODEC_ERROR_PATHS": (
         "owners", "injected", "inline_lower_write_delta",

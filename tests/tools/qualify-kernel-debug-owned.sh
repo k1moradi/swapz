@@ -18,7 +18,7 @@ esac
 # These are requirements for a future loaded owner-host observation, not
 # evidence that this invocation has executed either instrumentation lane.
 printf 'LOADED_HOST_CHECKLIST kernel=running-uname-r config=matching-running-kernel module=sha256+vermagic+clean-build-source source_sha=%s boot_id=pre/post-same-boot instrumentation=%s\n' "$source_sha" "$required"
-printf '%s\n' 'LOADED_HOST_CHECKLIST markers=SOURCE_HEAD,RUNNING_KERNEL,MODULE_SHA256,PASS_LOADED_CONSTRUCTOR_FAILURE_CLEANUP,PASS_LOADED_COMPOUND_BIO,PASS_LOADED_LIVE_GC,PASS_LOADED_DISCARD_TRIM,PASS_LOADED_SUSPEND_DRAIN,PASS_RETAINED_SYNTHETIC_WRITE_FAULT,PASS_LOADED_SYNTHETIC_READ_FAULT,PASS_RETAINED_SYNTHETIC_FLUSH_FAULT,PASS_LOADED_CODEC_ERROR_PATHS,PASS_LOADED_COMPLETION_HANDOFF'
+printf '%s\n' 'LOADED_HOST_CHECKLIST markers=SOURCE_HEAD,RUNNING_KERNEL,MODULE_SHA256,PASS_LOADED_CONSTRUCTOR_FAILURE_CLEANUP,PASS_LOADED_COMPOUND_BIO,PASS_LOADED_LIVE_GC,PASS_LOADED_DISCARD_TRIM,PASS_LOADED_SUSPEND_DRAIN,PASS_LOADED_SYNTHETIC_WRITE_FAULT,PASS_LOADED_SYNTHETIC_READ_FAULT,PASS_LOADED_SYNTHETIC_FLUSH_FAULT,PASS_LOADED_CODEC_ERROR_PATHS,PASS_LOADED_COMPLETION_HANDOFF'
 printf '%s\n' 'LOADED_HOST_CHECKLIST final_marker=PASS: loaded isolated swapz byte-exact I/O, clean teardown'
 printf '%s\n' 'LOADED_HOST_CHECKLIST diagnostics=complete-newline-dmesg-baseline-to-final-on-one-boot bounded_by=owned-helper-900s+5s-kill-after runtime=before-and-after-I/O'
 [[ "${SWAPZ_DEBUG_OWNED_COORDINATED:-}" == YES_OWNED_NULLBLK_ONLY ]] ||

@@ -294,7 +294,7 @@ python3 -B tests/runtime/benchmark/io-replay.py prepare \
     --reader-pages 256 --read-pct 0 \
     --warmup-ops 256 --measure-ops 4096 --iops 0 --sustained-write
 
-# Assert the representative fixture remains in the measured ~2KiB class.
+# Assert that the fixture remains in the measured ~2KiB class.
 printf '%s\n' 'START_LOADED_SHARED_BENCHMARK_PLAN=verify'
 python3 -B - "$shared_plan/fixture.json" <<'PY'
 import json
@@ -345,7 +345,7 @@ for content in entropy balanced; do
         --warmup-ops 128 --measure-ops 2048 --iops 0 >/dev/null
     if run_privileged_bounded 720 tests/tools/benchmark-owned-pair.sh \
         --validated-source "$tested_source" --run-owned-ram-pair \
-        --profile medium --retain-ms 2 --unpaced --lower-mbps 80 \
+        --profile medium --unpaced --lower-mbps 80 \
         --hw-queue-depth 64 --completion-nsec 150000 --async-prepare \
         --read-ahead 0 --shared-plan "$raw_plan" >"$raw_plan/run.log" 2>&1; then
         if ! wait_for_owned_pair_capture "$raw_plan/run.log"; then
@@ -465,8 +465,7 @@ for regime in sd_emulated ssd_emulated; do
         modes=(0 1 1 0)
     fi
     for async_prepare in "${modes[@]}"; do
-        arguments=(--run-owned-ram-pair --profile medium
-                   --retain-ms 2 --unpaced)
+        arguments=(--run-owned-ram-pair --profile medium --unpaced)
         case "$regime" in
             sd_emulated) arguments+=(--lower-mbps 10 --hw-queue-depth 1 --completion-nsec 1000000) ;;
             ssd_emulated) arguments+=(--lower-mbps 80 --hw-queue-depth 64 --completion-nsec 150000) ;;
@@ -515,7 +514,7 @@ for envelope in sd_card sata_ssd nvme_gen4 nvme_gen5; do
     printf 'START_STORAGE_ENVELOPE=%s\n' "$envelope"
     run_privileged_bounded 720 tests/tools/benchmark-owned-pair.sh \
         --validated-source "$tested_source" --run-owned-ram-pair --profile medium \
-        --retain-ms 2 --unpaced "${model_args[@]}" --async-prepare \
+        --unpaced "${model_args[@]}" --async-prepare \
         --shared-plan "$shared_plan"
     printf 'PASS_STORAGE_ENVELOPE=%s\n' "$envelope"
 done
@@ -525,10 +524,9 @@ done
 # retired; the off arm therefore remains on the ordinary swapz_read() path.
 index=0
 for read_coalesce in "${confirmation_modes[@]}"; do
-    arguments=(--run-owned-ram-pair --profile medium --retain-ms 2 --unpaced
+    arguments=(--run-owned-ram-pair --profile medium --unpaced
                --lower-mbps 80 --hw-queue-depth 64 --completion-nsec 150000
                --read-coalesce "$read_coalesce" --read-ahead 0
-               --invalidate-cache-on-write-admit 1
                --shared-plan "$shared_plan")
     if (( index % 2 )); then
         arguments+=(--swapz-first)
@@ -543,7 +541,7 @@ done
 # adjacent-range coalescing on the serial model; the off arm is ordinary FIFO.
 index=0
 for read_coalesce in "${confirmation_modes[@]}"; do
-    arguments=(--run-owned-ram-pair --profile medium --retain-ms 2 --unpaced
+    arguments=(--run-owned-ram-pair --profile medium --unpaced
                --lower-mbps 10 --hw-queue-depth 1 --completion-nsec 1000000
                --read-coalesce "$read_coalesce" --read-ahead 0
                --shared-plan "$shared_plan")
@@ -576,8 +574,7 @@ for regime in sd_emulated ssd_emulated; do
             modes=(0 1)
         fi
         for async_prepare in "${modes[@]}"; do
-            arguments=(--run-owned-ram-pair --profile medium
-                       --retain-ms 2 --unpaced)
+            arguments=(--run-owned-ram-pair --profile medium --unpaced)
             case "$regime" in
                 sd_emulated) arguments+=(--lower-mbps 10 --hw-queue-depth 1 --completion-nsec 1000000) ;;
                 ssd_emulated) arguments+=(--lower-mbps 80 --hw-queue-depth 64 --completion-nsec 150000) ;;
@@ -648,10 +645,6 @@ if (( kernel_debug_swapz_reports > 0 )); then
     printf '%s\n' 'FAIL: loaded kernel debug diagnostics implicated swapz' >&2
     exit 1
 fi
-
-# ID38 depth=2 remains a diagnostic module/benchmark control. Two idle-host
-# five-pair cycles found no useful-throughput or latency benefit. Production
-# remains depth=1 and routine qualification no longer spends ten sessions here.
 
 if (( ! speed_comparisons )); then
     printf '%s\n' 'PASS_LOADED_TEST_EXECUTION: install scope: smoke, capacity, recovery, lifecycle, READ fan-out and the ID36 resource-pressure gate completed; no speed comparison.'

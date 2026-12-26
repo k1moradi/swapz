@@ -101,7 +101,7 @@ def cold_boot_evidence_raw(**overrides):
             "SWAPZ-PRIMARY-0123456789abcdef0123456789abcdef",
         "dm_uuid": "SWAPZ-PRIMARY-0123456789abcdef0123456789abcdef",
         "mapper_sysfs_dm_name": "swapz-primary",
-        "dm_table": "0 216641536 swapz 8:1 0 64 0 2 0 1 0 0",
+        "dm_table": "0 216641536 swapz 8:1",
         "dm_logical_sectors": "216641536",
         "expected_dm_logical_sectors": "216641536",
         "dm_logical_bytes": "110920466432",
@@ -1320,7 +1320,7 @@ class ProductionReadinessEvaluatorTest(unittest.TestCase):
                 (cold_boot_evidence_raw(unexpected="value"),
                  "field set is non-canonical"),
                 (cold_boot_evidence_raw(
-                    dm_table="0 216641536 swapz 8:2 0 64 0 2 0 1 0 0"),
+                    dm_table="0 216641536 swapz 8:2"),
                  "mapper table is inconsistent"),
                 (cold_boot_evidence_raw(
                     selected_target_serial="unavailable",

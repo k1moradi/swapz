@@ -118,15 +118,6 @@ STORAGE_ENVELOPE_SPECS = {
 STORAGE_ENVELOPE_ORDER = tuple(STORAGE_ENVELOPE_SPECS)
 # Five adjacent matched rounds with mode order alternated between rounds.
 CONFIRMATION_SEQUENCE = (0, 1, 1, 0, 0, 1, 1, 0, 0, 1)
-# Five balanced three-arm rounds. Each consecutive triplet contains 2/4/8
-# exactly once so within-round pairwise deltas remain matched.
-READ_COALESCE_CAP_SEQUENCE = (
-    2, 4, 8,
-    4, 8, 2,
-    8, 2, 4,
-    2, 8, 4,
-    4, 2, 8,
-)
 PAIRED_CI95_T_N5 = 2.7764451051977987
 LOGICAL_BLOCK_BYTES = 4096
 
@@ -508,107 +499,32 @@ def matched_binary_pairs(rows, field):
     return pairs
 
 
-def matched_value_pairs(rows, field, low, high):
-    expected = [high if bit else low for bit in CONFIRMATION_SEQUENCE]
-    if len(rows) != len(expected) or \
-            [row.get(field) for row in rows] != expected:
-        raise ValueError(
-            f"five counterbalanced {low}/{high} matched rounds required")
-    pairs = []
-    for index in range(0, len(rows), 2):
-        first, second = rows[index:index + 2]
-        pair = {first[field]: first, second[field]: second}
-        if set(pair) != {low, high}:
-            raise ValueError("matched pair does not contain both settings")
-        pairs.append(pair)
-    return pairs
-
 CLOSE_REASON_LABELS = (
-    ("close_unknown", "unknown"), ("close_full", "full"),
+    ("close_full", "full"),
     ("close_duplicate", "duplicate"), ("close_zero", "zero"),
-    ("close_fua", "fua"), ("close_raw", "raw"),
+    ("close_fua", "fua"),
     ("close_read_conflict", "read-conflict"),
     ("close_read_unrelated", "read-unrelated"),
     ("close_discard", "discard"), ("close_preflush", "preflush"),
     ("close_quantum", "quantum"), ("close_idle", "idle"),
     ("close_shutdown", "shutdown"), ("close_other", "other"),
-    ("close_deadline", "deadline"), ("close_pack_ready", "pack-ready"),
 )
 CLOSE_REASON_FIELDS = tuple(field for field, _ in CLOSE_REASON_LABELS)
 ONE_PAGE_CLOSE_LABELS = (
-    ("win1_unknown", "unknown"), ("win1_full", "full"),
+    ("win1_full", "full"),
     ("win1_duplicate", "duplicate"), ("win1_zero", "zero"),
-    ("win1_fua", "fua"), ("win1_raw", "raw"),
+    ("win1_fua", "fua"),
     ("win1_read_conflict", "read-conflict"),
     ("win1_read_unrelated", "read-unrelated"),
     ("win1_discard", "discard"), ("win1_preflush", "preflush"),
     ("win1_quantum", "quantum"), ("win1_idle", "idle"),
     ("win1_shutdown", "shutdown"), ("win1_other", "other"),
-    ("win1_deadline", "deadline"), ("win1_pack_ready", "pack-ready"),
 )
 ONE_PAGE_CLOSE_FIELDS = tuple(field for field, _ in ONE_PAGE_CLOSE_LABELS)
-WIN1_PACK_CAUSE_FIELDS = (
-    "win1_pack_tail_target", "win1_pack_read_bypass",
-    "win1_pack_wave_interrupted")
-SINGLE_TAIL_FIELDS = (
-    "single_tail_deferrals", "single_tail_companions",
-    "win1_deadline_deferred_tail", "win1_idle_deferred_tail",
-    "single_tail_other_clears")
-SINGLE_TAIL_TIMING_FIELDS = (
-    "single_tail_comp_age_le250us", "single_tail_comp_age_251_500us",
-    "single_tail_comp_age_501_1000us", "single_tail_comp_age_gt1000us",
-    "single_tail_deadline_age_le250us", "single_tail_deadline_age_251_500us",
-    "single_tail_deadline_age_501_1000us", "single_tail_deadline_age_gt1000us")
-SINGLE_TAIL_COMP_UPPER_FIELDS = (
-    "single_tail_comp_age_1001_1250us",
-    "single_tail_comp_age_1251_1500us",
-    "single_tail_comp_age_1501_1750us",
-    "single_tail_comp_age_gt1750us")
-SINGLE_TAIL_SERVICE_FIELDS = (
-    "single_tail_comp_after_lower_done", "single_tail_comp_after_read_bypass",
-    "single_tail_comp_after_both", "single_tail_deadline_after_lower_done",
-    "single_tail_deadline_after_read_bypass", "single_tail_deadline_after_both")
-ID52_FIELDS = (
-    SINGLE_TAIL_TIMING_FIELDS + SINGLE_TAIL_COMP_UPPER_FIELDS +
-    SINGLE_TAIL_SERVICE_FIELDS)
-PACK_CLOSE_FIELDS = (
-    "pack_close_tail_target", "pack_close_tail_target_le4",
-    "pack_close_burst_target", "pack_close_service_dry")
-SMALL_TAIL_CLOSE_FIELDS = (
-    "pack_close_tail_target_2", "pack_close_tail_target_3",
-    "pack_close_tail_target_4")
-BURST_CLOSE_DETAIL_FIELDS = (
-    "pack_close_burst_admission", "pack_close_burst_worker",
-    "pack_close_burst_target_le4", "pack_close_burst_target_5_8",
-    "pack_close_burst_target_9_16", "pack_close_burst_target_17_64",
-    "pack_close_burst_count_le4", "pack_close_burst_count_5_8",
-    "pack_close_burst_count_9_16", "pack_close_burst_count_17_64",
-    "pack_close_burst_overshoot")
-TAIL_SAMPLE_FIELDS = (
-    "pack_tail_samples", "pack_tail_zero_inflight", "pack_tail_zero_idle",
-    "pack_tail_one_inflight", "pack_tail_one_idle",
-    "pack_tail_many_inflight", "pack_tail_many_idle",
-    "burst_target_grows", "burst_target_shrinks",
-    "burst_shrink_inflight_zero_skips",
-    "burst_shrink_after_inflight_zero", "burst_shrink_after_read_bypass",
-    "burst_shrink_other", "burst_shrink_target_le8",
-    "burst_shrink_target_9_32", "burst_shrink_target_gt32")
 K1_READY_WAIT_FIELDS = (
     "k1_ready_wait_windows", "k1_ready_wait_records",
     "k1_ready_wait_wall_ns", "k1_ready_wait_max_records",
-    "k1_ready_wait_pack_ready", "k1_ready_wait_full",
-    "k1_ready_wait_deadline", "k1_ready_wait_fence",
-    "k1_ready_wait_other")
-PACK_CLOSE_PRIMARY_FIELDS = (
-    "pack_close_tail_target", "pack_close_burst_target",
-    "pack_close_service_dry")
-DEADLINE_CONTEXT_LABELS = (
-    ("deadline_before_bio", "before-bio"),
-    ("deadline_after_read", "after-read"),
-    ("deadline_worker_with_local", "worker-local"),
-    ("deadline_worker_empty", "worker-empty"),
-)
-DEADLINE_CONTEXT_FIELDS = tuple(field for field, _ in DEADLINE_CONTEXT_LABELS)
+    "k1_ready_wait_full", "k1_ready_wait_fence", "k1_ready_wait_other")
 KERNEL_READ_FIELDS = ("read_meta_reqs", "read_payload_reqs",
                       "read_payload_blocks", "lower_read_wall_ns",
                       "decode_wall_ns", "read_copy_wall_ns",
@@ -637,7 +553,6 @@ KERNEL_READ_FIELDS = ("read_meta_reqs", "read_payload_reqs",
                       "parallel_read_coalesce_skip_noncontig_slot",
                       "parallel_read_coalesce_skip_gap",
                       "parallel_read_coalesce_skip_other",
-                      "read_worker_cpu_ns",
                       "read_coalesce_max_blocks")
 
 
@@ -658,42 +573,22 @@ def read_metadata_counters_consistent(record):
 WRITE_WAIT_BINS = ("write_wait_le1ms", "write_wait_1to4ms",
                    "write_wait_gt4ms")
 PREPARATION_FIELDS = (
-    "prep_lower_write_overlap_starts", "prep_lower_read_overlap_starts",
-    "prep_wave_kicks",
+    "prep_lower_write_overlap_starts", "prep_wave_kicks",
     "prep_producer_head_claims", "prep_producer_tail_claims",
     "prep_ordered_inline", "prep_ordered_handoffs", "prep_ordered_waits",
     "prep_ordered_raw")
 WINDOW_SIZE_FIELDS = (
     "windows", "one_page_windows", "win1", "win2", "win3_4", "win5_8",
     "win9_16", "win17_64")
-BURST_COUNTER_FIELDS = (
-    "packed_early_commits", "single_pack_deferrals",
-    "accepted_burst_extensions", "accepted_burst_tail_flushes",
-    "accepted_burst_read_caps")
-# These are interval deltas, including accepted lower-idle time; keep them in
-# kernel_counter_delta so mixed-regime means cannot silently drop new telemetry.
+# Interval deltas; keep them in kernel_counter_delta so that mixed-regime means
+# cannot silently drop new telemetry.
 TIMED_WINDOW_COUNTER_FIELDS = (
     WINDOW_SIZE_FIELDS + CLOSE_REASON_FIELDS + ONE_PAGE_CLOSE_FIELDS +
-    WIN1_PACK_CAUSE_FIELDS + SINGLE_TAIL_FIELDS + ID52_FIELDS + PACK_CLOSE_FIELDS +
-    SMALL_TAIL_CLOSE_FIELDS + BURST_CLOSE_DETAIL_FIELDS + TAIL_SAMPLE_FIELDS +
-    K1_READY_WAIT_FIELDS + DEADLINE_CONTEXT_FIELDS + BURST_COUNTER_FIELDS + (
-        "gc_victims", "accepted_work_lower_idle_events",
-        "accepted_work_lower_idle_ns",
-        "accepted_work_lower_idle_undersized_batch_ns",
-        "accepted_work_lower_idle_worker_unscheduled_ns",
-        "accepted_work_lower_idle_preparing_head_ns",
-        "accepted_work_lower_idle_no_ready_work_ns",
-        "accepted_work_lower_idle_post_lower_ns"))
-SATURATION_WINDOW_FIELDS = WINDOW_SIZE_FIELDS + (
-    "close_idle", "close_deadline", "close_pack_ready")
+    K1_READY_WAIT_FIELDS + ("gc_victims",))
+SATURATION_WINDOW_FIELDS = WINDOW_SIZE_FIELDS + ("close_idle",)
 # Product requirement: every emulated-device performance session runs with
 # delta64 rescue + DELTA64_SHUF8 + LZ4 fixed on.
 PRODUCTION_DELTA64_RESCUE = 1
-# Production work-conserving hand width. Nondefault values are fast_test-only.
-PRODUCTION_WORK_CONSERVING_HAND_RECORDS = 8
-# Production second-pass LZ4 acceleration used only by delta64 rescue (ID67).
-PRODUCTION_DELTA64_LZ4_ACCELERATION = 4
-
 DELTA64_FIELDS = (
     "delta64_eligible", "delta64_classifier_pass", "delta64_attempts",
     "delta64_adopted", "delta64_direct_adopted",
@@ -868,12 +763,11 @@ KERNEL_WRITE_FIELDS = (
     "batch_resume_crc_wall_ns", "prep_crc_wall_ns",
     "ordered_crc_wall_ns", "lower_write_wall_ns",
     "ordered_worker_wall_ns", "prep_worker_wall_ns",
-    "ordered_worker_cpu_ns", "prep_worker_cpu_ns", "read_worker_cpu_ns",
+    "ordered_worker_cpu_ns", "prep_worker_cpu_ns",
     "prep_wait_wall_ns", "prep_lower_write_overlap_ns",
-    "prep_lower_read_overlap_ns", "prep_lower_write_samples", "prep_lower_write_start_queued",
+    "prep_lower_write_samples", "prep_lower_write_start_queued",
     "prep_lower_write_start_nonempty", "prep_lower_write_end_queued",
     "prep_lower_write_end_nonempty", "pipeline_async_runs",
-    "pipeline_read_bypass_skips",
     "pipeline_active_wall_ns", "pipeline_finalize_wait_wall_ns",
     "pipeline_post_lower_wall_ns",
     "write_admit_worker_samples", "write_admit_worker_wall_ns",
@@ -881,14 +775,9 @@ KERNEL_WRITE_FIELDS = (
     "sync4_nonio_ns", "sync4_reissue_samples", "sync4_reissue_gap_ns",
     "write_wait_le1ms", "write_wait_1to4ms",
     "write_wait_gt4ms", "delta64_prepare_pages",
-    "delta64_prepare_parallel_starts",
-    "retained_burst_target", "delta64_rescue",
-    "delta64_prepare_workers", "delta64_prepare_active_max",
-    "lz4_acceleration", "delta64_lz4_acceleration",
-    "write_pipeline_depth", "pipeline_active_max",
-    "k1_allow_after_read_bypass", "read_coalesce_max_blocks",
-    "invalidate_cache_on_write_admit",
-    "work_conserving_hand_records", "prep_ready_current", "prep_ready_max",
+    "delta64_rescue", "delta64_prepare_workers",
+    "delta64_prepare_active_max", "read_coalesce_max_blocks",
+    "prep_ready_current", "prep_ready_max",
     "prep_slots_in_use", "prep_slots_in_use_max",
     "submitter_prepare", "submitter_prepare_lanes",
     "submitter_prepare_claims", "submitter_prepare_lane_misses",
@@ -897,10 +786,9 @@ KERNEL_WRITE_FIELDS = (
     "submitter_prepare_pages", "submitter_prepare_wall_ns",
     "submitter_prepare_cpu_ns", "submitter_lz4_wall_ns",
     "submitter_copy_wall_ns", "submitter_copy_bytes",
-    "submitter_crc_wall_ns", "submitter_dispatches",
-    "submitter_dispatch_declines"
+    "submitter_crc_wall_ns"
 ) + TIMED_WINDOW_COUNTER_FIELDS + PREPARATION_FIELDS + DELTA64_FIELDS + LANE_GAP_FIELDS + (
-    "work_conserving_hand_closes", "work_conserving_dry_closes",
+    "work_conserving_hand_closes",
     "work_conserving_raw_not_ready", "work_conserving_compressed_ready",
     "work_conserving_raw_ready", "prep_late_results_discarded")
 BENCHMARK_PROVENANCE_FIELDS = ("source_sha", "fixture_sha256", "trace_sha256")
@@ -1202,102 +1090,6 @@ def parse_predictor_evidence(output):
     }
 
 
-def parse_gc_scan_scale_evidence(output):
-    """Sanitize native million-page GC scan scaling evidence."""
-    prefix = "SWAPZ_GC_SCAN_SCALE_EVIDENCE="
-    record = None
-    for line in output.splitlines():
-        if not line.startswith(prefix):
-            continue
-        try:
-            candidate = json.loads(line[len(prefix):])
-        except (TypeError, ValueError):
-            return None
-        if record is not None:
-            return None
-        record = candidate
-    if not isinstance(record, dict) or record.get("scope") != (
-            "OFFLINE_NATIVE_GC_SCALE_ONLY"):
-        return None
-    rows = record.get("rows")
-    expected = (
-        (262144, 1024),
-        (1048576, 4096),
-        (4194304, 16384),
-        (27080192, 105782),
-    )
-    if not isinstance(rows, list) or len(rows) != len(expected):
-        return None
-    clean = []
-    for row, (pages, segments) in zip(rows, expected):
-        if not isinstance(row, dict) or \
-                row.get("logical_pages") != pages or \
-                row.get("segments") != segments or \
-                row.get("victim_records") != 256:
-            return None
-        for field in ("legacy_score_scan_ns", "incremental_select_ns",
-                      "relocation_scan_ns", "relocation_list_ns",
-                      "legacy_dead_probe_ns", "mapped_dead_probe_ns"):
-            if type(row.get(field)) is not int or row[field] <= 0:
-                return None
-        clean.append({key: row[key] for key in (
-            "logical_pages", "segments", "legacy_score_scan_ns",
-            "incremental_select_ns", "relocation_scan_ns",
-            "relocation_list_ns", "legacy_dead_probe_ns",
-            "mapped_dead_probe_ns", "victim_records")})
-    return {"scope": record["scope"], "rows": clean}
-
-
-def parse_extent_geometry_evidence(output):
-    """Sanitize deterministic ID73 offline extent-geometry evidence."""
-    prefix = "SWAPZ_EXTENT_GEOMETRY_EVIDENCE="
-    record = None
-    for line in output.splitlines():
-        if not line.startswith(prefix):
-            continue
-        try:
-            candidate = json.loads(line[len(prefix):])
-        except (TypeError, ValueError):
-            return None
-        if record is not None:
-            return None
-        record = candidate
-    if not isinstance(record, dict) or record.get("scope") != (
-            "OFFLINE_NATIVE_GEOMETRY_ONLY_NOT_FORMAT_POLICY"):
-        return None
-    if record.get("logical_pages") != 1024 or record.get("normal_windows") != 64:
-        return None
-    expected = (
-        "aligned_1_2_4",
-        "packed_1_2_4",
-        "packed_1_2_3_4",
-        "packed_1_2_4_8",
-        "packed_1_2_4_8_16",
-    )
-    rows = record.get("rows")
-    if not isinstance(rows, list) or len(rows) != len(expected):
-        return None
-    clean = []
-    for row, name in zip(rows, expected):
-        if not isinstance(row, dict) or row.get("name") != name:
-            return None
-        for field in ("physical_blocks", "write_runs",
-                      "cold_read_blocks_x1000", "seq_4m_requests"):
-            if type(row.get(field)) is not int or row[field] <= 0:
-                return None
-        if type(row.get("waste_blocks")) is not int or row["waste_blocks"] < 0:
-            return None
-        clean.append({key: row[key] for key in (
-            "name", "physical_blocks", "waste_blocks", "write_runs",
-            "cold_read_blocks_x1000", "seq_4m_requests")})
-    return {
-        "scope": record["scope"],
-        "logical_pages": record["logical_pages"],
-        "normal_windows": record["normal_windows"],
-        "rows": clean,
-    }
-
-
 def workload_opportunity_record(obj):
     record = obj.get("workload_opportunity")
     if not isinstance(record, dict) or record.get("scope") != (
@@ -1330,24 +1122,16 @@ def timed_window_error(record):
             0 <= record["delta64_prepare_active_max"] <=
             record["delta64_prepare_workers"]):
         return "invalid timed delta64 preparation concurrency"
-    if (type(record.get("work_conserving_hand_records")) is not int or
-            record["work_conserving_hand_records"] !=
-            PRODUCTION_WORK_CONSERVING_HAND_RECORDS):
-        return "missing or non-production timed work-conserving hand threshold"
     if (type(record.get("delta64_prepare_pages")) is not int or
             record["delta64_prepare_pages"] < 0):
         return "invalid timed delta64 preparation page count"
-    if (type(record.get("delta64_prepare_parallel_starts")) is not int or
-            record["delta64_prepare_parallel_starts"] < 0):
-        return "invalid timed delta64 parallel-start count"
     submitter_counters = (
         "submitter_prepare_claims", "submitter_prepare_lane_misses",
         "submitter_prepare_page_misses", "submitter_owner_deferrals",
         "submitter_prepare_pages", "submitter_prepare_wall_ns",
         "submitter_prepare_cpu_ns", "submitter_lz4_wall_ns",
         "submitter_copy_wall_ns", "submitter_copy_bytes",
-        "submitter_crc_wall_ns", "submitter_dispatches",
-        "submitter_dispatch_declines",
+        "submitter_crc_wall_ns",
     )
     if (type(record.get("submitter_prepare")) is not int or
             record["submitter_prepare"] not in (0, 1)):
@@ -1372,9 +1156,6 @@ def timed_window_error(record):
         return "disabled submitter preparation recorded activity"
     if record["submitter_prepare_pages"] > record["submitter_prepare_claims"]:
         return "inconsistent timed submitter preparation claims"
-    if (record["submitter_dispatches"] + record["submitter_dispatch_declines"] >
-            record["submitter_prepare_claims"]):
-        return "inconsistent timed submitter dispatch claims"
     if (record["submitter_copy_bytes"] !=
             record["submitter_prepare_pages"] * 4096):
         return "inconsistent timed submitter preparation copy bytes"
@@ -1396,13 +1177,6 @@ def timed_window_error(record):
     if any(type(record.get(field)) is not int or record[field] < 0
            for field in TIMED_WINDOW_COUNTER_FIELDS + PREPARATION_FIELDS + DELTA64_FIELDS):
         return "invalid timed swapz window telemetry"
-    if sum(record[field] for field in (
-            "accepted_work_lower_idle_undersized_batch_ns",
-            "accepted_work_lower_idle_worker_unscheduled_ns",
-            "accepted_work_lower_idle_preparing_head_ns",
-            "accepted_work_lower_idle_no_ready_work_ns")) != \
-            record["accepted_work_lower_idle_ns"]:
-        return "inconsistent accepted lower-idle attribution"
     if not record["delta64_rescue"] and any(record[field] for field in DELTA64_FIELDS):
         return "disabled delta64 recorded rescue activity"
     if not (record["delta64_adopted"] <= record["delta64_attempts"] <=
@@ -1437,68 +1211,12 @@ def timed_window_error(record):
                 record[f"delta64_{kind}_payload_bytes_saved"] <=
                 record[f"delta64_{kind}_rescues"] * maximum):
             return "inconsistent timed delta64 payload accounting"
-    if type(record.get("retained_burst_target")) is not int or not (
-            1 <= record["retained_burst_target"] <= 64):
-        return "invalid timed retained burst target"
     if sum(record[field] for field in CLOSE_REASON_FIELDS) != record["windows"]:
         return "timed window close-reason accounting is inconsistent"
     if sum(record[field] for field in ONE_PAGE_CLOSE_FIELDS) != record["one_page_windows"]:
         return "timed one-page close-reason accounting is inconsistent"
-    if sum(record[field] for field in WIN1_PACK_CAUSE_FIELDS) != record["win1_pack_ready"]:
-        return "timed one-page PACK_READY attribution is inconsistent"
-    if (record["single_tail_deferrals"] !=
-            record["single_tail_companions"] +
-            record["win1_deadline_deferred_tail"] +
-            record["win1_idle_deferred_tail"] +
-            record["single_tail_other_clears"]):
-        return "timed deferred-singleton conservation is inconsistent"
-    if record["win1_deadline_deferred_tail"] > record["win1_deadline"]:
-        return "timed deferred deadline attribution is inconsistent"
-    if record["win1_idle_deferred_tail"] > record["win1_idle"]:
-        return "timed deferred idle attribution is inconsistent"
-    if sum(record[field] for field in SINGLE_TAIL_TIMING_FIELDS[:4]) != record["single_tail_companions"]:
-        return "timed deferred companion age attribution is inconsistent"
-    if sum(record[field] for field in SINGLE_TAIL_TIMING_FIELDS[4:]) != record["win1_deadline_deferred_tail"]:
-        return "timed deferred deadline age attribution is inconsistent"
-    if (sum(record[field] for field in SINGLE_TAIL_COMP_UPPER_FIELDS) !=
-            record["single_tail_comp_age_gt1000us"]):
-        return "timed deferred companion upper-tail attribution is inconsistent"
-    if (sum(record[field] for field in PACK_CLOSE_PRIMARY_FIELDS) !=
-            record["close_pack_ready"] or
-            record["pack_close_tail_target_le4"] >
-            record["pack_close_tail_target"]):
-        return "timed PACK_READY close attribution is inconsistent"
-    burst = record["pack_close_burst_target"]
-    if (record["pack_close_burst_admission"] +
-            record["pack_close_burst_worker"] != burst or
-            sum(record[field] for field in (
-                "pack_close_burst_target_le4", "pack_close_burst_target_5_8",
-                "pack_close_burst_target_9_16",
-                "pack_close_burst_target_17_64")) != burst or
-            sum(record[field] for field in (
-                "pack_close_burst_count_le4", "pack_close_burst_count_5_8",
-                "pack_close_burst_count_9_16",
-                "pack_close_burst_count_17_64")) != burst or
-            record["pack_close_burst_overshoot"] > burst):
-        return "timed burst-target close attribution is inconsistent"
     if (sum(record[field] for field in (
-                "pack_tail_zero_inflight", "pack_tail_zero_idle",
-                "pack_tail_one_inflight", "pack_tail_one_idle",
-                "pack_tail_many_inflight", "pack_tail_many_idle")) !=
-            record["pack_tail_samples"]):
-        return "timed post-pack tail-sample attribution is inconsistent"
-    if (sum(record[field] for field in (
-                "burst_shrink_after_inflight_zero",
-                "burst_shrink_after_read_bypass",
-                "burst_shrink_other")) != record["burst_target_shrinks"] or
-            sum(record[field] for field in (
-                "burst_shrink_target_le8",
-                "burst_shrink_target_9_32",
-                "burst_shrink_target_gt32")) != record["burst_target_shrinks"]):
-        return "timed burst-shrink attribution is inconsistent"
-    if (sum(record[field] for field in (
-            "k1_ready_wait_pack_ready", "k1_ready_wait_full",
-            "k1_ready_wait_deadline", "k1_ready_wait_fence",
+            "k1_ready_wait_full", "k1_ready_wait_fence",
             "k1_ready_wait_other")) != record["k1_ready_wait_windows"] or
             record["k1_ready_wait_records"] < record["k1_ready_wait_windows"] or
             record["k1_ready_wait_max_records"] > 64 or
@@ -1507,25 +1225,10 @@ def timed_window_error(record):
             record["pipeline_post_lower_wall_ns"] >
             record["pipeline_active_wall_ns"]):
         return "timed K=1/post-lower attribution is inconsistent"
-    for total, lower, read, both in (
-            ("single_tail_companions", "single_tail_comp_after_lower_done",
-             "single_tail_comp_after_read_bypass", "single_tail_comp_after_both"),
-            ("win1_deadline_deferred_tail", "single_tail_deadline_after_lower_done",
-             "single_tail_deadline_after_read_bypass", "single_tail_deadline_after_both")):
-        if (record[lower] > record[total] or record[read] > record[total] or
-                record[both] > record[lower] or record[both] > record[read]):
-            return "timed deferred singleton service attribution is inconsistent"
     if (record["batch_pause_crc_wall_ns"] +
             record["batch_resume_crc_wall_ns"] !=
             record["batch_snapshot_crc_wall_ns"]):
         return "batch snapshot CRC phase accounting is inconsistent"
-    if sum(record[field] for field in DEADLINE_CONTEXT_FIELDS) != record["close_deadline"]:
-        return "timed deadline-context accounting is inconsistent"
-    if (record["accepted_burst_tail_flushes"] >
-            record["accepted_burst_extensions"] or
-            record["accepted_burst_read_caps"] >
-            record["accepted_burst_extensions"]):
-        return "timed accepted-burst accounting is inconsistent"
     return None
 
 
@@ -1742,7 +1445,7 @@ def parse_loaded_correctness(output):
             r"baseline_p99_ns:(\d+) pressure_p99_ns:(\d+) "
             r"gc_wall_ns:(\d+) gc_fraction_ppm:(\d+) "
             r"choose_wall_ns:(\d+) choose_calls:(\d+) "
-            r"choose_map_entries:(\d+) choose_segment_entries:(\d+) "
+            r"choose_segment_entries:(\d+) "
             r"relocation_map_entries:(\d+) no_headroom_skips:(\d+) "
             r"alignment_hole_fg:(\d+) alignment_hole_gc:(\d+) "
             r"tail_waste_fg:(\d+) tail_waste_gc:(\d+) "
@@ -1755,24 +1458,24 @@ def parse_loaded_correctness(output):
             r"PASS_LOADED_DISCARD_TRIM=pages:(\d+) immediate_discards:(\d+) "
             r"immediate_sectors:(\d+) reuse_skips:(\d+) verified_pages:(\d+)$"),
         "packed_placement": re.compile(
-            r"PASS_LOADED_PACKED_PLACEMENT=enabled:(\d+) verified_pages:(\d+) "
+            r"PASS_LOADED_PACKED_PLACEMENT=verified_pages:(\d+) "
             r"holes:(\d+) run_splits:(\d+) failed:(\d+)$"),
         "suspend": re.compile(
-            r"PASS_LOADED_SUSPEND_DRAIN=retain_ms:(\d+) "
-            r"observed_open:(\d+) verified_pages:(\d+)$"),
+            r"PASS_LOADED_SUSPEND_DRAIN=cycles:(\d+) "
+            r"verified_pages:(\d+)$"),
         "completion_handoff": re.compile(
             r"PASS_LOADED_COMPLETION_HANDOFF=offloaded:(\d+) verified_pages:(\d+) "
             r"completed_writes:(\d+) active_after:(\d+) fault_offloaded:(\d+) "
             r"fault_injected:(\d+) post_failure_eio:(\d+)$"),
         "write_fault": re.compile(
-            r"PASS_RETAINED_SYNTHETIC_WRITE_FAULT=retain_ms:(\d+) "
+            r"PASS_LOADED_SYNTHETIC_WRITE_FAULT="
             r"injected:(\d+) syscall_errno:EIO lower_write_delta:(\d+)$"),
         "read_fault": re.compile(
             r"PASS_LOADED_SYNTHETIC_READ_FAULT=page:(\d+) injected:(\d+) "
             r"syscall_errno:EIO lower_read_delta:(\d+) "
             r"submitted_delta:(\d+)$"),
         "flush_fault": re.compile(
-            r"PASS_RETAINED_SYNTHETIC_FLUSH_FAULT=retain_ms:(\d+) "
+            r"PASS_LOADED_SYNTHETIC_FLUSH_FAULT="
             r"injected:(\d+) data_write_reached_lower:(\d+)$"),
         "codec_errors": re.compile(
             r"PASS_LOADED_CODEC_ERROR_PATHS=owners:(\d+) injected:(\d+) "
@@ -1921,7 +1624,7 @@ def parse_loaded_correctness(output):
      gc_roll_forward_verified_pages) = found["gc_roll_forward"]
     (gc_pressure_rounds, gc_useful_write_wall_ns, gc_baseline_p99_ns,
      gc_pressure_p99_ns, gc_wall_ns, gc_fraction_ppm,
-     gc_choose_wall_ns, gc_choose_calls, gc_choose_map_entries,
+     gc_choose_wall_ns, gc_choose_calls,
      gc_choose_segment_entries, gc_relocation_map_entries,
      gc_no_headroom_skips, alignment_hole_fg, alignment_hole_gc,
      tail_waste_fg, tail_waste_gc, run_splits_by_hole,
@@ -1930,16 +1633,16 @@ def parse_loaded_correctness(output):
      segment_program_max, segment_program_segments) = found["gc_pressure"]
     (discard_trim_pages, discard_trim_immediate, discard_trim_sectors,
      discard_trim_reuse_skips, discard_trim_verified) = found["discard_trim"]
-    (packed_enabled, packed_verified_pages, packed_holes,
-     packed_run_splits, packed_failed) = found["packed_placement"]
-    suspend_retain, observed_open, verified_pages = found["suspend"]
+    (packed_verified_pages, packed_holes, packed_run_splits,
+     packed_failed) = found["packed_placement"]
+    suspend_cycles, verified_pages = found["suspend"]
     (completion_batches, completion_pages, completion_writes, completion_active,
      completion_fault_batches, completion_faults,
      completion_terminal_eio) = found["completion_handoff"]
-    write_retain, write_injected, write_lower_delta = found["write_fault"]
+    write_injected, write_lower_delta = found["write_fault"]
     (read_fault_page, read_injected, read_lower_delta,
      read_submitted_delta) = found["read_fault"]
-    flush_retain, flush_injected, flush_data_lower = found["flush_fault"]
+    flush_injected, flush_data_lower = found["flush_fault"]
     (codec_error_owners, codec_error_injected, codec_inline_lower_delta,
      codec_submitter_lower_delta,
      codec_background_error_completions) = found["codec_errors"]
@@ -1972,11 +1675,11 @@ def parse_loaded_correctness(output):
     if (gc_roll_forward_foreground_writes != 768 or
             gc_roll_forward_fault_nth != 769 or
             gc_roll_forward_injected != 1 or
-            gc_roll_forward_retry_attempts != 2 or gc_roll_forwards != 1 or
-            gc_roll_forward_destination_advances != 0 or
+            gc_roll_forward_retry_attempts != 2 or gc_roll_forwards != 0 or
+            gc_roll_forward_destination_advances != 1 or
             gc_roll_forward_reserve_initial != 2 or
             gc_roll_forward_reserve_current != 2 or
-            gc_roll_forward_relocated_pages != 510 or
+            gc_roll_forward_relocated_pages < 255 or
             gc_roll_forward_verified_pages != 512):
         return {"overall": "INCOMPLETE",
                 "reason": "loaded GC roll-forward recovery evidence is incomplete"}
@@ -1984,7 +1687,6 @@ def parse_loaded_correctness(output):
             gc_baseline_p99_ns <= 0 or gc_pressure_p99_ns <= 0 or
             gc_wall_ns <= 0 or gc_choose_wall_ns <= 0 or
             gc_choose_calls < gc_victims or
-            gc_choose_map_entries != 0 or
             gc_choose_segment_entries <= 0 or
             gc_relocation_map_entries != gc_pages or
             alloc_probe_segments <= 0 or alloc_probe_full_scans <= 0 or
@@ -2004,11 +1706,11 @@ def parse_loaded_correctness(output):
             discard_trim_verified != 4096):
         return {"overall": "INCOMPLETE",
                 "reason": "loaded discard-time TRIM evidence is incomplete"}
-    if (packed_enabled != 1 or packed_verified_pages != 128 or
+    if (packed_verified_pages != 128 or
             packed_holes != 0 or packed_run_splits != 0 or packed_failed != 0):
         return {"overall": "INCOMPLETE",
                 "reason": "loaded packed-placement structural invariant failed"}
-    if suspend_retain != 64 or observed_open != 1 or verified_pages != 128:
+    if suspend_cycles != 8 or verified_pages != 128:
         return {"overall": "INCOMPLETE",
                 "reason": "loaded suspend/drain evidence is incomplete"}
     if (completion_batches <= 0 or completion_pages != 128 or
@@ -2016,17 +1718,17 @@ def parse_loaded_correctness(output):
             completion_faults != 1 or completion_terminal_eio != 1):
         return {"overall": "INCOMPLETE",
                 "reason": "published completion handoff/drain/failure evidence is incomplete"}
-    if write_retain != 2 or write_injected != 1 or write_lower_delta != 0:
+    if write_injected != 1 or write_lower_delta != 0:
         return {"overall": "INCOMPLETE",
-                "reason": "synthetic retained WRITE fault contract failed"}
+                "reason": "synthetic WRITE fault contract failed"}
     if (not 2048 <= read_fault_page < 4096 or read_injected != 1 or
             read_lower_delta != 0 or
             read_submitted_delta != 0):
         return {"overall": "INCOMPLETE",
-                "reason": "synthetic retained READ fault contract failed"}
-    if flush_retain != 2 or flush_injected != 1 or flush_data_lower != 1:
+                "reason": "synthetic READ fault contract failed"}
+    if flush_injected != 1 or flush_data_lower != 1:
         return {"overall": "INCOMPLETE",
-                "reason": "synthetic retained FLUSH fault contract failed"}
+                "reason": "synthetic FLUSH fault contract failed"}
     if (codec_error_owners != 3 or codec_error_injected != 3 or
             codec_inline_lower_delta != 0 or
             codec_submitter_lower_delta != 0 or
@@ -2092,7 +1794,6 @@ def parse_loaded_correctness(output):
         "gc_fraction_ppm": gc_fraction_ppm,
         "gc_choose_wall_ns": gc_choose_wall_ns,
         "gc_choose_calls": gc_choose_calls,
-        "gc_choose_map_entries": gc_choose_map_entries,
         "gc_choose_segment_entries": gc_choose_segment_entries,
         "gc_relocation_map_entries": gc_relocation_map_entries,
         "gc_no_headroom_skips": gc_no_headroom_skips,
@@ -2114,22 +1815,20 @@ def parse_loaded_correctness(output):
         "discard_trim_sectors": discard_trim_sectors,
         "discard_trim_reuse_skips": discard_trim_reuse_skips,
         "discard_trim_verified_pages": discard_trim_verified,
-        "packed_placement_enabled": packed_enabled,
         "packed_placement_verified_pages": packed_verified_pages,
         "packed_placement_holes": packed_holes,
         "packed_placement_run_splits": packed_run_splits,
-        "suspend_retain_ms": suspend_retain,
-        "suspend_observed_open": observed_open,
+        "suspend_cycles": suspend_cycles,
         "suspend_verified_pages": verified_pages,
         "completion_offloaded_batches": completion_batches,
         "completion_verified_pages": completion_pages,
         "completion_completed_writes": completion_writes,
         "completion_fault_offloaded_batches": completion_fault_batches,
-        "retained_write_fault": "PRE_SUBMISSION_EIO_ZERO_LOWER_WRITE",
-        "retained_read_fault": "PRE_SUBMISSION_EIO_ZERO_LOWER_READ",
-        "retained_read_fault_page": read_fault_page,
-        "retained_read_fault_submitted_delta": read_submitted_delta,
-        "retained_flush_fault": "PRE_SUBMISSION_FLUSH_EIO_AFTER_DATA_WRITE",
+        "synthetic_write_fault": "PRE_SUBMISSION_EIO_ZERO_LOWER_WRITE",
+        "synthetic_read_fault": "PRE_SUBMISSION_EIO_ZERO_LOWER_READ",
+        "synthetic_read_fault_page": read_fault_page,
+        "synthetic_read_fault_submitted_delta": read_submitted_delta,
+        "synthetic_flush_fault": "PRE_SUBMISSION_FLUSH_EIO_AFTER_DATA_WRITE",
         "codec_error_owners": codec_error_owners,
         "codec_error_injected": codec_error_injected,
         "codec_inline_lower_write_delta": codec_inline_lower_delta,
@@ -2993,13 +2692,13 @@ def failure_context(output, *, loaded=True, default_phase=None,
             elif line.startswith("START_LOADED_DISCARD_TRIM"):
                 phase = "owned RAM discard-time TRIM reclamation"
             elif line.startswith("START_LOADED_SUSPEND_DRAIN"):
-                phase = "owned RAM retained suspend/drain"
-            elif line.startswith("START_LOADED_RETAINED_WRITE_FAULT"):
-                phase = "owned RAM retained synthetic WRITE fault"
+                phase = "owned RAM suspend/drain"
+            elif line.startswith("START_LOADED_SYNTHETIC_WRITE_FAULT"):
+                phase = "owned RAM synthetic WRITE fault"
             elif line.startswith("START_LOADED_SYNTHETIC_READ_FAULT"):
                 phase = "owned RAM synthetic lower READ fault"
-            elif line.startswith("START_LOADED_RETAINED_FLUSH_FAULT"):
-                phase = "owned RAM retained synthetic FLUSH fault"
+            elif line.startswith("START_LOADED_SYNTHETIC_FLUSH_FAULT"):
+                phase = "owned RAM synthetic FLUSH fault"
             elif line.startswith("START_LOADED_PACKED_PLACEMENT"):
                 phase = "owned RAM packed placement verification"
             elif line.startswith("START_LOADED_COMPLETION_HANDOFF"):
@@ -3585,7 +3284,7 @@ def authenticated_primary_negative_refusal_indices(
 
 
 LOADED_PROGRESS_PREFIXES = (
-    "START_LOADED_", "PASS_LOADED_", "PASS_RETAINED_SYNTHETIC_",
+    "START_LOADED_", "PASS_LOADED_",
     "START_OWNED_RAM_REGIME=", "PASS_OWNED_RAM_REGIME=",
     "START_OWNED_RAM_PAIR_ASYNC_PREPARE=", "PASS_OWNED_RAM_PAIR_ASYNC_PREPARE=",
     "START_STORAGE_ENVELOPE=", "PASS_STORAGE_ENVELOPE=",
@@ -3612,8 +3311,7 @@ def loaded_progress_line(line, *, negative_case=None):
             return prefix.rstrip(":")
     if not stripped.startswith(LOADED_PROGRESS_PREFIXES):
         return None
-    if stripped.startswith(("PASS_LOADED_", "PASS_RETAINED_SYNTHETIC_",
-                            "START_ID36_RESOURCE_PRESSURE=",
+    if stripped.startswith(("PASS_LOADED_", "START_ID36_RESOURCE_PRESSURE=",
                             "PASS_ID36_RESOURCE_PRESSURE=")):
         return re.split(r"[=:]", stripped, maxsplit=1)[0]
     return stripped
@@ -5595,16 +5293,10 @@ def run_stage(title, command, result, *, parse_bench=False,
     if title == "Native and rootless contracts" and rc != 0:
         retain_direct_rootless_first_failure(output, rc)
     predictor_evidence = parse_predictor_evidence(output)
-    gc_scale_evidence = parse_gc_scan_scale_evidence(output)
-    extent_geometry_evidence = parse_extent_geometry_evidence(output)
     native_evidence_required = title == "Native and rootless contracts"
     predictor_failure = (native_evidence_required and rc == 0 and
                          predictor_evidence is None)
-    gc_scale_failure = (native_evidence_required and rc == 0 and
-                        gc_scale_evidence is None)
-    extent_geometry_failure = (native_evidence_required and rc == 0 and
-                               extent_geometry_evidence is None)
-    if predictor_failure or gc_scale_failure or extent_geometry_failure:
+    if predictor_failure:
         rc = 1
     loaded_correctness = parse_loaded_correctness(output) if parse_bench else None
     kernel_debug_evidence = (
@@ -5613,12 +5305,6 @@ def run_stage(title, command, result, *, parse_bench=False,
         parse_bench and rc == 0 and
         kernel_debug_evidence.get("overall") not in
         ("PASS", "NOT_ENABLED", "UNAVAILABLE"))
-    parallel_read_sessions = parse_parallel_read_ab(output) if parse_bench else []
-    parallel_read_diagnostic = (
-        parallel_read_ab_verdict(parallel_read_sessions)
-        if parallel_read_sessions else
-        {"overall": "NOT_RUN",
-         "reason": "promoted fixed-on; routine fan-out A/B retired"})
     read_coalesce_sessions = parse_read_coalesce_ab(output) if parse_bench else []
     read_coalesce_diagnostic = (
         read_coalesce_ab_verdict(read_coalesce_sessions)
@@ -5627,44 +5313,6 @@ def run_stage(title, command, result, *, parse_bench=False,
     sd_coalesce_diagnostic = (
         sd_read_coalesce_ab_verdict(sd_coalesce_sessions)
         if parse_bench else None)
-    lz4_acceleration_sessions = (
-        parse_lz4_acceleration(output) if parse_bench else [])
-    lz4_acceleration_diagnostic = (
-        lz4_acceleration_verdict(lz4_acceleration_sessions)
-        if lz4_acceleration_sessions else
-        {"overall": "NOT_RUN",
-         "reason": "retired; ordinary LZ4 is fixed at acceleration 1"})
-    delta64_rescue_sessions = []
-    delta64_rescue_diagnostic = {
-        "overall": "NOT_RUN",
-        "reason": "retired; production delta64+DELTA64_SHUF8+LZ4 is fixed on",
-    }
-    delta64_prepare_sessions = (
-        parse_delta64_prepare_sessions(output) if parse_bench else [])
-    delta64_prepare_diagnostic = (
-        delta64_prepare_verdict(delta64_prepare_sessions)
-        if delta64_prepare_sessions else
-        {"overall": "NOT_RUN", "reason": "retired from routine qualification"})
-    k1_read_bypass_sessions = (
-        parse_k1_read_bypass_ab(output) if parse_bench else [])
-    k1_read_bypass_diagnostic = (
-        k1_read_bypass_ab_verdict(k1_read_bypass_sessions)
-        if k1_read_bypass_sessions else
-        {"overall": "NOT_RUN", "reason": "refuted and retired"})
-    read_coalesce_cap_sessions = (
-        parse_read_coalesce_cap_ab(output) if parse_bench else [])
-    read_coalesce_cap_diagnostic = (
-        read_coalesce_cap_ab_verdict(read_coalesce_cap_sessions)
-        if read_coalesce_cap_sessions else
-        {"overall": "NOT_RUN",
-         "reason": "retired; production coalescing cap is fixed at 8 blocks"})
-    write_pipeline_sessions = (
-        parse_write_pipeline_depth(output) if parse_bench else [])
-    write_pipeline_diagnostic = (
-        write_pipeline_depth_verdict(write_pipeline_sessions)
-        if write_pipeline_sessions else
-        {"overall": "NOT_RUN",
-         "reason": "refuted and retired from routine qualification"})
     storage_envelope_sessions = (
         parse_storage_envelope_sessions(output) if parse_bench else [])
     storage_envelope_diagnostic = (
@@ -5816,14 +5464,6 @@ def run_stage(title, command, result, *, parse_bench=False,
             record["failed_phase"] = "predictive-compression screening"
             record["diagnostic"] = (
                 "Native predictor evidence marker missing, malformed or incomplete")
-        elif gc_scale_failure:
-            record["failed_phase"] = "garbage-collection map-scan scaling"
-            record["diagnostic"] = (
-                "Native GC scan scaling marker missing, malformed or incomplete")
-        elif extent_geometry_failure:
-            record["failed_phase"] = "simulated extent geometry"
-            record["diagnostic"] = (
-                "Native extent geometry marker missing, malformed or incomplete")
         elif marker_failure:
             if loaded_correctness.get("overall") != "PASS":
                 record["failed_phase"] = "owned RAM lifecycle evidence"
@@ -5863,10 +5503,6 @@ def run_stage(title, command, result, *, parse_bench=False,
     result["stages"].append(record)
     if predictor_evidence is not None:
         result.setdefault("evidence", {})["predictor"] = predictor_evidence
-    if gc_scale_evidence is not None:
-        result.setdefault("evidence", {})["gc_scan_scale"] = gc_scale_evidence
-    if extent_geometry_evidence is not None:
-        result.setdefault("evidence", {})["extent_geometry"] = extent_geometry_evidence
     if parse_bench:
         result["benchmarks"]["loaded_correctness"] = loaded_correctness
         result.setdefault("evidence", {})["kernel_debug"] = kernel_debug_evidence
@@ -5894,31 +5530,13 @@ def run_stage(title, command, result, *, parse_bench=False,
                 "PASS_BOUNDED_RAM_MATRIX"):
             result["benchmarks"]["verdicts"]["gc"] = (
                 "LIVE_VICTIMS_EXERCISED_OWNED_RAM")
-        result["benchmarks"]["parallel_read_ab_sessions"] = parallel_read_sessions
-        result["benchmarks"]["parallel_read_ab"] = parallel_read_diagnostic
         result["benchmarks"]["read_coalesce_ab_sessions"] = read_coalesce_sessions
         result["benchmarks"]["read_coalesce_ab"] = read_coalesce_diagnostic
         result["benchmarks"]["sd_read_coalesce_ab_sessions"] = sd_coalesce_sessions
         result["benchmarks"]["sd_read_coalesce_ab"] = sd_coalesce_diagnostic
-        result["benchmarks"]["lz4_acceleration_sessions"] = (
-            lz4_acceleration_sessions)
-        result["benchmarks"]["lz4_acceleration"] = lz4_acceleration_diagnostic
-        result["benchmarks"]["delta64_rescue_sessions"] = delta64_rescue_sessions
-        result["benchmarks"]["delta64_rescue"] = delta64_rescue_diagnostic
-        result["benchmarks"]["delta64_prepare_sessions"] = delta64_prepare_sessions
-        result["benchmarks"]["delta64_prepare"] = delta64_prepare_diagnostic
-        result["benchmarks"]["k1_read_bypass_sessions"] = k1_read_bypass_sessions
-        result["benchmarks"]["k1_read_bypass"] = k1_read_bypass_diagnostic
-        result["benchmarks"]["read_coalesce_cap_sessions"] = (
-            read_coalesce_cap_sessions)
-        result["benchmarks"]["read_coalesce_cap"] = read_coalesce_cap_diagnostic
         result["benchmarks"]["write_saturation_sessions"] = parse_write_saturation(output)
         result["benchmarks"]["write_saturation"] = write_saturation_verdict(
             result["benchmarks"]["write_saturation_sessions"])
-        result["benchmarks"]["write_pipeline_depth_sessions"] = (
-            write_pipeline_sessions)
-        result["benchmarks"]["write_pipeline_depth"] = (
-            write_pipeline_diagnostic)
         result["benchmarks"]["storage_envelope_sessions"] = (
             storage_envelope_sessions)
         result["benchmarks"]["storage_envelopes"] = storage_envelope_diagnostic
@@ -6123,7 +5741,7 @@ def parse_sessions(output):
                     current["arms"][candidate]["packed_read"] = {
                         "logical_bytes": packed.get("logical_bytes"),
                         "logical_image_sha256": packed.get("logical_image_sha256"),
-                        "packed_close_delta": packed.get("packed_close_delta"),
+                        "packed_saved_blocks": packed.get("packed_saved_blocks"),
                         "qualification": packed.get("qualification"),
                         "passes": measures,
                     }
@@ -6258,10 +5876,7 @@ def storage_envelope_verdict(sessions):
             return {"overall": "INCONCLUSIVE",
                     "reason": f"{envelope} did not compare identical source/work"}
         kernel = swapz.get("kernel_write_path") or {}
-        if (kernel.get("delta64_rescue") != PRODUCTION_DELTA64_RESCUE or
-                kernel.get("delta64_lz4_acceleration") !=
-                PRODUCTION_DELTA64_LZ4_ACCELERATION or
-                kernel.get("lz4_acceleration") != 1):
+        if kernel.get("delta64_rescue") != PRODUCTION_DELTA64_RESCUE:
             return {"overall": "INCONCLUSIVE",
                     "reason": f"{envelope} did not use the production compression stack"}
         numeric = (
@@ -6338,1186 +5953,6 @@ def storage_envelope_verdict(sessions):
     }
 
 
-def parse_lz4_acceleration(output):
-    """Parse each terminally bracketed loaded LZ4 acceleration observation."""
-    sessions, current = [], None
-    model_pattern = re.compile(
-        r"PASS_RAM_MODEL_LOWER_MBPS=(\d+) COMPLETION_NSEC=(\d+) "
-        r"IRQMODE=(\d+) QUEUE_MODE=(\d+) SUBMIT_QUEUES=(\d+) "
-        r"HW_QUEUE_DEPTH=(\d+)")
-    for line in output.splitlines():
-        line = line.strip()
-        if line.startswith("START_LZ4_ACCELERATION="):
-            match = re.fullmatch(r"START_LZ4_ACCELERATION=([1-4])", line)
-            acceleration = int(match.group(1)) if match else None
-            current = {
-                "lz4_acceleration": acceleration,
-                "async_prepare": 1,
-                "regime": "ssd_emulated",
-                "status": "INCOMPLETE",
-                "arms": {},
-                "order": "unknown",
-                "device_model": None,
-                "parse_error": None,
-            }
-            sessions.append(current)
-            continue
-        if line.startswith("START_"):
-            current = None
-            continue
-        if current is None:
-            continue
-        if line.startswith("REPLAY_ORDER="):
-            current["order"] = line.partition("=")[2].strip()
-        elif line.startswith("PASS_RAM_MODEL_LOWER_MBPS="):
-            match = model_pattern.fullmatch(line)
-            if match:
-                current["device_model"] = {
-                    "cap_mib_s": int(match.group(1)),
-                    "completion_nsec": int(match.group(2)),
-                    "irqmode": int(match.group(3)),
-                    "queue_mode": int(match.group(4)),
-                    "submit_queues": int(match.group(5)),
-                    "hw_queue_depth": int(match.group(6)),
-                }
-        elif line.startswith("{"):
-            try:
-                obj = json.loads(line)
-            except (ValueError, TypeError):
-                continue
-            if obj.get("candidate") not in ("off", "swapz") or \
-                    obj.get("verdict") != "PASS":
-                continue
-            candidate = obj["candidate"]
-            if candidate in current["arms"]:
-                current["parse_error"] = "duplicate paired arm"
-                continue
-            rates = obj.get("throughput_mbps") or {}
-            lower = obj.get("lower_io") or {}
-            current["arms"][candidate] = {
-                "source_sha": obj.get("source_sha"),
-                "fixture_sha256": obj.get("fixture_sha256"),
-                "trace_sha256": obj.get("trace_sha256"),
-                "input_write_mbps": rates.get("logical_write_mbps"),
-                "output_lower_write_mbps": rates.get("lower_write_mbps"),
-                "write_p99_ms": (obj.get("write_p99_ns") / 1e6
-                                 if type(obj.get("write_p99_ns")) in
-                                 (int, float) else None),
-                "lower_write_bytes": lower.get("lower_write_bytes"),
-                "lower_write_requests": lower.get("lower_write_requests"),
-                "host_cpu": host_cpu_record(obj),
-                "lane_gap": lane_gap_record(obj.get("kernel_write_path")),
-                "kernel_write_path": ({
-                    field: obj["kernel_write_path"].get(field)
-                    for field in KERNEL_WRITE_FIELDS
-                } if isinstance(obj.get("kernel_write_path"), dict) else None),
-            }
-        elif line.startswith("PASS_LZ4_ACCELERATION="):
-            match = re.fullmatch(r"PASS_LZ4_ACCELERATION=(\d+)", line)
-            if match and current["lz4_acceleration"] == int(match.group(1)) and \
-                    current["parse_error"] is None and \
-                    set(current["arms"]) == {"off", "swapz"}:
-                current["status"] = "PASS"
-            current = None
-    return sessions
-
-
-def lz4_acceleration_verdict(sessions):
-    """Require five counterbalanced loaded acceleration-1/4 matched pairs."""
-    try:
-        pairs = matched_value_pairs(
-            sessions, "lz4_acceleration", 1, 4)
-    except ValueError as exc:
-        return {"overall": "NOT_QUALIFIED", "reason": str(exc)}
-
-    expected_model = MODEL_SPECS["ssd_emulated"]
-    provenance = None
-    for index, row in enumerate(sessions):
-        if row.get("status") != "PASS" or row.get("async_prepare") != 1 or \
-                row.get("regime") != "ssd_emulated" or \
-                row.get("order") != ("swapz-first" if index % 2 else
-                                     "off-first"):
-            return {"overall": "NOT_QUALIFIED",
-                    "reason": "loaded LZ4 A/B session is incomplete or misordered"}
-        model = row.get("device_model")
-        if not isinstance(model, dict) or any(
-                model.get(key) != expected_model[key]
-                for key in ("cap_mib_s", "completion_nsec", "irqmode",
-                            "queue_mode", "submit_queues", "hw_queue_depth")):
-            return {"overall": "NOT_QUALIFIED",
-                    "reason": "loaded LZ4 A/B device model mismatch"}
-        if set(row.get("arms", {})) != {"off", "swapz"}:
-            return {"overall": "NOT_QUALIFIED",
-                    "reason": "loaded LZ4 A/B must retain both paired arms"}
-        swapz = row["arms"]["swapz"]
-        off = row["arms"]["off"]
-        kernel = swapz.get("kernel_write_path")
-        error = timed_window_error(kernel)
-        if error:
-            return {"overall": "NOT_QUALIFIED",
-                    "reason": "loaded LZ4 A/B telemetry: " + error}
-        if (kernel["lz4_acceleration"] != row["lz4_acceleration"] or
-                kernel["delta64_rescue"] != PRODUCTION_DELTA64_RESCUE):
-            return {"overall": "NOT_QUALIFIED",
-                    "reason": "loaded LZ4 A/B policy does not match its arm"}
-        arm_provenance = tuple(swapz.get(key) for key in
-                               BENCHMARK_PROVENANCE_FIELDS)
-        off_provenance = tuple(off.get(key) for key in
-                               BENCHMARK_PROVENANCE_FIELDS)
-        if (not isinstance(arm_provenance[0], str) or
-                not re.fullmatch(r"[0-9a-f]{40}", arm_provenance[0]) or
-                not isinstance(arm_provenance[1], str) or
-                not re.fullmatch(r"[0-9a-f]{64}", arm_provenance[1]) or
-                not isinstance(arm_provenance[2], str) or
-                not re.fullmatch(r"[0-9a-f]{64}", arm_provenance[2]) or
-                arm_provenance != off_provenance):
-            return {"overall": "INCONCLUSIVE",
-                    "reason": "loaded LZ4 A/B paired provenance is missing or mismatched"}
-        if provenance is None:
-            provenance = arm_provenance
-        elif arm_provenance != provenance:
-            return {"overall": "INCONCLUSIVE",
-                    "reason": "loaded LZ4 A/B workload differs across sessions"}
-        for arm in (off, swapz):
-            host = arm.get("host_cpu")
-            if (type(arm.get("input_write_mbps")) not in (int, float) or
-                    not math.isfinite(arm["input_write_mbps"]) or
-                    arm["input_write_mbps"] <= 0 or
-                    type(arm.get("lower_write_bytes")) is not int or
-                    arm["lower_write_bytes"] <= 0 or
-                    type(arm.get("lower_write_requests")) is not int or
-                    arm["lower_write_requests"] <= 0 or
-                    type(arm.get("write_p99_ms")) not in (int, float) or
-                    not math.isfinite(arm["write_p99_ms"]) or
-                    arm["write_p99_ms"] <= 0 or
-                    not isinstance(host, dict) or
-                    host.get("status") != "AVAILABLE" or
-                    type(host.get("busy_fraction")) not in (int, float) or
-                    type(host.get("pressure_some_fraction")) not in
-                    (int, float)):
-                return {"overall": "NOT_QUALIFIED",
-                        "reason": "loaded LZ4 A/B performance or host-load counters are missing"}
-        if any(type(kernel.get(field)) is not int or kernel[field] <= 0
-               for field in ("lz4_wall_ns", "ordered_lz4_wall_ns",
-                             "prep_lz4_wall_ns", "direct_lz4_input_pages")):
-            return {"overall": "NOT_QUALIFIED",
-                    "reason": "loaded LZ4 A/B compression timing is missing"}
-
-    modes = {}
-    for acceleration in (1, 4):
-        rows = [row for row in sessions
-                if row["lz4_acceleration"] == acceleration]
-        modes[str(acceleration)] = {
-            "observations": len(rows),
-            "swapz_write_mbps": statistics.mean(
-                row["arms"]["swapz"]["input_write_mbps"] for row in rows),
-            "swapz_write_p99_ms": statistics.mean(
-                row["arms"]["swapz"]["write_p99_ms"] for row in rows),
-            "lower_write_bytes": statistics.mean(
-                row["arms"]["swapz"]["lower_write_bytes"] for row in rows),
-            "lower_write_requests": statistics.mean(
-                row["arms"]["swapz"]["lower_write_requests"] for row in rows),
-            "lz4_wall_ns": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]["lz4_wall_ns"]
-                for row in rows),
-            "ordered_lz4_wall_ns": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]["ordered_lz4_wall_ns"]
-                for row in rows),
-            "prep_lz4_wall_ns": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]["prep_lz4_wall_ns"]
-                for row in rows),
-            "direct_lz4_input_pages": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["direct_lz4_input_pages"] for row in rows),
-            "off_write_mbps": statistics.mean(
-                row["arms"]["off"]["input_write_mbps"] for row in rows),
-            "host_busy_fraction": statistics.mean(
-                row["arms"]["swapz"]["host_cpu"]["busy_fraction"] for row in rows),
-            "host_pressure_some_fraction": statistics.mean(
-                row["arms"]["swapz"]["host_cpu"]["pressure_some_fraction"]
-                for row in rows),
-        }
-
-    changes = {
-        "throughput_change_fraction": [],
-        "p99_change_fraction": [],
-        "lower_bytes_change_fraction": [],
-        "lower_requests_change_fraction": [],
-        "lz4_wall_change_fraction": [],
-        "ordered_lz4_wall_change_fraction": [],
-        "prep_lz4_wall_change_fraction": [],
-        "off_throughput_change_fraction": [],
-        "host_busy_delta": [],
-        "host_pressure_some_delta": [],
-    }
-    for pair in pairs:
-        a1, a4 = pair[1], pair[4]
-        lo, hi = a1["arms"]["swapz"], a4["arms"]["swapz"]
-        lo_k, hi_k = lo["kernel_write_path"], hi["kernel_write_path"]
-        changes["throughput_change_fraction"].append(
-            hi["input_write_mbps"] / lo["input_write_mbps"] - 1.0)
-        changes["p99_change_fraction"].append(
-            hi["write_p99_ms"] / lo["write_p99_ms"] - 1.0)
-        changes["lower_bytes_change_fraction"].append(
-            hi["lower_write_bytes"] / lo["lower_write_bytes"] - 1.0)
-        changes["lower_requests_change_fraction"].append(
-            hi["lower_write_requests"] / lo["lower_write_requests"] - 1.0)
-        changes["lz4_wall_change_fraction"].append(
-            hi_k["lz4_wall_ns"] / lo_k["lz4_wall_ns"] - 1.0)
-        changes["ordered_lz4_wall_change_fraction"].append(
-            hi_k["ordered_lz4_wall_ns"] /
-            lo_k["ordered_lz4_wall_ns"] - 1.0)
-        changes["prep_lz4_wall_change_fraction"].append(
-            hi_k["prep_lz4_wall_ns"] / lo_k["prep_lz4_wall_ns"] - 1.0)
-        changes["off_throughput_change_fraction"].append(
-            a4["arms"]["off"]["input_write_mbps"] /
-            a1["arms"]["off"]["input_write_mbps"] - 1.0)
-        changes["host_busy_delta"].append(
-            hi["host_cpu"]["busy_fraction"] -
-            lo["host_cpu"]["busy_fraction"])
-        changes["host_pressure_some_delta"].append(
-            hi["host_cpu"]["pressure_some_fraction"] -
-            lo["host_cpu"]["pressure_some_fraction"])
-
-    return {
-        "overall": "PASS_LZ4_ACCELERATION_AB",
-        "scope": "PAIRED_SYNTHETIC_RAM_MODEL_ONLY",
-        "confidence": "PAIRED_95PCT_CI_REPORTED",
-        "matched_pairs": 5,
-        "device_model": expected_model,
-        "modes": modes,
-        "paired": {name: paired_ci95(values)
-                   for name, values in changes.items()},
-        "interpretation":
-            "SAME_SOURCE_ACCEL1_ACCEL4_COUNTERBALANCED_ASYNC_PRODUCTION_DELTA64",
-    }
-
-
-def parse_delta64_prepare_sessions(output):
-    """Parse the counterbalanced SSD-model delta64 K=1/K=2 preparation A/B."""
-    sessions, current = [], None
-    for line in output.splitlines():
-        line = line.strip()
-        match = re.fullmatch(r"START_DELTA64_PREPARE_WORKERS=(1|2)", line)
-        if match:
-            current = {
-                "workers": int(match.group(1)), "status": "INCOMPLETE",
-                "device_model": None, "arms": {}, "order": "unknown",
-            }
-            sessions.append(current)
-            continue
-        if current is None:
-            continue
-        if line.startswith("REPLAY_ORDER="):
-            current["order"] = line.partition("=")[2].strip()
-        elif line.startswith("PASS_RAM_MODEL_LOWER_MBPS="):
-            model = re.fullmatch(
-                r"PASS_RAM_MODEL_LOWER_MBPS=(\d+) COMPLETION_NSEC=(\d+) IRQMODE=(\d+) QUEUE_MODE=(\d+) SUBMIT_QUEUES=(\d+) HW_QUEUE_DEPTH=(\d+)",
-                line)
-            if model:
-                current["device_model"] = {
-                    "cap_mib_s": int(model.group(1)),
-                    "completion_nsec": int(model.group(2)),
-                    "irqmode": int(model.group(3)),
-                    "queue_mode": int(model.group(4)),
-                    "submit_queues": int(model.group(5)),
-                    "hw_queue_depth": int(model.group(6)),
-                }
-        elif line.startswith("{"):
-            try:
-                obj = json.loads(line)
-            except (ValueError, TypeError):
-                continue
-            if obj.get("candidate") not in ("off", "swapz") or \
-                    obj.get("verdict") != "PASS":
-                continue
-            candidate = obj["candidate"]
-            rates = obj.get("throughput_mbps") or {}
-            lower = obj.get("lower_io") or {}
-            current["arms"][candidate] = {
-                "source_sha": obj.get("source_sha"),
-                "fixture_sha256": obj.get("fixture_sha256"),
-                "trace_sha256": obj.get("trace_sha256"),
-                "write_mbps": rates.get("logical_write_mbps"),
-                "lower_write_bytes": lower.get("lower_write_bytes"),
-                "lower_write_requests": lower.get("lower_write_requests"),
-                "write_p99_ms": (obj.get("write_p99_ns") / 1e6
-                                 if type(obj.get("write_p99_ns")) in
-                                 (int, float) else None),
-                "host_cpu": host_cpu_record(obj),
-                "kernel_write_path": obj.get("kernel_write_path"),
-                "lane_gap": lane_gap_record(obj.get("kernel_write_path")),
-            }
-        else:
-            done = re.fullmatch(r"PASS_DELTA64_PREPARE_WORKERS=(1|2)", line)
-            if done and int(done.group(1)) == current["workers"] and \
-                    set(current["arms"]) == {"off", "swapz"}:
-                current["status"] = "PASS"
-                current = None
-    return sessions
-
-
-def delta64_prepare_verdict(sessions):
-    """Require five counterbalanced K=1/K=2 pairs with real timed overlap."""
-    try:
-        pairs = matched_value_pairs(sessions, "workers", 1, 2)
-    except ValueError as exc:
-        return {"overall": "INCOMPLETE", "reason": str(exc)}
-
-    expected = MODEL_SPECS["ssd_emulated"]
-    provenance = None
-    for index, row in enumerate(sessions):
-        if row.get("status") != "PASS" or \
-                row.get("order") != ("swapz-first" if index % 2 else
-                                     "off-first"):
-            return {"overall": "INCOMPLETE",
-                    "reason": "delta64 K=1/K=2 A/B did not complete in counterbalanced order"}
-        model = row.get("device_model")
-        if not isinstance(model, dict) or any(
-                model.get(key) != expected[key]
-                for key in ("cap_mib_s", "completion_nsec", "irqmode",
-                            "queue_mode", "submit_queues", "hw_queue_depth")):
-            return {"overall": "INCOMPLETE",
-                    "reason": "delta64 K=1/K=2 A/B device model mismatch"}
-        if set(row.get("arms", {})) != {"off", "swapz"}:
-            return {"overall": "INCOMPLETE",
-                    "reason": "delta64 K=1/K=2 A/B requires both paired arms"}
-        arm = row["arms"]["swapz"]
-        off = row["arms"]["off"]
-        kernel = arm.get("kernel_write_path")
-        if not isinstance(kernel, dict) or any(
-                type(kernel.get(field)) is not int or kernel[field] < 0
-                for field in KERNEL_WRITE_FIELDS):
-            return {"overall": "INCOMPLETE",
-                    "reason": "delta64 K=1/K=2 A/B telemetry missing"}
-        error = timed_window_error(kernel)
-        if error:
-            return {"overall": "INCOMPLETE",
-                    "reason": "delta64 K=1/K=2 A/B: " + error}
-        workers = row["workers"]
-        if (kernel["delta64_rescue"] != 1 or
-                kernel["delta64_prepare_workers"] != workers):
-            return {"overall": "INCOMPLETE",
-                    "reason": "delta64 K=1/K=2 A/B policy mismatch"}
-        if (not kernel["delta64_classifier_pass"] or
-                not kernel["delta64_attempts"] or
-                not kernel["delta64_adopted"] or
-                not kernel["delta64_prepare_pages"]):
-            return {"overall": "INCOMPLETE",
-                    "reason": "delta64 K=1/K=2 A/B did not exercise rescue and producer lanes"}
-        if any(kernel[field] <= 0 for field in (
-                "delta64_transform_wall_ns", "delta64_wall_ns",
-                "prep_lz4_wall_ns", "prep_worker_cpu_ns")):
-            return {"overall": "INCOMPLETE",
-                    "reason": "delta64 K=1/K=2 timing or worker CPU evidence is missing"}
-        if workers == 1 and (
-                kernel["delta64_prepare_active_max"] > 1 or
-                kernel["delta64_prepare_parallel_starts"]):
-            return {"overall": "INCOMPLETE",
-                    "reason": "K=1 delta64 preparation unexpectedly overlapped"}
-        if workers == 2 and (
-                kernel["delta64_prepare_active_max"] <= 1 or
-                not kernel["delta64_prepare_parallel_starts"]):
-            return {"overall": "INCOMPLETE",
-                    "reason": "K=2 delta64 preparation never overlapped during timed replay"}
-        arm_provenance = tuple(arm.get(key) for key in
-                               BENCHMARK_PROVENANCE_FIELDS)
-        off_provenance = tuple(off.get(key) for key in
-                               BENCHMARK_PROVENANCE_FIELDS)
-        if (not isinstance(arm_provenance[0], str) or
-                not re.fullmatch(r"[0-9a-f]{40}", arm_provenance[0]) or
-                not isinstance(arm_provenance[1], str) or
-                not re.fullmatch(r"[0-9a-f]{64}", arm_provenance[1]) or
-                not isinstance(arm_provenance[2], str) or
-                not re.fullmatch(r"[0-9a-f]{64}", arm_provenance[2]) or
-                arm_provenance != off_provenance):
-            return {"overall": "INCONCLUSIVE",
-                    "reason": "delta64 K=1/K=2 paired provenance is missing or mismatched"}
-        if provenance is None:
-            provenance = arm_provenance
-        elif arm_provenance != provenance:
-            return {"overall": "INCONCLUSIVE",
-                    "reason": "delta64 K=1/K=2 workload differs across sessions"}
-        for candidate in (off, arm):
-            host = candidate.get("host_cpu")
-            if (type(candidate.get("write_mbps")) not in (int, float) or
-                    candidate["write_mbps"] <= 0 or
-                    type(candidate.get("write_p99_ms")) not in (int, float) or
-                    candidate["write_p99_ms"] <= 0 or
-                    type(candidate.get("lower_write_bytes")) is not int or
-                    candidate["lower_write_bytes"] <= 0 or
-                    type(candidate.get("lower_write_requests")) is not int or
-                    candidate["lower_write_requests"] <= 0 or
-                    not isinstance(host, dict) or
-                    host.get("status") != "AVAILABLE" or
-                    type(host.get("busy_fraction")) not in (int, float) or
-                    type(host.get("pressure_some_fraction")) not in
-                    (int, float)):
-                return {"overall": "INCOMPLETE",
-                        "reason": "delta64 K=1/K=2 performance or host-load counters missing"}
-
-    for pair in pairs:
-        k1 = pair[1]["arms"]["swapz"]["kernel_write_path"]
-        k2 = pair[2]["arms"]["swapz"]["kernel_write_path"]
-        for field in ("delta64_attempts", "delta64_adopted",
-                      "delta64_payload_bytes_saved"):
-            if k1[field] != k2[field]:
-                return {"overall": "INCONCLUSIVE",
-                        "reason": f"delta64 K=1/K=2 useful work differs for {field}"}
-
-    modes = {}
-    for workers in (1, 2):
-        rows = [row for row in sessions if row["workers"] == workers]
-        modes[str(workers)] = {
-            "observations": len(rows),
-            "write_mbps": statistics.mean(
-                row["arms"]["swapz"]["write_mbps"] for row in rows),
-            "write_p99_ms": statistics.mean(
-                row["arms"]["swapz"]["write_p99_ms"] for row in rows),
-            "lower_write_bytes": statistics.mean(
-                row["arms"]["swapz"]["lower_write_bytes"] for row in rows),
-            "lower_write_requests": statistics.mean(
-                row["arms"]["swapz"]["lower_write_requests"] for row in rows),
-            "prepare_active_max": max(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["delta64_prepare_active_max"] for row in rows),
-            "prepare_pages": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["delta64_prepare_pages"] for row in rows),
-            "prepare_parallel_starts": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["delta64_prepare_parallel_starts"] for row in rows),
-            "delta64_attempts": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["delta64_attempts"] for row in rows),
-            "delta64_adopted": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["delta64_adopted"] for row in rows),
-            "delta64_payload_bytes_saved": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["delta64_payload_bytes_saved"] for row in rows),
-            "delta64_transform_wall_ns": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["delta64_transform_wall_ns"] for row in rows),
-            "delta64_wall_ns": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["delta64_wall_ns"] for row in rows),
-            "prep_lz4_wall_ns": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["prep_lz4_wall_ns"] for row in rows),
-            "prep_worker_cpu_ns": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]
-                ["prep_worker_cpu_ns"] for row in rows),
-            "host_busy_fraction": statistics.mean(
-                row["arms"]["swapz"]["host_cpu"]["busy_fraction"] for row in rows),
-            "host_pressure_some_fraction": statistics.mean(
-                row["arms"]["swapz"]["host_cpu"]["pressure_some_fraction"]
-                for row in rows),
-        }
-
-    changes = {
-        "throughput_change_fraction": [],
-        "p99_change_fraction": [],
-        "lower_bytes_change_fraction": [],
-        "lower_requests_change_fraction": [],
-        "delta64_wall_change_fraction": [],
-        "transform_wall_change_fraction": [],
-        "prep_lz4_wall_change_fraction": [],
-        "prep_worker_cpu_change_fraction": [],
-        "off_throughput_change_fraction": [],
-        "host_busy_delta": [],
-        "host_pressure_some_delta": [],
-    }
-    for pair in pairs:
-        r1, r2 = pair[1], pair[2]
-        k1, k2 = r1["arms"]["swapz"], r2["arms"]["swapz"]
-        w1, w2 = k1["kernel_write_path"], k2["kernel_write_path"]
-        changes["throughput_change_fraction"].append(
-            k2["write_mbps"] / k1["write_mbps"] - 1.0)
-        changes["p99_change_fraction"].append(
-            k2["write_p99_ms"] / k1["write_p99_ms"] - 1.0)
-        changes["lower_bytes_change_fraction"].append(
-            k2["lower_write_bytes"] / k1["lower_write_bytes"] - 1.0)
-        changes["lower_requests_change_fraction"].append(
-            k2["lower_write_requests"] / k1["lower_write_requests"] - 1.0)
-        changes["delta64_wall_change_fraction"].append(
-            w2["delta64_wall_ns"] / w1["delta64_wall_ns"] - 1.0)
-        changes["transform_wall_change_fraction"].append(
-            w2["delta64_transform_wall_ns"] /
-            w1["delta64_transform_wall_ns"] - 1.0)
-        changes["prep_lz4_wall_change_fraction"].append(
-            w2["prep_lz4_wall_ns"] / w1["prep_lz4_wall_ns"] - 1.0)
-        changes["prep_worker_cpu_change_fraction"].append(
-            w2["prep_worker_cpu_ns"] / w1["prep_worker_cpu_ns"] - 1.0)
-        changes["off_throughput_change_fraction"].append(
-            r2["arms"]["off"]["write_mbps"] /
-            r1["arms"]["off"]["write_mbps"] - 1.0)
-        changes["host_busy_delta"].append(
-            k2["host_cpu"]["busy_fraction"] -
-            k1["host_cpu"]["busy_fraction"])
-        changes["host_pressure_some_delta"].append(
-            k2["host_cpu"]["pressure_some_fraction"] -
-            k1["host_cpu"]["pressure_some_fraction"])
-
-    return {
-        "overall": "PASS_DELTA64_PREPARE_AB",
-        "qualification": "PAIRED_SYNTHETIC_RAM_ONLY",
-        "confidence": "PAIRED_95PCT_CI_REPORTED",
-        "matched_pairs": 5,
-        "device_model": expected,
-        "modes": modes,
-        "paired": {name: paired_ci95(values)
-                   for name, values in changes.items()},
-        "interpretation":
-            "SAME_SOURCE_K1_K2_COUNTERBALANCED_POSITIVE_FIXTURE_ORDERED_PUBLICATION_UNCHANGED",
-    }
-
-
-def _parse_policy_evidence_sessions(output, marker, values):
-    """Parse private same-source policy evidence emitted by test-loaded.sh."""
-    start_re = re.compile(
-        r"START_" + marker + r"=(sd_emulated|ssd_emulated):(" +
-        "|".join(str(value) for value in values) + r")")
-    pass_re = re.compile(
-        r"PASS_" + marker + r"=(sd_emulated|ssd_emulated):(" +
-        "|".join(str(value) for value in values) + r")")
-    sessions, current = [], None
-    for line in output.splitlines():
-        line = line.strip()
-        match = start_re.fullmatch(line)
-        if match:
-            current = {
-                "regime": match.group(1), "value": int(match.group(2)),
-                "status": "INCOMPLETE", "order": "unknown",
-                "device_model": None, "swapz": None,
-            }
-            sessions.append(current)
-            continue
-        if current is None:
-            continue
-        if line.startswith("REPLAY_ORDER="):
-            current["order"] = line.partition("=")[2].strip()
-        elif line.startswith("PASS_RAM_MODEL_LOWER_MBPS="):
-            model = re.fullmatch(
-                r"PASS_RAM_MODEL_LOWER_MBPS=(\d+) COMPLETION_NSEC=(\d+) "
-                r"IRQMODE=(\d+) QUEUE_MODE=(\d+) SUBMIT_QUEUES=(\d+) "
-                r"HW_QUEUE_DEPTH=(\d+)", line)
-            if model:
-                current["device_model"] = {
-                    "cap_mib_s": int(model.group(1)),
-                    "completion_nsec": int(model.group(2)),
-                    "irqmode": int(model.group(3)),
-                    "queue_mode": int(model.group(4)),
-                    "submit_queues": int(model.group(5)),
-                    "hw_queue_depth": int(model.group(6)),
-                }
-        elif line.startswith("{"):
-            try:
-                obj = json.loads(line)
-            except (ValueError, TypeError):
-                continue
-            if obj.get("candidate") != "swapz" or obj.get("verdict") != "PASS":
-                continue
-            rates = obj.get("throughput_mbps") or {}
-            lower = obj.get("lower_io") or {}
-            packed = obj.get("packed_read") or {}
-            packed_passes = {}
-            for mode in ("sequential", "seeded_random"):
-                phase = (packed.get("passes") or {}).get(mode) or {}
-                lower_read = phase.get("lower_io") or {}
-                packed_passes[mode] = {
-                    "useful_read_mbps": phase.get("useful_read_mbps"),
-                    "read_p99_ms": phase.get("read_p99_ms"),
-                    "lower_read_bytes": lower_read.get("lower_read_bytes"),
-                    "lower_read_requests": lower_read.get("lower_read_requests"),
-                    "kernel_read_path": phase.get("kernel_read_path"),
-                }
-            current["swapz"] = {
-                "source_sha": obj.get("source_sha"),
-                "fixture_sha256": obj.get("fixture_sha256"),
-                "trace_sha256": obj.get("trace_sha256"),
-                "write_mbps": rates.get("logical_write_mbps"),
-                "read_mbps": rates.get("logical_read_mbps"),
-                "read_p99_ms": (obj.get("read_p99_ns", 0) / 1e6
-                                if isinstance(obj.get("read_p99_ns"), (int, float))
-                                else None),
-                "lower_write_requests": lower.get("lower_write_requests"),
-                "lower_read_requests": lower.get("lower_read_requests"),
-                "kernel_write_path": obj.get("kernel_write_path"),
-                "lane_gap": lane_gap_record(obj.get("kernel_write_path")),
-                "packed_passes": packed_passes,
-            }
-        else:
-            done = pass_re.fullmatch(line)
-            if done and done.group(1) == current["regime"] and \
-                    int(done.group(2)) == current["value"] and \
-                    current["swapz"] is not None:
-                current["status"] = "PASS"
-                current = None
-    return sessions
-
-
-def parse_k1_read_bypass_ab(output):
-    return _parse_policy_evidence_sessions(
-        output, "K1_READ_BYPASS_AB", (0, 1))
-
-
-def k1_read_bypass_ab_verdict(sessions):
-    verdict = {}
-    for regime in MODEL_ORDER:
-        rows = [row for row in sessions if row.get("regime") == regime]
-        paired_rows = [{"allow": row["value"], **row} for row in rows]
-        try:
-            pairs = matched_binary_pairs(paired_rows, "allow")
-        except ValueError as exc:
-            return {"overall": "INCOMPLETE",
-                    "reason": f"{regime}: {exc}"}
-        expected = MODEL_SPECS[regime]
-        provenance = None
-        for index, row in enumerate(rows):
-            if row.get("status") != "PASS" or row.get("order") != (
-                    "swapz-first" if index % 2 else "off-first"):
-                return {"overall": "INCOMPLETE",
-                        "reason": f"{regime}: K=1 read-bypass order/status mismatch"}
-            model = row.get("device_model")
-            if not isinstance(model, dict) or any(
-                    model.get(key) != expected[key]
-                    for key in ("cap_mib_s", "completion_nsec", "irqmode",
-                                "queue_mode", "submit_queues", "hw_queue_depth")):
-                return {"overall": "INCOMPLETE",
-                        "reason": f"{regime}: K=1 read-bypass device model mismatch"}
-            arm = row.get("swapz") or {}
-            kernel = arm.get("kernel_write_path")
-            error = timed_window_error(kernel)
-            if error:
-                return {"overall": "INCOMPLETE",
-                        "reason": f"{regime}: K=1 read-bypass telemetry: {error}"}
-            allow = row["value"]
-            if (kernel["k1_allow_after_read_bypass"] != allow or
-                    kernel["invalidate_cache_on_write_admit"] != 0 or
-                    kernel["read_coalesce_max_blocks"] != 8):
-                return {"overall": "INCOMPLETE",
-                        "reason": f"{regime}: K=1 read-bypass policy mismatch"}
-            if allow == 0 and not kernel["pipeline_read_bypass_skips"]:
-                return {"overall": "INCONCLUSIVE",
-                        "reason": f"{regime}: control arm hit no read-bypass detach block"}
-            if allow == 1 and kernel["pipeline_read_bypass_skips"]:
-                return {"overall": "INCOMPLETE",
-                        "reason": f"{regime}: enabled arm still counted blocked detach skips"}
-            arm_provenance = tuple(arm.get(key) for key in
-                                   BENCHMARK_PROVENANCE_FIELDS)
-            if (not isinstance(arm_provenance[0], str) or
-                    not re.fullmatch(r"[0-9a-f]{40}", arm_provenance[0]) or
-                    not isinstance(arm_provenance[1], str) or
-                    not re.fullmatch(r"[0-9a-f]{64}", arm_provenance[1]) or
-                    not isinstance(arm_provenance[2], str) or
-                    not re.fullmatch(r"[0-9a-f]{64}", arm_provenance[2])):
-                return {"overall": "INCONCLUSIVE",
-                        "reason": f"{regime}: K=1 read-bypass provenance missing"}
-            if provenance is None:
-                provenance = arm_provenance
-            elif arm_provenance != provenance:
-                return {"overall": "INCONCLUSIVE",
-                        "reason": f"{regime}: K=1 read-bypass workload differs"}
-            for field in ("write_mbps", "read_p99_ms",
-                          "lower_write_requests", "lower_read_requests"):
-                if not isinstance(arm.get(field), (int, float)) or arm[field] <= 0:
-                    return {"overall": "INCOMPLETE",
-                            "reason": f"{regime}: K=1 read-bypass metric missing"}
-
-        modes = {}
-        for allow in (0, 1):
-            selected = [row["swapz"] for row in rows if row["value"] == allow]
-            modes[str(allow)] = {
-                "observations": len(selected),
-                "write_mbps": statistics.mean(row["write_mbps"] for row in selected),
-                "read_p99_ms": statistics.mean(row["read_p99_ms"] for row in selected),
-                "lower_write_requests": statistics.mean(
-                    row["lower_write_requests"] for row in selected),
-                "lower_read_requests": statistics.mean(
-                    row["lower_read_requests"] for row in selected),
-                "pipeline_read_bypass_skips": statistics.mean(
-                    row["kernel_write_path"]["pipeline_read_bypass_skips"]
-                    for row in selected),
-                "prep_lower_write_overlap_starts": statistics.mean(
-                    row["kernel_write_path"]["prep_lower_write_overlap_starts"]
-                    for row in selected),
-                "prep_lower_write_overlap_ns": statistics.mean(
-                    row["kernel_write_path"]["prep_lower_write_overlap_ns"]
-                    for row in selected),
-                "pipeline_async_runs": statistics.mean(
-                    row["kernel_write_path"]["pipeline_async_runs"]
-                    for row in selected),
-            }
-        changes = {
-            "throughput_change_fraction": [],
-            "read_p99_change_fraction": [],
-            "lower_write_requests_change_fraction": [],
-            "lower_read_requests_change_fraction": [],
-            "overlap_starts_delta": [],
-            "overlap_ns_delta": [],
-            "pipeline_async_runs_delta": [],
-        }
-        for pair in pairs:
-            control = pair[0]["swapz"]
-            enabled = pair[1]["swapz"]
-            kc, ke = control["kernel_write_path"], enabled["kernel_write_path"]
-            changes["throughput_change_fraction"].append(
-                enabled["write_mbps"] / control["write_mbps"] - 1.0)
-            changes["read_p99_change_fraction"].append(
-                enabled["read_p99_ms"] / control["read_p99_ms"] - 1.0)
-            changes["lower_write_requests_change_fraction"].append(
-                enabled["lower_write_requests"] /
-                control["lower_write_requests"] - 1.0)
-            changes["lower_read_requests_change_fraction"].append(
-                enabled["lower_read_requests"] /
-                control["lower_read_requests"] - 1.0)
-            changes["overlap_starts_delta"].append(
-                ke["prep_lower_write_overlap_starts"] -
-                kc["prep_lower_write_overlap_starts"])
-            changes["overlap_ns_delta"].append(
-                ke["prep_lower_write_overlap_ns"] -
-                kc["prep_lower_write_overlap_ns"])
-            changes["pipeline_async_runs_delta"].append(
-                ke["pipeline_async_runs"] - kc["pipeline_async_runs"])
-        verdict[regime] = {
-            "device_model": expected,
-            "modes": modes,
-            "paired": {name: paired_ci95(values)
-                       for name, values in changes.items()},
-        }
-    return {
-        "overall": "PASS_K1_READ_BYPASS_AB_EVIDENCE",
-        "confidence": "FIVE_PAIRED_ROUNDS_PER_MODEL",
-        "regimes": verdict,
-        "interpretation":
-            "SAME_SOURCE_DEFAULT_OFF_K1_READ_BYPASS_DETACH_ELIGIBILITY_ONLY",
-    }
-
-
-def parse_read_coalesce_cap_ab(output):
-    return _parse_policy_evidence_sessions(
-        output, "READ_COALESCE_CAP_AB", (2, 4, 8))
-
-
-def read_coalesce_cap_ab_verdict(sessions):
-    verdict = {}
-    for regime in MODEL_ORDER:
-        rows = [row for row in sessions if row.get("regime") == regime]
-        if len(rows) != len(READ_COALESCE_CAP_SEQUENCE) or \
-                [row.get("value") for row in rows] != \
-                list(READ_COALESCE_CAP_SEQUENCE):
-            return {"overall": "INCOMPLETE",
-                    "reason": f"{regime}: balanced 2/4/8 cap rounds missing"}
-        expected = MODEL_SPECS[regime]
-        provenance = None
-        for index, row in enumerate(rows):
-            if row.get("status") != "PASS" or row.get("order") != (
-                    "swapz-first" if index % 2 else "off-first"):
-                return {"overall": "INCOMPLETE",
-                        "reason": f"{regime}: cap study order/status mismatch"}
-            model = row.get("device_model")
-            if not isinstance(model, dict) or any(
-                    model.get(key) != expected[key]
-                    for key in ("cap_mib_s", "completion_nsec", "irqmode",
-                                "queue_mode", "submit_queues", "hw_queue_depth")):
-                return {"overall": "INCOMPLETE",
-                        "reason": f"{regime}: cap study device model mismatch"}
-            arm = row.get("swapz") or {}
-            arm_provenance = tuple(arm.get(key) for key in
-                                   BENCHMARK_PROVENANCE_FIELDS)
-            if (not isinstance(arm_provenance[0], str) or
-                    not re.fullmatch(r"[0-9a-f]{40}", arm_provenance[0]) or
-                    not isinstance(arm_provenance[1], str) or
-                    not re.fullmatch(r"[0-9a-f]{64}", arm_provenance[1]) or
-                    not isinstance(arm_provenance[2], str) or
-                    not re.fullmatch(r"[0-9a-f]{64}", arm_provenance[2])):
-                return {"overall": "INCONCLUSIVE",
-                        "reason": f"{regime}: cap-study provenance missing"}
-            if provenance is None:
-                provenance = arm_provenance
-            elif arm_provenance != provenance:
-                return {"overall": "INCONCLUSIVE",
-                        "reason": f"{regime}: cap-study workload differs"}
-            for mode in ("sequential", "seeded_random"):
-                phase = (arm.get("packed_passes") or {}).get(mode) or {}
-                kernel = phase.get("kernel_read_path")
-                if not isinstance(kernel, dict) or any(
-                        type(kernel.get(field)) is not int or kernel[field] < 0
-                        for field in KERNEL_READ_FIELDS):
-                    return {"overall": "INCOMPLETE",
-                            "reason": f"{regime}: cap-study READ telemetry missing"}
-                if kernel["read_coalesce_max_blocks"] != row["value"]:
-                    return {"overall": "INCOMPLETE",
-                            "reason": f"{regime}: cap-study policy mismatch"}
-                if kernel["parallel_read_coalesce_extra_blocks"]:
-                    return {"overall": "INCOMPLETE",
-                            "reason": f"{regime}: cap study read extra blocks"}
-                for field in ("useful_read_mbps", "read_p99_ms",
-                              "lower_read_bytes", "lower_read_requests"):
-                    if not isinstance(phase.get(field), (int, float)) or \
-                            phase[field] <= 0:
-                        return {"overall": "INCOMPLETE",
-                                "reason": f"{regime}: cap-study metric missing"}
-
-        modes = {}
-        for cap in (2, 4, 8):
-            selected = [row["swapz"] for row in rows if row["value"] == cap]
-            modes[str(cap)] = {}
-            for mode in ("sequential", "seeded_random"):
-                phases = [row["packed_passes"][mode] for row in selected]
-                modes[str(cap)][mode] = {
-                    "useful_read_mbps": statistics.mean(
-                        phase["useful_read_mbps"] for phase in phases),
-                    "read_p99_ms": statistics.mean(
-                        phase["read_p99_ms"] for phase in phases),
-                    "lower_read_bytes": statistics.mean(
-                        phase["lower_read_bytes"] for phase in phases),
-                    "lower_read_requests": statistics.mean(
-                        phase["lower_read_requests"] for phase in phases),
-                    "coalesced_requests_saved": statistics.mean(
-                        phase["kernel_read_path"]
-                        ["parallel_read_coalesced_reqs_saved"]
-                        for phase in phases),
-                }
-
-        rounds = []
-        for offset in range(0, len(rows), 3):
-            group = rows[offset:offset + 3]
-            rounds.append({row["value"]: row for row in group})
-        comparisons = {}
-        for low, high in ((2, 4), (4, 8), (2, 8)):
-            comparison = {}
-            for mode in ("sequential", "seeded_random"):
-                changes = {
-                    "throughput_change_fraction": [],
-                    "p99_change_fraction": [],
-                    "lower_bytes_change_fraction": [],
-                    "lower_requests_change_fraction": [],
-                }
-                for group in rounds:
-                    a = group[low]["swapz"]["packed_passes"][mode]
-                    b = group[high]["swapz"]["packed_passes"][mode]
-                    changes["throughput_change_fraction"].append(
-                        b["useful_read_mbps"] / a["useful_read_mbps"] - 1.0)
-                    changes["p99_change_fraction"].append(
-                        b["read_p99_ms"] / a["read_p99_ms"] - 1.0)
-                    changes["lower_bytes_change_fraction"].append(
-                        b["lower_read_bytes"] / a["lower_read_bytes"] - 1.0)
-                    changes["lower_requests_change_fraction"].append(
-                        b["lower_read_requests"] / a["lower_read_requests"] - 1.0)
-                comparison[mode] = {
-                    name: paired_ci95(values)
-                    for name, values in changes.items()
-                }
-            comparisons[f"{high}_vs_{low}"] = comparison
-        verdict[regime] = {
-            "device_model": expected,
-            "modes": modes,
-            "paired": comparisons,
-        }
-    return {
-        "overall": "PASS_READ_COALESCE_CAP_EVIDENCE",
-        "confidence": "FIVE_BALANCED_THREE_ARM_ROUNDS_PER_MODEL",
-        "regimes": verdict,
-        "interpretation":
-            "SAME_SOURCE_ZERO_EXTRA_READ_COALESCE_CAP_2_4_8",
-    }
-
-
-def parse_parallel_read_ab(output):
-    """Parse the final five-pair fast-model independent READ fan-out decision."""
-    sessions, current = [], None
-    for line in output.splitlines():
-        line = line.strip()
-        match = re.fullmatch(r"START_PARALLEL_READ_AB=([01])", line)
-        if match:
-            current = {
-                "parallel_reads": int(match.group(1)),
-                "status": "INCOMPLETE", "order": "unknown",
-                "device_model": None, "arms": {},
-            }
-            sessions.append(current)
-            continue
-        if current is None:
-            continue
-        if line.startswith("REPLAY_ORDER="):
-            current["order"] = line.partition("=")[2].strip()
-        elif line.startswith("PASS_RAM_MODEL_LOWER_MBPS="):
-            model = re.fullmatch(
-                r"PASS_RAM_MODEL_LOWER_MBPS=(\d+) COMPLETION_NSEC=(\d+) "
-                r"IRQMODE=(\d+) QUEUE_MODE=(\d+) SUBMIT_QUEUES=(\d+) "
-                r"HW_QUEUE_DEPTH=(\d+)", line)
-            if model:
-                current["device_model"] = {
-                    "cap_mib_s": int(model.group(1)),
-                    "completion_nsec": int(model.group(2)),
-                    "irqmode": int(model.group(3)),
-                    "queue_mode": int(model.group(4)),
-                    "submit_queues": int(model.group(5)),
-                    "hw_queue_depth": int(model.group(6)),
-                }
-        elif line.startswith("{"):
-            try:
-                obj = json.loads(line)
-            except (ValueError, TypeError):
-                continue
-            candidate = obj.get("candidate")
-            if candidate not in ("off", "swapz") or obj.get("verdict") != "PASS":
-                continue
-            rates = obj.get("throughput_mbps") or {}
-            lower = obj.get("lower_io") or {}
-            packed = obj.get("packed_read") or {}
-            passes = {}
-            for mode in ("sequential", "seeded_random"):
-                phase = (packed.get("passes") or {}).get(mode) or {}
-                phase_lower = phase.get("lower_io") or {}
-                passes[mode] = {
-                    "logical_bytes": phase.get("logical_bytes"),
-                    "verified_pages": phase.get("verified_pages"),
-                    "verified_image_sha256": phase.get("verified_image_sha256"),
-                    "useful_read_mbps": phase.get("useful_read_mbps"),
-                    "read_p99_ms": phase.get("read_p99_ms"),
-                    "lower_read_bytes": phase_lower.get("lower_read_bytes"),
-                    "lower_read_requests": phase_lower.get("lower_read_requests"),
-                    "kernel_read_path": phase.get("kernel_read_path"),
-                }
-            current["arms"][candidate] = {
-                "source_sha": obj.get("source_sha"),
-                "fixture_sha256": obj.get("fixture_sha256"),
-                "trace_sha256": obj.get("trace_sha256"),
-                "input_write_mbps": rates.get("logical_write_mbps"),
-                "swap_in_read_mbps": rates.get("logical_read_mbps"),
-                "read_p99_ms": (obj.get("read_p99_ns") / 1e6
-                                if isinstance(obj.get("read_p99_ns"), (int, float))
-                                else None),
-                "lower_read_bytes": lower.get("lower_read_bytes"),
-                "lower_read_requests": lower.get("lower_read_requests"),
-                "kernel_read_path": obj.get("kernel_read_path"),
-                "logical_image_sha256": packed.get("logical_image_sha256"),
-                "packed_close_delta": packed.get("packed_close_delta"),
-                "passes": passes,
-            }
-        else:
-            done = re.fullmatch(r"PASS_PARALLEL_READ_AB=([01])", line)
-            if done and int(done.group(1)) == current["parallel_reads"]:
-                current["status"] = "PASS"
-                current = None
-    return sessions
-
-
-def parallel_read_ab_verdict(sessions):
-    """Validate isolated fan-out with ID63 disabled; report decision evidence only."""
-    try:
-        pairs = matched_binary_pairs(sessions, "parallel_reads")
-    except ValueError as exc:
-        return {"overall": "INCOMPLETE", "reason": str(exc)}
-    expected = MODEL_SPECS["ssd_emulated"]
-    coalesce_fields = (
-        "parallel_read_adjacent_extent_pairs",
-        "parallel_read_adjacent_extent_blocks",
-        "parallel_read_adjacent_chain_3plus",
-        "parallel_read_adjacent_chain_extent_max",
-        "parallel_read_adjacent_chain_blocks_max",
-        "parallel_read_coalesced_pairs",
-        "parallel_read_coalesced_reqs_saved",
-        "parallel_read_coalesced_blocks",
-        "parallel_read_coalesce_extra_blocks",
-        "parallel_read_coalesce_skip_cached",
-        "parallel_read_coalesce_skip_noncontig_slot",
-        "parallel_read_coalesce_skip_gap",
-        "parallel_read_coalesce_skip_other",
-    )
-    for index, row in enumerate(sessions):
-        if row.get("status") != "PASS" or row.get("order") != (
-                "swapz-first" if index % 2 else "off-first"):
-            return {"overall": "INCOMPLETE",
-                    "reason": "independent READ fan-out requires five counterbalanced matched rounds with matching order/status"}
-        model = row.get("device_model")
-        if not isinstance(model, dict) or any(
-                model.get(key) != expected[key]
-                for key in ("cap_mib_s", "completion_nsec", "irqmode",
-                            "queue_mode", "submit_queues", "hw_queue_depth")):
-            return {"overall": "INCOMPLETE",
-                    "reason": "independent READ fan-out device model mismatch"}
-        if set(row.get("arms", {})) != {"off", "swapz"}:
-            return {"overall": "INCOMPLETE",
-                    "reason": "independent READ fan-out paired arms missing"}
-        provenance_error = paired_provenance_error(
-            row, "independent READ fan-out")
-        if provenance_error:
-            return provenance_error
-        arm = row["arms"]["swapz"]
-        for key in ("input_write_mbps", "swap_in_read_mbps", "read_p99_ms",
-                    "lower_read_bytes", "lower_read_requests"):
-            if not isinstance(arm.get(key), (int, float)) or arm[key] < 0:
-                return {"overall": "INCOMPLETE",
-                        "reason": "independent READ fan-out mixed metrics missing"}
-        mixed_kernel = arm.get("kernel_read_path")
-        if (not isinstance(mixed_kernel, dict) or
-                any(type(mixed_kernel.get(name)) is not int or
-                    mixed_kernel[name] < 0 for name in KERNEL_READ_FIELDS) or
-                not read_metadata_counters_consistent(mixed_kernel)):
-            return {"overall": "INCOMPLETE",
-                    "reason": "independent READ fan-out mixed telemetry missing"}
-        if any(mixed_kernel[field] for field in coalesce_fields):
-            return {"overall": "INCOMPLETE",
-                    "reason": "fan-out decision arm executed ID63 coalescing"}
-        if not row["parallel_reads"] and (
-                mixed_kernel["parallel_read_async_batches"] or
-                mixed_kernel["parallel_read_async_slots"]):
-            return {"overall": "INCOMPLETE",
-                    "reason": "fan-out off arm submitted asynchronous READ slots"}
-        if row["parallel_reads"] and (
-                mixed_kernel["parallel_read_async_batches"] <= 0 or
-                mixed_kernel["parallel_read_async_slots"] < 2):
-            return {"overall": "INCOMPLETE",
-                    "reason": "fan-out on arm did not exercise mixed lower-READ concurrency"}
-        if (not isinstance(arm.get("packed_close_delta"), int) or
-                arm["packed_close_delta"] <= 0):
-            return {"overall": "INCOMPLETE",
-                    "reason": "independent READ fan-out packed population missing"}
-        for mode in ("sequential", "seeded_random"):
-            phase = arm["passes"].get(mode)
-            if (not isinstance(phase, dict) or
-                    phase.get("logical_bytes") != 4194304 or
-                    phase.get("verified_pages") != 1024):
-                return {"overall": "INCOMPLETE",
-                        "reason": "independent READ fan-out packed verification incomplete"}
-            if any(not isinstance(phase.get(key), (int, float)) or
-                   phase[key] < 0 for key in
-                   ("useful_read_mbps", "read_p99_ms",
-                    "lower_read_bytes", "lower_read_requests")):
-                return {"overall": "INCOMPLETE",
-                        "reason": "independent READ fan-out packed metrics missing"}
-            kernel = phase.get("kernel_read_path")
-            if (not isinstance(kernel, dict) or
-                    any(type(kernel.get(name)) is not int or kernel[name] < 0
-                        for name in KERNEL_READ_FIELDS) or
-                    not read_metadata_counters_consistent(kernel)):
-                return {"overall": "INCOMPLETE",
-                        "reason": "independent READ fan-out packed telemetry missing"}
-            if any(kernel[field] for field in coalesce_fields):
-                return {"overall": "INCOMPLETE",
-                        "reason": "packed fan-out decision arm executed ID63 coalescing"}
-            if not row["parallel_reads"] and (
-                    kernel["parallel_read_async_batches"] or
-                    kernel["parallel_read_async_slots"]):
-                return {"overall": "INCOMPLETE",
-                        "reason": "packed fan-out off arm submitted asynchronous READ slots"}
-
-    if (len({row["source_sha"] for row in sessions}) != 1 or
-            len({row["fixture_sha256"] for row in sessions}) != 1 or
-            len({row["trace_sha256"] for row in sessions}) != 1 or
-            len({row["arms"]["swapz"]["logical_image_sha256"]
-                 for row in sessions}) != 1):
-        return {"overall": "INCONCLUSIVE",
-                "reason": "independent READ fan-out provenance mismatch"}
-
-    modes = {}
-    for enabled in (0, 1):
-        rows = [row["arms"]["swapz"] for row in sessions
-                if row["parallel_reads"] == enabled]
-        mixed = {
-            "write_mbps": statistics.mean(row["input_write_mbps"] for row in rows),
-            "read_mbps": statistics.mean(row["swap_in_read_mbps"] for row in rows),
-            "read_p99_ms": statistics.mean(row["read_p99_ms"] for row in rows),
-            "lower_read_bytes": statistics.mean(row["lower_read_bytes"] for row in rows),
-            "lower_read_requests": statistics.mean(
-                row["lower_read_requests"] for row in rows),
-            "async_batches": statistics.mean(
-                row["kernel_read_path"]["parallel_read_async_batches"]
-                for row in rows),
-            "async_slots": statistics.mean(
-                row["kernel_read_path"]["parallel_read_async_slots"]
-                for row in rows),
-        }
-        packed = {}
-        for mode in ("sequential", "seeded_random"):
-            phases = [row["passes"][mode] for row in rows]
-            packed[mode] = {
-                "useful_read_mbps": statistics.mean(
-                    phase["useful_read_mbps"] for phase in phases),
-                "read_p99_ms": statistics.mean(
-                    phase["read_p99_ms"] for phase in phases),
-                "lower_read_bytes": statistics.mean(
-                    phase["lower_read_bytes"] for phase in phases),
-                "lower_read_requests": statistics.mean(
-                    phase["lower_read_requests"] for phase in phases),
-                "async_batches": statistics.mean(
-                    phase["kernel_read_path"]["parallel_read_async_batches"]
-                    for phase in phases),
-                "async_slots": statistics.mean(
-                    phase["kernel_read_path"]["parallel_read_async_slots"]
-                    for phase in phases),
-            }
-        modes[str(enabled)] = {"mixed": mixed, "packed": packed}
-
-    paired = {"mixed": {}}
-    mixed_metrics = (
-        ("write_mbps", "input_write_mbps"),
-        ("read_mbps", "swap_in_read_mbps"),
-        ("read_p99_ms", "read_p99_ms"),
-        ("lower_read_bytes", "lower_read_bytes"),
-        ("lower_read_requests", "lower_read_requests"),
-    )
-    for output_name, source_name in mixed_metrics:
-        changes = []
-        for pair in pairs:
-            off = pair[0]["arms"]["swapz"][source_name]
-            on = pair[1]["arms"]["swapz"][source_name]
-            if not off:
-                return {"overall": "INCOMPLETE",
-                        "reason": "independent READ fan-out mixed zero denominator"}
-            changes.append(on / off - 1.0)
-        paired["mixed"][output_name] = paired_ci95(changes)
-
-    paired["packed"] = {}
-    for mode in ("sequential", "seeded_random"):
-        paired["packed"][mode] = {}
-        for output_name, source_name in (
-                ("read_mbps", "useful_read_mbps"),
-                ("read_p99_ms", "read_p99_ms"),
-                ("lower_read_bytes", "lower_read_bytes"),
-                ("lower_read_requests", "lower_read_requests")):
-            changes = []
-            for pair in pairs:
-                off = pair[0]["arms"]["swapz"]["passes"][mode][source_name]
-                on = pair[1]["arms"]["swapz"]["passes"][mode][source_name]
-                if not off:
-                    return {"overall": "INCOMPLETE",
-                            "reason": "independent READ fan-out packed zero denominator"}
-                changes.append(on / off - 1.0)
-            paired["packed"][mode][output_name] = paired_ci95(changes)
-
-    raw_control = {}
-    for metric, source_name in (
-            ("write_mbps", "input_write_mbps"),
-            ("read_mbps", "swap_in_read_mbps"),
-            ("read_p99_ms", "read_p99_ms")):
-        changes = []
-        for pair in pairs:
-            off = pair[0]["arms"]["off"][source_name]
-            on = pair[1]["arms"]["off"][source_name]
-            if not off:
-                return {"overall": "INCOMPLETE",
-                        "reason": "independent READ fan-out raw-control zero denominator"}
-            changes.append(on / off - 1.0)
-        raw_control[metric] = paired_ci95(changes)
-
-    return {
-        "overall": "PASS_PARALLEL_READ_AB_EVIDENCE",
-        "matched_pairs": 5,
-        "confidence": "PAIRED_95PCT_CI_REPORTED",
-        "device_model": expected,
-        "modes": modes,
-        "paired": paired,
-        "raw_control_paired": raw_control,
-        "interpretation":
-            "FINAL_SAME_SOURCE_INDEPENDENT_READ_FANOUT_DECISION_ID63_OFF_FAST_MODEL",
-    }
-
-
 def parse_read_coalesce_ab(output):
     """Parse five matched fast-model rounds varying only ID63 coalescing."""
     sessions, current = [], None
@@ -7575,7 +6010,7 @@ def parse_read_coalesce_ab(output):
                 "fixture_sha256": obj.get("fixture_sha256"),
                 "trace_sha256": obj.get("trace_sha256"),
                 "logical_image_sha256": packed.get("logical_image_sha256"),
-                "packed_close_delta": packed.get("packed_close_delta"),
+                "packed_saved_blocks": packed.get("packed_saved_blocks"),
                 "passes": passes,
             }
         else:
@@ -7654,8 +6089,8 @@ def read_coalesce_ab_verdict(sessions):
                 r"[0-9a-f]{40}", str(arm.get("source_sha", ""))):
             return {"overall": "INCOMPLETE",
                     "reason": "adjacent-range READ confirmation source missing"}
-        if not isinstance(arm.get("packed_close_delta"), int) or \
-                arm["packed_close_delta"] <= 0:
+        if not isinstance(arm.get("packed_saved_blocks"), int) or \
+                arm["packed_saved_blocks"] <= 0:
             return {"overall": "INCOMPLETE",
                     "reason": "adjacent-range READ packed population missing"}
         for mode in ("sequential", "seeded_random"):
@@ -7851,7 +6286,7 @@ def _parse_sd_read_toggle_ab(output, start_marker, pass_marker, field):
                 "fixture_sha256": obj.get("fixture_sha256"),
                 "trace_sha256": obj.get("trace_sha256"),
                 "logical_image_sha256": packed.get("logical_image_sha256"),
-                "packed_close_delta": packed.get("packed_close_delta"),
+                "packed_saved_blocks": packed.get("packed_saved_blocks"),
                 "passes": passes,
             }
         else:
@@ -7891,8 +6326,8 @@ def _sd_read_ab_verdict(sessions, field, kind):
                 r"[0-9a-f]{40}", str(arm.get("source_sha", ""))):
             return {"overall": "INCOMPLETE",
                     "reason": f"SD {kind} source missing"}
-        if not isinstance(arm.get("packed_close_delta"), int) or \
-                arm["packed_close_delta"] <= 0:
+        if not isinstance(arm.get("packed_saved_blocks"), int) or \
+                arm["packed_saved_blocks"] <= 0:
             return {"overall": "INCOMPLETE",
                     "reason": f"SD {kind} packed population missing"}
         for mode in ("sequential", "seeded_random"):
@@ -7914,9 +6349,6 @@ def _sd_read_ab_verdict(sessions, field, kind):
                     for name in KERNEL_READ_FIELDS) or not read_metadata_counters_consistent(kernel):
                 return {"overall": "INCOMPLETE",
                         "reason": f"SD {kind} C telemetry missing"}
-            if kernel["read_worker_cpu_ns"]:
-                return {"overall": "INCOMPLETE",
-                        "reason": f"SD {kind} unexpectedly used read workqueue"}
             if kernel["parallel_read_coalesce_skip_other"]:
                 return {"overall": "INCOMPLETE",
                         "reason": f"SD {kind} hit unexpected coalesce skip reason"}
@@ -8145,12 +6577,7 @@ def write_saturation_verdict(sessions):
                 return {"overall": "INCOMPLETE",
                         "reason":
                             f"{regime}: write-only timed attribution missing"}
-            if (timed["lz4_acceleration"] != 1 or
-                    timed["delta64_lz4_acceleration"] !=
-                    PRODUCTION_DELTA64_LZ4_ACCELERATION or
-                    timed["write_pipeline_depth"] != 1 or
-                    timed["pipeline_active_max"] > 1 or
-                    timed["delta64_rescue"] != PRODUCTION_DELTA64_RESCUE):
+            if timed["delta64_rescue"] != PRODUCTION_DELTA64_RESCUE:
                 return {"overall": "INCOMPLETE",
                         "reason": f"{regime}: standard write-only policy mismatch"}
             row["timed_window_delta"] = {
@@ -8162,7 +6589,6 @@ def write_saturation_verdict(sessions):
             row["preparation_delta"] = {
                 field: timed[field] for field in PREPARATION_FIELDS
             }
-            row["retained_burst_target"] = timed["retained_burst_target"]
             if not row["async_prepare"] and (
                     timed["pipeline_async_runs"] or
                     timed["pipeline_active_wall_ns"]):
@@ -8262,8 +6688,6 @@ def write_saturation_verdict(sessions):
                         dict_mean("window_delta", SATURATION_WINDOW_FIELDS),
                     "preparation_delta":
                         dict_mean("preparation_delta", PREPARATION_FIELDS),
-                    "retained_burst_target": statistics.mean(
-                        row["retained_burst_target"] for row in group),
                     "raw_lower_inflight": {
                         field: statistics.mean(
                             row["arms"]["off"]["lower_inflight"][field]
@@ -8357,196 +6781,6 @@ def write_saturation_verdict(sessions):
     }
 
 
-def parse_write_pipeline_depth(output):
-    """Parse five matched fast-QD32 lower-WRITE depth 1/2 rounds."""
-    sessions, current = [], None
-    for line in output.splitlines():
-        line = line.strip()
-        match = re.fullmatch(r"START_WRITE_PIPELINE_DEPTH=(1|2)", line)
-        if match:
-            current = {
-                "write_pipeline_depth": int(match.group(1)),
-                "status": "INCOMPLETE", "order": "unknown",
-                "device_model": None, "arms": {},
-            }
-            sessions.append(current)
-            continue
-        if current is None:
-            continue
-        if line.startswith("REPLAY_ORDER="):
-            current["order"] = line.partition("=")[2].strip()
-        elif line.startswith("PASS_RAM_MODEL_LOWER_MBPS="):
-            model = re.fullmatch(
-                r"PASS_RAM_MODEL_LOWER_MBPS=(\d+) COMPLETION_NSEC=(\d+) IRQMODE=(\d+) QUEUE_MODE=(\d+) SUBMIT_QUEUES=(\d+) HW_QUEUE_DEPTH=(\d+)",
-                line)
-            if model:
-                current["device_model"] = {
-                    "cap_mib_s": int(model.group(1)),
-                    "completion_nsec": int(model.group(2)),
-                    "irqmode": int(model.group(3)),
-                    "queue_mode": int(model.group(4)),
-                    "submit_queues": int(model.group(5)),
-                    "hw_queue_depth": int(model.group(6)),
-                }
-        elif line.startswith("{"):
-            try:
-                obj = json.loads(line)
-            except (ValueError, TypeError):
-                continue
-            if obj.get("candidate") not in ("off", "swapz") or \
-                    obj.get("verdict") != "PASS":
-                continue
-            candidate = obj["candidate"]
-            rates = obj.get("throughput_mbps") or {}
-            lower = obj.get("lower_io") or {}
-            current["arms"][candidate] = {
-                "source_sha": obj.get("source_sha"),
-                "fixture_sha256": obj.get("fixture_sha256"),
-                "trace_sha256": obj.get("trace_sha256"),
-                "replay_mode": obj.get("replay_mode"),
-                "write_mbps": rates.get("logical_write_mbps"),
-                "lower_write_bytes": lower.get("lower_write_bytes"),
-                "lower_write_requests": lower.get("lower_write_requests"),
-                "write_p99_ms": (obj.get("write_p99_ns") / 1e6
-                                 if type(obj.get("write_p99_ns")) in
-                                 (int, float) else None),
-                "kernel_write_path": obj.get("kernel_write_path"),
-                "lane_gap": lane_gap_record(obj.get("kernel_write_path")),
-            }
-        else:
-            done = re.fullmatch(r"PASS_WRITE_PIPELINE_DEPTH=(1|2)", line)
-            if done and int(done.group(1)) == current["write_pipeline_depth"] and \
-                    set(current["arms"]) == {"off", "swapz"}:
-                current["status"] = "PASS"
-                current = None
-    return sessions
-
-
-def write_pipeline_depth_verdict(sessions):
-    """Validate the depth-1/2 experiment without treating gain as a gate."""
-    try:
-        pairs = matched_value_pairs(
-            sessions, "write_pipeline_depth", 1, 2)
-    except ValueError as exc:
-        return {"overall": "INCOMPLETE", "reason": str(exc)}
-
-    expected = MODEL_SPECS["ssd_emulated"]
-    provenance = None
-    depth2_activated = False
-    for index, row in enumerate(sessions):
-        if row.get("status") != "PASS" or row.get("order") != (
-                "swapz-first" if index % 2 else "off-first"):
-            return {"overall": "INCOMPLETE",
-                    "reason": "lower-WRITE depth A/B order/status mismatch"}
-        model = row.get("device_model")
-        if not isinstance(model, dict) or any(
-                model.get(key) != expected[key]
-                for key in ("cap_mib_s", "completion_nsec", "irqmode",
-                            "queue_mode", "submit_queues", "hw_queue_depth")):
-            return {"overall": "INCOMPLETE",
-                    "reason": "lower-WRITE depth A/B device model mismatch"}
-        arm, off = row["arms"]["swapz"], row["arms"]["off"]
-        kernel = arm.get("kernel_write_path")
-        error = timed_window_error(kernel)
-        if error:
-            return {"overall": "INCOMPLETE",
-                    "reason": "lower-WRITE depth A/B: " + error}
-        depth = row["write_pipeline_depth"]
-        if (kernel["write_pipeline_depth"] != depth or
-                kernel["pipeline_active_max"] > depth or
-                kernel["lz4_acceleration"] != 1 or
-                kernel["delta64_lz4_acceleration"] !=
-                PRODUCTION_DELTA64_LZ4_ACCELERATION or
-                kernel["delta64_rescue"] != PRODUCTION_DELTA64_RESCUE or
-                kernel["delta64_prepare_workers"] != 1):
-            return {"overall": "INCOMPLETE",
-                    "reason": "lower-WRITE depth A/B policy mismatch"}
-        if depth == 2 and kernel["pipeline_active_max"] == 2:
-            depth2_activated = True
-        arm_prov = tuple(arm.get(key) for key in BENCHMARK_PROVENANCE_FIELDS)
-        off_prov = tuple(off.get(key) for key in BENCHMARK_PROVENANCE_FIELDS)
-        if (not isinstance(arm_prov[0], str) or
-                not re.fullmatch(r"[0-9a-f]{40}", arm_prov[0]) or
-                not isinstance(arm_prov[1], str) or
-                not re.fullmatch(r"[0-9a-f]{64}", arm_prov[1]) or
-                not isinstance(arm_prov[2], str) or
-                not re.fullmatch(r"[0-9a-f]{64}", arm_prov[2]) or
-                arm_prov != off_prov):
-            return {"overall": "INCONCLUSIVE",
-                    "reason": "lower-WRITE depth paired provenance mismatch"}
-        if provenance is None:
-            provenance = arm_prov
-        elif arm_prov != provenance:
-            return {"overall": "INCONCLUSIVE",
-                    "reason": "lower-WRITE depth workload differs across sessions"}
-        for candidate in (off, arm):
-            if candidate.get("replay_mode") != "persistent-write":
-                return {"overall": "INCOMPLETE",
-                        "reason": "lower-WRITE depth replay is not sustained"}
-            if (type(candidate.get("write_mbps")) not in (int, float) or
-                    candidate["write_mbps"] <= 0 or
-                    type(candidate.get("write_p99_ms")) not in (int, float) or
-                    candidate["write_p99_ms"] <= 0 or
-                    type(candidate.get("lower_write_bytes")) is not int or
-                    candidate["lower_write_bytes"] <= 0 or
-                    type(candidate.get("lower_write_requests")) is not int or
-                    candidate["lower_write_requests"] <= 0):
-                return {"overall": "INCOMPLETE",
-                        "reason": "lower-WRITE depth performance counters missing"}
-    if not depth2_activated:
-        return {"overall": "INCOMPLETE",
-                "reason": "depth=2 never reached two simultaneous lower WRITEs"}
-
-    modes = {}
-    for depth in (1, 2):
-        rows = [row for row in sessions if row["write_pipeline_depth"] == depth]
-        modes[str(depth)] = {
-            "observations": len(rows),
-            "write_mbps": statistics.mean(
-                row["arms"]["swapz"]["write_mbps"] for row in rows),
-            "write_p99_ms": statistics.mean(
-                row["arms"]["swapz"]["write_p99_ms"] for row in rows),
-            "lower_write_bytes": statistics.mean(
-                row["arms"]["swapz"]["lower_write_bytes"] for row in rows),
-            "lower_write_requests": statistics.mean(
-                row["arms"]["swapz"]["lower_write_requests"] for row in rows),
-            "pipeline_active_max": statistics.mean(
-                row["arms"]["swapz"]["kernel_write_path"]["pipeline_active_max"]
-                for row in rows),
-        }
-    changes = {name: [] for name in (
-        "throughput_change_fraction", "p99_change_fraction",
-        "lower_bytes_change_fraction", "lower_requests_change_fraction",
-        "raw_control_throughput_change_fraction")}
-    for pair in pairs:
-        one, two = pair[1], pair[2]
-        lo, hi = one["arms"]["swapz"], two["arms"]["swapz"]
-        changes["throughput_change_fraction"].append(
-            hi["write_mbps"] / lo["write_mbps"] - 1.0)
-        changes["p99_change_fraction"].append(
-            hi["write_p99_ms"] / lo["write_p99_ms"] - 1.0)
-        changes["lower_bytes_change_fraction"].append(
-            hi["lower_write_bytes"] / lo["lower_write_bytes"] - 1.0)
-        changes["lower_requests_change_fraction"].append(
-            hi["lower_write_requests"] / lo["lower_write_requests"] - 1.0)
-        changes["raw_control_throughput_change_fraction"].append(
-            two["arms"]["off"]["write_mbps"] /
-            one["arms"]["off"]["write_mbps"] - 1.0)
-    return {
-        "overall": "PASS_WRITE_PIPELINE_DEPTH_EVIDENCE",
-        "scope": "PAIRED_SYNTHETIC_RAM_FAST_QD32_ONLY",
-        "confidence": "FIVE_PAIRED_ROUNDS_DEPTH1_DEPTH2",
-        "matched_pairs": 5,
-        "device_model": expected,
-        "modes": modes,
-        "paired": {name: paired_ci95(values)
-                   for name, values in changes.items()},
-        "interpretation":
-            "SAME_SOURCE_QD32_K1_PREPARATION_FIFO_PUBLICATION_DEPTH1_VS_DEPTH2",
-    }
-
-
-
 def mean(items, key):
     vals = [arm[key] for arm in items if isinstance(arm.get(key), (int, float))]
     return statistics.mean(vals) if vals else None
@@ -8598,15 +6832,13 @@ def benchmark_verdicts(sessions):
         if error is not None:
             return {"overall": "INCOMPLETE",
                     "reason": f"timed mixed window telemetry: {error}"}
-        if (timed["lz4_acceleration"] != 1 or
-                timed["delta64_rescue"] != PRODUCTION_DELTA64_RESCUE):
+        if timed["delta64_rescue"] != PRODUCTION_DELTA64_RESCUE:
             return {"overall": "INCOMPLETE",
-                    "reason": "standard mixed sessions require LZ4 acceleration 1 and the production delta64 default"}
+                    "reason": "standard mixed sessions require the production delta64 default"}
         row["kernel_counter_delta"] = {
             key: timed[key]
             for key in TIMED_WINDOW_COUNTER_FIELDS + PREPARATION_FIELDS
         }
-        row["retained_burst_target"] = timed["retained_burst_target"]
     for digest in ("source_sha", "fixture_sha256", "trace_sha256"):
         vals = [row.get(digest) for row in all_rows]
         if None in vals or len(set(vals)) != 1:
@@ -8758,10 +6990,10 @@ def benchmark_verdicts(sessions):
                         columns[name][f"{mode}_{field}"] = statistics.mean(
                             record[field] for record in diagnostics)
             if name != "off" and any(
-                    not (arm["packed_read"].get("packed_close_delta") or 0) > 0
+                    not (arm["packed_read"].get("packed_saved_blocks") or 0) > 0
                     for arm in rows_for_arm):
                 return {"overall": "INCOMPLETE",
-                        "reason": f"{regime}: packed-write closure not demonstrated"}
+                        "reason": f"{regime}: packed WRITEs not demonstrated"}
 
         raw = columns["off"]
         criteria = {}
@@ -8804,9 +7036,6 @@ def benchmark_verdicts(sessions):
             pair_deltas = []
             pair_request_deltas = []
             pair_request_absolute_deltas = []
-            cause_deltas = {field: [] for field in PACK_CLOSE_FIELDS}
-            burst_detail_deltas = {
-                field: [] for field in BURST_CLOSE_DETAIL_FIELDS}
             for pair in mixed_pairs:
                 sync = pair[0]["arms"]["swapz"]
                 asynchronous = pair[1]["arms"]["swapz"]
@@ -8819,25 +7048,9 @@ def benchmark_verdicts(sessions):
                 pair_request_absolute_deltas.append(
                     asynchronous["lower_write_requests"] -
                     sync["lower_write_requests"])
-                for field in PACK_CLOSE_FIELDS:
-                    cause_deltas[field].append(
-                        asynchronous["kernel_write_path"][field] -
-                        sync["kernel_write_path"][field])
-                for field in BURST_CLOSE_DETAIL_FIELDS:
-                    burst_detail_deltas[field].append(
-                        asynchronous["kernel_write_path"][field] -
-                        sync["kernel_write_path"][field])
             throughput_ci = paired_ci95(pair_deltas)
             request_ci = paired_ci95(pair_request_deltas)
             request_absolute_ci = paired_ci95(pair_request_absolute_deltas)
-            cause_ci = {
-                field: paired_ci95(values)
-                for field, values in cause_deltas.items()
-            }
-            burst_detail_ci = {
-                field: paired_ci95(values)
-                for field, values in burst_detail_deltas.items()
-            }
             if throughput_ci["low"] >= .05:
                 throughput_result = "CONFIRMED_5PCT_GAIN"
             elif throughput_ci["high"] <= -.05:
@@ -8852,9 +7065,6 @@ def benchmark_verdicts(sessions):
                 "lower_request_change_paired_95pct_ci": request_ci,
                 "lower_request_absolute_delta_paired_95pct_ci":
                     request_absolute_ci,
-                "pack_ready_cause_delta_paired_95pct_ci": cause_ci,
-                "burst_close_detail_delta_paired_95pct_ci":
-                    burst_detail_ci,
                 "caution": "Synthetic RAM model; five matched pairs",
             }
         else:
@@ -8874,21 +7084,9 @@ def benchmark_verdicts(sessions):
             "kernel_counters": {
                 key: statistics.mean(row["kernel_counter_delta"][key]
                                      for row in rows)
-                for key in (BURST_COUNTER_FIELDS + ("windows",
-                            "one_page_windows", "gc_victims",
-                            "accepted_work_lower_idle_events",
-                            "accepted_work_lower_idle_ns",
-                            "accepted_work_lower_idle_undersized_batch_ns",
-                            "accepted_work_lower_idle_worker_unscheduled_ns",
-                            "accepted_work_lower_idle_preparing_head_ns",
-                            "accepted_work_lower_idle_no_ready_work_ns",
-                            "accepted_work_lower_idle_post_lower_ns") + WIN1_PACK_CAUSE_FIELDS +
-                            SINGLE_TAIL_FIELDS + ID52_FIELDS + PACK_CLOSE_FIELDS + BURST_CLOSE_DETAIL_FIELDS + TAIL_SAMPLE_FIELDS + K1_READY_WAIT_FIELDS + CLOSE_REASON_FIELDS + ONE_PAGE_CLOSE_FIELDS +
-                            DEADLINE_CONTEXT_FIELDS)
-            },
-            "kernel_gauges": {
-                "retained_burst_target": statistics.mean(
-                    row["retained_burst_target"] for row in rows)
+                for key in (("windows", "one_page_windows", "gc_victims") +
+                            K1_READY_WAIT_FIELDS + CLOSE_REASON_FIELDS +
+                            ONE_PAGE_CLOSE_FIELDS)
             },
             "preparation_counters": {
                 key: statistics.mean(row["kernel_counter_delta"][key]
@@ -8929,200 +7127,15 @@ TABLE_HEADER_LEGEND = {
     "req saved": "lower WRITE requests saved versus raw, percent",
     "status": "MET, MISSED or UNAVAILABLE for the class service plus lower-WRITE goal",
     "A/raw": "async swapz useful WRITE percent change versus raw/off",
-    "scope": "evidence area",
-    "value": "scope limit or result detail",
-    "control": "deterministic classifier input designed to catch a sampling blind spot",
-    "accel": "LZ4 compression acceleration setting",
-    "ns/page": "elapsed LZ4 compression nanoseconds per page",
-    "payload B": "total accepted encoded payload bytes",
-    "RAW": "pages retained uncompressed",
-    "pair": "counterbalanced same-host measurement pair",
-    "order": "measurement order within the pair",
-    "baseline ns/page": "original SSE2 forward nanoseconds per page",
-    "2x ns/page": "two-vector SSE2 forward nanoseconds per page",
-    "minimum": "minimum score required for the control to pass",
-    "pack eligible": "already-compressed pages with an exact uniform packing limit",
-    "passed": "eligible pages meeting their configured route threshold",
-    "attempts": "full-page transform and delta64-candidate LZ4 attempts",
-    "payload bytes": "encoded payload bytes avoided in the native model",
-    "blocks saved": "physical blocks saved by the actual native window planner",
-    "extents saved": "physical extents saved by the actual native window planner",
-    "modeled ns/page": "elapsed-time model per page; not measured worker CPU",
-    "transform": "candidate page transform",
-    "adopt": "pages adopting the candidate transform",
-    "RAW+": "raw pages made compressible",
-    "<=2024": "payloads at or below 2024 bytes",
-    "blocks": "physical 4KiB blocks (signed values indicate savings)",
-    "extents": "physical extents",
-    "xform ns": "native elapsed delta64 transform nanoseconds per page",
-    "inv ns": "native elapsed delta64 inverse-transform nanoseconds per page",
-    "LZ4 ns": "native elapsed LZ4 compression nanoseconds per transformed page; excludes delta64 transform",
-    "backend": "implementation backend",
-    "score": "candidate threshold or score",
-    "neg call/eligible": "negative calls / eligible pages",
-    "neg useful": "useful negative classifications",
-    "struct call/eligible": "structured calls / eligible pages",
-    "struct useful": "useful structured classifications",
-    "cpu/page ns": "modeled write CPU cost from native elapsed ns per page",
-    "ns/saved block": "modeled cost per planner block saved; not measured worker CPU",
-    "SD x": "modeled SD I/O-time / modeled write CPU-cost ratio",
-    "SSD x": "modeled SSD I/O-time / modeled write CPU-cost ratio",
-    "profile": "input-content profile",
-    "call/eligible": "classifier calls / eligible pages",
-    "useful": "useful classifier outcomes",
-    "pages": "logical 4KiB pages",
-    "logical pages": "logical 4KiB pages",
-    "segs": "physical segments",
-    "segments": "physical segments",
-    "old ms": "legacy scan time in milliseconds",
-    "select ms": "candidate selection time in milliseconds",
-    "map ms": "mapping scan time in milliseconds",
-    "list ms": "survivor-list scan time in milliseconds",
-    "old probe ms": "legacy allocator-probe time in milliseconds",
-    "mapped probe ms": "mapped-count allocator-probe time in milliseconds",
-    "geometry": "simulated placement policy",
-    "waste": "unused physical blocks",
-    "W runs": "contiguous backing WRITE runs",
-    "cold R blk": "cold READ blocks per logical workload unit",
-    "seq req": "sequential lower READ requests",
-    "writes": "logical WRITE operations",
-    "same-filled": "nonzero pages filled by one repeated 64-bit word",
-    "same-page": "rewrites to the same logical page",
-    "resident-dup": "writes matching a currently resident value",
-    "uniq payloads": "distinct payload values",
     "mode": "arm: off=raw, sync=ordered swapz, async=prepared swapz",
     "W": "useful logical WRITE throughput in decimal MB/s",
     "lower W": "backing-device WRITE throughput in decimal MB/s",
     "W req": "backing-device WRITE request count",
     "R": "useful logical READ throughput in decimal MB/s",
     "R p99": "READ 99th-percentile latency in milliseconds",
-    "host busy %": "active CPU ticks as a percentage of all online-CPU ticks",
-    "CPU wait %": "wall-time percentage with CPU-waiting tasks from PSI some",
-    "steal %": "online-CPU time unavailable to a virtual guest",
-    "replay cores": "replay user plus system CPU seconds per measured second",
-    "CPUs": "online CPUs / replay affinity CPUs",
-    "CPU n": "phases with CPU counters / phases expected; missing values are N/A",
-    "read": "READ workload or access pattern",
-    "lower KiB": "backing-device READ data in KiB",
-    "lower": "lower-device I/O wall time in milliseconds",
-    "req": "backing-device request count",
-    "p99": "99th-percentile latency in milliseconds",
-    "engine": "swapz read-engine time in milliseconds",
-    "LZ4": "decompression time in milliseconds",
-    "copy": "read-copy time in milliseconds",
-    "bdev R": "lower-device READ in-flight mean / peak",
-    "bdev W": "lower-device WRITE in-flight mean / peak",
-    "K=1 run slot": "active immutable lower-WRITE run mean / peak",
-    "1": "one-record windows or one-block extents, as titled",
-    "2": "two-record windows or two-block extents, as titled",
-    "3-4": "three-to-four-record windows or extents, as titled",
-    "5-8": "five-to-eight-record windows or extents, as titled",
-    "9-16": "nine-to-sixteen-record windows",
-    "17-64": "seventeen-to-sixty-four-record windows",
-    "P/D/I": "PACK_READY / deadline / idle window closes",
-    "tail<=4": "PACK_READY closes with at most four records remaining",
-    "tail": "PACK_READY closes with a larger remaining tail",
-    "t2/3/4": "sampled-tail PACK_READY closes with exact target two / three / four",
-    "next<ddl 2/3": "target-2 / target-3 closes followed by a later plain "
-                    "WRITE before the displaced deadline",
-    "sup": "small-tail follow-up observations superseded by another 2/3-target close",
-    "burst": "burst-target PACK_READY closes",
-    "dry": "service-dry PACK_READY closes",
-    "adm/wrk": "burst closes attributed to admission / worker",
-    "t<=4/5-8/9-16/17+": "target-close counts by target-size range",
-    "c<=4/5-8/9-16/17+": "window record counts by size range",
-    "over": "burst-target overshoot count",
-    "0 I/N": "zero-record tails with lower WRITE in flight / no WRITE in flight",
-    "1 I/N": "one-record tails with lower WRITE in flight / no WRITE in flight",
-    "2+ I/N": "tails of two or more records with WRITE in flight / no WRITE in flight",
-    "grow/shrink": "burst-target growth / shrink events",
-    "skip-I0": "shrink skips at zero in-flight",
-    "after-I0": "shrinks after in-flight reaches zero",
-    "after-read": "shrinks after a READ bypass",
-    "other": "other recorded causes",
-    "<=8": "shrink targets up to eight records",
-    "9-32": "shrink targets of nine to thirty-two records",
-    ">32": "shrink targets above thirty-two records",
-    "stage": "measured pipeline stage",
-    "busy ms": "stage wall time in milliseconds",
-    "overlap/stall ms": "overlap or stall time in milliseconds",
-    "async signal": "asynchronous-preparation counter",
-    "mean": "paired effect estimate or average; units follow the metric",
-    "check": "qualification criterion",
-    "result": "measured outcome for that criterion",
-    "merge": "adjacent-range merge: 0=off, 1=on",
-    "fanout": "independent lower-READ fan-out: 0=off, 1=on",
-    "R req": "backing-device READ request count during mixed I/O",
-    "batches/slots": "asynchronous independent READ batches / submitted lower ranges",
-    "seq req": "sequential lower READ requests",
-    "seq p99": "sequential READ p99 latency in milliseconds",
-    "rnd req": "seeded-random lower READ requests",
-    "rnd p99": "seeded-random READ p99 latency in milliseconds",
-    "seq saved": "sequential READ requests saved by merging",
-    "rnd saved": "seeded-random READ requests saved by merging",
-    "dist": "distinct eligible extent pairs",
-    "adj": "physically adjacent extent pairs",
-    "merged": "pairs merged into one lower READ",
-    "extra": "extra blocks read outside requested extents",
-    "cached": "pairs skipped because data was cached",
-    "noncontig": "pairs skipped because extents were not contiguous",
-    "gap": "pairs skipped because a physical gap existed",
-    "metric": "measured effect",
-    "low": "paired 95% confidence-interval lower bound",
-    "high": "paired 95% confidence-interval upper bound",
-    "model": "synthetic lower-device model",
-    "cap MB/s": "configured lower-device cap in decimal MB/s",
-    "4K latency MB/s": "analytical unmerged 4KiB latency ceiling",
-    "effective MB/s": "minimum of configured cap and 4KiB ceiling",
-    "raw QD32 MB/s": "measured raw WRITE throughput at queue depth 32",
     "QD": "upper workload queue depth",
     "raw": "raw, uncompressed WRITE throughput in MB/s",
-    "sync": "synchronous swapz WRITE throughput in MB/s",
     "async": "asynchronous-preparation swapz WRITE throughput in MB/s",
-    "A/S": "percentage change in async versus sync throughput: 100 * (async/sync - 1)",
-    "A req": "lower-device WRITE requests in the async arm",
-    "wave": "preparation waves started",
-    "head/tail": "producer head / tail claims",
-    "inline": "ordered-worker inline preparations",
-    "hand/wait": "preparation handoffs / blocking waits",
-    "target": "retained burst target in records",
-    "eligible": "RAW or >2024-byte LZ4 baselines, plus smaller LZ4 pages with a uniform packing limit",
-    "passed": "eligible pages passing threshold 24, or threshold 16 on the smaller-LZ4 packing path",
-    "attempts": "full-page delta64 transform attempts",
-    "adopted": "attempts selecting a strictly smaller delta64 payload",
-    "LZ4+": "adoptions replacing ordinary LZ4, including smaller packing-path payloads",
-    "pack eligible": "LZ4 baselines at most 2024 bytes with a lower uniform packing limit",
-    "pack try": "packing-path full-page delta64 attempts after threshold-16 classification",
-    "cliff": "candidates crossing a uniform packing limit; not measured lower blocks saved",
-    "pack+": "smaller-LZ4 packing-path adoptions that crossed their uniform limit",
-    "score 0-7": "eligible pages with sampled classifier scores from zero through seven",
-    "8-15": "eligible pages with classifier scores from eight through fifteen",
-    "16-23": "eligible pages with classifier scores from sixteen through twenty-three",
-    "24+": "eligible pages with classifier scores of at least twenty-four",
-    "lookups": "metadata-directory lookups; scratch/extent-cache hits bypass this lookup",
-    "set hit %": "percentage of directory lookups finding the exact key in either candidate set",
-    "primary %": "percentage of directory lookups hitting the primary four-way set",
-    "secondary %": "percentage of directory lookups hitting the secondary set after a primary miss",
-    "probes/lookup": "mean directory tags inspected per lookup; at most eight across two sets",
-    "repl": "insertions evicting the oldest eligible tag when both candidate sets are full",
-    "meta copy KiB": "cached block-zero payload fragments copied to read scratch; excludes cache insertion copies",
-    "payload KiB": "encoded bytes avoided versus ordinary LZ4 or 4KiB RAW; not lower I/O",
-    "RAW+ KiB": "encoded bytes avoided by RAW rescues, in KiB",
-    "LZ4+ KiB": "encoded bytes avoided by ordinary LZ4 rescues, in KiB",
-    "rescue ms": "classifier, delta64 transform, candidate LZ4 and copy wall ms; not CPU time",
-    "swap W": "useful swapz WRITE throughput in decimal MB/s",
-    "W MB/s": "useful logical WRITE throughput in decimal MB/s",
-    "seq MB/s": "useful sequential READ throughput in decimal MB/s",
-    "rnd MB/s": "useful seeded-random READ throughput in decimal MB/s",
-    "lower req": "backing-device request count",
-    "LZ4 ms": "measured LZ4 wall time in the interval",
-    "PSI some %": "CPU pressure-stall some fraction during the measured interval",
-    "D64 ms": "delta64 route wall time in the measured interval",
-    "prep LZ4 ms": "preparation-worker LZ4 wall time in the measured interval",
-    "parallel": "parallel preparation starts",
-    "depth": "configured lower-WRITE submission depth",
-    "active max": "maximum simultaneously active lower-WRITE runs",
-    "K": "preparation width",
 }
 
 TABLE_HEADER_GOAL = {
@@ -9130,71 +7143,13 @@ TABLE_HEADER_GOAL = {
     "bytes saved": "higher is better; targets need >0, guards need >=0",
     "req saved": "higher is better; targets need >0, guards need >=0",
     "A/raw": "positive is better; requires correct lower-I/O and latency tradeoffs",
-    "ns/page": "lower for equal work",
-    "payload B": "lower for equal input",
-    "baseline ns/page": "lower is faster",
-    "2x ns/page": "lower is faster",
-    "xform ns": "lower is better for equivalent work",
-    "inv ns": "lower is better for equivalent work",
-    "LZ4 ns": "lower is better for equivalent work",
-    "neg call/eligible": "lower is better",
-    "cpu/page ns": "lower is better",
-    "ns/saved block": "lower is better",
-    "old ms": "lower is faster",
-    "select ms": "lower is faster",
-    "map ms": "lower is faster",
-    "list ms": "lower is faster",
-    "old probe ms": "lower is faster",
-    "mapped probe ms": "lower is faster",
-    "waste": "lower is better",
-    "W runs": "lower is better for equivalent useful work",
-    "cold R blk": "lower is better",
-    "seq req": "lower is better",
     "W": "higher is better",
     "lower W": "lower is better for equivalent useful work",
     "W req": "lower is better",
     "R": "higher is better",
     "R p99": "lower is better",
-    "host busy %": "lower is preferable for equivalent useful work",
-    "CPU wait %": "lower is better",
-    "steal %": "lower is better",
-    "replay cores": "lower is preferable for equivalent useful work",
-    "CPU n": "target is all expected phases",
-    "lower KiB": "lower is better",
-    "lower": "lower is better",
-    "req": "lower is better",
-    "p99": "lower is better",
-    "engine": "lower is better for equivalent work",
-    "LZ4": "lower is better for equivalent work",
-    "copy": "lower is better for equivalent work",
-    "seq p99": "lower is better",
-    "rnd req": "lower is better",
-    "rnd p99": "lower is better",
-    "R req": "lower is better",
-    "seq saved": "higher is better if latency and correctness hold",
-    "rnd saved": "higher is better if latency and correctness hold",
-    "extra": "target is zero",
-    "other": "target is zero for defensive skip accounting",
-    "probes/lookup": "lower is better",
-    "repl": "lower is better",
-    "meta copy KiB": "lower is better",
-    "set hit %": "higher is preferable; end-to-end I/O still decides",
-    "raw QD32 MB/s": "higher is better",
     "raw": "higher is better",
-    "sync": "higher is better",
     "async": "higher is better",
-    "A/S": "higher is better when other acceptance gates hold",
-    "A req": "lower is better",
-    "rescue ms": "lower is better for equivalent rescue outcome",
-    "swap W": "higher is better",
-    "W MB/s": "higher is better",
-    "seq MB/s": "higher is better",
-    "rnd MB/s": "higher is better",
-    "lower req": "lower is better",
-    "LZ4 ms": "lower is better for equivalent outcome",
-    "PSI some %": "lower is better for equivalent useful work",
-    "D64 ms": "lower is better for equivalent outcome",
-    "prep LZ4 ms": "lower is better for equivalent outcome",
 }
 
 
@@ -9240,19 +7195,6 @@ def _directional_project_state(changes):
     return "NEUTRAL"
 
 
-def _ci_metric_preference(metric):
-    """Return higher/lower/control for product-facing confidence-interval rows."""
-    metric = metric.lower()
-    if "raw-control" in metric:
-        return "control"
-    if any(token in metric for token in ("p99", "lower b", "lower req",
-                                          "wall", "cpu")) or metric == "req":
-        return "lower"
-    if any(token in metric for token in ("throughput", "mb/s")) or metric == "w %":
-        return "higher"
-    return None
-
-
 def _table_interpretation(headers, rows):
     """Summarize table data without turning descriptive rows into a verdict."""
     header_index = {str(header): index for index, header in enumerate(headers)}
@@ -9264,125 +7206,6 @@ def _table_interpretation(headers, rows):
                 f"{states.count('MISSED')} missed and {states.count('UNAVAILABLE')} "
                 "were unavailable" + (f"; missed: {', '.join(missed)}" if missed else "") +
                 ". Each row is one report's matched-arm means, not a paired interval.")
-    if "set hit %" in header_index:
-        summary = ", ".join(
-            f"{row[0]} {row[header_index['set hit %']]}% hits / "
-            f"{row[header_index['repl']]} replacements" for row in rows)
-        return (f"Directory observations: {summary}. Primary plus secondary hits equal "
-                "total hits; percentages are rounded. Misses inspect eight tags. Scratch/extent hits "
-                "bypass lookup. Secondary hits show use of the second choice, not proved "
-                "I/O savings; compare lower bytes/requests, engine wall time and host CPU.")
-    if "pack eligible" in header_index:
-        return ("Packing-path attempts concern already-compressed pages at most 2024 bytes. "
-                "A cliff crossing is uniform-page geometry opportunity; the actual mixed "
-                "window may save no blocks. A disabled rescue policy also produces all zeros.")
-    if "score 0-7" in header_index:
-        return ("The four score bins partition eligible pages. Threshold 24 applies to RAW "
-                "and larger LZ4 baselines; threshold 16 applies to smaller packing candidates. "
-                "All-zero bins under rescue=off provide no classifier-selectivity evidence.")
-    if "cpu/page ns" in header_index:
-        return ("This model combines separate native elapsed-time measurements, "
-                "which include scheduling effects. It does not measure worker CPU, "
-                "inverse-read cost or loaded throughput; a ratio above one is "
-                "modeled opportunity, not a demonstrated speedup.")
-    if "eligible" in header_index and "adopted" in header_index:
-        if "rescue" in header_index and all(
-                row[header_index["rescue"]] == "off" for row in rows):
-            return ("Delta64 rescue is disabled: no classifier, transform or rescue timer "
-                    "runs. Zero counters describe the bypass, not classifier selectivity.")
-        adopted = [_table_number(row[header_index["adopted"]]) or 0 for row in rows]
-        if not any(adopted):
-            return ("No delta64 payload was adopted in these measured intervals. "
-                    "This workload supplies no loaded delta64 savings evidence; "
-                    "native corpus opportunity does not establish a speedup.")
-        summary = ", ".join(f"{row[0]}={count:g}" for row, count in zip(rows, adopted))
-        return (f"Observed mean adoptions: {summary}. "
-                "These are preparation attempts, including later-aborted writes, "
-                "not committed mappings. Adoption proves use, not a throughput benefit.")
-    if "payload KiB" in header_index:
-        summary = ", ".join(
-            f"{row[0]}={_table_number(row[header_index['payload KiB']]) or 0:g} KiB"
-            for row in rows)
-        return (f"Mean encoded payload avoided: {summary}. "
-                "Extent packing, padding, reads and GC determine actual lower I/O. "
-                "Rescue wall time includes preemption and overlaps other timing rows; "
-                "do not add it to LZ4 time or call it CPU cost.")
-    if all(name in header_index for name in ("read", "lower KiB", "req", "p99")):
-        by_read = {str(row[header_index["read"]]): row for row in rows}
-        summaries = []
-        project_changes = []
-        for label in ("seq", "rnd"):
-            raw_row = by_read.get(f"{label}-off")
-            swapz_row = by_read.get(f"{label}-async")
-            if raw_row is None or swapz_row is None:
-                continue
-            changes = []
-            for column, name in (("lower KiB", "lower READ bytes"),
-                                 ("req", "requests"), ("p99", "p99")):
-                raw_value = _table_number(raw_row[header_index[column]])
-                swapz_value = _table_number(swapz_row[header_index[column]])
-                change = _percent_change(swapz_value, raw_value)
-                if change is not None:
-                    changes.append(f"{name} {change * 100:+.1f}%")
-                    project_changes.append((change, True))
-            if changes:
-                summaries.append(f"{label} vs raw: " + ", ".join(changes))
-        if summaries:
-            state = _directional_project_state(project_changes)
-            return (f"Directional project view vs raw: {state}. " +
-                    "; ".join(summaries) +
-                    ". Lower READ bytes/requests support swap-in I/O efficiency; they are not a "
-                    "write-endurance claim. Lower p99 supports latency. These are means; "
-                    "qualification still "
-                    "depends on matched evidence where available.")
-    if "host busy %" in header_index:
-        return ("Host activity includes the benchmark, kernel workers and background apps. "
-                "PSI measures CPU waiting, not its owner. These observations do not prove "
-                "an idle host or equivalent load across reports; no throughput correction is applied.")
-
-    # Paired confidence intervals qualify whether a directional product effect
-    # is repeatable. Interpret the sign using each metric's product objective.
-    if all(name in header_index for name in ("metric", "mean", "low", "high")):
-        benefits = []
-        regressions = []
-        changed = []
-        uncertain = []
-        controls = []
-        for row in rows:
-            low = _table_number(row[header_index["low"]])
-            high = _table_number(row[header_index["high"]])
-            if low is None or high is None:
-                continue
-            name = str(row[header_index["metric"]])
-            if "read" in header_index:
-                name = f"{row[header_index['read']]} {name}"
-            preference = _ci_metric_preference(name)
-            if low <= 0 <= high:
-                uncertain.append(name)
-                continue
-            direction = "positive" if low > 0 else "negative"
-            if preference == "control":
-                controls.append(f"{name} changed {direction}")
-            elif preference == "higher":
-                (benefits if low > 0 else regressions).append(name)
-            elif preference == "lower":
-                (benefits if high < 0 else regressions).append(name)
-            else:
-                changed.append(f"{name} {direction}")
-        if benefits or regressions or changed or uncertain or controls:
-            parts = ["Project evidence from 95% intervals"]
-            if benefits:
-                parts.append("benefits: " + ", ".join(benefits))
-            if regressions:
-                parts.append("regressions: " + ", ".join(regressions))
-            if controls:
-                parts.append("control drift: " + ", ".join(controls))
-            if changed:
-                parts.append("other repeatable changes: " + ", ".join(changed))
-            if uncertain:
-                parts.append("overlap zero for " + ", ".join(uncertain))
-            return "; ".join(parts) + "."
-
     # The primary loaded table answers the product question first: does swapz
     # beat raw useful service while reducing lower-device work and preserving
     # READ service? Sync remains a scheduling control, not the product baseline.
@@ -9444,32 +7267,6 @@ def _table_interpretation(headers, rows):
                     "Higher useful throughput and lower p99 support performance. Mean values "
                     "only; paired intervals decide qualification.")
 
-    # Internal A/Bs are useful only if their direction serves product goals.
-    # Confidence and qualification remain in the paired interval table.
-    if "merge" in header_index:
-        by_merge = {str(row[header_index["merge"]]): row for row in rows}
-        if "0" in by_merge and "1" in by_merge:
-            summaries = []
-            project_changes = []
-            for column in ("seq MB/s", "seq req", "seq p99",
-                           "rnd MB/s", "rnd req", "rnd p99"):
-                if column not in header_index:
-                    continue
-                before = _table_number(by_merge["0"][header_index[column]])
-                after = _table_number(by_merge["1"][header_index[column]])
-                change = _percent_change(after, before)
-                if change is None:
-                    continue
-                lower_is_better = "req" in column or "p99" in column
-                project_changes.append((change, lower_is_better))
-                summaries.append(f"{column} {change * 100:+.1f}%")
-            if summaries:
-                state = _directional_project_state(project_changes)
-                return ("Merge-on means versus merge-off: " + ", ".join(summaries) +
-                        f". Directional project view: {state}; fewer requests/lower p99 "
-                        "and higher useful MB/s are helpful. Use the paired interval "
-                        "below for repeatable evidence.")
-
     if all(name in header_index for name in ("QD", "raw", "async", "A/raw")):
         comparisons = []
         changes = []
@@ -9488,164 +7285,6 @@ def _table_interpretation(headers, rows):
                     ". Native/raw service direction is not a paired confidence result. "
                     "Check lower WRITE bytes/requests, p99, READ service and resource "
                     "cost before treating higher throughput as a project win.")
-    if all(name in header_index for name in ("QD", "raw", "sync", "async", "A/S")):
-        comparisons = []
-        project_changes = []
-        for row in rows:
-            raw_value = _table_number(row[header_index["raw"]])
-            async_value = _table_number(row[header_index["async"]])
-            change = _percent_change(async_value, raw_value)
-            if change is not None:
-                project_changes.append((change, False))
-                comparisons.append(f"QD{row[header_index['QD']]} {change * 100:+.1f}%")
-        if comparisons:
-            state = _directional_project_state(project_changes)
-            return (f"Directional performance view vs raw: {state}. Async swapz useful "
-                    "WRITE throughput change: " + ", ".join(comparisons) +
-                    ". A/S only measures preparation scheduling versus sync; it cannot "
-                    "turn a swapz result that still trails raw into a product win. "
-                    "This table does not contain raw lower-byte/request totals, so it "
-                    "does not by itself establish endurance benefit.")
-    if "check" in header_index and "result" in header_index and rows:
-        outcomes = [str(row[header_index["result"]]).upper() for row in rows]
-        terminal_statuses = {"PASS", "FAIL", "BLOCKED", "INCOMPLETE", "NOT_RUN"}
-        if set(outcomes) <= terminal_statuses:
-            counts = {status: outcomes.count(status)
-                      for status in terminal_statuses if status in outcomes}
-            return (f"{len(outcomes)} checks have terminal results: " +
-                    ", ".join(f"{count} {status}" for status, count in counts.items()) +
-                    ".")
-        descriptions = list(dict.fromkeys(
-            outcome.replace("_", " ").lower() for outcome in outcomes))
-        shown = ", ".join(descriptions[:3])
-        suffix = "; additional outcomes are listed" if len(descriptions) > 3 else ""
-        return (f"{len(outcomes)} criteria are summarized by these outcomes: {shown}{suffix}. "
-                "Read each criterion separately; the rows do not form one overall verdict.")
-
-    # Compare the experiment's outcome, rather than an identifier, input size
-    # or threshold. These are native/offline observations unless titled loaded.
-    if "transform" in header_index and "adopt" in header_index and rows:
-        adopted = _table_number(rows[0][header_index["adopt"]])
-        raw = _table_number(rows[0][header_index["RAW+"]])
-        blocks = _table_number(rows[0][header_index["blocks"]])
-        extents = _table_number(rows[0][header_index["extents"]])
-        if None not in (adopted, raw, blocks, extents):
-            return (f"Native candidate adopted on {adopted:g} pages, including {raw:g} "
-                    f"RAW rescues; the planner saves {blocks:g} blocks and "
-                    f"{extents:g} extents on this corpus. Neither result "
-                    "establishes loaded-device savings.")
-    if "accel" in header_index and "ns/page" in header_index and rows:
-        timings = [(_table_number(row[header_index["ns/page"]]), row)
-                   for row in rows]
-        timings = [(value, row) for value, row in timings if value is not None]
-        if timings:
-            fastest = min(timings, key=lambda item: item[0])
-            slowest = max(timings, key=lambda item: item[0])
-            difference = ((1 - fastest[0] / slowest[0]) * 100
-                          if slowest[0] else 0)
-            return (f"Acceleration {fastest[1][header_index['accel']]} has the "
-                    f"lowest native compression time ({fastest[0]:g} ns/page; "
-                    f"{difference:.1f}% below the slowest setting). "
-                    "Compare accepted payload bytes and planner blocks as well; "
-                    "native timing alone does not establish loaded throughput.")
-    if "backend" in header_index and "xform ns" in header_index and rows:
-        fastest = min(rows, key=lambda row:
-                      _table_number(row[header_index["xform ns"]]) or float("inf"))
-        inverse = min(rows, key=lambda row:
-                      _table_number(row[header_index["inv ns"]]) or float("inf"))
-        return (f"Fastest native forward: {fastest[0]} "
-                f"({fastest[header_index['xform ns']]} ns/page); fastest inverse: "
-                f"{inverse[0]} ({inverse[header_index['inv ns']]} ns/page). "
-                "These are separate measurements, not a loaded speedup.")
-    if "baseline ns/page" in header_index and "2x ns/page" in header_index and rows:
-        differences = []
-        for row in rows:
-            baseline = _table_number(row[header_index["baseline ns/page"]])
-            unrolled = _table_number(row[header_index["2x ns/page"]])
-            if baseline and unrolled is not None:
-                differences.append(100 * (unrolled / baseline - 1))
-        if differences:
-            return (f"The 2x forward candidate is faster in "
-                    f"{sum(change < 0 for change in differences)}/{len(differences)} "
-                    f"same-host pairs; mean paired change "
-                    f"{statistics.mean(differences):+.1f}%. "
-                    "Use the separately reported paired 95% interval for inference.")
-    if "control" in header_index and "minimum" in header_index and rows:
-        margins = []
-        for row in rows:
-            score = _table_number(row[header_index["score"]])
-            minimum = _table_number(row[header_index["minimum"]])
-            if score is not None and minimum is not None:
-                margins.append((str(row[0]), score - minimum))
-        if margins:
-            failed = [name for name, margin in margins if margin < 0]
-            return (f"{len(margins) - len(failed)}/{len(margins)} classifier "
-                    "blind-spot controls meet their minimum scores"
-                    + (f"; failures: {', '.join(failed)}." if failed else
-                       f"; narrowest margin {min(margins, key=lambda x: x[1])[1]:g} points."))
-    if "neg call/eligible" in header_index and "struct useful" in header_index:
-        safe = [row for row in rows if row[header_index["neg call/eligible"]]
-                .startswith("0/")]
-        if safe:
-            best = max(safe, key=lambda row:
-                       _table_number(row[header_index["struct useful"]]) or 0)
-            return (f"Among thresholds with zero negative calls, score "
-                    f"{best[header_index['score']]} retains "
-                    f"{best[header_index['struct useful']]} useful structured "
-                    "calls. Lower thresholds route more negative pages; this "
-                    "corpus does not establish loaded savings.")
-    if "score" in header_index and "blocks" in header_index and "extents" in header_index:
-        best = max(rows, key=lambda row:
-                   _table_number(row[header_index["blocks"]]) or 0)
-        return (f"Threshold {best[header_index['score']]} yields the most "
-                f"modeled planner block savings ({best[header_index['blocks']]} "
-                f"blocks, {best[header_index['extents']]} extents). "
-                "More savings can require more classification/transform work.")
-    if "old ms" in header_index and "map ms" in header_index and rows:
-        ratios = []
-        for row in rows:
-            old = _table_number(row[header_index["old ms"]])
-            mapping = _table_number(row[header_index["map ms"]])
-            if old and mapping is not None:
-                ratios.append(old / mapping if mapping else float("inf"))
-        if ratios:
-            return (f"Mapping scan versus legacy scan: "
-                    f"{min(ratios):.1f}–{max(ratios):.1f}x less elapsed time "
-                    "across tested sizes; selection and survivor-list costs "
-                    "are separate. Native CPU benchmark, not loaded GC I/O.")
-    if "old probe ms" in header_index and "mapped probe ms" in header_index and rows:
-        ratios = []
-        for row in rows:
-            old = _table_number(row[header_index["old probe ms"]])
-            mapped = _table_number(row[header_index["mapped probe ms"]])
-            if old is not None and mapped:
-                ratios.append(old / mapped)
-        if ratios:
-            return (f"Mapped-count probing takes "
-                    f"{min(ratios):.1f}–{max(ratios):.1f}x less elapsed time "
-                    "than legacy probing at tested sizes (rounded timings); "
-                    "native CPU only, not lower-device I/O.")
-    if "geometry" in header_index and "W runs" in header_index and rows:
-        fewest = min(rows, key=lambda row:
-                     _table_number(row[header_index["W runs"]]) or float("inf"))
-        return (f"{fewest[0]} has the fewest modeled contiguous WRITE runs "
-                f"({fewest[header_index['W runs']]}). Check wasted blocks, "
-                "cold READ blocks and sequential READ requests before choosing "
-                "a placement policy; this is an offline simulation.")
-    if "resident-dup" in header_index and "uniq payloads" in header_index and rows:
-        row = rows[0]
-        return (f"The trace contains {row[header_index['uniq payloads']]} distinct "
-                f"payloads across {row[header_index['writes']]} writes; "
-                f"{row[header_index['resident-dup']]} writes match a resident "
-                "value. Duplicate-content potential is not an implemented "
-                "deduplication or a measured lower-I/O saving.")
-    if "blocks saved" in header_index and "modeled ns/page" in header_index and rows:
-        row = rows[0]
-        return (f"Native planner saves {row[header_index['blocks saved']]} blocks "
-                f"and {row[header_index['extents saved']]} extents, with modeled "
-                f"{row[header_index['modeled ns/page']]} ns/page write cost. "
-                "Modeled elapsed cost is not worker CPU or loaded performance.")
-
     # Fallback: prefer a directional measurement over identifiers or workload
     # sizes. Never treat a descriptive maximum as automatically preferable.
     metric_index = None
@@ -9681,29 +7320,6 @@ def _table_interpretation(headers, rows):
             "a check result or evidence limit.")
 
 
-def _table_mean_comparison_state(headers, rows, key, baseline, candidate, metrics):
-    """Classify a two-setting means table using only product-facing metrics."""
-    header_index = {str(header): index for index, header in enumerate(headers)}
-    if key not in header_index:
-        return None, []
-    by_setting = {str(row[header_index[key]]): row for row in rows}
-    if baseline not in by_setting or candidate not in by_setting:
-        return None, []
-    changes = []
-    details = []
-    for column, label, lower_is_better in metrics:
-        if column not in header_index:
-            continue
-        before = _table_number(by_setting[baseline][header_index[column]])
-        after = _table_number(by_setting[candidate][header_index[column]])
-        change = _percent_change(after, before)
-        if change is None:
-            continue
-        changes.append((change, lower_is_better))
-        details.append(f"{label} {change * 100:+.1f}%")
-    return (_directional_project_state(changes) if changes else None), details
-
-
 def _table_project_reasoning(title, headers, rows, interpretation):
     """Connect each table to the project decision chain without overclaiming."""
     lower_title = title.lower()
@@ -9714,13 +7330,6 @@ def _table_project_reasoning(title, headers, rows, interpretation):
                 "for correctness, useful service, lower I/O or resource cost -> "
                 "Verdict: INCOMPLETE.")
 
-    if lower_title.startswith("loaded correctness, lifecycle"):
-        return ("Evidence: this table is emitted only after loaded correctness, GC, reclaim, "
-                "fault-injection and teardown qualification passes -> Goal implication: "
-                "performance evidence is admissible only because byte-exact/fail-closed "
-                "behavior held; segment-open spread is logical allocator fairness -> "
-                "Verdict: CORRECTNESS ALIGNED, while physical-media endurance remains unproven.")
-
     if lower_title.startswith("per-device-class product goals"):
         return ("Evidence: each class row compares useful WRITE and lower-WRITE work "
                 "against its own raw control -> Goal implication: device-bound classes "
@@ -9729,38 +7338,16 @@ def _table_project_reasoning(title, headers, rows, interpretation):
                 "Verdict: DESCRIPTIVE SCORECARD; it never changes qualification, and "
                 "cross-report movement is not a causal gain.")
 
-    if lower_title.startswith("qualification scope and evidence limitations"):
-        return ("Evidence: qualification is RAM-backed and the listed scope limits still "
-                "apply -> Goal implication: lower-WRITE bytes/requests are a host-I/O "
-                "endurance proxy and logical segment-open spread is allocator fairness, "
-                "not NAND P/E evidence -> Verdict: CLAIM BOUNDARY; do not promote physical "
-                "wear or real-swap conclusions from this run.")
-
-    if "mixed-i/o qualification criteria" in lower_title:
-        return ("Evidence: the rows separately summarize swapz-vs-raw service, async-vs-sync "
-                "mechanism, lower-WRITE savings and packed READ service -> Goal implication: "
-                "a project win needs correctness plus useful service and lower-device work; "
-                "async-vs-sync alone cannot establish that -> Verdict: GATE SUMMARY; read all "
-                "criteria together rather than collapsing them into one mechanism result.")
-
     directional = re.search(
         r"Directional (?:project|performance) view(?: vs raw)?: "
         r"(ALIGNED|TRADE-OFF|NOT ALIGNED|NEUTRAL)",
         interpretation)
     if directional:
         state = directional.group(1)
-        if all(name in header_index for name in ("read", "lower KiB", "req", "p99")):
-            implication = (
-                "lower READ bytes/requests and acceptable READ latency improve swap-in "
-                "efficiency/performance; READ traffic alone is not the write-endurance proxy")
-        elif all(name in header_index for name in ("mode", "W", "lower W", "W req")):
+        if all(name in header_index for name in ("mode", "W", "lower W", "W req")):
             implication = (
                 "useful WRITE/READ service and lower-WRITE work jointly test performance "
                 "and the host-write endurance proxy")
-        elif "merge" in header_index or "fanout" in header_index:
-            implication = (
-                "higher useful READ service with fewer lower READ requests/lower p99 is "
-                "aligned with swap-in performance and I/O efficiency")
         else:
             implication = (
                 "higher useful service is favorable, but lower-WRITE bytes/requests must "
@@ -9775,154 +7362,6 @@ def _table_project_reasoning(title, headers, rows, interpretation):
             conclusion = "no directional project change is visible in this table"
         return (f"Evidence: {state} mean direction -> Goal implication: {implication} -> "
                 f"Verdict: {state}; {conclusion}. Paired evidence still decides repeatability.")
-
-    if all(name in header_index for name in ("metric", "mean", "low", "high")):
-        if "raw-control" in lower_title:
-            stable = []
-            drift = []
-            for row in rows:
-                low = _table_number(row[header_index["low"]])
-                high = _table_number(row[header_index["high"]])
-                if low is None or high is None:
-                    continue
-                name = str(row[header_index["metric"]])
-                (stable if low <= 0 <= high else drift).append(name)
-            if drift:
-                return ("Evidence: raw-control confidence intervals exclude zero for " +
-                        ", ".join(drift) +
-                        " -> Goal implication: background/host drift can confound the feature "
-                        "comparison -> Verdict: CONTROL DRIFT; do not attribute the paired "
-                        "difference solely to swapz.")
-            return ("Evidence: raw-control confidence intervals overlap zero" +
-                    (f" for {', '.join(stable)}" if stable else "") +
-                    " -> Goal implication: no repeatable raw-control drift is established -> "
-                    "Verdict: CONTROL STABLE for the measured metrics.")
-
-        benefits = []
-        regressions = []
-        uncertain = []
-        classified = 0
-        for row in rows:
-            low = _table_number(row[header_index["low"]])
-            high = _table_number(row[header_index["high"]])
-            if low is None or high is None:
-                continue
-            name = str(row[header_index["metric"]])
-            if "read" in header_index:
-                name = f"{row[header_index['read']]} {name}"
-            preference = _ci_metric_preference(name)
-            if preference not in ("higher", "lower"):
-                continue
-            classified += 1
-            if low <= 0 <= high:
-                uncertain.append(name)
-            elif ((preference == "higher" and low > 0) or
-                  (preference == "lower" and high < 0)):
-                benefits.append(name)
-            else:
-                regressions.append(name)
-        if classified:
-            if benefits and regressions:
-                verdict = "TRADE-OFF"
-            elif regressions:
-                verdict = "NOT ALIGNED"
-            elif benefits and uncertain:
-                verdict = "PARTIALLY ALIGNED"
-            elif benefits:
-                verdict = "ALIGNED"
-            else:
-                verdict = "INCONCLUSIVE"
-            evidence = []
-            if benefits:
-                evidence.append("favorable: " + ", ".join(benefits))
-            if regressions:
-                evidence.append("regressing: " + ", ".join(regressions))
-            if uncertain:
-                evidence.append("CI overlaps zero: " + ", ".join(uncertain))
-            return ("Evidence: " + "; ".join(evidence) +
-                    " -> Goal implication: only repeatable favorable changes in useful "
-                    "service, latency or lower I/O support an optimization; zero-overlap "
-                    "metrics remain undecided -> Verdict: " + verdict + ".")
-        return ("Evidence: these confidence intervals cover internal attribution rather "
-                "than a project-facing service/lower-I/O metric -> Goal implication: they "
-                "can explain a mechanism but cannot qualify an optimization -> "
-                "Verdict: DIAGNOSTIC ONLY.")
-
-    comparisons = (
-        ("loaded lz4 acceleration means", "accel", "1", "4",
-         (("swap W", "useful WRITE", False), ("p99", "WRITE p99", True),
-          ("lower KiB", "lower WRITE bytes", True), ("lower req", "lower WRITE requests", True)),
-         "acceleration=4 versus production acceleration=1"),
-        ("delta64 preparation means", "K", "1", "2",
-         (("W MB/s", "useful WRITE", False), ("p99", "WRITE p99", True),
-          ("lower req", "lower WRITE requests", True)),
-         "K=2 versus K=1"),
-        ("independent read fan-out means", "fanout", "0", "1",
-         (("W", "mixed WRITE", False), ("R", "mixed READ", False),
-          ("R p99", "READ p99", True), ("R req", "lower READ requests", True)),
-         "fan-out on versus off"),
-        ("bounded lower-write depth means", "depth", "1", "2",
-         (("W MB/s", "useful WRITE", False), ("p99", "WRITE p99", True),
-          ("lower req", "lower WRITE requests", True)),
-         "depth 2 versus depth 1"),
-    )
-    for marker, key, baseline, candidate, metrics, label in comparisons:
-        if marker not in lower_title:
-            continue
-        state, details = _table_mean_comparison_state(
-            headers, rows, key, baseline, candidate, metrics)
-        if state is None:
-            break
-        return (f"Evidence: {label}: " + ", ".join(details) +
-                f" -> Goal implication: useful service should rise while latency and lower "
-                f"I/O stay flat or improve; lower WRITE work is the host-write endurance "
-                f"proxy when present -> Verdict: {state} on means; the paired confidence "
-                f"interval table decides promotion.")
-
-    if "host cpu and load context" in lower_title:
-        return ("Evidence: host CPU/PSI includes swapz, replay and unrelated background work "
-                "-> Goal implication: CPU pressure must remain acceptable, but this table "
-                "cannot attribute cost to swapz or prove an I/O win -> Verdict: RESOURCE "
-                "CONTEXT ONLY; use product-facing service/lower-I/O tables for the decision.")
-
-    if ("native" in lower_title or "simulated" in lower_title or
-            "trace workload" in lower_title):
-        return ("Evidence: this is native/offline/model evidence rather than loaded swapz "
-                "service -> Goal implication: it can identify compression, packing, CPU or "
-                "allocator opportunity, but cannot prove useful READ/WRITE performance or "
-                "lower-device traffic -> Verdict: SUPPORTING ONLY; require loaded "
-                "byte-exact evidence before changing production policy.")
-
-    if "synthetic lower-device model limits" in lower_title:
-        return ("Evidence: the table describes the synthetic device ceiling and raw control "
-                "throughput -> Goal implication: it explains whether latency or bandwidth "
-                "limits the experiment, not whether swapz is better -> Verdict: MODEL "
-                "CONTEXT ONLY.")
-
-    diagnostic_markers = (
-        "general attempt counters", "packing-path activity",
-        "classifier score distribution", "payload savings and rescue wall time",
-        "engine wall-time attribution", "metadata-cache locality",
-        "lower-queue and k=1 run-slot occupancy", "retained-window size",
-        "pack_ready close causes", "burst-close site", "post-pack tail",
-        "burst-target shrink", "async pipeline wall-time attribution",
-        "asynchronous-preparation scheduling signals",
-        "asynchronous-preparation activity", "retained-window geometry",
-        "merged-range read accounting", "reasons eligible adjacent reads",
-        "merged-range read attribution",
-    )
-    if any(marker in lower_title for marker in diagnostic_markers):
-        return ("Evidence: this table describes an internal mechanism or bottleneck -> "
-                "Goal implication: it can explain why a product-facing result moved, but "
-                "without its own raw/off useful-service and lower-I/O comparison it cannot "
-                "establish a performance or endurance-proxy win -> Verdict: DIAGNOSTIC ONLY.")
-
-    if "check" in header_index and "result" in header_index:
-        return ("Evidence: the table reports explicit check outcomes -> Goal implication: "
-                "failed or blocked correctness/safety checks invalidate performance claims; "
-                "passing component checks make later performance evidence admissible -> "
-                "Verdict: CHECK SUMMARY; use the named outcomes rather than inferring a "
-                "different optimization result.")
 
     if any(name in TABLE_HEADER_GOAL for name in headers):
         return ("Evidence: the Legend states the preferred direction for the measured "
@@ -9973,8 +7412,8 @@ def print_table(title, headers, rows):
     print("---")
 
 
-def print_bench(result, *, detailed=False):
-    """Show the decision first; retain detailed rendering for rootless contract fixtures."""
+def print_bench(result):
+    """Show the decision first; everything else is in test_results.json."""
     benchmarks = result.get("benchmarks", {})
     verdict = benchmarks.get("verdicts", {})
     owner_overall = result.get("overall")
@@ -10007,16 +7446,10 @@ def print_bench(result, *, detailed=False):
             "Goal implication",
             "No new byte-exact loaded mixed/QD comparison against raw is qualified. "
             "Do not infer a throughput, latency, lower-I/O or endurance-proxy win "
-            "from native compression and allocator models.")
-        evidence = result.get("evidence", {})
-        present = [name for key, name in (
-            ("predictor", "compression"),
-            ("gc_scan_scale", "GC scans"),
-            ("extent_geometry", "placement"))
-            if isinstance(evidence.get(key), dict)]
-        if present:
-            print("  Native diagnostics captured: " + ", ".join(present) +
-                  " (supporting only; full data in test_results.json).")
+            "from the native compression model.")
+        if isinstance(result.get("evidence", {}).get("predictor"), dict):
+            print("  Native diagnostics captured: compression "
+                  "(supporting only; full data in test_results.json).")
         return
 
     print("  Qualified mixed workload: useful READ/WRITE vs raw, lower WRITE work and READ p99.")
@@ -10054,13 +7487,8 @@ def print_bench(result, *, detailed=False):
             value = counters.get(field)
             return (f"{value / 1_000_000:.1f}"
                     if isinstance(value, (int, float)) else "N/A")
-        print(f"  {label} accepted-work lower-idle: "
-              f"{counter_ms('accepted_work_lower_idle_ns')} ms; "
-              f"undersized batches: "
-              f"{counter_ms('accepted_work_lower_idle_undersized_batch_ns')} ms")
-        print(f"  {label} preparing-head idle: "
-              f"{counter_ms('accepted_work_lower_idle_preparing_head_ns')} ms; "
-              f"K=1 ready-run wait: {counter_ms('k1_ready_wait_wall_ns')} ms")
+        print(f"  {label} K=1 ready-run wait: "
+              f"{counter_ms('k1_ready_wait_wall_ns')} ms")
         if regime == "ssd_emulated":
             interval = data["criteria"]["async_vs_sync"]["paired_95pct_ci"]
             status = ("overlaps zero" if interval["low"] <= 0 <= interval["high"]
@@ -10125,1238 +7553,6 @@ def print_bench(result, *, detailed=False):
     # ID178 attribution is required in the normal operator output too.
     print_lane_gap_attribution(
         result["benchmarks"].get("lane_gap_attribution", []))
-    if not detailed:
-        return
-
-    print("\n  Project decision rule")
-    _print_table_note(
-        "Goal chain",
-        "Correctness/fail-closed behavior must hold -> compare the same useful workload "
-        "against the proper control -> prefer higher useful READ/WRITE and acceptable "
-        "latency with fewer lower-device bytes/requests -> accept only with bounded "
-        "CPU, RAM and GC cost.")
-    _print_table_note(
-        "Endurance scope",
-        "Lower WRITE bytes/requests are the host-I/O endurance proxy. Circular segment "
-        "opening should avoid pathological logical allocator concentration, but logical "
-        "open spread is not NAND P/E or physical wear-leveling evidence.")
-    predictor = result.get("evidence", {}).get("predictor")
-    if isinstance(predictor, dict):
-        print("\n  Predictive-compression screening — native corpus; not loaded attribution")
-        print_table(
-            "Predictive transform compression and planner savings — native corpus",
-            ("transform", "adopt", "RAW+", "<=2024", "blocks", "extents",
-             "xform ns", "inv ns", "LZ4 ns"),
-            [(
-                row["name"],
-                row["adopted"],
-                row["raw_rescued"],
-                row["cliff_2024"],
-                f"{row['planner_blocks_saved']:+d}",
-                f"{row['planner_extents_saved']:+d}",
-                row["transform_ns_per_page"],
-                row["inverse_ns_per_page"],
-                row["second_lz4_ns_per_page"],
-            ) for row in predictor["transforms"]])
-        transform = predictor["transforms"][0]
-        classifier = predictor["classifier"]
-        print_table(
-            "Ordinary LZ4 acceleration CPU and planner geometry — native corpus",
-            ("accel", "ns/page", "payload B", "RAW", "blocks", "extents"),
-            [(
-                row["acceleration"], row["wall_ns_per_page"],
-                row["accepted_payload_bytes"], row["raw_pages"],
-                row["planner_blocks"], row["planner_extents"],
-            ) for row in predictor["lz4_acceleration_sweep"]])
-        print("  Delta64 selected backends — "
-              f"transform={transform['transform_backend']} "
-              f"inverse={transform['inverse_backend']}; classifier=scalar")
-        print_table(
-            "Delta64 backend transform and inverse timing — native corpus",
-            ("backend", "xform ns", "inv ns"),
-            [(row["name"], row["transform_ns_per_page"],
-              row["inverse_ns_per_page"])
-             for row in predictor["backend_benchmarks"]])
-        sse2_ab = predictor["sse2_forward_ab"]
-        if sse2_ab is not None:
-            paired = sse2_ab["pairs"]
-            ci = paired_ci95([
-                row["unrolled_ns_per_page"] / row["baseline_ns_per_page"] - 1.0
-                for row in paired
-            ])
-            print_table(
-                "SSE2 forward 2x production vs legacy baseline — native same-host corpus",
-                ("pair", "order", "baseline ns/page", "2x ns/page"),
-                [(index + 1, row["order"], row["baseline_ns_per_page"],
-                  row["unrolled_ns_per_page"])
-                 for index, row in enumerate(paired)])
-            print("  SSE2 2x minus baseline paired 95% CI "
-                  f"(n={ci['n']}, {sse2_ab['repeats_per_arm']} repeats/arm): "
-                  f"{ci['mean'] * 100:+.1f}% "
-                  f"[{ci['low'] * 100:+.1f}%, {ci['high'] * 100:+.1f}%]")
-            print("  Native same-host regression evidence for the promoted SSE2 production loop.")
-        print("  Sampled delta64 classifier — scalar; "
-              f"{classifier['stage1_pairs']} -> {classifier['sample_pairs']} pairs; "
-              f"{classifier['ns_per_page']} ns/eligible page")
-        print("  Stage-1 aborts: "
-              f"{classifier['early_abort_pages']}/{classifier['eligible_pages']}; "
-              f"timing: {classifier['benchmark_repeats']} batched repeats")
-        print_table(
-            "Delta64 classifier sampling regressions — native controls",
-            ("control", "score", "minimum"),
-            [(row["name"], row["score"], row["minimum_score"])
-             for row in predictor["sampling_controls"]])
-        print_table(
-            "Delta64 classifier routing quality by score threshold — native corpus",
-            ("score", "neg call/eligible", "neg useful", "struct call/eligible",
-             "struct useful"),
-            [(
-                row["threshold"],
-                f"{row['negative_calls']}/{row['negative_eligible']}",
-                row["negative_useful"],
-                f"{row['structured_calls']}/{row['structured_eligible']}",
-                row["structured_useful"],
-            ) for row in predictor["thresholds"]])
-        print("  Routed delta64 planner savings")
-        print_table(
-            "Delta64 planner block and extent savings by score threshold — native corpus",
-            ("score", "blocks", "extents"),
-            [(row["threshold"], f"{row['routed_blocks_saved']:+d}",
-              f"{row['routed_extents_saved']:+d}")
-             for row in predictor["thresholds"]])
-        io_ns = predictor["io_model_block_ns"]
-        print("  Routed delta64 CPU economics — elapsed-time model")
-        print_table(
-            "Delta64 modeled CPU cost versus I/O opportunity — native corpus",
-            ("score", "cpu/page ns", "ns/saved block", "SD x", "SSD x"),
-            [(row["threshold"], row["routed_cpu_ns_per_page"],
-              row["ns_per_saved_block"],
-              f"{io_ns['sd_emulated'] / row['ns_per_saved_block']:.1f}"
-              if row["ns_per_saved_block"] else "-",
-              f"{io_ns['ssd_emulated'] / row['ns_per_saved_block']:.2f}"
-              if row["ns_per_saved_block"] else "-")
-             for row in predictor["thresholds"]])
-        print("  Negative classifier profile breakdown")
-        print_table(
-            "Delta64 negative-control classifier calls by profile — native corpus",
-            ("score", "profile", "call/eligible", "useful"),
-            [(row["threshold"], profile["name"],
-              f"{profile['calls']}/{profile['eligible']}",
-              profile["useful"])
-             for row in predictor["thresholds"]
-             for profile in row["negative_profiles"]])
-        route = predictor["production_route"]
-        print("  Exact hybrid production route — native-only model; no loaded I/O proof")
-        print_table(
-            "Delta64 shared production-route screening decisions — native corpus",
-            ("eligible", "pack eligible", "passed", "attempts",
-             "adopt", "RAW+", "LZ4+", "pack+"),
-            [(route["eligible_pages"], route["packing_eligible_pages"],
-              route["classifier_passes"], route["candidate_attempts"],
-              route["adopted_pages"], route["raw_rescues"],
-              route["lz4_rescues"], route["packing_adoptions"])])
-        print_table(
-            "Delta64 shared production-route savings and CPU model — native corpus",
-            ("payload bytes", "blocks saved", "extents saved",
-             "modeled ns/page", "ns/saved block"),
-            [(route["payload_bytes_saved"], f"{route['blocks_saved']:+d}",
-              f"{route['extents_saved']:+d}",
-              route["modeled_wall_ns_per_page"],
-              route["ns_per_saved_block"])])
-
-    gc_scale = result.get("evidence", {}).get("gc_scan_scale")
-    if isinstance(gc_scale, dict):
-        print("\n  Garbage-collection map-scan scaling — native CPU only; no lower I/O")
-        print_table(
-            "Garbage-collection victim and relocation scan scaling — native CPU",
-            ("pages", "segs", "old ms", "select ms", "map ms", "list ms"),
-            [(
-                row["logical_pages"], row["segments"],
-                f"{row['legacy_score_scan_ns'] / 1e6:.3f}",
-                f"{row['incremental_select_ns'] / 1e6:.3f}",
-                f"{row['relocation_scan_ns'] / 1e6:.3f}",
-                f"{row['relocation_list_ns'] / 1e6:.3f}",
-            ) for row in gc_scale["rows"]])
-        print("  Dead-segment allocator-probe scaling — native CPU only; no lower I/O")
-        print_table(
-            "Dead-segment allocator probe scaling — native CPU",
-            ("logical pages", "segments", "old probe ms", "mapped probe ms"),
-            [(
-                row["logical_pages"], row["segments"],
-                f"{row['legacy_dead_probe_ns'] / 1e6:.3f}",
-                f"{row['mapped_dead_probe_ns'] / 1e6:.3f}",
-            ) for row in gc_scale["rows"]])
-
-    geometry = result.get("evidence", {}).get("extent_geometry")
-    if isinstance(geometry, dict):
-        print("\n  Simulated extent geometry — offline model; no format policy")
-        print_table(
-            "Simulated extent placement geometry and estimated I/O",
-            ("geometry", "blocks", "waste", "W runs", "cold R blk", "seq req"),
-            [(
-                row["name"], row["physical_blocks"], row["waste_blocks"],
-                row["write_runs"],
-                f"{row['cold_read_blocks_x1000'] / 1000:.2f}",
-                row["seq_4m_requests"],
-            ) for row in geometry["rows"]])
-
-    verdict = result["benchmarks"]["verdicts"]
-    if verdict.get("overall") != "PASS_BOUNDED_RAM_MATRIX":
-        print("  Benchmark matrix: NOT QUALIFIED "
-              f"({verdict.get('reason', verdict.get('overall', 'NOT_RUN'))})")
-        return
-
-    opportunity = verdict.get("workload_opportunity")
-    if isinstance(opportunity, dict):
-        print("\n  Workload content opportunity — trace/fixture only; not kernel savings.")
-        print_table(
-            "Trace workload duplicate-content opportunity",
-            ("writes", "same-filled", "same-page", "resident-dup", "uniq payloads"),
-            [(
-                opportunity["measured_write_ops"],
-                opportunity["nonzero_same_filled_write_ops"],
-                opportunity["same_page_rewrite_ops"],
-                opportunity["resident_duplicate_write_ops"],
-                opportunity["measured_unique_write_payloads"],
-            )])
-        print("  Final live: "
-              f"{opportunity['final_live_unique_payloads']} unique payloads; "
-              f"{opportunity['final_live_duplicate_pages']} pages in duplicate sets; "
-              f"{opportunity['final_live_nonzero_same_filled_pages']} nonzero same-filled.")
-
-    for regime in MODEL_ORDER:
-        data = verdict["regimes"][regime]
-        columns = data["columns"]
-        cfg = data["device_model"]
-        asynchronous = columns["async"]
-        prep = data["preparation_counters"]
-        counters = data["kernel_counters"]
-        model_label = "Serial-depth" if regime == "sd_emulated" else "Fast"
-
-        print(f"\n  {regime.upper()} QD32 mixed — synthetic RAM model "
-              f"{cfg['cap_mib_s']} MiB/s, {cfg['completion_nsec']} ns, "
-              f"hwq={cfg['hw_queue_depth']}")
-        print("  Throughput MB/s; p99 ms. Sync stays as the scheduling control.")
-        print_table(
-            f"{model_label} QD32 mixed I/O throughput and latency",
-            ("mode", "W", "lower W", "W req", "R", "R p99"),
-            [
-                (mode,
-                 f"{columns[mode]['input_write_mbps']:.2f}",
-                 f"{columns[mode]['output_lower_write_mbps']:.2f}",
-                 f"{columns[mode]['lower_write_requests']:.1f}",
-                 f"{columns[mode]['swap_in_read_mbps']:.2f}",
-                 f"{columns[mode]['swap_in_read_p99_ms']:.2f}")
-                for mode in COLUMNS
-            ])
-
-        print("  Host CPU during mixed I/O — phase-boundary counters; background load included")
-        cpu_rows = []
-        def cpu_number(value, scale=1):
-            return "N/A" if value is None else f"{value * scale:.1f}"
-        for mode in COLUMNS:
-            arm = columns[mode]
-            host = arm["host_cpu"]
-            replay_user = arm["mixed_replay_cpu_user_s"]
-            replay_system = arm["mixed_replay_cpu_system_s"]
-            replay_cores = ((replay_user + replay_system) / arm["seconds"]
-                            if replay_user is not None and replay_system is not None
-                            and arm["seconds"] else None)
-            cpus = (f"{host['online_cpus']:g}/{host['affinity_cpus']:g}"
-                    if host["online_cpus"] is not None and host["affinity_cpus"] is not None
-                    else "N/A")
-            cpu_rows.append((mode, cpu_number(host["busy_fraction"], 100),
-                             cpu_number(host["pressure_some_fraction"], 100),
-                             cpu_number(host["steal_fraction"], 100),
-                             cpu_number(replay_cores), cpus,
-                             f"{host['observations']}/{host['expected_observations']}"))
-        print_table(
-            f"{model_label} mixed-I/O host CPU and load context",
-            ("mode", "host busy %", "CPU wait %", "steal %",
-                     "replay cores", "CPUs", "CPU n"), cpu_rows)
-
-        print("  Production delta64 during mixed I/O — mean foreground attempt counters")
-        print_table(
-            f"{model_label} mixed-I/O delta64 general attempt counters",
-            ("mode", "eligible", "passed", "attempts", "adopted",
-             "direct", "LZ4-1 skip", "RAW+", "LZ4+"),
-            [(mode, *(f"{columns[mode]['mixed_' + field]:.1f}" for field in (
-                "delta64_eligible", "delta64_classifier_pass", "delta64_attempts",
-                "delta64_adopted", "delta64_direct_adopted",
-                "delta64_first_lz4_skipped",
-                "delta64_raw_rescues", "delta64_lz4_rescues")))
-             for mode in ("sync", "async")])
-        print_table(
-            f"{model_label} mixed-I/O delta64 packing-path activity",
-            ("mode", "pack eligible", "pack try", "cliff", "pack+"),
-            [(mode, *(f"{columns[mode]['mixed_' + field]:.1f}" for field in (
-                "delta64_pack_eligible", "delta64_pack_attempts",
-                "delta64_pack_cliff_crossings", "delta64_pack_adopted")))
-             for mode in ("sync", "async")])
-        print_table(
-            f"{model_label} mixed-I/O delta64 classifier score distribution",
-            ("mode", "score 0-7", "8-15", "16-23", "24+"),
-            [(mode, *(f"{columns[mode]['mixed_' + field]:.1f}" for field in (
-                "delta64_score_0_7", "delta64_score_8_15",
-                "delta64_score_16_23", "delta64_score_ge24")))
-             for mode in ("sync", "async")])
-        print_table(
-            f"{model_label} mixed-I/O delta64 payload savings and rescue wall time",
-            ("mode", "payload KiB", "RAW+ KiB", "LZ4+ KiB", "rescue ms"),
-            [(mode, *(f"{columns[mode]['mixed_' + field] / 1024:.3f}" for field in (
-                "delta64_payload_bytes_saved", "delta64_raw_payload_bytes_saved",
-                "delta64_lz4_payload_bytes_saved")),
-              f"{columns[mode]['mixed_delta64_wall_ns'] / 1e6:.3f}")
-             for mode in ("sync", "async")])
-
-        print("  Verified 4MiB packed reads — detailed cache counters remain in JSON.")
-        read_rows = []
-        for label, read_mode in (("seq", "sequential"),
-                                 ("rnd", "seeded_random")):
-            for mode in ("off", "async"):
-                read_rows.append((
-                    f"{label}-{mode}",
-                    f"{columns[mode][f'{read_mode}_lower_read_bytes'] / 1024:.0f}",
-                    f"{columns[mode][f'{read_mode}_lower_read_requests']:.1f}",
-                    f"{columns[mode][f'{read_mode}_read_p99_ms']:.2f}",
-                ))
-        print_table(
-            f"{model_label} verified 4 MiB packed-READ backing I/O and p99 latency",
-            ("read", "lower KiB", "req", "p99"), read_rows)
-        print("  Packed-read C attribution — wall ms; engine excludes lower READ.")
-        print_table(
-            f"{model_label} packed-READ engine wall-time attribution",
-            ("read", "lower", "engine", "LZ4", "copy"),
-            [
-                (label,
-                 f"{asynchronous[f'{mode}_lower_read_wall_ns'] / 1e6:.1f}",
-                 f"{asynchronous[f'{mode}_read_engine_nonio_wall_ns'] / 1e6:.1f}",
-                 f"{asynchronous[f'{mode}_decode_wall_ns'] / 1e6:.1f}",
-                 f"{asynchronous[f'{mode}_read_copy_wall_ns'] / 1e6:.1f}")
-                for label, mode in (("seq", "sequential"),
-                                    ("rnd", "seeded_random"))
-            ])
-
-        print("  Metadata-cache locality — async arm; two choices in 128 sets x 4 ways.")
-        locality_rows = []
-        for label, mode in (("seq", "sequential"), ("rnd", "seeded_random")):
-            lookups = asynchronous[f"{mode}_read_meta_set_lookups"]
-            hits = asynchronous[f"{mode}_read_meta_set_hits"]
-            probes = asynchronous[f"{mode}_read_meta_set_probes"]
-            primary = asynchronous[f"{mode}_read_meta_primary_hits"]
-            secondary = asynchronous[f"{mode}_read_meta_secondary_hits"]
-            locality_rows.append((
-                label,
-                f"{lookups:.1f}",
-                f"{(100.0 * hits / lookups) if lookups else 0.0:.1f}",
-                f"{(100.0 * primary / lookups) if lookups else 0.0:.1f}",
-                f"{(100.0 * secondary / lookups) if lookups else 0.0:.1f}",
-                f"{(probes / lookups) if lookups else 0.0:.2f}",
-                f"{asynchronous[f'{mode}_read_meta_set_replacements']:.1f}",
-                f"{asynchronous[f'{mode}_read_meta_copy_bytes'] / 1024:.1f}",
-            ))
-        print_table(
-            f"{model_label} packed-READ metadata-cache locality — async arm",
-            ("read", "lookups", "set hit %", "primary %", "secondary %", "probes/lookup",
-                     "repl", "meta copy KiB"), locality_rows)
-
-        print("  Lower queue — sampled time-weighted mean / peak during mixed I/O.")
-        print_table(
-            f"{model_label} mixed-I/O lower-queue and K=1 run-slot occupancy",
-            ("mode", "bdev R", "bdev W", "K=1 run slot"),
-            [
-                (mode,
-                 f"{columns[mode]['lower_inflight_read_time_weighted']:.2f}/"
-                 f"{columns[mode]['lower_inflight_read_peak']:.1f}",
-                 f"{columns[mode]['lower_inflight_write_time_weighted']:.2f}/"
-                 f"{columns[mode]['lower_inflight_write_peak']:.1f}",
-                 ("-" if mode == "off" else
-                  f"{columns[mode]['mixed_pipeline_active_mean']:.2f}/"
-                  f"{columns[mode]['mixed_pipeline_active_peak']:.0f}"))
-                for mode in COLUMNS
-            ])
-        print("  Mixed window bins; close=P/D/I")
-        print_table(
-            f"{model_label} mixed-I/O retained-window size and close reasons",
-            ("mode", "1", "2", "3-4", "5-8", "9-16", "17-64", "P/D/I"),
-            [
-                (mode,
-                 f"{columns[mode]['mixed_win1']:.1f}",
-                 f"{columns[mode]['mixed_win2']:.1f}",
-                 f"{columns[mode]['mixed_win3_4']:.1f}",
-                 f"{columns[mode]['mixed_win5_8']:.1f}",
-                 f"{columns[mode]['mixed_win9_16']:.1f}",
-                 f"{columns[mode]['mixed_win17_64']:.1f}",
-                 f"{columns[mode]['mixed_close_pack_ready']:.1f}/"
-                 f"{columns[mode]['mixed_close_deadline']:.1f}/"
-                 f"{columns[mode]['mixed_close_idle']:.1f}")
-                for mode in ("sync", "async")
-            ])
-        print("  Mixed PACK_READY causes")
-        pack_fields = (
-            "pack_close_tail_target_le4", "pack_close_tail_target",
-            "pack_close_burst_target", "pack_close_service_dry")
-        print_table(
-            f"{model_label} mixed-I/O PACK_READY close causes",
-            ("mode", "tail<=4", "tail", "burst", "dry"),
-            [
-                (mode, *(f"{columns[mode][f'mixed_{field}']:.1f}"
-                         for field in pack_fields))
-                for mode in ("sync", "async")
-            ] + [
-                ("async-sync",
-                 *(f"{columns['async'][f'mixed_{field}'] - columns['sync'][f'mixed_{field}']:+.1f}"
-                   for field in pack_fields))
-            ])
-        print("  Mixed exact sampled-tail close attribution")
-        print_table(
-            f"{model_label} mixed-I/O exact sampled-tail PACK_READY attribution",
-            ("mode", "t2/3/4"),
-            [(mode, "/".join(
-                f"{columns[mode][f'mixed_pack_close_tail_target_{target}']:.1f}"
-                for target in (2, 3, 4))) for mode in ("sync", "async")])
-        print("  Mixed burst-close split")
-        burst_fields = (
-            "pack_close_burst_admission", "pack_close_burst_worker",
-            "pack_close_burst_target_le4", "pack_close_burst_target_5_8",
-            "pack_close_burst_target_9_16", "pack_close_burst_target_17_64",
-            "pack_close_burst_count_le4", "pack_close_burst_count_5_8",
-            "pack_close_burst_count_9_16", "pack_close_burst_count_17_64",
-            "pack_close_burst_overshoot")
-        print_table(
-            f"{model_label} mixed-I/O burst-close site and geometry attribution",
-            ("mode", "adm/wrk", "t<=4/5-8/9-16/17+", "c<=4/5-8/9-16/17+", "over"),
-            [
-                (mode,
-                 f"{columns[mode]['mixed_pack_close_burst_admission']:.1f}/"
-                 f"{columns[mode]['mixed_pack_close_burst_worker']:.1f}",
-                 "/".join(f"{columns[mode][f'mixed_{field}']:.1f}"
-                          for field in burst_fields[2:6]),
-                 "/".join(f"{columns[mode][f'mixed_{field}']:.1f}"
-                          for field in burst_fields[6:10]),
-                 f"{columns[mode]['mixed_pack_close_burst_overshoot']:.1f}")
-                for mode in ("sync", "async")
-            ] + [
-                ("async-sync",
-                 f"{columns['async']['mixed_pack_close_burst_admission'] - columns['sync']['mixed_pack_close_burst_admission']:+.1f}/"
-                 f"{columns['async']['mixed_pack_close_burst_worker'] - columns['sync']['mixed_pack_close_burst_worker']:+.1f}",
-                 "/".join(
-                     f"{columns['async'][f'mixed_{field}'] - columns['sync'][f'mixed_{field}']:+.1f}"
-                     for field in burst_fields[2:6]),
-                 "/".join(
-                     f"{columns['async'][f'mixed_{field}'] - columns['sync'][f'mixed_{field}']:+.1f}"
-                     for field in burst_fields[6:10]),
-                 f"{columns['async']['mixed_pack_close_burst_overshoot'] - columns['sync']['mixed_pack_close_burst_overshoot']:+.1f}")
-            ])
-        print("  Mixed post-PACK tail samples")
-        tail_rows = []
-        for mode in ("sync", "async"):
-            tail_rows.append((
-                mode,
-                f"{columns[mode]['mixed_pack_tail_zero_inflight']:.1f}/"
-                f"{columns[mode]['mixed_pack_tail_zero_idle']:.1f}",
-                f"{columns[mode]['mixed_pack_tail_one_inflight']:.1f}/"
-                f"{columns[mode]['mixed_pack_tail_one_idle']:.1f}",
-                f"{columns[mode]['mixed_pack_tail_many_inflight']:.1f}/"
-                f"{columns[mode]['mixed_pack_tail_many_idle']:.1f}",
-                f"{columns[mode]['mixed_burst_target_grows']:.1f}/"
-                f"{columns[mode]['mixed_burst_target_shrinks']:.1f}"))
-        print_table(
-            f"{model_label} mixed-I/O post-PACK tail samples",
-            ("mode", "0 I/N", "1 I/N", "2+ I/N", "grow/shrink"),
-                    tail_rows)
-        print("  Mixed burst-target shrink attribution")
-        shrink_rows = []
-        shrink_fields = (
-            "burst_shrink_inflight_zero_skips",
-            "burst_shrink_after_inflight_zero",
-            "burst_shrink_after_read_bypass",
-            "burst_shrink_other",
-            "burst_shrink_target_le8",
-            "burst_shrink_target_9_32",
-            "burst_shrink_target_gt32",
-        )
-        for mode in ("sync", "async"):
-            shrink_rows.append((
-                mode,
-                *(f"{columns[mode][f'mixed_{field}']:.1f}"
-                  for field in shrink_fields),
-            ))
-        shrink_rows.append((
-            "async-sync",
-            *(f"{columns['async'][f'mixed_{field}'] - columns['sync'][f'mixed_{field}']:+.1f}"
-              for field in shrink_fields),
-        ))
-        print_table(
-            f"{model_label} mixed-I/O burst-target shrink attribution",
-            ("mode", "skip-I0", "after-I0", "after-read", "other",
-                     "<=8", "9-32", ">32"), shrink_rows)
-        if regime == "ssd_emulated":
-            mixed_ab = data["criteria"]["async_vs_sync"]
-            throughput_ci = mixed_ab["paired_95pct_ci"]
-            requests_ci = mixed_ab[
-                "lower_request_absolute_delta_paired_95pct_ci"]
-            cause_ci = mixed_ab["pack_ready_cause_delta_paired_95pct_ci"]
-            print("  Fast mixed async-sync paired 95% CI")
-            ci_rows = [
-                ("W %", throughput_ci["mean"] * 100,
-                 throughput_ci["low"] * 100, throughput_ci["high"] * 100),
-                ("lower req", requests_ci["mean"],
-                 requests_ci["low"], requests_ci["high"]),
-            ]
-            ci_rows.extend(
-                (label, cause_ci[field]["mean"],
-                 cause_ci[field]["low"], cause_ci[field]["high"])
-                for label, field in (
-                    ("tail<=4", "pack_close_tail_target_le4"),
-                    ("tail", "pack_close_tail_target"),
-                    ("burst", "pack_close_burst_target"),
-                    ("dry", "pack_close_service_dry")))
-            print_table(
-                "Fast mixed-I/O async-minus-sync paired 95% confidence intervals",
-                ("metric", "mean", "low", "high"),
-                [(label, f"{mean:+.1f}", f"{low:+.1f}", f"{high:+.1f}")
-                 for label, mean, low, high in ci_rows])
-            burst_ci = mixed_ab[
-                "burst_close_detail_delta_paired_95pct_ci"]
-            print("  Fast mixed burst-close async-sync paired 95% CI")
-            burst_ci_rows = []
-            for label, field in (
-                    ("admission", "pack_close_burst_admission"),
-                    ("worker", "pack_close_burst_worker"),
-                    ("target<=4", "pack_close_burst_target_le4"),
-                    ("target5-8", "pack_close_burst_target_5_8"),
-                    ("target9-16", "pack_close_burst_target_9_16"),
-                    ("target17+", "pack_close_burst_target_17_64"),
-                    ("count<=4", "pack_close_burst_count_le4"),
-                    ("count5-8", "pack_close_burst_count_5_8"),
-                    ("count9-16", "pack_close_burst_count_9_16"),
-                    ("count17+", "pack_close_burst_count_17_64"),
-                    ("overshoot", "pack_close_burst_overshoot")):
-                interval = burst_ci[field]
-                burst_ci_rows.append((
-                    label, f"{interval['mean']:+.1f}",
-                    f"{interval['low']:+.1f}", f"{interval['high']:+.1f}"))
-            print_table(
-                "Fast mixed-I/O burst-close async-minus-sync paired 95% confidence intervals",
-                ("metric", "mean", "low", "high"), burst_ci_rows)
-        print("  Async pipeline — wall timings overlap; callback rows include scheduler delay.")
-        print_table(
-            f"{model_label} async pipeline wall-time attribution",
-            ("stage", "busy ms", "overlap/stall ms"),
-            [
-                ("LZ4",
-                 f"{asynchronous['mixed_lz4_wall_ns'] / 1e6:.1f}",
-                 f"{asynchronous['mixed_prep_lower_write_overlap_ns'] / 1e6:.1f} W + "
-                 f"{asynchronous['mixed_prep_lower_read_overlap_ns'] / 1e6:.1f} R overlap"),
-                ("payload CRC prep",
-                 f"{(asynchronous['mixed_prep_crc_wall_ns'] + asynchronous['mixed_ordered_crc_wall_ns']) / 1e6:.1f}",
-                 f"{asynchronous['mixed_engine_prehashed_records']:.0f} packed"),
-                ("RAM copies",
-                 f"{asynchronous['mixed_write_copy_wall_ns'] / 1e6:.1f}",
-                 f"{asynchronous['mixed_write_copy_bytes'] / 1048576:.1f} MiB"),
-                ("commit non-I/O",
-                 f"{asynchronous['mixed_window_commit_nonio_wall_ns'] / 1e6:.1f}", "-"),
-                ("engine plan",
-                 f"{asynchronous['mixed_engine_plan_wall_ns'] / 1e6:.1f}", "-"),
-                ("engine pack",
-                 f"{asynchronous['mixed_engine_pack_wall_ns'] / 1e6:.1f}", "-"),
-                ("engine publish",
-                 f"{asynchronous['mixed_engine_publish_wall_ns'] / 1e6:.1f}", "-"),
-                ("publish CRC",
-                 f"{asynchronous['mixed_engine_publish_crc_wall_ns'] / 1e6:.1f}", "-"),
-                ("publish authority",
-                 f"{asynchronous['mixed_engine_publish_auth_wall_ns'] / 1e6:.1f}", "-"),
-                ("batch snapshot CRC",
-                 f"{asynchronous['mixed_batch_snapshot_crc_wall_ns'] / 1e6:.1f}",
-                 f"{asynchronous['mixed_batch_pause_crc_wall_ns'] / 1e6:.1f}/"
-                 f"{asynchronous['mixed_batch_resume_crc_wall_ns'] / 1e6:.1f} pause/resume"),
-                ("engine residual",
-                 f"{max(0.0, asynchronous['mixed_window_commit_nonio_wall_ns'] - asynchronous['mixed_engine_plan_wall_ns'] - asynchronous['mixed_engine_pack_wall_ns'] - asynchronous['mixed_engine_publish_wall_ns'] - asynchronous['mixed_batch_pause_crc_wall_ns']) / 1e6:.1f}",
-                 "after pause CRC"),
-                ("lower WRITE",
-                 f"{asynchronous['mixed_lower_write_wall_ns'] / 1e6:.1f}", "-"),
-                ("ordered callback",
-                 f"{asynchronous['mixed_ordered_worker_wall_ns'] / 1e6:.1f}",
-                 f"{asynchronous['mixed_ordered_worker_cpu_ns'] / 1e6:.1f} sched sample"),
-                ("ordered phase wall",
-                 f"{(asynchronous['mixed_ordered_lz4_wall_ns'] + asynchronous['mixed_ordered_crc_wall_ns'] + asynchronous['mixed_ordered_write_copy_wall_ns'] + asynchronous['mixed_window_commit_nonio_wall_ns']) / 1e6:.1f}",
-                 "partial wall; may be preempted"),
-                ("prep callback",
-                 f"{asynchronous['mixed_prep_worker_wall_ns'] / 1e6:.1f}",
-                 f"{asynchronous['mixed_prep_worker_cpu_ns'] / 1e6:.1f} sched sample"),
-                ("prep phase wall",
-                 f"{(asynchronous['mixed_prep_lz4_wall_ns'] + asynchronous['mixed_prep_crc_wall_ns'] + asynchronous['mixed_prep_write_copy_wall_ns']) / 1e6:.1f}",
-                 "partial wall; may be preempted"),
-                ("read helper", "-",
-                 f"{asynchronous['mixed_read_worker_cpu_ns'] / 1e6:.1f} sched sample"),
-                ("scheduling", "-",
-                 f"{asynchronous['mixed_prep_wait_wall_ns'] / 1e6:.2f} wait"),
-            ])
-        print_table(
-            f"{model_label} asynchronous-preparation scheduling signals",
-            ("async signal", "mean"),
-            [
-                ("direct LZ4 input",
-                 f"{asynchronous['mixed_direct_lz4_input_pages']:.1f} pages"),
-                ("mapped snapshot input",
-                 f"{asynchronous['mixed_mapped_snapshot_input_pages']:.1f} pages"),
-                ("wave kicks", f"{prep['prep_wave_kicks']:.1f}"),
-                ("lower-WRITE prep starts",
-                 f"{prep['prep_lower_write_overlap_starts']:.1f}"),
-                ("lower-READ prep starts",
-                 f"{prep['prep_lower_read_overlap_starts']:.1f}"),
-                ("producer head/tail",
-                 f"{prep['prep_producer_head_claims']:.1f}/"
-                 f"{prep['prep_producer_tail_claims']:.1f}"),
-                ("inline/handoff/wait",
-                 f"{prep['prep_ordered_inline']:.1f}/"
-                 f"{prep['prep_ordered_handoffs']:.1f}/"
-                 f"{prep['prep_ordered_waits']:.1f}"),
-                ("worker-empty deadlines",
-                 f"{counters['deadline_worker_empty']:.1f}"),
-                ("one-page pack/deadline",
-                 f"{counters['win1_pack_ready']:.1f}/"
-                 f"{counters['win1_deadline']:.1f}"),
-                ("win1 pack T/R/W",
-                 f"{counters['win1_pack_tail_target']:.1f}/"
-                 f"{counters['win1_pack_read_bypass']:.1f}/"
-                 f"{counters['win1_pack_wave_interrupted']:.1f}"),
-                ("deferred tail D/C/DL/I/O",
-                 f"{counters['single_tail_deferrals']:.1f}/"
-                 f"{counters['single_tail_companions']:.1f}/"
-                 f"{counters['win1_deadline_deferred_tail']:.1f}/"
-                 f"{counters['win1_idle_deferred_tail']:.1f}/"
-                 f"{counters['single_tail_other_clears']:.1f}"),
-                ("deferred C age <=250/500/1000/>",
-                 f"{counters['single_tail_comp_age_le250us']:.1f}/"
-                 f"{counters['single_tail_comp_age_251_500us']:.1f}/"
-                 f"{counters['single_tail_comp_age_501_1000us']:.1f}/"
-                 f"{counters['single_tail_comp_age_gt1000us']:.1f}"),
-                ("deferred C >1ms <=1.25/1.50/1.75/>",
-                 f"{counters['single_tail_comp_age_1001_1250us']:.1f}/"
-                 f"{counters['single_tail_comp_age_1251_1500us']:.1f}/"
-                 f"{counters['single_tail_comp_age_1501_1750us']:.1f}/"
-                 f"{counters['single_tail_comp_age_gt1750us']:.1f}"),
-                ("deferred DL age <=250/500/1000/>",
-                 f"{counters['single_tail_deadline_age_le250us']:.1f}/"
-                 f"{counters['single_tail_deadline_age_251_500us']:.1f}/"
-                 f"{counters['single_tail_deadline_age_501_1000us']:.1f}/"
-                 f"{counters['single_tail_deadline_age_gt1000us']:.1f}"),
-                ("deferred C service L/R/B",
-                 f"{counters['single_tail_comp_after_lower_done']:.1f}/"
-                 f"{counters['single_tail_comp_after_read_bypass']:.1f}/"
-                 f"{counters['single_tail_comp_after_both']:.1f}"),
-                ("deferred DL service L/R/B",
-                 f"{counters['single_tail_deadline_after_lower_done']:.1f}/"
-                 f"{counters['single_tail_deadline_after_read_bypass']:.1f}/"
-                 f"{counters['single_tail_deadline_after_both']:.1f}"),
-                ("lower-W queue start/end",
-                 f"{asynchronous['mixed_prep_lower_write_start_queued'] / max(1.0, asynchronous['mixed_prep_lower_write_samples']):.2f}/"
-                 f"{asynchronous['mixed_prep_lower_write_end_queued'] / max(1.0, asynchronous['mixed_prep_lower_write_samples']):.2f}"),
-                ("lower-W nonempty start/end",
-                 f"{asynchronous['mixed_prep_lower_write_start_nonempty']:.1f}/"
-                 f"{asynchronous['mixed_prep_lower_write_end_nonempty']:.1f}"),
-                ("K=1 read-bypass detach skips",
-                 f"{asynchronous['mixed_pipeline_read_bypass_skips']:.1f}"),
-                ("accepted lower-idle events/ms",
-                 f"{counters['accepted_work_lower_idle_events']:.1f}/"
-                 f"{counters['accepted_work_lower_idle_ns'] / 1e6:.2f}"),
-                ("idle U/W/P/N ms",
-                 f"{counters['accepted_work_lower_idle_undersized_batch_ns'] / 1e6:.2f}/"
-                 f"{counters['accepted_work_lower_idle_worker_unscheduled_ns'] / 1e6:.2f}/"
-                 f"{counters['accepted_work_lower_idle_preparing_head_ns'] / 1e6:.2f}/"
-                 f"{counters['accepted_work_lower_idle_no_ready_work_ns'] / 1e6:.2f}"),
-                ("accepted post-lower ms",
-                 f"{counters['accepted_work_lower_idle_post_lower_ns'] / 1e6:.2f}"),
-                ("K=1 ready wait win/records/ms",
-                 f"{counters['k1_ready_wait_windows']:.1f}/"
-                 f"{counters['k1_ready_wait_records']:.1f}/"
-                 f"{counters['k1_ready_wait_wall_ns'] / 1e6:.2f}"),
-                ("K=1 ready wait P/F/D/X/O",
-                 f"{counters['k1_ready_wait_pack_ready']:.1f}/"
-                 f"{counters['k1_ready_wait_full']:.1f}/"
-                 f"{counters['k1_ready_wait_deadline']:.1f}/"
-                 f"{counters['k1_ready_wait_fence']:.1f}/"
-                 f"{counters['k1_ready_wait_other']:.1f}"),
-                ("GC victims", f"{counters['gc_victims']:.1f}"),
-            ])
-        async_criteria = data["criteria"]["async"]
-        print("  Verdict")
-        print_table(
-            f"{model_label} mixed-I/O qualification criteria",
-            ("check", "result"),
-            [
-                ("async/raw W", async_criteria["throughput_vs_raw"]),
-                ("async/sync W",
-                 data["criteria"]["async_vs_sync"]["write_throughput"]),
-                ("lower WRITE", async_criteria["lower_write_savings"]),
-                ("packed read", async_criteria["packed_4mib_sequential"]),
-            ])
-
-    lz4_sweep = result["benchmarks"].get("lz4_acceleration", {})
-    if lz4_sweep.get("overall") == "PASS_LZ4_ACCELERATION_AB":
-        print("\n  LZ4 acceleration 1 vs 4 — five matched SSD-model rounds")
-        rows = []
-        for acceleration in ("1", "4"):
-            mode = lz4_sweep["modes"][acceleration]
-            rows.append((
-                acceleration,
-                f"{mode['swapz_write_mbps']:.2f}",
-                f"{mode['swapz_write_p99_ms']:.2f}",
-                f"{mode['lower_write_bytes'] / 1024:.1f}",
-                f"{mode['lower_write_requests']:.1f}",
-                f"{mode['lz4_wall_ns'] / 1e6:.2f}",
-                f"{mode['host_pressure_some_fraction'] * 100:.1f}",
-            ))
-        print_table(
-            "Loaded LZ4 acceleration means — SSD RAM model",
-            ("accel", "swap W", "p99", "lower KiB", "lower req",
-             "LZ4 ms", "PSI some %"), rows)
-        print("  accel4-vs-1 paired 95% CI")
-        ci_rows = []
-        for label, field in (
-                ("W %", "throughput_change_fraction"),
-                ("p99 %", "p99_change_fraction"),
-                ("lower B %", "lower_bytes_change_fraction"),
-                ("lower req %", "lower_requests_change_fraction"),
-                ("LZ4 wall %", "lz4_wall_change_fraction"),
-                ("ordered LZ4 %", "ordered_lz4_wall_change_fraction"),
-                ("prep LZ4 %", "prep_lz4_wall_change_fraction"),
-                ("raw-control W %", "off_throughput_change_fraction")):
-            ci = lz4_sweep["paired"][field]
-            ci_rows.append((label, f"{ci['mean'] * 100:+.1f}",
-                            f"{ci['low'] * 100:+.1f}",
-                            f"{ci['high'] * 100:+.1f}"))
-        print_table(
-            "Acceleration 4 minus 1 paired 95% confidence intervals",
-            ("metric", "mean", "low", "high"), ci_rows)
-    else:
-        print("\n  LZ4 acceleration 1/4 A/B: NOT QUALIFIED "
-              f"({lz4_sweep.get('reason', lz4_sweep.get('overall', 'NOT_RUN'))})")
-
-    delta64_ab = result["benchmarks"].get("delta64_prepare", {})
-    if delta64_ab.get("overall") == "PASS_DELTA64_PREPARE_AB":
-        print("\n  Delta64 preparation K=1 vs K=2 — five matched SSD-model rounds")
-        rows = []
-        for workers in ("1", "2"):
-            mode = delta64_ab["modes"][workers]
-            rows.append((
-                workers,
-                f"{mode['write_mbps']:.2f}",
-                f"{mode['write_p99_ms']:.2f}",
-                f"{mode['lower_write_requests']:.1f}",
-                f"{mode['delta64_wall_ns'] / 1e6:.2f}",
-                f"{mode['prep_lz4_wall_ns'] / 1e6:.2f}",
-                f"{mode['prepare_parallel_starts']:.1f}",
-                f"{mode['host_pressure_some_fraction'] * 100:.1f}",
-            ))
-        print_table(
-            "Delta64 preparation means — positive fixture",
-            ("K", "W MB/s", "p99", "lower req", "D64 ms",
-             "prep LZ4 ms", "parallel", "PSI some %"), rows)
-        ci_rows = []
-        for label, field in (
-                ("W %", "throughput_change_fraction"),
-                ("p99 %", "p99_change_fraction"),
-                ("lower B %", "lower_bytes_change_fraction"),
-                ("lower req %", "lower_requests_change_fraction"),
-                ("D64 wall %", "delta64_wall_change_fraction"),
-                ("xform wall %", "transform_wall_change_fraction"),
-                ("prep LZ4 %", "prep_lz4_wall_change_fraction"),
-                ("prep CPU %", "prep_worker_cpu_change_fraction"),
-                ("raw-control W %", "off_throughput_change_fraction")):
-            ci = delta64_ab["paired"][field]
-            ci_rows.append((label, f"{ci['mean'] * 100:+.1f}",
-                            f"{ci['low'] * 100:+.1f}",
-                            f"{ci['high'] * 100:+.1f}"))
-        print_table(
-            "K=2 minus K=1 paired 95% confidence intervals",
-            ("metric", "mean", "low", "high"), ci_rows)
-    elif delta64_ab.get("overall") != "NOT_RUN":
-        print("\n  Delta64 K=1/K=2 diagnostic: NOT QUALIFIED "
-              f"({delta64_ab.get('reason', delta64_ab.get('overall', 'NOT_RUN'))})")
-
-    parallel_ab = result["benchmarks"].get("parallel_read_ab", {})
-    if parallel_ab.get("overall") == "PASS_PARALLEL_READ_AB_EVIDENCE":
-        print("\n  Independent lower-READ fan-out — final five matched fast-model rounds")
-        rows = []
-        for enabled in ("0", "1"):
-            mixed = parallel_ab["modes"][enabled]["mixed"]
-            rows.append((
-                enabled,
-                f"{mixed['write_mbps']:.2f}",
-                f"{mixed['read_mbps']:.2f}",
-                f"{mixed['read_p99_ms']:.2f}",
-                f"{mixed['lower_read_requests']:.1f}",
-                f"{mixed['async_batches']:.1f}/{mixed['async_slots']:.1f}",
-            ))
-        print_table(
-            "Fast QD32 mixed independent READ fan-out means — ID63 off",
-            ("fanout", "W", "R", "R p99", "R req", "batches/slots"), rows)
-
-        ci_rows = []
-        for label, ci in (
-                ("mixed W MB/s", parallel_ab["paired"]["mixed"]["write_mbps"]),
-                ("mixed R MB/s", parallel_ab["paired"]["mixed"]["read_mbps"]),
-                ("mixed R p99", parallel_ab["paired"]["mixed"]["read_p99_ms"]),
-                ("mixed lower B", parallel_ab["paired"]["mixed"]["lower_read_bytes"]),
-                ("mixed lower req", parallel_ab["paired"]["mixed"]["lower_read_requests"]),
-                ("seq R MB/s", parallel_ab["paired"]["packed"]["sequential"]["read_mbps"]),
-                ("seq R p99", parallel_ab["paired"]["packed"]["sequential"]["read_p99_ms"]),
-                ("seq lower req", parallel_ab["paired"]["packed"]["sequential"]["lower_read_requests"]),
-                ("rnd R MB/s", parallel_ab["paired"]["packed"]["seeded_random"]["read_mbps"]),
-                ("rnd R p99", parallel_ab["paired"]["packed"]["seeded_random"]["read_p99_ms"]),
-                ("rnd lower req", parallel_ab["paired"]["packed"]["seeded_random"]["lower_read_requests"])):
-            ci_rows.append((label, f"{ci['mean'] * 100:+.1f}",
-                            f"{ci['low'] * 100:+.1f}",
-                            f"{ci['high'] * 100:+.1f}"))
-        print_table(
-            "Fan-out on minus off paired 95% confidence intervals",
-            ("metric", "mean", "low", "high"), ci_rows)
-        raw_rows = []
-        for label, key in (("raw W MB/s", "write_mbps"),
-                           ("raw R MB/s", "read_mbps"),
-                           ("raw R p99", "read_p99_ms")):
-            ci = parallel_ab["raw_control_paired"][key]
-            raw_rows.append((label, f"{ci['mean'] * 100:+.1f}",
-                             f"{ci['low'] * 100:+.1f}",
-                             f"{ci['high'] * 100:+.1f}"))
-        print_table(
-            "Fan-out experiment raw-control drift paired 95% intervals",
-            ("metric", "mean", "low", "high"), raw_rows)
-    elif parallel_ab.get("overall") == "NOT_RUN":
-        print("\n  Independent lower-READ fan-out: PROMOTED; routine A/B retired")
-    else:
-        print("\n  Independent lower-READ fan-out historical diagnostic: NOT QUALIFIED "
-              f"({parallel_ab.get('reason', parallel_ab.get('overall', 'NOT_RUN'))})")
-
-    coalesce_ab = result["benchmarks"].get("read_coalesce_ab", {})
-    if coalesce_ab.get("overall") == "PASS_READ_COALESCE_AB_CONFIRMATION":
-        print("\n  Adjacent-range READ coalescing — five matched rounds")
-        rows = []
-        for enabled in ("0", "1"):
-            seq = coalesce_ab["modes"][enabled]["sequential"]
-            rnd = coalesce_ab["modes"][enabled]["seeded_random"]
-            rows.append((
-                enabled,
-                f"{seq['useful_read_mbps']:.2f}",
-                f"{seq['lower_read_requests']:.1f}",
-                f"{seq['read_p99_ms']:.2f}",
-                f"{rnd['useful_read_mbps']:.2f}",
-                f"{rnd['lower_read_requests']:.1f}",
-                f"{rnd['read_p99_ms']:.2f}",
-                f"{seq['parallel_read_coalesced_reqs_saved']:.1f}",
-                f"{rnd['parallel_read_coalesced_reqs_saved']:.1f}",
-            ))
-        print_table(
-            "Fast-model adjacent-range READ coalescing means — five matched rounds",
-            ("merge", "seq MB/s", "seq req", "seq p99", "rnd MB/s",
-                     "rnd req", "rnd p99", "seq saved", "rnd saved"), rows)
-        active = coalesce_ab["modes"]["1"]
-        print("  Merged-range accounting")
-        print_table(
-            "Fast-model merged-range READ accounting — merge enabled",
-            ("read", "dist", "adj", "merged", "blocks", "extra"),
-            [
-                ("seq",
-                 f"{active['sequential']['parallel_read_distinct_extent_pairs']:.1f}",
-                 f"{active['sequential']['parallel_read_adjacent_extent_pairs']:.1f}",
-                 f"{active['sequential']['parallel_read_coalesced_pairs']:.1f}",
-                 f"{active['sequential']['parallel_read_coalesced_blocks']:.1f}",
-                 f"{active['sequential']['parallel_read_coalesce_extra_blocks']:.1f}"),
-                ("rnd",
-                 f"{active['seeded_random']['parallel_read_distinct_extent_pairs']:.1f}",
-                 f"{active['seeded_random']['parallel_read_adjacent_extent_pairs']:.1f}",
-                 f"{active['seeded_random']['parallel_read_coalesced_pairs']:.1f}",
-                 f"{active['seeded_random']['parallel_read_coalesced_blocks']:.1f}",
-                 f"{active['seeded_random']['parallel_read_coalesce_extra_blocks']:.1f}"),
-            ])
-        print("  Reasons adjacent READs were not merged")
-        print_table(
-            "Fast-model reasons eligible adjacent READs were not merged",
-            ("read", "cached", "noncontig", "gap", "other"),
-            [
-                ("seq",
-                 f"{active['sequential']['parallel_read_coalesce_skip_cached']:.1f}",
-                 f"{active['sequential']['parallel_read_coalesce_skip_noncontig_slot']:.1f}",
-                 f"{active['sequential']['parallel_read_coalesce_skip_gap']:.1f}",
-                 f"{active['sequential']['parallel_read_coalesce_skip_other']:.1f}"),
-                ("rnd",
-                 f"{active['seeded_random']['parallel_read_coalesce_skip_cached']:.1f}",
-                 f"{active['seeded_random']['parallel_read_coalesce_skip_noncontig_slot']:.1f}",
-                 f"{active['seeded_random']['parallel_read_coalesce_skip_gap']:.1f}",
-                 f"{active['seeded_random']['parallel_read_coalesce_skip_other']:.1f}"),
-            ])
-        throughput_ci = coalesce_ab["paired"]["sequential"][
-            "throughput_change_fraction"]
-        req_ci = coalesce_ab["paired"]["sequential"]["lower_requests_change_fraction"]
-        p99_ci = coalesce_ab["paired"]["sequential"]["p99_change_fraction"]
-        print("  seq on/off paired 95% CI: "
-              f"MB/s {throughput_ci['mean'] * 100:+.1f}% "
-              f"[{throughput_ci['low'] * 100:+.1f},{throughput_ci['high'] * 100:+.1f}]%; "
-              f"req {req_ci['mean'] * 100:+.1f}% "
-              f"[{req_ci['low'] * 100:+.1f},{req_ci['high'] * 100:+.1f}]%")
-        print("    p99 "
-              f"{p99_ci['mean'] * 100:+.1f}% "
-              f"[{p99_ci['low'] * 100:+.1f},{p99_ci['high'] * 100:+.1f}]%")
-    else:
-        print("\n  Adjacent-range READ coalescing: NOT QUALIFIED "
-              f"({coalesce_ab.get('reason', coalesce_ab.get('overall', 'NOT_RUN'))})")
-
-    sd_coalesce_ab = result["benchmarks"].get("sd_read_coalesce_ab", {})
-    if sd_coalesce_ab.get("overall") == "PASS_SD_READ_COALESCE_AB_CONFIRMATION":
-        print("\n  Serial-depth adjacent-range READ coalescing — five matched rounds")
-        rows = []
-        for enabled in ("0", "1"):
-            seq = sd_coalesce_ab["modes"][enabled]["sequential"]
-            rnd = sd_coalesce_ab["modes"][enabled]["seeded_random"]
-            rows.append((
-                enabled,
-                f"{seq['useful_read_mbps']:.2f}",
-                f"{seq['lower_read_requests']:.1f}",
-                f"{seq['read_p99_ms']:.2f}",
-                f"{rnd['useful_read_mbps']:.2f}",
-                f"{rnd['lower_read_requests']:.1f}",
-                f"{rnd['read_p99_ms']:.2f}",
-                f"{seq['parallel_read_coalesced_reqs_saved']:.1f}",
-            ))
-        print_table(
-            "Serial-depth adjacent-range READ coalescing means — five matched rounds",
-            ("merge", "seq MB/s", "seq req", "seq p99", "rnd MB/s",
-                     "rnd req", "rnd p99", "seq saved"), rows)
-        active = sd_coalesce_ab["modes"]["1"]
-        print("  Serial-depth merged-range attribution")
-        print_table(
-            "Serial-depth merged-range READ attribution — merge enabled",
-            ("read", "merged", "cached", "noncontig", "gap", "other"),
-            [
-                ("seq",
-                 f"{active['sequential']['parallel_read_coalesced_pairs']:.1f}",
-                 f"{active['sequential']['parallel_read_coalesce_skip_cached']:.1f}",
-                 f"{active['sequential']['parallel_read_coalesce_skip_noncontig_slot']:.1f}",
-                 f"{active['sequential']['parallel_read_coalesce_skip_gap']:.1f}",
-                 f"{active['sequential']['parallel_read_coalesce_skip_other']:.1f}"),
-                ("rnd",
-                 f"{active['seeded_random']['parallel_read_coalesced_pairs']:.1f}",
-                 f"{active['seeded_random']['parallel_read_coalesce_skip_cached']:.1f}",
-                 f"{active['seeded_random']['parallel_read_coalesce_skip_noncontig_slot']:.1f}",
-                 f"{active['seeded_random']['parallel_read_coalesce_skip_gap']:.1f}",
-                 f"{active['seeded_random']['parallel_read_coalesce_skip_other']:.1f}"),
-            ])
-        ci_rows = []
-        for label, mode in (("seq", "sequential"),
-                            ("rnd", "seeded_random")):
-            throughput = sd_coalesce_ab["paired"][mode][
-                "throughput_change_fraction"]
-            req = sd_coalesce_ab["paired"][mode][
-                "lower_requests_change_fraction"]
-            p99 = sd_coalesce_ab["paired"][mode]["p99_change_fraction"]
-            ci_rows.extend((
-                (label, "MB/s", f"{throughput['mean'] * 100:+.1f}%",
-                 f"{throughput['low'] * 100:+.1f}%",
-                 f"{throughput['high'] * 100:+.1f}%"),
-                (label, "req", f"{req['mean'] * 100:+.1f}%",
-                 f"{req['low'] * 100:+.1f}%", f"{req['high'] * 100:+.1f}%"),
-                (label, "p99", f"{p99['mean'] * 100:+.1f}%",
-                 f"{p99['low'] * 100:+.1f}%", f"{p99['high'] * 100:+.1f}%"),
-            ))
-        print_table(
-            "Serial-depth READ coalescing paired 95% confidence intervals",
-            ("read", "metric", "mean", "low", "high"), ci_rows)
-    else:
-        print("\n  Serial-depth adjacent-range READ coalescing: NOT QUALIFIED "
-              f"({sd_coalesce_ab.get('reason', sd_coalesce_ab.get('overall', 'NOT_RUN'))})")
-
-    loaded = result["benchmarks"].get("loaded_correctness", {})
-    if loaded.get("overall") == "PASS":
-        print("\n  Lifecycle")
-        print_table(
-            "Loaded correctness, lifecycle, GC, and reclaim checks",
-            ("check", "result"),
-            [
-                ("constructor cleanup",
-                 f"{loaded['constructor_cleanup_stages']} staged failures; "
-                 f"lower I/O delta {loaded['constructor_cleanup_lower_io_delta']}"),
-                ("max capacity",
-                 f"{loaded['maximum_logical_pages']:,} pages, "
-                 f"{loaded['maximum_mapper_bytes'] / (1024 ** 3):.2f} GiB; "
-                 f"{loaded['maximum_boundary_pages']} edge pages verified; "
-                 "lower I/O checked"),
-                ("primary lifecycle",
-                 f"{loaded['primary_lifecycle_interruptions']} process-death "
-                 f"recoveries; {loaded['primary_lifecycle_negative_cases']} "
-                 "negative cases"),
-                ("RAW/zero pages",
-                 f"{loaded['raw_pages']}/{loaded['zero_pages']}"),
-                ("flushes", loaded["flush_calls"]),
-                ("live GC",
-                 f"{loaded['gc_victims']} victims / "
-                 f"{loaded['gc_rotations']} rotations; "
-                 f"{loaded['gc_verified_pages']} pages verified"),
-                ("GC lower I/O",
-                 f"R {loaded['gc_read_reqs']} / W {loaded['gc_write_reqs']} req"),
-                ("GC victim spread",
-                 f"{loaded['gc_distinct_victims']} distinct; "
-                 f"{loaded['gc_victim_min_evictions']}/"
-                 f"{loaded['gc_victim_max_evictions']} min/max"),
-                ("segment TRIM",
-                 f"{loaded['gc_segment_discards']} x 1MiB; "
-                 f"{loaded['gc_segment_discard_sectors']} sectors; "
-                 f"{loaded['segment_discards_skipped_already_trimmed']} duplicate skips"),
-                ("placement waste",
-                 f"FG {loaded['alignment_hole_blocks_foreground']} "
-                 f"(tail {loaded['segment_tail_waste_blocks_foreground']}) / "
-                 f"GC {loaded['alignment_hole_blocks_gc']} "
-                 f"(tail {loaded['segment_tail_waste_blocks_gc']}); "
-                 f"{loaded['run_splits_by_hole']} splits"),
-                ("allocator probes",
-                 f"{loaded['alloc_probe_segments']} segments / "
-                 f"{loaded['alloc_probe_full_scans']} full scans; "
-                 f"{loaded['alloc_probe_wall_ns'] / 1e6:.2f} ms"),
-                ("segment opens",
-                 f"{loaded['segment_program_min']}/"
-                 f"{loaded['segment_program_sum'] / loaded['segment_program_segments']:.2f}/"
-                 f"{loaded['segment_program_max']} min/mean/max"),
-                ("upper DISCARD TRIM",
-                 f"{loaded['discard_trim_immediate']} immediate; "
-                 f"{loaded['discard_trim_reuse_skips']} reuse skips"),
-                ("delta64 positive",
-                 f"{loaded['delta64_positive_pages']} pages; "
-                 f"pass {loaded['delta64_positive_classifier_pass']}; "
-                 f"adopted {loaded['delta64_positive_adopted']}"),
-                ("packed smoke",
-                 f"{loaded['packed_placement_verified_pages']} pages; "
-                 f"holes {loaded['packed_placement_holes']}; "
-                 f"splits {loaded['packed_placement_run_splits']}"),
-            ("GC pressure",
-                 f"wall {loaded['gc_fraction_ppm'] / 10000:.2f}% useful-W; "
-                 f"p99 {loaded['gc_baseline_p99_ns'] / 1e6:.2f}->"
-                 f"{loaded['gc_pressure_p99_ns'] / 1e6:.2f} ms"),
-            ("GC map/list",
-                 f"choose-map {loaded['gc_choose_map_entries']} / "
-                 f"relocate {loaded['gc_relocation_map_entries']} survivors; "
-                 f"choose {loaded['gc_choose_wall_ns'] / 1e6:.2f} ms; "
-                 f"no-headroom {loaded['gc_no_headroom_skips']}"),
-                ("suspend/resume",
-                 f"retain {loaded['suspend_retain_ms']} ms; "
-                 f"{loaded['suspend_verified_pages']} pages verified"),
-                ("fault injection", "retained WRITE/FLUSH failed closed"),
-            ])
-
-    print("\n  Limitations")
-    print_table(
-        "Qualification scope and evidence limitations",
-        ("scope", "value"),
-        [
-            ("media", "synthetic RAM only; no physical-device evidence"),
-            ("mixed CI", "fast: five matched pairs; slow: two observations per mode"),
-            ("READ coalescing", "five pairs per model; fast-model p99 unresolved"),
-            ("zero-tail shrink", "retired; compatibility fields stay fixed at zero"),
-            ("write-only QD",
-             "five pairs at fast QD4/8/32 and serial QD32; QD1 is directional"),
-            ("CPU", "scheduler-update diagnostics and partial wall phases; no total CPU proof"),
-            ("host load", "background apps included; idle-host control not established"),
-            ("4MiB READ", "RAM-backed; not a cold physical swap-in"),
-            ("GC", "RAM exercise only; physical wear is unproven"),
-            ("Full telemetry", "test_results.json"),
-        ])
-
-    saturation = result["benchmarks"].get("write_saturation", {})
-    if saturation.get("overall") == "PASS_WRITE_SATURATION_EVIDENCE":
-        print("\n  DEVICE MODEL LIMITS — analytical; not a bulk calibration measurement")
-        print("  null_blk cap is MiB/s; 4KiB ceiling = min(cap, 4096 * hwq / completion latency).")
-        rows = []
-        for regime in MODEL_ORDER:
-            limits = saturation["model_limits"][regime]
-            raw_qd32 = next(
-                point["raw_write_mbps"]
-                for point in saturation["regimes"][regime]
-                if point["qd"] == 32 and point["mode"] == "async")
-            rows.append((
-                regime,
-                f"{limits['cap_decimal_mbps']:.2f}",
-                f"{limits['unmerged_4k_latency_ceiling_mbps']:.2f}",
-                f"{limits['effective_4k_model_ceiling_mbps']:.2f}",
-                f"{raw_qd32:.2f}",
-            ))
-        print_table(
-            "Synthetic lower-device model limits and measured raw QD32 throughput",
-            ("model", "cap MB/s", "4K latency MB/s",
-                     "effective MB/s", "raw QD32 MB/s"), rows)
-
-        print("\n  WRITE-ONLY SUSTAINED-QD EVIDENCE")
-        print("  Persistent lane workers; logical WRITE MB/s, no timed per-I/O Future dispatch.")
-        for regime in MODEL_ORDER:
-            cfg = MODEL_SPECS[regime]
-            model_label = "Serial-depth" if regime == "sd_emulated" else "Fast"
-            points = saturation["regimes"][regime]
-            by_qd = {}
-            for point in points:
-                by_qd.setdefault(point["qd"], {})[point["mode"]] = point
-
-            print(f"\n  {regime.upper()} — {cfg['cap_mib_s']} MiB/s, "
-                  f"{cfg['completion_nsec']} ns, hwq={cfg['hw_queue_depth']}")
-            throughput_rows = []
-            prep_rows = []
-            window_rows = []
-            for qd in (1, 4, 8, 32):
-                sync = by_qd[qd]["sync"]
-                asynchronous_point = by_qd[qd]["async"]
-                gain = (asynchronous_point["swapz_write_mbps"] /
-                        sync["swapz_write_mbps"] - 1.0) * 100.0
-                throughput_rows.append((
-                    qd,
-                    f"{asynchronous_point['raw_write_mbps']:.2f}",
-                    f"{sync['swapz_write_mbps']:.2f}",
-                    f"{asynchronous_point['swapz_write_mbps']:.2f}",
-                    f"{gain:+.1f}%",
-                    f"{asynchronous_point['swapz_lower_write_requests']:.0f}",
-                ))
-                preparation = asynchronous_point["preparation_delta"]
-                prep_rows.append((
-                    qd,
-                    preparation["prep_wave_kicks"],
-                    f"{preparation['prep_producer_head_claims']}/"
-                    f"{preparation['prep_producer_tail_claims']}",
-                    preparation["prep_ordered_inline"],
-                    f"{preparation['prep_ordered_handoffs']}/"
-                    f"{preparation['prep_ordered_waits']}",
-                ))
-                windows = asynchronous_point["window_delta"]
-                window_rows.append((
-                    qd,
-                    asynchronous_point["retained_burst_target"],
-                    windows["win1"],
-                    windows["win3_4"],
-                    windows["win5_8"],
-                    windows["win17_64"],
-                    f"{windows['close_pack_ready']}/"
-                    f"{windows['close_deadline']}/"
-                    f"{windows['close_idle']}",
-                ))
-            print_table(
-                f"{model_label} sustained-QD WRITE throughput and lower requests",
-                ("QD", "raw", "sync", "async", "A/S", "A req"),
-                        throughput_rows)
-            print("  Async preparation")
-            print_table(
-                f"{model_label} sustained-QD asynchronous-preparation activity",
-                ("QD", "wave", "head/tail", "inline", "hand/wait"),
-                        prep_rows)
-            print("  Async windows; close=P/D/I")
-            print_table(
-                f"{model_label} sustained-QD retained-window geometry and close reasons",
-                ("QD", "target", "1", "3-4", "5-8", "17-64", "P/D/I"),
-                        window_rows)
-        serial_ci = saturation["serial_qd32_paired"][
-            "throughput_change_fraction"]
-        print("  Serial QD32 A/S paired 95% CI: "
-              f"{serial_ci['mean'] * 100:+.1f}% "
-              f"[{serial_ci['low'] * 100:+.1f},"
-              f"{serial_ci['high'] * 100:+.1f}]%")
-        for qd in (4, 8, 32):
-            ci = saturation[f"fast_qd{qd}_paired"][
-                "throughput_change_fraction"]
-            print(f"  Fast QD{qd} A/S paired 95% CI: "
-                  f"{ci['mean'] * 100:+.1f}% "
-                  f"[{ci['low'] * 100:+.1f},{ci['high'] * 100:+.1f}]%")
-        print("  QD1 remains a directional control.")
-    else:
-        print("\n  Write-only saturation evidence: NOT QUALIFIED "
-              f"({saturation.get('reason', saturation.get('overall', 'NOT_RUN'))})")
-
-
-
-    storage = result["benchmarks"].get("storage_envelopes", {})
-    if storage.get("overall") == "PASS_DIRECTIONAL_STORAGE_ENVELOPES":
-        print("\n  MODERN STORAGE SERVICE ENVELOPES — directional synthetic null_blk")
-        print("  QD32 offered load; these are service envelopes, not measurements of physical media.")
-        rows = []
-        phase_rows = []
-        for row in storage["rows"]:
-            capture = row["bandwidth_opportunity_capture_fraction"]
-            rows.append((
-                row["envelope"],
-                row["replay_engine"],
-                f"{row['byte_speedup']:.2f}x",
-                f"{row['request_speedup']:.2f}x",
-                f"{row['useful_write_speedup']:.2f}x",
-                "n/a" if capture is None else f"{capture * 100:+.1f}%",
-                row["swapz_write_depth_peak"],
-                (f"{row['swapz_write_depth_mean']:.2f}"
-                 if isinstance(row["swapz_write_depth_mean"], (int, float))
-                 else "n/a"),
-            ))
-            def pct(name):
-                value = row.get(name)
-                return ("n/a" if value is None else f"{value * 100:.1f}%")
-            phase_rows.append((
-                row["envelope"],
-                pct("run_slot_active_fraction"),
-                pct("post_lower_hold_fraction"),
-                pct("k1_ready_wait_fraction"),
-                pct("preparation_wait_fraction"),
-                pct("commit_nonio_fraction"),
-                pct("plan_fraction"),
-                pct("pack_fraction"),
-                pct("publish_fraction"),
-                pct("publish_crc_fraction"),
-            ))
-        print_table(
-            "Saved lower work versus useful WRITE service",
-            ("model", "engine", "byte x", "req x", "useful x",
-             "capture", "W peak", "W mean"), rows)
-        print("  capture=(useful speedup-1)/(lower-WRITE byte speedup-1); "
-              "low/negative values mean saved media work is not reaching useful service.")
-        print_table(
-            "Timed swapz WRITE-path occupancy versus replay wall",
-            ("model", "slot active", "post-lower", "K1 ready wait",
-             "prep wait", "commit nonio", "plan", "pack", "publish", "pub CRC"),
-            phase_rows)
-        print("  post-lower isolates callback-to-publication slot hold; K1 ready-wait isolates a ready window "
-              "blocked by the single immutable lower-WRITE slot; prep wait isolates ordered-worker handoff "
-              "starvation. Plan/pack/publish split serialized commit CPU.")
-    else:
-        print("\n  Modern storage service-envelope evidence: "
-              f"{storage.get('overall', 'NOT_RUN')} "
-              f"({storage.get('reason', 'directional sweep unavailable')})")
-
-
-    write_depth = result["benchmarks"].get("write_pipeline_depth", {})
-    if write_depth.get("overall") == "PASS_WRITE_PIPELINE_DEPTH_EVIDENCE":
-        print("\n  Lower-WRITE submission depth 1 vs 2 — five matched fast QD32 rounds")
-        rows = []
-        for depth in ("1", "2"):
-            mode = write_depth["modes"][depth]
-            rows.append((
-                depth,
-                f"{mode['write_mbps']:.2f}",
-                f"{mode['write_p99_ms']:.2f}",
-                f"{mode['lower_write_requests']:.1f}",
-                f"{mode['pipeline_active_max']:.1f}",
-            ))
-        print_table(
-            "Bounded lower-WRITE depth means — SSD RAM model",
-            ("depth", "W MB/s", "p99", "lower req", "active max"), rows)
-        ci_rows = []
-        for label, field in (
-                ("W %", "throughput_change_fraction"),
-                ("p99 %", "p99_change_fraction"),
-                ("lower B %", "lower_bytes_change_fraction"),
-                ("lower req %", "lower_requests_change_fraction"),
-                ("raw-control W %", "raw_control_throughput_change_fraction")):
-            ci = write_depth["paired"][field]
-            ci_rows.append((label, f"{ci['mean'] * 100:+.1f}",
-                            f"{ci['low'] * 100:+.1f}",
-                            f"{ci['high'] * 100:+.1f}"))
-        print_table(
-            "Depth 2 minus depth 1 paired 95% confidence intervals",
-            ("metric", "mean", "low", "high"), ci_rows)
-    else:
-        print("\n  Lower-WRITE depth 1/2 A/B: RETIRED FROM ROUTINE QUALIFICATION "
-              f"({write_depth.get('reason', write_depth.get('overall', 'NOT_RUN'))})")
-
 
 
 def git_result(command, *, data=None, timeout=15, env=None):
@@ -12568,7 +8764,7 @@ def write_failure_diagnostic(result, git_notice, post_test_sync=None):
                 "order": row.get("order"),
                 "device_model": row.get("device_model"),
                 "source_sha": arm.get("source_sha"),
-                "packed_close_delta": arm.get("packed_close_delta"),
+                "packed_saved_blocks": arm.get("packed_saved_blocks"),
                 "passes": passes,
             })
         return sessions
@@ -12757,86 +8953,6 @@ def report_host_identity():
     return {"schema": schema, "architecture": architecture,
             "id_sha256": hashlib.sha256(
                 b"swapz-host-v2\0" + b"".join(records)).hexdigest()}
-
-# Each refresh re-reads every committed report (~1.3 MB JSON per run, growing by
-# one per qualification on each computer); slow two-core hosts need headroom.
-HISTORY_REFRESH_TIMEOUT_S = 600
-
-
-def refresh_history(host_identity):
-    """Render only this run's computer after publication, independently of verdict."""
-    digest = host_identity.get("id_sha256", "")
-    arch = host_identity.get("architecture", "")
-    if not re.fullmatch(r"[0-9a-f]{64}", digest) or not re.fullmatch(r"[a-zA-Z0-9_-]+", arch):
-        return "NOT UPDATED: stable host identity unavailable; refusing to mix computers"
-    output = ROOT / "build/history" / (arch + "-" + digest)
-    log = output / "refresh.log"
-    env = os.environ.copy()
-    env["MPLBACKEND"] = "Agg"
-    env.setdefault("MPLCONFIGDIR", str(output / "matplotlib-cache"))
-    plot_command = [sys.executable, "-B", str(ROOT / "tests/tools/plot-history.py"),
-                    "--host-id", digest, "--host-architecture", arch]
-    try:
-        output.mkdir(parents=True, exist_ok=True)
-        proc = subprocess.run(
-            plot_command,
-            cwd=ROOT, env=env, capture_output=True, text=True,
-            timeout=HISTORY_REFRESH_TIMEOUT_S)
-        log.write_text(proc.stdout + proc.stderr)
-        if (proc.returncode == 1 and not proc.stdout and
-                proc.stderr.strip() ==
-                "No eligible RAM-backed history for the selected host profile"):
-            # No eligible RAM report is normal, not a plotting dependency or
-            # kernel/device qualification failure.
-            return ("NOT UPDATED: no comparable RAM-backed history for this "
-                    "computer (host and five-stage RAM evidence required)")
-        if proc.returncode:
-            return f"NOT UPDATED: history helper failed; see {log.relative_to(ROOT)}"
-        summary = json.loads(proc.stdout)
-        legacy_count = summary.get("owner_confirmed_legacy_reports", 0)
-        candidate_count = summary.get("legacy_candidates", 0)
-        legacy_note = (f", including {legacy_count} owner-confirmed legacy report"
-                       if legacy_count == 1 else
-                       f", including {legacy_count} owner-confirmed legacy reports"
-                       if legacy_count else "")
-        candidates_path = (output / "legacy-candidates.json").relative_to(ROOT)
-        candidate_note = (f"; {candidate_count} older report candidate needs owner confirmation "
-                          f"in {candidates_path}"
-                          if candidate_count == 1 else
-                          f"; {candidate_count} older report candidates need owner confirmation "
-                          f"in {candidates_path}"
-                          if candidate_count else "")
-        result = (f"UPDATED: {summary['reports']} this-computer RAM-backed reports{legacy_note}; latest source "
-                  f"{summary['latest_source'][:12]}; {output.relative_to(ROOT)}/index.md"
-                  f"{candidate_note}")
-        # ARM's historical NEON cohort remains a separate descriptive reference.
-        reference_command = None
-        if arch == "aarch64":
-            reference_command = [sys.executable, "-B",
-                                 str(ROOT / "tests/tools/plot-history.py")]
-        if reference_command is not None:
-            reference_log = output / "reference-refresh.log"
-            try:
-                reference_run = subprocess.run(
-                    reference_command, cwd=ROOT, env=env, capture_output=True,
-                    text=True, timeout=HISTORY_REFRESH_TIMEOUT_S)
-                reference_log.write_text(reference_run.stdout + reference_run.stderr)
-                if reference_run.returncode:
-                    result += (f"; separate historical reference NOT UPDATED "
-                               f"(see {reference_log.relative_to(ROOT)})")
-                else:
-                    reference = json.loads(reference_run.stdout)
-                    result += (f"; separate audited/cohort reference UPDATED: "
-                               f"{reference['reports']} PASS reports; "
-                               f"{Path(reference['output']).relative_to(ROOT)}/index.md")
-            except (OSError, ValueError, KeyError, TypeError,
-                    subprocess.TimeoutExpired) as error:
-                result += (f"; separate historical reference NOT UPDATED "
-                           f"({type(error).__name__}; see {reference_log.relative_to(ROOT)})")
-        return result
-    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
-        return f"NOT UPDATED: {type(error).__name__}; see {log.relative_to(ROOT)}"
-
 
 def goal_scorecard(result):
     """Descriptive ID174 class goals; never an input to any qualification gate."""
@@ -13321,12 +9437,8 @@ def _run_qualification(args, sync_result):
         "stages": [],
         "benchmarks": {"sessions": [], "verdicts": {"overall": "NOT_RUN"},
                        "loaded_correctness": {"overall": "NOT_RUN"},
-                       "lz4_acceleration_sessions": [],
-                       "lz4_acceleration": {"overall": "NOT_RUN"},
                        "write_saturation_sessions": [],
                        "write_saturation": {"overall": "NOT_RUN"},
-                       "write_pipeline_depth_sessions": [],
-                       "write_pipeline_depth": {"overall": "NOT_RUN"},
                        "storage_envelope_sessions": [],
                        "storage_envelopes": {"overall": "NOT_RUN"},
                        "lane_gap_attribution": []},
@@ -13602,36 +9714,6 @@ def _run_qualification(args, sync_result):
                    for session in result["benchmarks"]["write_saturation_sessions"]):
                 saturation["overall"] = "INCONCLUSIVE"
                 saturation["reason"] = "Write-only evidence source Git ID mismatched tested checkout"
-        write_depth = result["benchmarks"]["write_pipeline_depth"]
-        if write_depth.get("overall") == "PASS_WRITE_PIPELINE_DEPTH_EVIDENCE" and \
-                re.fullmatch(r"[0-9a-f]{40}", result["tested_commit_sha"]):
-            if any(session.get("arms", {}).get(candidate, {}).get("source_sha") !=
-                   result["tested_commit_sha"]
-                   for session in result["benchmarks"]["write_pipeline_depth_sessions"]
-                   for candidate in ("off", "swapz")):
-                write_depth["overall"] = "INCONCLUSIVE"
-                write_depth["reason"] = (
-                    "Lower-WRITE depth A/B source Git ID mismatched tested checkout")
-        lz4_sweep = result["benchmarks"]["lz4_acceleration"]
-        if lz4_sweep.get("overall") == "PASS_LZ4_ACCELERATION_AB" and \
-                re.fullmatch(r"[0-9a-f]{40}", result["tested_commit_sha"]):
-            if any(session.get("arms", {}).get(candidate, {}).get("source_sha") !=
-                   result["tested_commit_sha"]
-                   for session in result["benchmarks"]["lz4_acceleration_sessions"]
-                   for candidate in ("off", "swapz")):
-                lz4_sweep["overall"] = "INCONCLUSIVE"
-                lz4_sweep["reason"] = (
-                    "Loaded LZ4 A/B source Git ID mismatched tested checkout")
-        delta64_ab = result["benchmarks"]["delta64_prepare"]
-        if delta64_ab.get("overall") == "PASS_DELTA64_PREPARE_AB" and \
-                re.fullmatch(r"[0-9a-f]{40}", result["tested_commit_sha"]):
-            if any(session.get("arms", {}).get(candidate, {}).get("source_sha") !=
-                   result["tested_commit_sha"]
-                   for session in result["benchmarks"]["delta64_prepare_sessions"]
-                   for candidate in ("off", "swapz")):
-                delta64_ab["overall"] = "INCONCLUSIVE"
-                delta64_ab["reason"] = (
-                    "Delta64 K=1/K=2 diagnostic source Git ID mismatched tested checkout")
         if not required_benchmark_gates_pass(result["benchmarks"], tier):
             result["overall"] = "FAIL"
             exit_code = 1
@@ -14053,7 +10135,6 @@ def _run_qualification(args, sync_result):
     if diagnostic_path is not None:
         print(f"  Private failure diagnostics: {diagnostic_path} "
               "(mode 0600; upload for review)", flush=True)
-    print("  History plots: " + refresh_history(result["host_identity"]), flush=True)
     if post_test_sync.get("status") != "PASS" and not exit_code:
         print("  Qualification result is source-bound, but main refs could not "
               "be reconciled; safely inspect the reported sync reason",

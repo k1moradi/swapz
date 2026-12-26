@@ -107,15 +107,9 @@ test_full:
 # Development-only K=1 profiling loop: build, native/replay checks and three
 # paired owned-null_blk repeats for sata-mixed, nvme4-mixed, nvme5-mixed,
 # fast-mixed, fast-w4 and fast-w8, with raw/swapz and critical-path tables.
-# SCENARIOS=nvme5-stripes (or sata-stripes) runs the mixed N=1/2/4
-# independent-target experiment; fast-stripes-w4/fast-stripes-w8 exercise
-# sustained WRITE QD4/QD8 with the same unchanged production K=1 target.
 # All emulated-device scenarios use the production delta64 + DELTA64_SHUF8
-# 8-byte byte-plane shuffle (not bit-level bitshuffle) + LZ4 stack; no
-# delta64-off benchmark selector. SUBMITTER_PREPARE=0 selects the existing
-# opt-out in ordinary fast_test pairs. HAND_RECORDS=8|16|64 selects the
-# null_blk-only work-conserving hand
-# threshold (8 is the unchanged production default). HOST_LOAD_PROFILE=
+# 8-byte byte-plane shuffle (not bit-level bitshuffle) + LZ4 stack.
+# SUBMITTER_PREPARE=0 selects the existing opt-out. HOST_LOAD_PROFILE=
 # browser-video-144p labels background-load results without relaxing screens.
 # RESUME=1 reuses only matching private native/replay checkpoints;
 # product build and environment-dependent loaded preflight always rerun.

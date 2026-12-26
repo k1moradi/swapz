@@ -1323,7 +1323,7 @@ static void test_target_config_and_dynamic_geometry(void)
 		swapz_primary_physical_blocks(manifest.target.device_bytes);
 	assert(swapz_primary_mapper_layout(&manifest, mapper_name, mapper_uuid,
 					  table, &logical_sectors) == 0);
-	assert(strstr(table, "swapz 259:18 ") != NULL);
+	assert(strstr(table, "swapz 259:18") != NULL);
 	assert(logical_sectors ==
 	       swapz_primary_maximum_logical_pages(
 		       swapz_primary_physical_blocks(alternate.device_bytes)) * 8ULL);
@@ -1926,7 +1926,7 @@ static void test_primary_dm_table(void)
 	assert(logical_sectors == expected_logical_sectors);
 	table_length = snprintf(
 		expected_table, sizeof(expected_table),
-		"0 %llu swapz %u:%u 0 64 0 2 0 1 0 0",
+		"0 %llu swapz %u:%u",
 		(unsigned long long)expected_logical_sectors,
 		manifest.target.device_major, manifest.target.device_minor);
 	assert(table_length > 0 &&
@@ -1945,7 +1945,7 @@ static void test_primary_dm_table(void)
 	assert(target->sector_start == 0ULL &&
 	       target->length == logical_sectors && target->next == 0U);
 	assert(!strcmp(target->target_type, "swapz"));
-	assert(!strcmp((char *)(target + 1), "8:4 0 64 0 2 0 1 0 0"));
+	assert(!strcmp((char *)(target + 1), "8:4"));
 	status_record_bytes = sizeof(*target) +
 		strlen((char *)(target + 1)) + 1U;
 	status_next = swapz_primary_dm_align8(status_record_bytes);

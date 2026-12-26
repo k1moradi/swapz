@@ -35,12 +35,6 @@ static swapz_u8 scratch_metadata_cache[
 static swapz_u8 scratch_extent_cache[
 	SWAPZ_READ_EXTENT_CACHE_ENTRIES * SWAPZ_MAX_EXTENT_BYTES];
 static swapz_u8 originals[64][2072];
-/* Fixed preallocated storage for real batch prepare/complete regression. */
-static swapz_u8 padding_run_bytes[SWAPZ_BULK_BLOCKS * SWAPZ_BLOCK_BYTES];
-static struct swapz_tx padding_run_transactions[SWAPZ_MAX_RECORDS];
-static swapz_u8 padding_segment_roles[
-	PHYSICAL_BLOCKS / SWAPZ_SEGMENT_BLOCKS];
-static swapz_u8 padding_raw_page[SWAPZ_BLOCK_BYTES];
 
 struct memory_disk {
 	swapz_u8 *storage;
@@ -150,21 +144,21 @@ static int plan_default(const struct swapz_compressed_page *pages,
 			swapz_u8 count, swapz_u8 *classes,
 			swapz_u8 *records_per_extent, swapz_u8 *extent_count)
 {
-	return swapz_engine_plan_bounded(pages, count, 0, classes,
-					 records_per_extent, extent_count);
+	return swapz_engine_plan(pages, count, classes, records_per_extent,
+				 extent_count);
 }
 
 static int write_window_sequential(const struct swapz_compressed_page *pages,
 				   swapz_u8 count,
 				   swapz_u8 *committed_pages)
 {
-	swapz_u8 bulk = engine.bulk_enabled;
+	swapz_u8 *bulk = engine.bulk_scratch;
 	int error;
 
-	engine.bulk_enabled = 0;
+	engine.bulk_scratch = NULL;
 	error = swapz_engine_write_window_batched(&engine, pages, count,
 						 committed_pages);
-	engine.bulk_enabled = bulk;
+	engine.bulk_scratch = bulk;
 	return error;
 }
 
@@ -281,82 +275,6 @@ static int test_full_window_and_selective_reads(void)
 					   output, sizeof(output), &length) == 0);
 		CHECK(disk.read_blocks == (swapz_u32)expected);
 	}
-	return 0;
-}
-
-/*
- * Under the explicit one-block cold-read budget, each compressed logical
- * payload must independently read its one lower data block and validate its
- * RAM-authoritative CRC. No former in-band metadata-cache hit is allowed to
- * satisfy a subsequent read, even with the block-zero LRU provisioned.
- */
-static int test_one_block_budget_does_not_reuse_payload_cache(void)
-{
-	struct swapz_compressed_page pages[64];
-	swapz_u8 committed = 0, output[3568];
-	swapz_u16 length = 0;
-	swapz_u32 index, reads_before;
-
-	CHECK(setup() == 0);
-	memset(scratch_metadata_cache, 0, sizeof(scratch_metadata_cache));
-	engine.read_metadata_cache = scratch_metadata_cache;
-	engine.max_read_blocks_per_record = 1;
-	prepare(pages, 64, 0, 0);
-	CHECK(write_window_sequential(pages, 64, &committed) == 0);
-	CHECK(committed == 64);
-
-	for (index = 0; index < 5; ++index) {
-		reads_before = disk.read_blocks;
-		CHECK(swapz_engine_read_page(&engine, index, output,
-					   sizeof(output), &length) == 0);
-		CHECK(length == 2072);
-		CHECK(!memcmp(output, originals[index], length));
-		CHECK(disk.read_blocks == reads_before + 1U);
-	}
-	reads_before = disk.read_blocks;
-	CHECK(swapz_engine_read_page(&engine, 0, output,
-				   sizeof(output), &length) == 0);
-	CHECK(!memcmp(output, originals[0], length));
-	CHECK(disk.read_blocks == reads_before + 1U);
-	CHECK(engine.read_metadata_cache_hits == 0);
-	CHECK(engine.read_metadata_lru_hits == 0);
-	CHECK(engine.read_metadata_set_hits == 0);
-	CHECK(engine.read_metadata_copy_bytes == 0);
-
-	/* Mutation fences cannot resurrect a stale block-zero data cache. */
-	swapz_engine_invalidate_read_cache(&engine);
-	reads_before = disk.read_blocks;
-	CHECK(swapz_engine_read_page(&engine, 0, output,
-				   sizeof(output), &length) == 0);
-	CHECK(disk.read_blocks == reads_before + 1U);
-
-	prepare(pages, 1, 0, 70);
-	committed = 0;
-	CHECK(write_window_sequential(pages, 1, &committed) == 0);
-	CHECK(committed == 1 && maps[0].generation == 2);
-	reads_before = disk.read_blocks;
-	CHECK(swapz_engine_read_page(&engine, 0, output,
-				   sizeof(output), &length) == 0);
-	CHECK(disk.read_blocks == reads_before + 1U);
-	CHECK(length == 2072 && output[0] == 71);
-
-	/* Even 63 intervening successful reads never turn the 64th into a
-	 * retained payload hit under the one-block cold-read policy. */
-	swapz_engine_invalidate_read_cache(&engine);
-	for (index = 1; index < 64; ++index) {
-		reads_before = disk.read_blocks;
-		CHECK(swapz_engine_read_page(&engine, index, output,
-					   sizeof(output), &length) == 0);
-		CHECK(length == 2072);
-		CHECK(!memcmp(output, originals[index], length));
-		CHECK(disk.read_blocks == reads_before + 1U);
-	}
-	reads_before = disk.read_blocks;
-	CHECK(swapz_engine_read_page(&engine, 0, output,
-				   sizeof(output), &length) == 0);
-	CHECK(length == 2072 && output[0] == 71);
-	CHECK(disk.read_blocks == reads_before + 1U);
-	CHECK(engine.read_metadata_lru_hits == 0);
 	return 0;
 }
 
@@ -654,7 +572,6 @@ static int test_extent_lru_reuses_eight_interleaved_extents(void)
 	memset(scratch_extent_cache, 0, sizeof(scratch_extent_cache));
 	engine.read_metadata_cache = scratch_metadata_cache;
 	engine.read_extent_cache = scratch_extent_cache;
-	engine.max_read_blocks_per_record = 0;
 	prepare(pages, 56, 0, 0);
 	for (extent = 0; extent < 8; ++extent) {
 		committed = 0;
@@ -711,7 +628,6 @@ static int test_prime_absorb_preserves_shared_read_residency(void)
 	memset(scratch_extent_cache, 0, sizeof(scratch_extent_cache));
 	engine.read_metadata_cache = scratch_metadata_cache;
 	engine.read_extent_cache = scratch_extent_cache;
-	engine.max_read_blocks_per_record = 0;
 	prepare(pages, 7, 0, 0);
 	CHECK(write_window_sequential(pages, 7, &committed) == 0);
 	CHECK(committed == 7);
@@ -724,7 +640,6 @@ static int test_prime_absorb_preserves_shared_read_residency(void)
 	slot.authority = &authority;
 	slot.io.opaque = &disk;
 	slot.io.read_blocks = lower_read;
-	slot.max_read_blocks_per_record = 0;
 	slot.read_scratch = slot_scratch;
 	swapz_engine_prime_read_slot(&engine, &slot, start, 4);
 	CHECK(slot.read_cache_valid == 1);
@@ -915,61 +830,6 @@ static int test_lower_read_failure_does_not_fake_bytes(void)
 	CHECK(swapz_engine_read_page(&engine, 0, output,
 				   sizeof(output), &length) == -EIO);
 	CHECK(length == 0 && engine.physical_read_blocks == 0);
-	return 0;
-}
-
-/*
- * Force the actual planner and full read path to honor a cold-read cap.
- * Unlike read-cost tie-breaking, this permits an explicit write/read
- * tradeoff for a latency-sensitive host.
- */
-static int test_read_budget_tradeoff_on_uniform_2072(void)
-{
-	struct swapz_compressed_page pages[16];
-	swapz_u8 planned[SWAPZ_MAX_RECORDS], takes[SWAPZ_MAX_RECORDS], groups;
-	swapz_u8 committed, output[3568];
-	swapz_u16 length;
-	swapz_u32 class_blocks, i, j;
-	swapz_u8 cap;
-
-	prepare(pages, 16, 0, 0);
-	CHECK(swapz_engine_plan_bounded(pages, 16, 4, planned,
-				      takes, &groups) == -EINVAL);
-	for (cap = 0; cap <= 3; ++cap) {
-		CHECK(setup() == 0);
-		prepare(pages, 16, 0, 0);
-		engine.max_read_blocks_per_record = cap;
-		CHECK(swapz_engine_plan_bounded(pages, 16, cap, planned,
-					      takes, &groups) == 0);
-		class_blocks = 0;
-		j = 0;
-		for (i = 0; i < groups; ++i) {
-			CHECK(planned[i] == 1 || planned[i] == 2 ||
-			      planned[i] == 4);
-			class_blocks += planned[i];
-			j += takes[i];
-		}
-		CHECK(j == 16);
-		committed = 99;
-		CHECK(write_window_sequential(pages, 16,
-					      &committed) == 0);
-		CHECK(committed == 16);
-		CHECK(disk.write_blocks == class_blocks);
-		for (i = 0; i < 16; ++i) {
-			disk.read_blocks = 0;
-			CHECK(swapz_engine_read_page(&engine, i, output,
-						   sizeof(output), &length) == 0);
-			CHECK(length == 2072);
-			CHECK(!memcmp(output, originals[i], length));
-			CHECK(!cap || disk.read_blocks <= cap);
-		}
-		if (cap == 0 || cap == 3)
-			CHECK(class_blocks == 10);
-		if (cap == 1)
-			CHECK(class_blocks == 16);
-		if (cap == 2)
-			CHECK(class_blocks == 10);
-	}
 	return 0;
 }
 
@@ -1367,135 +1227,6 @@ static int test_mapping_length_mismatch_rejects_without_publishing(void)
 }
 
 
-static int test_staged_padding_counter_saturates(void)
-{
-	const swapz_u32 maximum = ~(swapz_u32)0;
-	const struct {
-		swapz_u32 initial_blocks;
-		swapz_u16 additional_blocks;
-		swapz_u32 expected_blocks;
-	} cases[] = {
-		{ 0, 0, 0 },
-		{ 0, 1, 1 },
-		{ 1, 0, 1 },
-		{ 1, 1, 2 },
-		{ maximum - 1U, 1, maximum },
-		{ maximum - 1U, 2, maximum }, /* would overflow */
-		{ maximum, 0, maximum },
-		{ maximum, 1, maximum },
-		{ maximum, SWAPZ_BULK_BLOCKS, maximum },
-	};
-	struct swapz_engine telemetry = { 0 };
-	size_t index;
-
-	for (index = 0; index < sizeof(cases) / sizeof(cases[0]); ++index) {
-		telemetry.bulk_padding_blocks = cases[index].initial_blocks;
-		swapz_engine_account_staged_padding(
-			&telemetry, cases[index].additional_blocks);
-		CHECK(telemetry.bulk_padding_blocks ==
-		      cases[index].expected_blocks);
-		/* A status consumer may claim exactness only at zero. */
-		if (cases[index].initial_blocks || cases[index].additional_blocks)
-			CHECK(telemetry.bulk_padding_blocks != 0);
-	}
-
-	telemetry.bulk_padding_blocks = maximum - 1U;
-	for (index = 0; index < 1024; ++index)
-		swapz_engine_account_staged_padding(&telemetry, SWAPZ_BULK_BLOCKS);
-	CHECK(telemetry.bulk_padding_blocks == maximum);
-	return 0;
-}
-
-static int test_staged_padding_survives_mixed_run_failures(void)
-{
-	struct swapz_compressed_page pages[3];
-	struct swapz_io_run run = {
-		.bytes = padding_run_bytes,
-		.txs = padding_run_transactions,
-	};
-	const swapz_u32 maximum = ~(swapz_u32)0;
-	swapz_u8 prepared, committed, iteration;
-	swapz_u8 group;
-	swapz_u16 extent_blocks;
-
-	CHECK(setup() == 0);
-	authority.reuse_dead_segments = 1;
-	CHECK(swapz_enable_segment_rotation(
-	      &authority, padding_segment_roles,
-	      PHYSICAL_BLOCKS / SWAPZ_SEGMENT_BLOCKS) == 0);
-	engine.bulk_enabled = 2;
-
-	for (iteration = 0; iteration < 5; ++iteration) {
-		prepare(pages, 2, 0, 7 * iteration);
-		/* Two small compressed records share one block before the RAW tail. */
-		pages[0].length = 1000;
-		pages[1].length = 1000;
-		memset(padding_raw_page, 0x30 + iteration,
-		       sizeof(padding_raw_page));
-		pages[2] = (struct swapz_compressed_page) {
-			.logical_page = 2,
-			.payload = padding_raw_page,
-			.length = SWAPZ_BLOCK_BYTES,
-			.raw = 1,
-		};
-		prepared = 0;
-		CHECK(swapz_engine_prepare_batched_run(
-		      &engine, pages, 3, &run, &prepared, 0) == 0);
-		CHECK(prepared == 3 && run.extent_count == 2);
-		CHECK(run.raw[0] == 0 && run.raw[1] == 1);
-		CHECK(!authority.in_flight && authority.batch_pending == 2);
-		extent_blocks = 0;
-		for (group = 0; group < run.extent_count; ++group) {
-			CHECK(run.offsets[group] == extent_blocks);
-			extent_blocks += run.txs[group].extent_blocks;
-		}
-		/* Packed compressed+RAW staging adds no intra-run padding. */
-		CHECK(run.blocks == extent_blocks);
-		committed = 99;
-		if (iteration == 0 || iteration == 4) {
-			/* A deterministic completed RAM lower write, then real replay. */
-			memcpy(disk.storage +
-			       (size_t)run.start_block * SWAPZ_BLOCK_BYTES,
-			       run.bytes, (size_t)run.blocks * SWAPZ_BLOCK_BYTES);
-			CHECK(swapz_engine_complete_batched_run(
-			      &engine, &run, run.blocks, 0, &committed) == 0);
-			CHECK(committed == 3);
-			CHECK(maps[0].valid && maps[1].valid && maps[2].valid);
-			CHECK(maps[0].generation == (iteration == 0 ? 1U : 2U));
-		} else if (iteration == 1) {
-			/*
-			 * The source-derived counter helper models a positive gap.
-			 * Packed placement currently does not naturally create one.
-			 * Tail cancellation may not erase prior staging evidence.
-			 */
-			swapz_engine_account_staged_padding(&engine, 1);
-			CHECK(engine.bulk_padding_blocks == 1);
-			CHECK(maps[0].generation == 1);
-			CHECK(swapz_engine_abort_batched_run_tail(&engine,
-								&run) == 0);
-			CHECK(committed == 99);
-		} else {
-			/* Inject near-overflow history before the terminal lower error. */
-			if (iteration == 2)
-				engine.bulk_padding_blocks = maximum - 1U;
-			swapz_engine_account_staged_padding(&engine, 2);
-			CHECK(engine.bulk_padding_blocks == maximum);
-			CHECK(swapz_engine_complete_batched_run(
-			      &engine, &run, 0,
-			      iteration == 2 ? -EIO : -EBADMSG,
-			      &committed) ==
-			      (iteration == 2 ? -EIO : -EBADMSG));
-			CHECK(committed == 0);
-			CHECK(maps[0].generation == 1);
-		}
-		CHECK(!authority.in_flight && !authority.batch_pending);
-		CHECK(engine.bulk_padding_blocks ==
-		      (iteration == 0 ? 0U : iteration == 1 ? 1U : maximum));
-	}
-	/* Once nonzero, even future successful mixed runs cannot suggest exactness. */
-	CHECK(engine.bulk_padding_blocks == maximum);
-	return 0;
-}
 int main(void)
 {
 	int completed = 0;
@@ -1505,7 +1236,6 @@ int main(void)
 	CHECK(test_finite_window_planner() == 0); completed++;
 	CHECK(test_uniform_pack_cliff_reduces_physical_blocks() == 0); completed++;
 	CHECK(test_full_window_and_selective_reads() == 0); completed++;
-	CHECK(test_one_block_budget_does_not_reuse_payload_cache() == 0); completed++;
 	CHECK(test_metadata_siblings_keep_unique_tags_in_a_full_set() == 0); completed++;
 	CHECK(test_metadata_secondary_choice_retains_primary_collisions() == 0); completed++;
 	CHECK(test_four_block_extent_reuses_each_payload_block_once() == 0); completed++;
@@ -1517,13 +1247,10 @@ int main(void)
 	CHECK(test_failure_second_extent_reports_prefix() == 0); completed++;
 	CHECK(test_overwrite_old_mapping_survives_failure() == 0); completed++;
 	CHECK(test_lower_read_failure_does_not_fake_bytes() == 0); completed++;
-	CHECK(test_read_budget_tradeoff_on_uniform_2072() == 0); completed++;
 	CHECK(test_ram_read_range_preflight_and_block_zero_skip() == 0); completed++;
 	CHECK(test_adjacent_distinct_extent_coalescing() == 0); completed++;
 	CHECK(test_mapping_length_mismatch_rejects_without_publishing() == 0); completed++;
 	CHECK(test_private_read_telemetry_merge_preserves_cache_state() == 0); completed++;
-	CHECK(test_staged_padding_counter_saturates() == 0); completed++;
-	CHECK(test_staged_padding_survives_mixed_run_failures() == 0); completed++;
 	free(disk.storage);
 	printf("SWAPZ_EXACT_ENGINE_TESTS_PASS=%d\n", completed);
 	return 0;

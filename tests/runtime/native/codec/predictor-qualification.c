@@ -653,8 +653,8 @@ static int planner_totals(const struct page_evidence *rows, swapz_u32 count,
 		blocks_total += raw_count;
 		extents_total += raw_count;
 		if (compressed_count) {
-			error = swapz_engine_plan_bounded(
-				pages, compressed_count, 0, classes, takes,
+			error = swapz_engine_plan(
+				pages, compressed_count, classes, takes,
 				&extent_count);
 			if (error)
 				return error;
@@ -702,8 +702,8 @@ static int planner_length_totals(const int *lengths, swapz_u32 count,
 		blocks_total += raw_count;
 		extents_total += raw_count;
 		if (compressed_count) {
-			error = swapz_engine_plan_bounded(
-				pages, compressed_count, 0, classes, takes,
+			error = swapz_engine_plan(
+				pages, compressed_count, classes, takes,
 				&extent_count);
 			if (error)
 				return error;

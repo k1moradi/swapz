@@ -866,7 +866,6 @@ static int test_torn_mixed_replacement_discard_generation_rollover(void)
 	publication_engine.read_scratch = publication_read_scratch;
 	publication_engine.bulk_scratch = publication_bulk_bytes;
 	publication_engine.bulk_txs = publication_transactions;
-	publication_engine.bulk_enabled = 1;
 
 	/* One 4KiB media prefix really lands before -EIO; the second block
 	 * stays untouched. No paused snapshot may become a new mapping. */

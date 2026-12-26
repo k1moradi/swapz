@@ -507,7 +507,7 @@ def check_physical(args, logical_pages: int):
         name = (target_sys / "dm/name").read_text().strip()
         table = subprocess.run(["dmsetup", "table", name], text=True,
                                capture_output=True, check=True, timeout=10).stdout
-        config = REPLAY["validate_swapz_table"](table, logical_pages, args.expected_lower_dev, lower_sys.name)
+        REPLAY["validate_swapz_table"](table, logical_pages, args.expected_lower_dev, lower_sys.name)
         fresh = mapper_status(target)
         for field in ("logical_write", "physical_write", "gc_victims", "windows", "failed", "error"):
             if status_value(fresh, field) != 0:
@@ -521,7 +521,6 @@ def check_physical(args, logical_pages: int):
         "physical_device_bytes": args.expected_device_bytes, "parent_major_minor": args.expected_parent_dev,
         "parent_model": model, "parent_transport": transport, "dm_uuid": dm_uuid,
         "raw_swap_header_sha256": raw_swap_header_sha256,
-        "swapz_config": config if args.candidate == "swapz" else None,
     }
 
 
@@ -1203,14 +1202,10 @@ def run(args):
                     if logical_read_bytes else None)
             kernel_write = REPLAY["kernel_write_delta"](write_before, write_after)
             kernel_read = REPLAY["kernel_read_delta"](read_before, read_after)
-            worker_cpu_ns_before = (
-                sum((write_before or {}).get(key, 0)
-                    for key in ("ordered_worker_cpu_ns", "prep_worker_cpu_ns")) +
-                (read_before or {}).get("read_worker_cpu_ns", 0))
-            worker_cpu_ns_after = (
-                sum((write_after or {}).get(key, 0)
-                    for key in ("ordered_worker_cpu_ns", "prep_worker_cpu_ns")) +
-                (read_after or {}).get("read_worker_cpu_ns", 0))
+            worker_cpu_ns_before, worker_cpu_ns_after = (
+                sum((counters or {}).get(key, 0)
+                    for key in ("ordered_worker_cpu_ns", "prep_worker_cpu_ns"))
+                for counters in (write_before, write_after))
             worker_cpu_ns = worker_cpu_ns_after - worker_cpu_ns_before
             if worker_cpu_ns < 0:
                 raise ValueError("kernel worker CPU counters reset during measurement")

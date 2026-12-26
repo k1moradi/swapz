@@ -107,14 +107,11 @@ struct swapz_ratio_status {
 	unsigned long long compressed_pages;
 	unsigned long long raw_pages;
 	unsigned long long zero_elided_pages;
-	unsigned long long bulk_mode;
-	unsigned long long bulk_padding_blocks;
 	unsigned long long failed;
 	int error;
 	unsigned long long compressed_logical_bytes;
 	unsigned long long compressed_extent_bytes;
 	unsigned long long overall_physical_bytes;
-	int compressed_extent_ratio_exact;
 };
 
 enum status_ratio_state {
@@ -435,11 +432,7 @@ static int parse_swapz_ratio_status_diagnostic(
 	    parse_status_unsigned(status, "raw", ULLONG_MAX,
 				  &ratio->raw_pages, problem) < 0 ||
 	    parse_status_unsigned(status, "zero_elided", ULLONG_MAX,
-				  &ratio->zero_elided_pages, problem) < 0 ||
-	    parse_status_unsigned(status, "bulk_mode", 2ULL,
-				  &ratio->bulk_mode, problem) < 0 ||
-	    parse_status_unsigned(status, "bulk_padding", UINT_MAX,
-				  &ratio->bulk_padding_blocks, problem) < 0)
+				  &ratio->zero_elided_pages, problem) < 0)
 		return STATUS_BLOCKED;
 
 	if (ratio->compressed_pages > ULLONG_MAX - ratio->raw_pages ||
@@ -490,39 +483,16 @@ static int parse_swapz_ratio_status_diagnostic(
 	}
 	ratio->compressed_extent_bytes =
 		ratio->overall_physical_bytes - raw_physical_bytes;
-	/*
-	 * lower_bulk=0/1 never writes padding. A nonzero padding counter in
-	 * either mode is malformed rather than evidence that may be folded into
-	 * compressed bytes.
-	 */
-	if (ratio->bulk_mode <= 1ULL && ratio->bulk_padding_blocks) {
-		status_set_problem(problem, "bulk_padding",
-				   "0 when bulk_mode is 0 or 1",
-				   "nonzero padding counter in a non-padding mode");
-		return STATUS_BLOCKED;
-	}
-	/*
-	 * With mode 2, a nonzero cumulative padding counter is not success- or
-	 * foreground-partitioned. The foreground lower-WRITE total remains exact,
-	 * but its bytes cannot be split between padding and compressed extents.
-	 * Do not retain an inferred compressed denominator.
-	 */
-	ratio->compressed_extent_ratio_exact =
-		ratio->bulk_padding_blocks == 0ULL;
 	if (ratio->compressed_pages && !ratio->compressed_extent_bytes) {
 		status_set_problem(problem, "physical_write-gc_write-raw*4096",
 				   "> 0 when compressed > 0",
 				   "no lower bytes remain for committed compressed pages");
 		return STATUS_RETRY;
 	}
-	if (!ratio->compressed_extent_ratio_exact) {
-		ratio->compressed_extent_bytes = 0;
-		return STATUS_READY;
-	}
 	if (!ratio->compressed_pages && ratio->compressed_extent_bytes) {
 		status_set_problem(problem, "physical_write-gc_write-raw*4096",
-				   "0 when compressed=0 and bulk_padding=0",
-				   "lower bytes remain without compressed pages or padding");
+				   "0 when compressed=0",
+				   "lower bytes remain without compressed pages");
 		return STATUS_RETRY;
 	}
 	return STATUS_READY;
@@ -537,8 +507,6 @@ static int ratio_status_equal(const struct swapz_ratio_status *left,
 	       left->compressed_pages == right->compressed_pages &&
 	       left->raw_pages == right->raw_pages &&
 	       left->zero_elided_pages == right->zero_elided_pages &&
-	       left->bulk_mode == right->bulk_mode &&
-	       left->bulk_padding_blocks == right->bulk_padding_blocks &&
 	       left->failed == right->failed &&
 	       left->error == right->error;
 }
@@ -1204,7 +1172,6 @@ static void report_swapz_target_mode(const char *name, unsigned int target_index
 {
 	char gc_text[64];
 	char lower_write_delta_text[64];
-	char compressed_logical_text[64];
 	char safe_name[SWAPZ_DM_ESCAPED_NAME_CAPACITY];
 	unsigned long long total_pages;
 	unsigned long long lower_write_delta;
@@ -1232,16 +1199,9 @@ static void report_swapz_target_mode(const char *name, unsigned int target_index
 		    ratio->overall_physical_bytes, raw_bytes);
 	if (!ratio->compressed_pages) {
 		print_ratio("SWZ extents", 0, 0, raw_bytes);
-	} else if (ratio->compressed_extent_ratio_exact) {
+	} else {
 		print_ratio("SWZ extents", ratio->compressed_logical_bytes,
 			    ratio->compressed_extent_bytes, raw_bytes);
-	} else {
-		format_view_bytes(ratio->compressed_logical_bytes, compressed_logical_text,
-				  sizeof(compressed_logical_text), raw_bytes);
-		printf("    %-20s %12s %12s %10s\n", "SWZ extents",
-		       compressed_logical_text, "n/a", "unavailable");
-		puts("    Note: nonzero staged padding ('bulk_padding') prevents an exact");
-		puts("          compressed lower-byte split between foreground and GC.");
 	}
 	if (ratio->logical_write_bytes) {
 		if (ratio->logical_write_bytes >= ratio->overall_physical_bytes) {
@@ -1993,7 +1953,7 @@ static int swapz_print_view_with_options(const struct status_ready_report *repor
 	} else {
 		/* Even the module banner must follow all pre-output validation. */
 		if (view == SWAPZ_VIEW_STATUS)
-			puts("dm-swapz: loaded (experimental)");
+			puts("dm-swapz: loaded");
 		if (view == SWAPZ_VIEW_LIST && matches && !options->no_headers)
 			puts("MAPPER  TARGET  DM_DEV  MAPPER_BYTES  SWAP_SIZE  USED  FREE  PRIO  KERNEL  OWNER");
 		else if (!matches && !(view == SWAPZ_VIEW_LIST && options->no_headers))
@@ -2048,9 +2008,7 @@ static int swapz_print_view_with_options(const struct status_ready_report *repor
 			       "\"physical_write_bytes\":%llu,\"gc_write_bytes\":%llu,"
 			       "\"compressed_pages\":%llu,\"raw_pages\":%llu,"
 			       "\"zero_elided_pages\":%llu,"
-			       "\"bulk_mode\":%llu,\"bulk_padding_blocks\":%llu,"
-			       "\"foreground_lower_write_bytes\":%llu,"
-			       "\"compressed_extent_bytes_exact\":%s},"
+			       "\"foreground_lower_write_bytes\":%llu},"
 			       "\"overall_foreground_ratio\":",
 			       target->ratio.logical_write_bytes,
 			       target->ratio.physical_write_bytes,
@@ -2058,11 +2016,7 @@ static int swapz_print_view_with_options(const struct status_ready_report *repor
 			       target->ratio.compressed_pages,
 			       target->ratio.raw_pages,
 			       target->ratio.zero_elided_pages,
-			       target->ratio.bulk_mode,
-			       target->ratio.bulk_padding_blocks,
-			       target->ratio.overall_physical_bytes,
-			       target->ratio.compressed_extent_ratio_exact ?
-			       "true" : "false");
+			       target->ratio.overall_physical_bytes);
 			/* Raw integer numerator/denominator avoid invented precision. */
 			if (target->ratio.logical_write_bytes)
 				printf("{\"logical_bytes\":%llu,\"lower_write_bytes\":%llu}",
@@ -2071,8 +2025,7 @@ static int swapz_print_view_with_options(const struct status_ready_report *repor
 			else
 				fputs("null", stdout);
 			fputs(",\"compressed_extent_ratio\":", stdout);
-			if (target->ratio.compressed_pages &&
-			    target->ratio.compressed_extent_ratio_exact)
+			if (target->ratio.compressed_pages)
 				printf("{\"logical_bytes\":%llu,\"lower_write_bytes\":%llu}",
 				       target->ratio.compressed_logical_bytes,
 				       target->ratio.compressed_extent_bytes);
@@ -2260,7 +2213,7 @@ int main(int argc, char **argv)
 		return 0;
 	if (argc == 2 &&
 	    (!strcmp(argv[1], "version") || !strcmp(argv[1], "--version"))) {
-		printf("swapzctl %s (EXPERIMENTAL)\n", SWAPZ_VERSION);
+		printf("swapzctl %s\n", SWAPZ_VERSION);
 		return 0;
 	}
 	if (argc >= 2) {
@@ -2316,7 +2269,7 @@ int main(int argc, char **argv)
 		    S_ISDIR(info.st_mode))
 			return status_targets(view, selected_name, &options);
 		if (view == SWAPZ_VIEW_STATUS && !options.json) {
-			puts("dm-swapz: not loaded (experimental)");
+			puts("dm-swapz: not loaded");
 			return 0;
 		}
 		if (view == SWAPZ_VIEW_LIST || (view == SWAPZ_VIEW_STATUS && options.json)) {

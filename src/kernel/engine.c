@@ -115,7 +115,7 @@ int swapz_page_is_zero(const swapz_u8 *page)
 /* How many *ordered* records fit the size class, without duplicate slots. */
 static swapz_u8 swapz_fit_count(const struct swapz_compressed_page *pages,
 				swapz_u8 count, swapz_u8 start, swapz_u8 blocks,
-				swapz_u8 max_read_blocks, int logical_pages_unique,
+				int logical_pages_unique,
 				swapz_u32 *read_blocks)
 {
 	swapz_u32 payload_start = (swapz_u32)blocks << SWAPZ_BLOCK_SHIFT;
@@ -142,8 +142,6 @@ static swapz_u8 swapz_fit_count(const struct swapz_compressed_page *pages,
 		first = offset >> SWAPZ_BLOCK_SHIFT;
 		last = (payload_start - 1U) >> SWAPZ_BLOCK_SHIFT;
 		record_reads = last - first + 1U;
-		if (max_read_blocks && record_reads > max_read_blocks)
-			break;
 		*read_blocks += record_reads;
 		payload_start = offset;
 		included++;
@@ -151,9 +149,9 @@ static swapz_u8 swapz_fit_count(const struct swapz_compressed_page *pages,
 	return included;
 }
 
-static int swapz_engine_plan_bounded_policy(
+static int swapz_engine_plan_policy(
 			    const struct swapz_compressed_page *pages,
-			    swapz_u8 count, swapz_u8 max_read_blocks,
+			    swapz_u8 count,
 			    swapz_u8 *classes, swapz_u8 *records_per_extent,
 			    swapz_u8 *extent_count, int prefer_large_ties,
 			    int logical_pages_unique,
@@ -175,7 +173,7 @@ static int swapz_engine_plan_bounded_policy(
 	swapz_u8 position = 0;
 
 	if (!pages || !classes || !records_per_extent || !extent_count ||
-	    !count || count > SWAPZ_MAX_RECORDS || max_read_blocks > 3U)
+	    !count || count > SWAPZ_MAX_RECORDS)
 		return -EINVAL;
 	*extent_count = 0;
 	if (!logical_pages_unique) {
@@ -208,7 +206,6 @@ static int swapz_engine_plan_bounded_policy(
 			swapz_u8 blocks = (swapz_u8)(1U << class_index);
 			swapz_u32 local_read_blocks = 0;
 			swapz_u8 take = swapz_fit_count(pages, count, index, blocks,
-							max_read_blocks,
 							logical_pages_unique,
 							&local_read_blocks);
 			swapz_u32 candidate_objective;
@@ -264,7 +261,7 @@ static int swapz_engine_plan_bounded_policy(
 				swapz_u8 blocks = (swapz_u8)(1U << class_index);
 				swapz_u32 local_read_blocks = 0;
 				swapz_u8 take = swapz_fit_count(
-					pages, count, position, blocks, max_read_blocks,
+					pages, count, position, blocks,
 					logical_pages_unique, &local_read_blocks);
 				swapz_u32 candidate_objective;
 				swapz_u32 hole;
@@ -317,14 +314,13 @@ static int swapz_engine_plan_bounded_policy(
 	return 0;
 }
 
-int swapz_engine_plan_bounded(const struct swapz_compressed_page *pages,
-			    swapz_u8 count, swapz_u8 max_read_blocks,
-			    swapz_u8 *classes, swapz_u8 *records_per_extent,
-			    swapz_u8 *extent_count)
+int swapz_engine_plan(const struct swapz_compressed_page *pages,
+		      swapz_u8 count, swapz_u8 *classes,
+		      swapz_u8 *records_per_extent, swapz_u8 *extent_count)
 {
-	return swapz_engine_plan_bounded_policy(pages, count, max_read_blocks,
-					      classes, records_per_extent,
-					      extent_count, 0, 0, 0);
+	return swapz_engine_plan_policy(pages, count, classes,
+					records_per_extent, extent_count,
+					0, 0, 0);
 }
 
 swapz_u16 swapz_engine_next_uniform_pack_limit(swapz_u16 length)
@@ -863,7 +859,6 @@ void swapz_engine_absorb_read_slot(struct swapz_engine *master,
 	    !slot->read_cache_valid || !slot->read_cached_block_mask)
 		return;
 	if (master->read_extent_cache &&
-	    master->max_read_blocks_per_record != 1 &&
 	    slot->read_cached_extent_blocks > 1)
 		swapz_read_extent_lru_commit(master,
 			slot->read_cached_start_block,
@@ -1294,8 +1289,7 @@ int swapz_engine_coalesce_read_pair(struct swapz_engine *first,
 
 static int swapz_engine_write_window_planned(struct swapz_engine *engine,
 			    const struct swapz_compressed_page *pages,
-			    swapz_u8 count, swapz_u8 *committed_pages,
-			    swapz_u8 plan_read_blocks)
+			    swapz_u8 count, swapz_u8 *committed_pages)
 {
 	struct swapz_tx *tx;
 	swapz_u8 extent_count, entry = 0, group;
@@ -1306,19 +1300,8 @@ static int swapz_engine_write_window_planned(struct swapz_engine *engine,
 	    !engine->io.write_extent || !committed_pages)
 		return -EINVAL;
 	*committed_pages = 0;
-	/*
-	 * Never stage or submit a potentially destructive extent if the
-	 * requested read-after-write guard cannot run with isolated scratch.
-	 */
-	if (engine->verify_after_write &&
-	    (!engine->read_scratch || !engine->io.read_blocks ||
-	     engine->read_scratch == engine->write_scratch))
-		return -EINVAL;
-	if (plan_read_blocks > 3U)
-		return -EINVAL;
 	phase_start = swapz_engine_now_ns();
-	error = swapz_engine_plan_bounded(pages, count, plan_read_blocks,
-					engine->plan_classes,
+	error = swapz_engine_plan(pages, count, engine->plan_classes,
 					engine->plan_takes, &extent_count);
 	engine->plan_wall_ns += swapz_engine_elapsed_ns(
 		phase_start, swapz_engine_now_ns());
@@ -1374,13 +1357,8 @@ static int swapz_engine_write_window_planned(struct swapz_engine *engine,
 
 		/* A planned extent becomes a mutation fence only once its exact
 		 * physical range is known and sealed. Preserve unrelated immutable
-		 * read residency; verify-after-write retains its conservative full
-		 * invalidation because read_scratch is reused for the verification. */
-		if (engine->verify_after_write)
-			swapz_engine_invalidate_read_cache(engine);
-		else
-			swapz_engine_invalidate_read_range(engine, tx->start_block,
-						 blocks);
+		 * read residency. */
+		swapz_engine_invalidate_read_range(engine, tx->start_block, blocks);
 
 		/*
 		 * Synchronous and completion-confirmed lower I/O. The on-media
@@ -1405,25 +1383,6 @@ static int swapz_engine_write_window_planned(struct swapz_engine *engine,
 				error = -EUCLEAN;
 		}
 		engine->completed_blocks += completed;
-		if (engine->verify_after_write && !error &&
-		    completed == blocks) {
-			/*
-			 * Full write completion does not guarantee the lower media
-			 * actually retained the intended bytes. Optional direct
-			 * readback verifies the exact COMPLETE payload-only extent,
-			 * including deterministic zero padding and sibling payloads.
-			 * Failures abort/quarantine BEFORE any RAM mapping publication.
-			 */
-			error = engine->io.read_blocks(
-				engine->io.opaque, tx->start_block,
-				blocks, engine->read_scratch);
-			if (!error) {
-				engine->write_verify_read_blocks += blocks;
-				if (memcmp(engine->write_scratch,
-					   engine->read_scratch, bytes))
-					error = -EBADMSG;
-			}
-		}
 		phase_start = swapz_engine_now_ns();
 		{
 			int finish_error = swapz_finish(engine->authority, tx,
@@ -1471,21 +1430,6 @@ static int swapz_bulk_abort(struct swapz_engine *e,
 		if (error)
 			return error;
 		error = swapz_abort(e->authority, &run->txs[i]);
-		if (error)
-			return error;
-	}
-	return 0;
-}
-
-static int swapz_bulk_abort_tail(struct swapz_engine *e,
-				       const struct swapz_io_run *run,
-				       swapz_u8 count)
-{
-	int error;
-
-	while (count) {
-		count--;
-		error = swapz_batch_abort_tail(e->authority, &run->txs[count]);
 		if (error)
 			return error;
 	}
@@ -1546,12 +1490,10 @@ static int swapz_raw_source_overlaps_image(const swapz_u8 *source,
 int swapz_engine_prepare_batched_run(struct swapz_engine *e,
 				   const struct swapz_compressed_page *pages,
 				   swapz_u8 count, struct swapz_io_run *run,
-				   swapz_u8 *prepared_pages,
-				   swapz_u8 plan_read_blocks)
+				   swapz_u8 *prepared_pages)
 {
 	swapz_u8 extent_count = 0, compressed_count = 0, raw_count = 0;
 	swapz_u8 entry = 0, group, staged = 0;
-	swapz_u8 initial_batch_pending;
 	swapz_u32 run_start = 0;
 	swapz_u16 run_blocks = 0;
 	unsigned long long phase_start;
@@ -1559,16 +1501,13 @@ int swapz_engine_prepare_batched_run(struct swapz_engine *e,
 
 	if (!e || !e->authority || !pages || !count ||
 	    count > SWAPZ_MAX_RECORDS || !run || !run->bytes || !run->txs ||
-	    !prepared_pages || plan_read_blocks > 3U)
+	    !prepared_pages)
 		return -EINVAL;
 	*prepared_pages = 0;
-	if (!e->bulk_enabled || e->verify_after_write)
-		return -EOPNOTSUPP;
 	error = swapz_validate_batched_pages(e, pages, count,
 					     &compressed_count, &raw_count);
 	if (error)
 		return error;
-	initial_batch_pending = e->authority->batch_pending;
 
 	run->start_block = 0;
 	run->blocks = 0;
@@ -1577,8 +1516,7 @@ int swapz_engine_prepare_batched_run(struct swapz_engine *e,
 
 	if (compressed_count) {
 		phase_start = swapz_engine_now_ns();
-		error = swapz_engine_plan_bounded_policy(pages, compressed_count,
-						plan_read_blocks,
+		error = swapz_engine_plan_policy(pages, compressed_count,
 						e->plan_classes, e->plan_takes,
 						&extent_count, 1, 1,
 						e->authority->next_block);
@@ -1609,7 +1547,7 @@ int swapz_engine_prepare_batched_run(struct swapz_engine *e,
 			    placed % SWAPZ_SEGMENT_BLOCKS + blocks >
 					SWAPZ_SEGMENT_BLOCKS ||
 			    placed < run_start ||
-			    (e->bulk_enabled == 1 && placed != run_end) ||
+			    placed != run_end ||
 			    placed - run_start + blocks > SWAPZ_BULK_BLOCKS) {
 				break;
 			}
@@ -1635,8 +1573,7 @@ int swapz_engine_prepare_batched_run(struct swapz_engine *e,
 			run_blocks = 0;
 		}
 		if (tx->start_block < run_start ||
-		    (e->bulk_enabled == 1 && staged &&
-		     tx->start_block != run_start + run_blocks) ||
+		    (staged && tx->start_block != run_start + run_blocks) ||
 		    tx->start_block - run_start + blocks > SWAPZ_BULK_BLOCKS ||
 		    tx->start_block / SWAPZ_SEGMENT_BLOCKS !=
 						run_start / SWAPZ_SEGMENT_BLOCKS) {
@@ -1647,15 +1584,8 @@ int swapz_engine_prepare_batched_run(struct swapz_engine *e,
 		{
 			swapz_u16 offset = tx->start_block - run_start;
 			swapz_u16 end = offset + blocks;
-			swapz_u16 padding_blocks = offset > run_blocks ?
-				offset - run_blocks : 0;
 			swapz_u8 *image = run->bytes +
 					 (size_t)offset * SWAPZ_BLOCK_BYTES;
-
-			if (padding_blocks)
-				memset(run->bytes +
-				       (size_t)run_blocks * SWAPZ_BLOCK_BYTES, 0,
-				       (size_t)padding_blocks * SWAPZ_BLOCK_BYTES);
 
 			phase_start = swapz_engine_now_ns();
 			if (raw) {
@@ -1715,9 +1645,6 @@ int swapz_engine_prepare_batched_run(struct swapz_engine *e,
 			run->offsets[staged] = offset;
 			run->takes[staged] = take;
 			run->raw[staged] = raw;
-			/* Record successful staging, not later I/O/publication. */
-			if (padding_blocks)
-				swapz_engine_account_staged_padding(e, padding_blocks);
 			run_blocks = end;
 			staged++;
 			entry += take;
@@ -1731,9 +1658,7 @@ abort_run:
 			run->extent_count = staged;
 			swapz_engine_invalidate_read_range(e, run_start, run_blocks);
 			{
-				int cleanup = initial_batch_pending ?
-					swapz_bulk_abort_tail(e, run, staged) :
-					swapz_bulk_abort(e, run, 0);
+				int cleanup = swapz_bulk_abort(e, run, 0);
 
 				if (cleanup)
 					return cleanup;
@@ -1751,15 +1676,6 @@ abort_run:
 	run->page_count = entry;
 	*prepared_pages = entry;
 	return 0;
-}
-
-int swapz_engine_abort_batched_run_tail(struct swapz_engine *e,
-				      const struct swapz_io_run *run)
-{
-	if (!e || !e->authority || !run || !run->txs ||
-	    !run->extent_count || run->extent_count > SWAPZ_MAX_RECORDS)
-		return -EINVAL;
-	return swapz_bulk_abort_tail(e, run, run->extent_count);
 }
 
 /* Physical completion credit belongs to the fully authenticated run, not
@@ -1931,10 +1847,9 @@ int swapz_engine_complete_batched_run(struct swapz_engine *e,
 	return 0;
 }
 
-int swapz_engine_write_window_batched_read_cap(struct swapz_engine *e,
+int swapz_engine_write_window_batched(struct swapz_engine *e,
 				   const struct swapz_compressed_page *pages,
-				   swapz_u8 count, swapz_u8 *committed_pages,
-				   swapz_u8 plan_read_blocks)
+				   swapz_u8 count, swapz_u8 *committed_pages)
 {
 	struct swapz_io_run run;
 	swapz_u8 total = 0;
@@ -1942,13 +1857,12 @@ int swapz_engine_write_window_batched_read_cap(struct swapz_engine *e,
 	swapz_u8 index;
 	int error;
 
-	if (!e || !e->authority || !committed_pages || plan_read_blocks > 3U)
+	if (!e || !e->authority || !committed_pages)
 		return -EINVAL;
 	*committed_pages = 0;
 	if (!pages || !count || count > SWAPZ_MAX_RECORDS)
 		return -EINVAL;
-	if (!e->bulk_enabled || !e->bulk_scratch || !e->bulk_txs ||
-	    !e->io.write_run || e->verify_after_write || count <= 1) {
+	if (!e->bulk_scratch || !e->bulk_txs || !e->io.write_run || count <= 1) {
 		for (index = count; index > 0; --index)
 			if (pages[index - 1U].raw) {
 				raw_count = 1;
@@ -1956,10 +1870,8 @@ int swapz_engine_write_window_batched_read_cap(struct swapz_engine *e,
 			}
 		if (!raw_count)
 			return swapz_engine_write_window_planned(
-				e, pages, count, committed_pages,
-				plan_read_blocks);
-		if (!e->bulk_enabled || !e->bulk_scratch || !e->bulk_txs ||
-		    !e->io.write_run || e->verify_after_write)
+				e, pages, count, committed_pages);
+		if (!e->bulk_scratch || !e->bulk_txs || !e->io.write_run)
 			return -EOPNOTSUPP;
 	}
 
@@ -1970,8 +1882,7 @@ int swapz_engine_write_window_batched_read_cap(struct swapz_engine *e,
 		swapz_u16 completed = 0;
 
 		error = swapz_engine_prepare_batched_run(
-			e, pages + total, count - total, &run, &prepared,
-			plan_read_blocks);
+			e, pages + total, count - total, &run, &prepared);
 		if (error == -EEXIST && !total) {
 			for (index = count; index > 0; --index)
 				if (pages[index - 1U].raw) {
@@ -1980,8 +1891,7 @@ int swapz_engine_write_window_batched_read_cap(struct swapz_engine *e,
 				}
 			if (!raw_count)
 				return swapz_engine_write_window_planned(
-					e, pages, count, committed_pages,
-					plan_read_blocks);
+					e, pages, count, committed_pages);
 		}
 		if (error)
 			return error;
@@ -2025,17 +1935,6 @@ int swapz_engine_write_window_batched_read_cap(struct swapz_engine *e,
 	return 0;
 }
 
-int swapz_engine_write_window_batched(struct swapz_engine *e,
-				   const struct swapz_compressed_page *pages,
-				   swapz_u8 count, swapz_u8 *committed_pages)
-{
-	if (!e)
-		return -EINVAL;
-	return swapz_engine_write_window_batched_read_cap(e, pages, count,
-						committed_pages,
-						e->max_read_blocks_per_record);
-}
-
 int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 			 swapz_u8 *payload, swapz_u16 payload_capacity,
 			 swapz_u16 *payload_length)
@@ -2049,7 +1948,6 @@ int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 	swapz_u8 remaining_coalesced, lru_commit_mask, full_extent_mask;
 	int error;
 	int cached_extent, cached_block_zero, cached_full, lru_cached_block_zero;
-	int single_block_read_mode;
 	int extent_lru_slot, block_zero_lru_slot;
 
 	if (!engine || !engine->authority || !swapz_has_maps(engine->authority) ||
@@ -2078,10 +1976,7 @@ int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 	payload_first = observed.payload_offset >> SWAPZ_BLOCK_SHIFT;
 	payload_last = ((swapz_u32)observed.payload_offset +
 		observed.payload_length - 1U) >> SWAPZ_BLOCK_SHIFT;
-	if (payload_last >= observed.extent_blocks ||
-	    (engine->max_read_blocks_per_record &&
-	     payload_last - payload_first + 1U >
-			engine->max_read_blocks_per_record))
+	if (payload_last >= observed.extent_blocks)
 		return -EUCLEAN;
 	/* A short caller buffer cannot consume a validated compressed page.
 	 * Reject before cache probes, lower I/O or CRC work. */
@@ -2089,7 +1984,6 @@ int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 		return -ENOSPC;
 
 	read_scratch = engine->read_scratch;
-	single_block_read_mode = engine->max_read_blocks_per_record == 1U;
 	full_extent_mask = (swapz_u8)((1U << observed.extent_blocks) - 1U);
 
 	/*
@@ -2104,16 +1998,12 @@ int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 		engine->read_cached_extent_blocks == observed.extent_blocks;
 	coalesced_mask = cached_extent ? engine->read_coalesced_block_mask : 0;
 	cached_mask = cached_extent ? engine->read_cached_block_mask : 0;
-	if (single_block_read_mode)
-		cached_mask &= coalesced_mask;
 	cached_block_zero = !!(cached_mask & 1U);
-	cached_full = !single_block_read_mode &&
-		cached_mask == full_extent_mask &&
+	cached_full = cached_mask == full_extent_mask &&
 		!coalesced_mask;
 
-	extent_lru_slot = !single_block_read_mode ?
-		swapz_read_extent_lru_lookup(engine, observed.start_block,
-					     observed.extent_blocks) : -1;
+	extent_lru_slot = swapz_read_extent_lru_lookup(
+		engine, observed.start_block, observed.extent_blocks);
 	if (extent_lru_slot >= 0) {
 		swapz_u8 extent_mask =
 			engine->read_extent_lru_block_masks[extent_lru_slot];
@@ -2138,8 +2028,7 @@ int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 
 	block_zero_lru_slot = -1;
 	lru_cached_block_zero = 0;
-	if (!single_block_read_mode &&
-	    payload_first == 0U && !(cached_mask & 1U) &&
+	if (payload_first == 0U && !(cached_mask & 1U) &&
 	    engine->read_metadata_cache) {
 		block_zero_lru_slot = swapz_read_metadata_lru_lookup(
 			engine, observed.start_block, observed.extent_blocks);
@@ -2187,9 +2076,8 @@ int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 			engine->read_full_extent_requests++;
 		else if (observed.extent_blocks == 2U && count == 1U)
 			engine->read_two_block_skips++;
-		if (!single_block_read_mode)
-			for (block = start; block < start + count; ++block)
-				cached_mask |= (swapz_u8)(1U << block);
+		for (block = start; block < start + count; ++block)
+			cached_mask |= (swapz_u8)(1U << block);
 	}
 
 	stored = read_scratch + observed.payload_offset;
@@ -2205,8 +2093,7 @@ int swapz_engine_read_page(struct swapz_engine *engine, swapz_u32 logical_page,
 		(swapz_u8)payload_first,
 		(swapz_u8)(payload_last - payload_first + 1U));
 	remaining_coalesced = coalesced_mask & (swapz_u8)~validated_mask;
-	reusable_mask = single_block_read_mode ?
-		0U : cached_mask;
+	reusable_mask = cached_mask;
 	engine->read_cached_start_block = observed.start_block;
 	engine->read_cached_extent_blocks = observed.extent_blocks;
 	engine->read_cached_block_mask = reusable_mask;

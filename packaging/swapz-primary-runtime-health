@@ -921,11 +921,8 @@ observe_runtime()
 			IFS=$old_ifs
 			set +f
 			# Only the complete production table grammar proves a bound mapper.
-			if [ "$#" -ne 12 ] || [ "$1" != 0 ] || [ "$3" != swapz ] ||
-			   ! canonical_unsigned "$2" || [ "$2" = 0 ] ||
-			   [ "$5" != 0 ] || [ "$6" != 64 ] || [ "$7" != 0 ] ||
-			   [ "$8" != 2 ] || [ "$9" != 0 ] || [ "${10}" != 1 ] ||
-			   [ "${11}" != 0 ] || [ "${12}" != 0 ]; then
+			if [ "$#" -ne 4 ] || [ "$1" != 0 ] || [ "$3" != swapz ] ||
+			   ! canonical_unsigned "$2" || [ "$2" = 0 ]; then
 				append_reason failure_reasons mapper_table_invalid
 			else
 				mapper_table_sectors=$2

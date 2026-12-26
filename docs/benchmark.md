@@ -92,10 +92,3 @@ file in response to a result; publish a new protocol. In short:
 - `physical-campaign-evidence.py` records the host before and after and seals the files.
 - Swap-in evidence needs per-round `pswpin`, major faults and READ bytes on both the swap
   device and its disk.
-
-## History plots
-
-`make test_full` refreshes plots for the computer that ran it, in
-`build/history/<architecture>-<host digest>/`. They use PASS reports of that computer
-only and are descriptive. Missing Matplotlib shows `NOT UPDATED` and does not change the
-test result.

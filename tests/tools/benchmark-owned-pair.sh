@@ -11,28 +11,23 @@ if [[ $# -ge 3 && $1 == --validated-source &&
 fi
 if [[ $# == 1 && $1 == --help ]]; then
     echo 'INTERNAL HELPER ONLY: the only official test/benchmark command is make test.'
-    echo 'Internal flags: --run-owned-ram-pair --profile medium --retain-ms 2 --unpaced [exact make-test storage envelope] [--async-prepare] [--submitter-prepare 0|1] [--hand-records 8|16|64] [--read-coalesce 0|1] [--read-ahead 0|1] [--invalidate-cache-on-write-admit 0|1] [--resource-pressure-short] (private Make orchestration; production delta64+DELTA64_SHUF8+LZ4 is fixed on)'
+    echo 'Internal flags: --run-owned-ram-pair --profile medium --unpaced [exact make-test storage envelope] [--async-prepare] [--submitter-prepare 0|1] [--read-coalesce 0|1] [--read-ahead 0|1] [--resource-pressure-short] (private Make orchestration; production delta64+DELTA64_SHUF8+LZ4 is fixed on)'
     exit 0
 fi
-PROFILE=default
-RETAIN_MS=0
-RATE_MODE=paced
-QD=8
-WARMUP_OPS=256
-MEASURE_OPS=1024
-IOPS=500
+PROFILE=medium
+RATE_MODE=unpaced
+QD=32
+WARMUP_OPS=1024
+MEASURE_OPS=16384
+IOPS=0
 ASYNC_PREPARE=0
 SUBMITTER_PREPARE=1
 SUBMITTER_PREPARE_EXPLICIT=0
-HAND_RECORDS=8
-HAND_RECORDS_EXPLICIT=0
 # Required production defaults for every emulated-device pair. Do not pass
 # module overrides: loading defaults and then checking status proves the default.
 DELTA64_RESCUE=1
-DELTA64_LZ4_ACCELERATION=4
 READ_COALESCE=1
 READ_AHEAD=1
-INVALIDATE_CACHE_ON_WRITE_ADMIT=0
 WRITE_ONLY_QD=0
 MIXED_LANES=""
 READ_PCT=25
@@ -76,11 +71,6 @@ if [[ $# -ge 3 && ${@: -2:1} == --shared-plan ]]; then
     SHARED_PLAN="${!#}"
     set -- "${@:1:$(( $# - 2 ))}"
 fi
-PRIVATE_FIXTURE=0
-if [[ $# -gt 1 && ${!#} == --private-fixture ]]; then
-    PRIVATE_FIXTURE=1
-    set -- "${@:1:$(( $# - 1 ))}"
-fi
 # ID36 uses a shorter immutable mixed trace because it qualifies bounded
 # forward progress/correctness under pressure, not throughput promotion.
 if [[ $# -gt 1 && ${!#} == --resource-pressure-short ]]; then
@@ -88,15 +78,9 @@ if [[ $# -gt 1 && ${!#} == --resource-pressure-short ]]; then
     set -- "${@:1:$(( $# - 1 ))}"
 fi
 # Delta64 + DELTA64_SHUF8 + LZ4 is fixed on for emulated-device benchmarks.
-# The module retains debug parameters, but this helper intentionally exposes no
-# selector for rescue state or the qualified second-LZ4 acceleration.
-# Test-only policy controls. They are accepted only from make test's private
-# orchestration and remain read-only module parameters after insertion.
-if [[ $# -ge 3 && ${@: -2:1} == --invalidate-cache-on-write-admit &&
-      ( ${!#} == 0 || ${!#} == 1 ) ]]; then
-    INVALIDATE_CACHE_ON_WRITE_ADMIT="${!#}"
-    set -- "${@:1:$(( $# - 2 ))}"
-fi
+# The module keeps the delta64_rescue parameter, but this helper has no selector
+# for it. The controls below are accepted only from make test's private
+# orchestration and are read-only module parameters after insertion.
 # Tests of one lower-READ mechanism need reads that reach the device. The small
 # benchmark volume fits into the read-ahead copies, so they turn it off.
 if [[ $# -ge 3 && ${@: -2:1} == --read-ahead &&
@@ -109,13 +93,6 @@ fi
 if [[ $# -ge 3 && ${@: -2:1} == --read-coalesce &&
       ( ${!#} == 0 || ${!#} == 1 ) ]]; then
     READ_COALESCE="${!#}"
-    set -- "${@:1:$(( $# - 2 ))}"
-fi
-# Parse the development-only hand selector before the submitter policy.
-if [[ $# -ge 3 && ${@: -2:1} == --hand-records &&
-      ( ${!#} == 8 || ${!#} == 16 || ${!#} == 64 ) ]]; then
-    HAND_RECORDS="${!#}"
-    HAND_RECORDS_EXPLICIT=1
     set -- "${@:1:$(( $# - 2 ))}"
 fi
 # Development-only selector for the existing submitter-context preparation
@@ -182,46 +159,14 @@ if (( NATIVE_REPLAY )) && [[ ! -x build/tests/native/io-replay-native ]]; then
     echo 'BLOCKED: native replay helper missing from the validated build' >&2
     exit 2
 fi
-if [[ $# == 1 && $1 == --run-owned-ram-pair ]]; then
-    :
-elif [[ $# == 3 && $1 == --run-owned-ram-pair &&
-        $2 == --profile && $3 == medium ]]; then
-    PROFILE=medium
-elif [[ $# == 5 && $1 == --run-owned-ram-pair &&
-        $2 == --profile && $3 == medium &&
-        $4 == --retain-ms && $5 == 2 ]]; then
-    PROFILE=medium
-    RETAIN_MS=2
-elif [[ $# == 6 && $1 == --run-owned-ram-pair &&
-        $2 == --profile && $3 == medium &&
-        $4 == --retain-ms && ( $5 == 1 || $5 == 2 ) &&
-        $6 == --unpaced ]]; then
-    # Same alpha.20 source, same immutable unpaced QD32 replay:
-    # isolate 1ms vs 2ms window retention without a new kernel policy.
-    # Only two exact retention values are admitted before provisioning.
-    PROFILE=medium
-    RETAIN_MS="$5"
-    RATE_MODE=unpaced
-    QD=32
-    WARMUP_OPS=1024
-    MEASURE_OPS=16384
-    IOPS=0
-else
+if [[ $# != 4 || $1 != --run-owned-ram-pair || $2 != --profile ||
+      $3 != medium || $4 != --unpaced ]]; then
     echo 'BLOCKED: explicit owned-RAM opt-in and supported profile required' >&2
-    exit 2
-fi
-if (( PRIVATE_FIXTURE )) && [[ -z $SHARED_PLAN ]]; then
-    echo 'BLOCKED: private fixture requires an immutable shared plan' >&2
     exit 2
 fi
 if (( SUBMITTER_PREPARE_EXPLICIT )) &&
    (( !ASYNC_PREPARE || RESOURCE_PRESSURE_SHORT || LINEAR_CALIBRATION )); then
     echo 'BLOCKED: submitter preparation control requires an ordinary async swapz pair' >&2
-    exit 2
-fi
-if (( HAND_RECORDS_EXPLICIT )) &&
-   (( !ASYNC_PREPARE || RESOURCE_PRESSURE_SHORT || LINEAR_CALIBRATION )); then
-    echo 'BLOCKED: hand threshold requires an ordinary async swapz pair' >&2
     exit 2
 fi
 if (( RESOURCE_PRESSURE_SHORT )); then
@@ -454,7 +399,7 @@ SWAPS_ID="$(printf '%s
     fail "cannot parse initial host swap identity"
 SOURCE="$VALIDATED_SOURCE"
 note "SOURCE_HEAD=$SOURCE MODULE_SHA256=$(sha256sum "$MODULE")"
-note "BENCH_PROFILE=$PROFILE RETAIN_MS=$RETAIN_MS ASYNC_PREPARE=$ASYNC_PREPARE SUBMITTER_PREPARE=$SUBMITTER_PREPARE HAND_RECORDS=$HAND_RECORDS DELTA64_RESCUE=$DELTA64_RESCUE DELTA64_LZ4_ACCELERATION=$DELTA64_LZ4_ACCELERATION PARALLEL_READS=1 READ_COALESCE=$READ_COALESCE K1_ALLOW_AFTER_READ_BYPASS=0 INVALIDATE_CACHE_ON_WRITE_ADMIT=$INVALIDATE_CACHE_ON_WRITE_ADMIT LOWER_MBPS=$LOWER_MBPS RATE_MODE=$RATE_MODE COMPLETION_NSEC=$COMPLETION_NSEC IRQMODE=$IRQMODE QD=$QD WARMUP_OPS=$WARMUP_OPS MEASURE_OPS=$MEASURE_OPS OFFERED_IOPS=$IOPS READ_PCT=$READ_PCT WRITE_ONLY=$(( WRITE_ONLY_QD != 0 ))"
+note "BENCH_PROFILE=$PROFILE ASYNC_PREPARE=$ASYNC_PREPARE SUBMITTER_PREPARE=$SUBMITTER_PREPARE DELTA64_RESCUE=$DELTA64_RESCUE READ_COALESCE=$READ_COALESCE LOWER_MBPS=$LOWER_MBPS RATE_MODE=$RATE_MODE COMPLETION_NSEC=$COMPLETION_NSEC IRQMODE=$IRQMODE QD=$QD WARMUP_OPS=$WARMUP_OPS MEASURE_OPS=$MEASURE_OPS OFFERED_IOPS=$IOPS READ_PCT=$READ_PCT WRITE_ONLY=$(( WRITE_ONLY_QD != 0 ))"
 note "RUNNING_KERNEL=$(uname -r)"
 note "HOST_SWAPS_BEFORE:"
 note "$SWAPS"
@@ -756,10 +701,8 @@ if (( !LINEAR_CALIBRATION )); then
 modprobe lz4_compress || fail "kernel LZ4 compressor unavailable"
 insmod "$MODULE" "async_prepare=$ASYNC_PREPARE" \
     "submitter_prepare=$SUBMITTER_PREPARE" \
-    "work_conserving_hand_records=$HAND_RECORDS" \
     "read_coalesce=$READ_COALESCE" \
-    "read_ahead=$READ_AHEAD" \
-    "invalidate_cache_on_write_admit=$INVALIDATE_CACHE_ON_WRITE_ADMIT" ||
+    "read_ahead=$READ_AHEAD" ||
     fail 'swapz module insertion rejected'
 OWN_MODULE=1
 [[ $(< /sys/module/dm_swapz/parameters/read_ahead) == "$( (( READ_AHEAD )) && echo Y || echo N)" ]] ||
@@ -772,12 +715,8 @@ token="$(od -An -N8 -tx1 /dev/urandom | tr -d '[:space:]')"
 DMNAME="swapz-demo-$token"
 DMUUID="SWAPZ-TEST-$token"
 [[ ! -e /dev/mapper/$DMNAME ]] || fail 'DM name collision'
-# 4MiB upper (1024 pages), verify=0, gc_policy=2, lower_bulk=1,
-# both diagnostic fault knobs disabled.
-# The explicit ninth policy field is 0 for default/control trials.
-# Retained unpaced sessions permit --retain-ms 1 OR 2; only the original
-# paced candidate permits 2. Both are pinned above before any setup.
-target_table="0 8192 swapz ${LOWERS[1]} 0 64 0 2 0 1 0 $RETAIN_MS"
+# 4MiB upper (1024 pages), the table that the installed swapz uses.
+target_table="0 8192 swapz ${LOWERS[1]}"
 if (( LINEAR_CALIBRATION )); then
     target_table="0 8192 linear ${DEVS[1]} 0"
     PACKED_READ=0
@@ -807,47 +746,20 @@ check_owned_dm_status() {
     [[ $owned_dm_status =~ $expected_pattern ]] ||
         fail "$failure_message"
 }
-check_owned_dm_status "(^|[[:space:]])retain_ms=$RETAIN_MS([[:space:]]|$)" \
-    'unexpected swapz retained policy after owned DM creation'
-check_owned_dm_status '(^|[[:space:]])lz4_acceleration=1([[:space:]]|$)' \
-    'loaded target ordinary LZ4 policy is not fixed at acceleration 1'
-check_owned_dm_status "(^|[[:space:]])delta64_lz4_acceleration=$DELTA64_LZ4_ACCELERATION([[:space:]]|$)" \
-    'loaded target delta64 second-LZ4 acceleration mismatch'
-check_owned_dm_status '(^|[[:space:]])write_pipeline_depth=1([[:space:]]|$)' \
-    'loaded target lower-WRITE pipeline depth is not fixed at one'
 check_owned_dm_status "(^|[[:space:]])async_prepare=$ASYNC_PREPARE([[:space:]]|$)" \
     'loaded swapz async preparation does not match selected benchmark arm'
 expected_submitter_prepare=$(( ASYNC_PREPARE && SUBMITTER_PREPARE ))
 check_owned_dm_status "(^|[[:space:]])submitter_prepare=$expected_submitter_prepare([[:space:]]|$)" \
     'loaded swapz submitter preparation does not match selected benchmark arm'
-    check_owned_dm_status "(^|[[:space:]])work_conserving_hand_records=$HAND_RECORDS([[:space:]]|$)" \
-    'loaded swapz hand threshold does not match selected benchmark arm'
 check_owned_dm_status "(^|[[:space:]])delta64_rescue=$DELTA64_RESCUE([[:space:]]|$)" \
     'loaded swapz delta64 rescue is not the required production default'
 expected_delta64_workers=$ASYNC_PREPARE
 check_owned_dm_status "(^|[[:space:]])delta64_prepare_workers=$expected_delta64_workers([[:space:]]|$)" \
     'loaded swapz delta64 preparation width does not match selected arm'
-check_owned_dm_status "(^|[[:space:]])guard_inflight_zero_shrink=0([[:space:]]|$)" \
-    'retired ID64 compatibility token must remain zero'
-check_owned_dm_status "(^|[[:space:]])packed_placement=1([[:space:]]|$)" \
-    'loaded swapz packed-placement invariant is not canonical'
-check_owned_dm_status "(^|[[:space:]])logical_open_balance=0([[:space:]]|$)" \
-    'logical-open balance must remain off in placement A/B'
-expected_grouping=1
-expected_coalescing=$READ_COALESCE
-expected_parallel=1
-check_owned_dm_status "(^|[[:space:]])read_grouping_enabled=$expected_grouping([[:space:]]|$)" \
-    'loaded swapz read-grouping gate does not match selected benchmark arm'
-check_owned_dm_status "(^|[[:space:]])read_coalescing_enabled=$expected_coalescing([[:space:]]|$)" \
+check_owned_dm_status "(^|[[:space:]])read_coalescing_enabled=$READ_COALESCE([[:space:]]|$)" \
     'loaded swapz read-coalescing gate does not match selected benchmark arm'
 check_owned_dm_status '(^|[[:space:]])read_coalesce_max_blocks=8([[:space:]]|$)' \
     'loaded swapz READ coalescing cap is not fixed at eight blocks'
-check_owned_dm_status '(^|[[:space:]])k1_allow_after_read_bypass=0([[:space:]]|$)' \
-    'retired K=1 read-bypass override compatibility token is not zero'
-check_owned_dm_status "(^|[[:space:]])invalidate_cache_on_write_admit=$INVALIDATE_CACHE_ON_WRITE_ADMIT([[:space:]]|$)" \
-    'loaded swapz write-admission cache policy does not match selected benchmark arm'
-check_owned_dm_status "(^|[[:space:]])parallel_reads_enabled=$expected_parallel([[:space:]]|$)" \
-    'loaded swapz independent lower-READ fan-out gate does not match selected benchmark arm'
 fi
 dmsetup deps -o devname "$DMNAME" | grep -Fq "${DISKS[1]}" ||
     fail 'owned DM backing dependency mismatch'
@@ -897,16 +809,12 @@ if [[ -n $SHARED_PLAN ]]; then
         fail 'shared immutable replay plan missing or outside owned build root'
     mkdir -p "$SESSION/plan"
     cp -- "$SHARED_PLAN/fixture.json" "$SESSION/fixture.json"
-    # Preserve the original immutable snapshot semantics without letting a
-    # generic copy process read representative bytes outside the privacy gate.
-    private_copy_args=()
-    (( PRIVATE_FIXTURE )) && private_copy_args+=(--private)
     # The copy helper already loads the fixture's privacy metadata. Ask it
     # to classify the snapshotted manifest too, avoiding a second interpreter.
     fixture_class="$(python3 -B tests/runtime/benchmark/private_memory.py copy-fixture \
         --source "$SHARED_PLAN/fixture.bin" \
         --destination "$SESSION/fixture.bin" \
-        --report-all-raw "${private_copy_args[@]}")" ||
+        --report-all-raw)" ||
         fail 'fixture snapshot or content classification failed'
     case "$fixture_class" in
         ALL_RAW_FIXTURE=0) ;;
@@ -919,7 +827,6 @@ if [[ -n $SHARED_PLAN ]]; then
         *) fail 'fixture copy emitted invalid content classification' ;;
     esac
     FIXTURE_PATH="$SESSION/fixture.bin"
-    (( PRIVATE_FIXTURE )) && export SWAPZ_PRIVATE_FIXTURE=1
     cp -- "$plan_dir/trace.jsonl" "$SESSION/plan/trace.jsonl"
     cp -- "$plan_dir/manifest.json" "$SESSION/plan/manifest.json"
     # Cache is optional for legacy and other plans. Never follow a linked

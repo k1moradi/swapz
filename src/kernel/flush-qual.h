@@ -13,7 +13,7 @@
  * measure of hardware NAND operations: blkdev_issue_flush may complete
  * without sending a command on a queue without a write-back cache.
  *
- * fail_nth is a STRICTLY null_blk-only alpha fault-injection knob. A
+ * fail_nth is a STRICTLY null_blk-only fault-injection knob. A
  * synthetic -EIO is returned *before* invoking lower_flush; no successful
  * lower completion is fabricated, and the caller MUST fail the target
  * closed. Injection tests the upper propagation/ordering path; it does

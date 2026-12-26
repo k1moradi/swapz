@@ -366,8 +366,8 @@ static int write_results(const struct replay_context *ctx)
 static int run_native_prefill(int argc, char **argv)
 {
 	struct stat fixture_stat, device_stat;
-	uint64_t values[5];
-	uint64_t logical_pages, stride, offset, fixture_pages;
+	uint64_t values[3];
+	uint64_t logical_pages, fixture_pages;
 	const uint8_t *fixture = MAP_FAILED;
 	uint8_t *read_page = NULL;
 	const char *failure = "arguments";
@@ -376,26 +376,22 @@ static int run_native_prefill(int argc, char **argv)
 	int device_fd, fixture_fd;
 	int error = 0;
 
-	if (argc != 7 || strcmp(argv[1], "prefill") != 0)
+	if (argc != 5 || strcmp(argv[1], "prefill") != 0)
 		return 2;
-	for (index = 2; index < 7; ++index) {
+	for (index = 2; index < 5; ++index) {
 		if (!parse_u64(argv[index], &values[index - 2])) {
 			error = EINVAL;
 			goto out;
 		}
 	}
 	if (values[0] > INT32_MAX || values[1] > INT32_MAX ||
-	    !values[2] || values[2] > INT64_MAX / SWAPZ_REPLAY_PAGE_BYTES ||
-	    !values[3] || values[4] >= values[3] ||
-	    (values[2] - 1) > (UINT64_MAX - values[4]) / values[3]) {
+	    !values[2] || values[2] > INT64_MAX / SWAPZ_REPLAY_PAGE_BYTES) {
 		error = EINVAL;
 		goto out;
 	}
 	device_fd = (int)values[0];
 	fixture_fd = (int)values[1];
 	logical_pages = values[2];
-	stride = values[3];
-	offset = values[4];
 
 	failure = "parent death protection";
 	if (prctl(PR_SET_PDEATHSIG, SIGTERM) != 0 || getppid() == 1) {
@@ -445,7 +441,7 @@ static int run_native_prefill(int argc, char **argv)
 		goto out;
 
 	for (uint64_t page = 0; page < logical_pages; ++page) {
-		const uint64_t fixture_index = (page * stride + offset) % fixture_pages;
+		const uint64_t fixture_index = page % fixture_pages;
 		const uint8_t *expected = fixture +
 			(size_t)fixture_index * SWAPZ_REPLAY_PAGE_BYTES;
 		const off_t page_offset = (off_t)(page * SWAPZ_REPLAY_PAGE_BYTES);
@@ -465,7 +461,7 @@ static int run_native_prefill(int argc, char **argv)
 		goto out;
 	}
 	for (uint64_t page = 0; page < logical_pages; ++page) {
-		const uint64_t fixture_index = (page * stride + offset) % fixture_pages;
+		const uint64_t fixture_index = page % fixture_pages;
 		const uint8_t *expected = fixture +
 			(size_t)fixture_index * SWAPZ_REPLAY_PAGE_BYTES;
 		const off_t page_offset = (off_t)(page * SWAPZ_REPLAY_PAGE_BYTES);
@@ -515,7 +511,7 @@ int main(int argc, char **argv)
 	const char *private_fixture = getenv("SWAPZ_PRIVATE_FIXTURE");
 
 	setvbuf(stdout, NULL, _IOLBF, 0);
-	if (argc == 7 && strcmp(argv[1], "prefill") == 0)
+	if (argc == 5 && strcmp(argv[1], "prefill") == 0)
 		return run_native_prefill(argc, argv);
 	if (argc != 9) {
 		fprintf(stderr,

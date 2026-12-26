@@ -54,6 +54,10 @@ the report `test_results.json` is outside it.
 anything except `test_results.json`, and with a clean flag. A report commit therefore
 does not change the identity of tested artifacts.
 
+`git clone --depth 50` is enough to build, test, publish and install: 3 MB of Git data
+instead of 380 MB. It must reach back to the source of the installed package. `build/` can
+be deleted at any time; the next `make` or test creates it again.
+
 There is no supported range of kernel versions. CI compiles against the newest Ubuntu
 24.04 HWE headers on x86_64 and ARM64. That proves compilation only.
 

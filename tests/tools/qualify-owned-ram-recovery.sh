@@ -49,7 +49,7 @@ check(backend.module() is None, "recovery-control-needs-idle-host")
 swaps_before = resources.swap_identity(Path("/proc/swaps").read_bytes())
 child = subprocess.Popen([
     "bash", "tests/tools/benchmark-owned-pair.sh", "--validated-source", source,
-    "--run-owned-ram-pair", "--profile", "medium", "--retain-ms", "2", "--unpaced",
+    "--run-owned-ram-pair", "--profile", "medium", "--unpaced",
     "--lower-mbps", "10", "--hw-queue-depth", "1", "--completion-nsec", "1000000"],
     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     start_new_session=True)

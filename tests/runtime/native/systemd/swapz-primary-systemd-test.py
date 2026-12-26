@@ -1934,7 +1934,7 @@ class BootVerifierTests(unittest.TestCase):
                 #!/bin/sh
                 case "$1" in
                 info) printf '%s\\n' "${MOCK_DM_UUID:-SWAPZ-PRIMARY-0123456789abcdef0123456789abcdef}" ;;
-                table) printf '%s\\n' "${MOCK_DM_TABLE:-0 216641536 swapz 8:1 0 64 0 2 0 1 0 0}" ;;
+                table) printf '%s\\n' "${MOCK_DM_TABLE:-0 216641536 swapz 8:1}" ;;
                 status)
                     if [ "$MOCK_DM_STATUS_OVERRIDE_SET" = 1 ]; then
                         printf '%s\\n' "$MOCK_DM_STATUS_OVERRIDE"
@@ -3077,7 +3077,7 @@ class BootVerifierTests(unittest.TestCase):
         self.arm_then_reboot()
         env = self.env.copy()
         # Exact retired zero-COW-headroom maximum must never pass boot verification.
-        env["MOCK_DM_TABLE"] = "0 216643584 swapz 8:1 0 64 0 2 0 1 0 0"
+        env["MOCK_DM_TABLE"] = "0 216643584 swapz 8:1"
         observed = self.run_verifier("observe", env=env)
         self.assertEqual(observed.returncode, 1, observed.stderr)
         self.assertIn("COLD_BOOT_OBSERVATION=FAIL", observed.stdout)
@@ -3154,7 +3154,7 @@ class BootVerifierTests(unittest.TestCase):
     def test_oversized_mapper_length_produces_persistent_fail(self) -> None:
         self.arm_then_reboot()
         env = self.env.copy()
-        env["MOCK_DM_TABLE"] = "0 999999999999999999999999 swapz 8:1 0 64 0 2 0 1 0 0"
+        env["MOCK_DM_TABLE"] = "0 999999999999999999999999 swapz 8:1"
         observed = self.run_verifier("observe", env=env)
         self.assertEqual(observed.returncode, 1, observed.stderr)
         report = (self.report / f"report-{BOOT_B}.env").read_text(encoding="utf-8")
@@ -3163,7 +3163,7 @@ class BootVerifierTests(unittest.TestCase):
     def test_multiline_dm_table_cannot_inject_report_fields(self) -> None:
         self.arm_then_reboot()
         env = self.env.copy()
-        env["MOCK_DM_TABLE"] = "0 216641536 swapz 8:1 0 64 0 2 0 1 0 0\nstatus=PASS"
+        env["MOCK_DM_TABLE"] = "0 216641536 swapz 8:1\nstatus=PASS"
         observed = self.run_verifier("observe", env=env)
         self.assertEqual(observed.returncode, 1, observed.stderr)
         report = (self.report / f"report-{BOOT_B}.env").read_text(encoding="utf-8")
@@ -3937,7 +3937,7 @@ class BootVerifierTests(unittest.TestCase):
         scenarios = (
             ({"MOCK_DM_UUID": "SWAPZ-PRIMARY-" + "f" * 32},
              1, "mapper_uuid_not_bound_to_active_run"),
-            ({"MOCK_DM_TABLE": "0 216641536 swapz 8:9 0 64 0 2 0 1 0 0"},
+            ({"MOCK_DM_TABLE": "0 216641536 swapz 8:9"},
              1, "mapper_backing_identity_mismatch"),
             ({"MOCK_DM_STATUS_OVERRIDE_SET": "1",
               "MOCK_DM_STATUS_OVERRIDE": ""},
@@ -4143,8 +4143,8 @@ class KernelAdmissionTests(unittest.TestCase):
         self.assertEqual(self.calls("make"), ["make"])
         self.assertEqual(len(self.calls("oracle")), 9)
         self.assertEqual(self.calls("create"), [
-            "create 0 32768 swapz 250:0 0 64 1 2 0 1 0",
-            "create 0 32768 swapz 250:0 0 64 0 2 0 1 0 2"])
+            "create 0 32768 swapz 250:0",
+            "create 0 32768 swapz 250:0"])
         self.assert_host_clean()
         module = self.release / "dm-swapz.ko"
         record = self.release / "adopted.env"
@@ -4448,7 +4448,7 @@ class RuntimeHealthTests(unittest.TestCase):
                     fi
                     exit "${MOCK_DM_INFO_EXIT_CODE:-0}"
                     ;;
-                table) printf '0 216641536 swapz 8:1 0 64 0 2 0 1 0 0\n'; exit "${MOCK_DM_TABLE_EXIT_CODE:-0}" ;;
+                table) printf '0 216641536 swapz 8:1\n'; exit "${MOCK_DM_TABLE_EXIT_CODE:-0}" ;;
                 status)
                     [ -z "${MOCK_DM_STATUS_STARTED:-}" ] || : > "$MOCK_DM_STATUS_STARTED"
                     if [ "${MOCK_DM_STATUS_SLEEP:-0}" != 0 ]; then sleep "$MOCK_DM_STATUS_SLEEP"; fi
@@ -5753,15 +5753,15 @@ class RuntimeHealthTests(unittest.TestCase):
         env = self.env.copy()
         env["MOCK_DM_STATUS"] = valid_status
         for malformed in (
-            "0 216641536 swapz 8:1 0 64 0 2 0 1 0 0 extra",
-            "0 216641536 swapz 8:1 0 64 0 2 0 1 0 1",
+            "0 216641536 swapz 8:1 extra",
+            "0 216641536 swapz 8:1 0 0 0 1",
         ):
             with self.subTest(table=malformed):
                 env["MOCK_DM_TABLE"] = malformed
                 observed = self.run_helper("once", env)
                 self.assertEqual(observed.returncode, 1, observed.stderr)
                 self.assertIn("mapper_table_invalid", observed.stderr)
-        env["MOCK_DM_TABLE"] = "0 216641536 swapz 8:1 0 64 0 2 0 1 0 0"
+        env["MOCK_DM_TABLE"] = "0 216641536 swapz 8:1"
         env["MOCK_DM_STATUS"] = valid_status.replace(
             "0 216641536 swapz", "0 216641528 swapz", 1
         )

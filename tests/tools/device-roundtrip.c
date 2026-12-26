@@ -37,6 +37,7 @@ enum {
 	GC_RECOVERY_LOGICAL_PAGES = 512,
 	GC_RECOVERY_FOREGROUND_WRITES = 768,
 	GC_RECOVERY_FAULT_WRITE = 769,
+	GC_RECOVERY_REFILL_ROUNDS = 2,
 	MAX_CAPACITY_LOGICAL_PAGES = 3727616U,
 	/* The largest logical size that the 64 MiB test device admits. */
 	FULL_DEVICE_PAGES = 14336,
@@ -752,7 +753,8 @@ static unsigned int gc_expected_round(unsigned int page,
  * Three foreground segments are filled with RAW pages. Closed segments 0 and 1
  * retain exactly 255 authoritative survivors each; open segment 2 is forbidden
  * as a victim. The mapper injects lower WRITE #769, which is therefore the
- * first GC relocation write.
+ * first GC relocation write. It loses a whole batch of the destination, so the
+ * survivors no longer fit and recovery has to claim the second reserve segment.
  */
 static int gc_roll_forward_fault_recovery(int fd, unsigned char *buf,
 					  unsigned char *expected)
@@ -831,6 +833,15 @@ static int gc_roll_forward_fault_recovery(int fd, unsigned char *buf,
 	if (count != PAGE) {
 		fprintf(stderr, "FAIL: GC recovery did not regain foreground progress\n");
 		return -1;
+	}
+	/* Rewrite everything with the same content. Whole segments die then, and
+	 * the allocator turns the first one back into the missing reserve. */
+	for (round = 0U; round < GC_RECOVERY_REFILL_ROUNDS; ++round) {
+		for (page = 0; page <= hot_page; ++page) {
+			raw_pattern(buf, page, page == hot_page ? trigger_round : 0U);
+			if (transfer(fd, buf, page, 1))
+				return -1;
+		}
 	}
 	if (fsync(fd)) {
 		fprintf(stderr, "FAIL: GC recovery fsync errno=%d\n", errno);
@@ -1240,8 +1251,7 @@ int main(int argc, char **argv)
 			return 2;
 		}
 		private_mode = 1;
-		/* Deliberately omit O_SYNC here: the lifecycle writer must be
-		 * eligible for retention rather than closing through FUA. */
+		/* Omit O_SYNC: FUA would close every window after one page. */
 		open_flags &= ~O_SYNC;
 	}
 	if (posix_memalign((void **)&buf, PAGE, PAGE * 2) ||

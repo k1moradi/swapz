@@ -47,9 +47,9 @@ Options:
 | `REPEAT=n` | Paired repeats (default 3) |
 | `RESUME=1` | Reuse a native/replay PASS whose inputs, host, compiler and artifacts match exactly. Build, preflight and benchmarks always rerun |
 | `MIXED_OPS=65536` | Longer mixed traces |
-| `HAND_RECORDS=8\|16\|64` | Early-hand width for development |
 | `SUBMITTER_PREPARE=0` | Turn off submitter preparation |
-| `CONTENT=representative ANON_PAGE_SAMPLE=<file>` | Use 128 to 8192 concatenated real pages supplied by the owner. The sample is private and never committed |
+| `CONTENT=medium\|balanced\|entropy` | Compressibility of the synthetic pages |
+| `CALIBRATION=linear` | Measure a plain Device Mapper target instead of swapz |
 | `HOST_LOAD_PROFILE=<label>` | Label the host load; changes no gate |
 
 `make test RESUME=1` is also development-only and always ends INCOMPLETE.
@@ -196,15 +196,14 @@ These run in the native target (`tests/suites/Makefile`).
 - **RAM extents and reads:** malformed geometry returns `-ESTALE` without lower I/O;
   a wrong CRC returns `-EBADMSG`; the caller's buffer never changes on failure.
 - **Mapping:** randomized authority against a model; transaction publication;
-  allocator admission; dead segments, with and without shared proofs in every random
+  dead segments, with and without shared proofs in every random
   sequence; the map in chunks against the flat one after every step of a random sequence,
   including refused memory; zero and RAW writes; multi-page DISCARD that
   is all or nothing, including pages that cross a segment or exceed capacity.
 - **GC:** cost accounting, rotation, the size and repayment of the GC reserve, high
-  occupancy, forbidden victims, recovery
-  policy, and scan scaling up to 27,080,192 logical pages. Failed and short
-  relocations must leave every counter unchanged.
-- **I/O:** window policy over all inputs, preparation slots and their lifetime,
+  occupancy, forbidden victims and recovery policy. Failed and short relocations must leave
+  every counter unchanged.
+- **I/O:** window policy, preparation slots and their lifetime,
   flush ordering, lower-write aggregation, lane-gap arithmetic and codec errors that
   race a RAW selection.
 - **Userspace:** `swapzctl` status parsing and views, primary policy, the mount
@@ -229,10 +228,12 @@ before and after.
   all delta64 encodings, compound pages and RAW fan-out reads.
 - **Faults:** injected READ, WRITE, FLUSH and codec errors must reach the caller as
   the exact errno from a direct system call. Counters alone are not proof.
-- **Lifecycle:** suspend, resume and teardown with work in every stage.
+- **Lifecycle:** eight times suspend and resume while a parallel writer runs, then every page
+  must be right. Teardown with work in every stage.
 - **GC:** repeated eviction under pressure with at least two rotations, real lower
   I/O and full verification. Also overwrite and discard shared extents at the real
-  16 GiB geometry.
+  16 GiB geometry. A failed GC write must continue in a second reserve segment, and later
+  dead segments must repay the reserve.
 - **Full device:** the largest admitted size with every page in use and incompressible,
   then five overwrites per page from 64 writers, compressible ones only in the second
   half. No WRITE may be refused, every page must read back exactly, and GC may move at
@@ -251,10 +252,12 @@ before and after.
   Its copies are single heap pages under AddressSanitizer: let allocations fail at any page,
   let time pass and keep the owner busy, and require that idle copies go back, copies in use
   stay, and the release work waits exactly as long as there is something to release.
-  The READ fan-out check and the coalescing comparisons turn it off, because their volume
+  The READ fan-out check and the coalescing comparison turn it off, because their volume
   fits into its copies and no read would reach the device.
 - **Map scans:** at the 16 GiB geometry each scan must serve at least eight opened
   segments.
+- Loaded tests use the settings of production. Only fault numbers and, in one comparison at a
+  time, one module parameter may differ.
 - A new field in the target's status changes the count in `quiet-lower-io.sh` and its
   test. The count is exact on purpose: a truncated or reordered status must not pass.
 - Counters are read only when the target is idle. The sampler requires the complete

@@ -53,10 +53,10 @@ static inline int swapz_authority_capacity_window(
 }
 
 /*
- * Experimental worker-owned volatile mapping authority. Caller provisions
- * all arrays. It does NOT implement physical recycling or GC. On failure,
- * an allocated extent is permanently abandoned: NEVER reuse a possibly
- * partially written location before a separately verified reclaim path.
+ * Volatile mapping authority, owned by the ordered worker. The caller
+ * provisions all arrays. After a failure an allocated extent stays abandoned:
+ * NEVER reuse a possibly partially written location before its segment is
+ * proven dead.
  */
 struct swapz_map {
 	swapz_u32 start_block;
@@ -603,13 +603,6 @@ int swapz_batch_pause(struct swapz_authority *authority, const struct swapz_tx *
  * transaction identity before lower submission. */
 int swapz_batch_pause_run(struct swapz_authority *authority,
 			 const struct swapz_tx *tx, swapz_u8 raw);
-/*
- * Drop only the newest paused snapshot before any replay has started.
- * This is the fail-closed rollback primitive for a second prepared lower run:
- * older snapshots remain pending and authoritative mappings stay unchanged.
- */
-int swapz_batch_abort_tail(struct swapz_authority *authority,
-			  const struct swapz_tx *tx);
 /* Authenticate the entire oldest paused lower run before ANY replay or map
  * publication. On mismatch, leave every reservation pending/quarantined;
  * the ordered caller must fail the run, never retry it as newly available. */

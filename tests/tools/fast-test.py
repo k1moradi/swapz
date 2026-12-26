@@ -24,7 +24,6 @@ import shlex
 import shutil
 import stat
 import statistics
-import struct
 import subprocess
 import sys
 import tempfile
@@ -32,9 +31,6 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# Shared page protection also covers the Python fixture/stripe preparation heap.
-sys.path.insert(0, str(ROOT / "tests/runtime/benchmark"))
-import private_memory  # noqa: E402
 # Reuse the measured replay's counter parsing/reset checks; no polling worker.
 HOST_CPU = runpy.run_path(str(ROOT / "tests/runtime/benchmark/io-replay.py"))
 OUT_DIR = ROOT / "build/tests/fast-test"
@@ -44,15 +40,12 @@ RESUME_SCHEMA = "swapz-fast-test-resume"
 RESUME_STATE_MAX_BYTES = 1024 * 1024
 RESUME_INPUT_PATHS = (
     "Makefile", "src/kernel", "tests/suites", "tests/runtime/benchmark",
-    "tests/runtime/native/io", "tests/runtime/native/codec/anon-page-analyzer.c",
-    "tests/runtime/native/codec/anon-page-analyzer-test.py",
+    "tests/runtime/native/io",
     "tests/tools/fast-test.py",
 )
 PAIR = "tests/tools/benchmark-owned-pair.sh"
-STRIPED_PAIR = "tests/tools/benchmark-striped-owned.sh"
 PREFLIGHT = "tests/tools/loaded-preflight.sh"
-COMMON = ["--run-owned-ram-pair", "--profile", "medium", "--retain-ms", "2",
-          "--unpaced"]
+COMMON = ["--run-owned-ram-pair", "--profile", "medium", "--unpaced"]
 # Exact device models from tests/tools/test-loaded.sh, in the bounded suffix
 # order that benchmark-owned-pair.sh peels from the tail.
 MODELS = {
@@ -71,16 +64,10 @@ MODELS = {
 }
 CONTENT_WEIGHTS = {"medium": "medium=100", "entropy": "entropy=100",
                    "balanced": "medium=50,entropy=50"}
-CONTENT_PROFILES = (*CONTENT_WEIGHTS, "representative")
-ANON_PAGE_ANALYZER = ROOT / "build/tests/native/anon-page-analyzer"
-REPRESENTATIVE_PAGE_LIMIT = 8192
 DEFAULT_SCENARIOS = (
     "sata-mixed", "nvme4-mixed", "nvme5-mixed",
     "fast-mixed", "fast-w4", "fast-w8",
 )
-STRIPED_MODELS = ("nvme5", "sata")
-DEFAULT_STRIPE_COUNTS = (1, 2, 4)
-STRIPED_WRITE_QDS = (4, 8)
 MIXED_MEASURE_OPS = (16384, 65536)
 
 
@@ -154,18 +141,8 @@ def reject_raw_drift(rows):
             validity["reasons"].append(f"raw repeat spread {spread:.1%}")
 
 
-def striped_scenario(name):
-    model, _, kind = name.partition("-")
-    if kind == "stripes" and model in STRIPED_MODELS:
-        return model, "mixed"
-    if model == "fast" and kind in ("stripes-w4", "stripes-w8"):
-        return model, "write-q" + kind[-1]
-    return None
-
-
 def scenario_arguments(name, plan, calibration=False,
-                       candidate_first=False, submitter_prepare=1,
-                       hand_records=8, private_fixture=False):
+                       candidate_first=False, submitter_prepare=1):
     model, _, kind = name.partition("-")
     if model not in MODELS or not kind:
         raise ValueError(f"unknown scenario {name!r}")
@@ -179,10 +156,6 @@ def scenario_arguments(name, plan, calibration=False,
     arguments.append("--async-prepare")
     if not submitter_prepare:
         arguments += ["--submitter-prepare", "0"]
-    if hand_records != 8:
-        arguments += ["--hand-records", str(hand_records)]
-    if private_fixture:
-        arguments.append("--private-fixture")
     arguments += ["--shared-plan", str(plan)]
     if calibration:
         arguments.append("--linear-calibration")
@@ -453,8 +426,7 @@ def resume_host_fingerprint():
         for name in ("CFLAGS", "CPPFLAGS", "LDFLAGS", "OBJDUMP",
                      "SANITIZE", "THREAD_SANITIZE", "LD_LIBRARY_PATH",
                      "LD_PRELOAD", "PYTHONPATH", "ASAN_OPTIONS",
-                     "UBSAN_OPTIONS", "LSAN_OPTIONS", "TSAN_OPTIONS",
-                     "SWAPZ_PRIVATE_FIXTURE")
+                     "UBSAN_OPTIONS", "LSAN_OPTIONS", "TSAN_OPTIONS")
     }
     return {
         "architecture": uname.machine,
@@ -474,7 +446,7 @@ def _native_artifact_paths():
     names = (
         "io-replay-native", "flush-ordering", "lower-write-aggregation",
         "window-policy", "preparation-slots", "preparation-codec-result",
-        "preparation-publication-lifetime", "lane-gap", "anon-page-analyzer",
+        "preparation-publication-lifetime", "lane-gap",
     )
     paths = [ROOT / "build/tests/native" / name for name in names]
     paths.append(ROOT / "build/tests/native/predictor-core.o")
@@ -558,114 +530,17 @@ def build():
 def build_native_checks():
     jobs = f"-j{max(1, min(os.cpu_count() or 1, 16))}"
     run(["make", jobs, "--no-print-directory", "-C", "tests/suites",
-         "test-replay-helper", "test-lower-io", "test-anon-page-analyzer"],
+         "test-replay-helper", "test-lower-io"],
         stdout=subprocess.DEVNULL)
     run([sys.executable, "-B", "tests/runtime/benchmark/io-replay-test.py"],
         stdout=subprocess.DEVNULL)
 
 
-def prepare_representative_fixture(plan, sample_path):
-    if not sample_path:
-        raise ValueError("representative content requires an owner-supplied page sample")
-    # Python bytes, hashes and striped plans are protected before any page read.
-    private_memory.protect_private_memory()
-    # Child replays detect fixture.json themselves; never leak a global
-    # representative-content marker into unrelated synthetic scenarios.
-
-    flags = (os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) |
-             getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    try:
-        source_fd = os.open(os.fspath(sample_path), flags)
-    except OSError:
-        raise ValueError("cannot open representative page sample safely") from None
-
-    fixture_path = plan / "fixture.bin"
-    output_fd = -1
-    try:
-        with os.fdopen(source_fd, "rb") as source:
-            source_fd = -1
-            before = os.fstat(source.fileno())
-            if not stat.S_ISREG(before.st_mode):
-                raise ValueError("representative page sample must be a regular file")
-            if before.st_size % 4096:
-                raise ValueError("representative page sample has a partial 4 KiB page")
-            page_count = before.st_size // 4096
-            if not 128 <= page_count <= REPRESENTATIVE_PAGE_LIMIT:
-                raise ValueError("representative page sample must contain 128..8192 pages")
-
-            output_flags = (os.O_WRONLY | os.O_CREAT | os.O_EXCL |
-                            getattr(os, "O_CLOEXEC", 0) |
-                            getattr(os, "O_NOFOLLOW", 0))
-            output_fd = os.open(fixture_path, output_flags, 0o600)
-            os.fchmod(output_fd, 0o600)
-            digest = hashlib.sha256()
-            remaining = before.st_size
-            with os.fdopen(output_fd, "wb") as destination:
-                output_fd = -1
-                while remaining:
-                    chunk = source.read(min(1024 * 1024, remaining))
-                    if not chunk:
-                        raise ValueError("representative page sample changed while copying")
-                    destination.write(chunk)
-                    digest.update(chunk)
-                    remaining -= len(chunk)
-                if source.read(1):
-                    raise ValueError("representative page sample changed while copying")
-                after = os.fstat(source.fileno())
-                before_identity = (before.st_dev, before.st_ino, before.st_size,
-                                   before.st_mtime_ns, before.st_ctime_ns)
-                after_identity = (after.st_dev, after.st_ino, after.st_size,
-                                  after.st_mtime_ns, after.st_ctime_ns)
-                if before_identity != after_identity:
-                    raise ValueError("representative page sample changed while copying")
-                destination.flush()
-                os.fsync(destination.fileno())
-
-        with fixture_path.open("rb") as sample_stream:
-            analyzed = subprocess.run(
-                [str(ANON_PAGE_ANALYZER)], stdin=sample_stream,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
-        if analyzed.returncode:
-            raise ValueError("representative page analyzer rejected the sample")
-        analysis = json.loads(analyzed.stdout)
-        if (analysis.get("schema") != "swapz-anon-page-analysis-v1" or
-                analysis.get("pages") != page_count or
-                analysis.get("page_bytes") != 4096):
-            raise ValueError("representative page analyzer returned invalid aggregates")
-
-        lz4 = analysis["lz4"]
-        return {
-            "definition": "owner-supplied anonymous pages; offline analysis; no swapon",
-            "content_profile": "representative",
-            "pages": page_count,
-            "page_bytes": 4096,
-            "profile_pages": {"representative": page_count},
-            "raw_pages": lz4["raw_pages"],
-            "raw_page_bytes": lz4["raw_pages"] * 4096,
-            "lz4_size_buckets": lz4["size_buckets"],
-            "lz4_accepted_payload_bytes": lz4["payload_bytes"],
-            "fixture_sha256": digest.hexdigest(),
-            "offline_page_analysis": analysis,
-        }
-    except OSError:
-        raise ValueError("cannot prepare representative page sample safely") from None
-    finally:
-        if source_fd >= 0:
-            os.close(source_fd)
-        if output_fd >= 0:
-            os.close(output_fd)
-
-
-def prepare_plan(content="medium", need_stripes=False, striped_write_qds=(),
-                 mixed_ops=16384, sample_path=None, *, plan_parent=None):
+def prepare_plan(content="medium", mixed_ops=16384, *, plan_parent=None):
     if mixed_ops not in MIXED_MEASURE_OPS:
         raise ValueError("MIXED_OPS must be 16384 or 65536")
-    if content not in CONTENT_PROFILES:
+    if content not in CONTENT_WEIGHTS:
         raise ValueError("unsupported benchmark content profile")
-    if content == "representative" and not sample_path:
-        raise ValueError("representative content requires an owner-supplied page sample")
-    if content != "representative" and sample_path:
-        raise ValueError("an anonymous page sample requires CONTENT=representative")
     if plan_parent is None:
         # Owner/development callers retain the original output location.
         plan_parent = ROOT / "build/tests"
@@ -686,15 +561,9 @@ def prepare_plan(content="medium", need_stripes=False, striped_write_qds=(),
                   "--logical-pages", "1024", "--writer-pages", "256",
                   "--reader-start", "512", "--reader-pages", "256"]
         quiet = {"stdout": subprocess.DEVNULL}
-        if content == "representative":
-            fixture = prepare_representative_fixture(plan, sample_path)
-            (plan / "fixture.json").write_text(
-                json.dumps(fixture, indent=2, sort_keys=True) + "\n")
-        else:
-            weights = CONTENT_WEIGHTS[content]
-            run(["python3", "-B", "tests/runtime/benchmark/anon-page-fixture.py",
-                 "--output-prefix", str(plan / "fixture"), "--pages", "128",
-                 "--seed", "0x51a0a9", "--weights", weights], **quiet)
+        run(["python3", "-B", "tests/runtime/benchmark/anon-page-fixture.py",
+             "--output-prefix", str(plan / "fixture"), "--pages", "128",
+             "--seed", "0x51a0a9", "--weights", CONTENT_WEIGHTS[content]], **quiet)
         run([*replay, "--output-dir", str(plan / "plan"), "--qd", "32",
              "--read-pct", "25", "--warmup-ops", "1024", "--measure-ops",
              str(mixed_ops), "--iops", "0"], **quiet)
@@ -703,18 +572,6 @@ def prepare_plan(content="medium", need_stripes=False, striped_write_qds=(),
                  "--qd", "32", "--read-pct", "25", "--warmup-ops", "1024",
                  "--measure-ops", str(mixed_ops), "--iops", "0",
                  "--mixed-lanes", mode], **quiet)
-        if need_stripes:
-            run([*replay, "--output-dir", str(plan / "plan-striped-base"),
-                 "--qd", "32", "--read-pct", "25", "--warmup-ops", "1024",
-                 "--measure-ops", "16384", "--iops", "0", "--mixed-lanes",
-                 "persistent", "--stripe-partitionable"], **quiet)
-        for qd in striped_write_qds:
-            if qd not in STRIPED_WRITE_QDS:
-                raise ValueError("striped WRITE QD must be 4 or 8")
-            run([*replay, "--output-dir", str(plan / f"plan-striped-write-qd{qd}"),
-                 "--qd", str(qd), "--read-pct", "0", "--warmup-ops", "256",
-                 "--measure-ops", "4096", "--iops", "0", "--sustained-write",
-                 "--stripe-partitionable"], **quiet)
         for qd in (1, 4, 8, 32):
             run([*replay, "--output-dir", str(plan / f"plan-write-qd{qd}"),
                  "--qd", str(qd), "--read-pct", "0", "--warmup-ops", "256",
@@ -724,258 +581,6 @@ def prepare_plan(content="medium", need_stripes=False, striped_write_qds=(),
     except BaseException:
         shutil.rmtree(plan, ignore_errors=True)
         raise
-
-
-
-
-def hash_fixture_page_map(fixture_pages, page_indices):
-    """Hash page contents in map order without another full logical buffer."""
-    digest = hashlib.sha256()
-    for page_index in page_indices:
-        digest.update(fixture_pages[page_index])
-    return digest.hexdigest()
-
-
-def prepare_striped_plans(plan, stripe_counts, workload="mixed"):
-    """Split a lane-owned immutable trace, conserving every original I/O."""
-    if workload == "mixed":
-        base_dir = plan / "plan-striped-base"
-        stripe_prefix = "striped"
-        expected_mode = "persistent-mixed"
-        expected_qd = 32
-    elif workload in ("write-q4", "write-q8"):
-        expected_qd = int(workload[-1])
-        base_dir = plan / f"plan-striped-write-qd{expected_qd}"
-        stripe_prefix = f"striped-{workload}"
-        expected_mode = "persistent-write"
-    else:
-        raise ValueError("unsupported striped workload")
-    manifest = json.loads((base_dir / "manifest.json").read_text())
-    rows = [json.loads(line) for line in
-            (base_dir / "trace.jsonl").read_text().splitlines()]
-    fixture_bytes = (plan / "fixture.bin").read_bytes()
-    page_bytes = manifest["page_bytes"]
-    fixture_pages = [
-        fixture_bytes[offset:offset + page_bytes]
-        for offset in range(0, len(fixture_bytes), page_bytes)
-    ]
-    if (manifest.get("replay_mode") != expected_mode or
-            not manifest.get("stripe_partitionable") or
-            manifest.get("qd") != expected_qd or
-            any(row.get("lane") != row["page"] % expected_qd for row in rows) or
-            (expected_mode == "persistent-write" and
-             (manifest.get("read_pct") != 0 or
-              any(row["op"] != "W" for row in rows)))):
-        raise ValueError("striped base plan is not page/lane partitionable")
-
-    for stripe_count in stripe_counts:
-        if stripe_count not in DEFAULT_STRIPE_COUNTS or expected_qd % stripe_count:
-            raise ValueError("stripe count must be one of 1,2,4")
-        stripe_root = plan / f"{stripe_prefix}-{stripe_count}"
-        stripe_root.mkdir()
-        local_qd = manifest["qd"] // stripe_count
-        logical_pages = manifest["logical_pages"] // stripe_count
-        writer_pages = manifest["writer_pages"] // stripe_count
-        reader_start = manifest["reader_start"] // stripe_count
-        reader_pages = manifest["reader_pages"] // stripe_count
-        for stripe_index in range(stripe_count):
-            output = stripe_root / f"stripe-{stripe_index}"
-            output.mkdir()
-            transformed = []
-            initial = [
-                (page * stripe_count + stripe_index) % len(fixture_pages)
-                for page in range(logical_pages)
-            ]
-            latest = list(initial)
-            write_hash = hashlib.sha256()
-            for local_seq, original in enumerate(
-                    row for row in rows if row["lane"] % stripe_count == stripe_index):
-                if original["page"] % stripe_count != stripe_index:
-                    raise ValueError("stripeable base event escaped page partition")
-                row = dict(original)
-                row["seq"] = local_seq
-                row["wave"] = local_seq // local_qd
-                row["lane"] = original["lane"] // stripe_count
-                row["page"] = original["page"] // stripe_count
-                if row["op"] == "R" and row["fixture"] != latest[row["page"]]:
-                    raise ValueError("striped READ no longer matches deterministic prefill")
-                if row["op"] == "W":
-                    write_hash.update(struct.pack(
-                        "<QII", row["seq"], row["page"], row["fixture"]))
-                    write_hash.update(fixture_pages[row["fixture"]])
-                    latest[row["page"]] = row["fixture"]
-                transformed.append(row)
-            trace_bytes = "".join(
-                json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n"
-                for row in transformed).encode()
-            (output / "trace.jsonl").write_bytes(trace_bytes)
-            prefill_hash = hash_fixture_page_map(fixture_pages, initial)
-            post_hash = hash_fixture_page_map(fixture_pages, latest)
-            child = dict(manifest)
-            child.update({
-                "logical_pages": logical_pages,
-                "writer_pages": writer_pages,
-                "reader_start": reader_start,
-                "reader_pages": reader_pages,
-                "qd": local_qd,
-                "warmup_ops": manifest["warmup_ops"] // stripe_count,
-                "measure_ops": manifest["measure_ops"] // stripe_count,
-                "trace_sha256": HOST_CPU["sha"](trace_bytes),
-                "prefill_sha256": prefill_hash,
-                "expected_post_sha256": post_hash,
-                "write_payload_stream_sha256": write_hash.hexdigest(),
-                "prefill_fixture_stride": stripe_count,
-                "prefill_fixture_offset": stripe_index,
-                "stripe_count": stripe_count,
-                "stripe_index": stripe_index,
-                "parent_trace_sha256": manifest["trace_sha256"],
-                "workload_opportunity": HOST_CPU["workload_opportunity"](
-                    transformed, fixture_pages, logical_pages, initial),
-                "algorithm": (
-                    "exact modulo-N partition of one persistent page/lane-owned "
-                    f"{workload} trace; aggregate QD and operation count conserved"),
-            })
-            (output / "manifest.json").write_text(
-                json.dumps(child, indent=2, sort_keys=True) + "\n")
-            checked, final_map = HOST_CPU["check_plan"](
-                output / "trace.jsonl", child, len(fixture_pages))
-            if checked != transformed or final_map != latest:
-                raise ValueError("striped plan failed byte-exact reconstruction")
-
-
-def prepare_striped_workload_plans(plan, stripe_counts, striped_specs):
-    """Build one shared trace split per selected workload, not per model."""
-    try:
-        workloads = dict.fromkeys(workload for _, workload in striped_specs)
-        for workload in workloads:
-            prepare_striped_plans(plan, stripe_counts, workload)
-    except BaseException:
-        # The caller owns this fresh temporary plan; do not leave a partial
-        # directory that can confuse later development runs after setup fails.
-        shutil.rmtree(plan, ignore_errors=True)
-        raise
-
-
-def parse_stripe_counts(value):
-    try:
-        counts = tuple(int(item) for item in re.split(r"[,\s]+", value) if item)
-    except ValueError as error:
-        raise ValueError("STRIPE_COUNTS must contain only 1,2,4") from error
-    if (not counts or len(set(counts)) != len(counts) or
-            any(count not in DEFAULT_STRIPE_COUNTS for count in counts)):
-        raise ValueError("STRIPE_COUNTS must be a unique subset of 1,2,4")
-    return counts
-
-
-def parse_striped_pair(output):
-    matches = []
-    for line in output.splitlines():
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            record = json.loads(line)
-        except ValueError:
-            continue
-        if record.get("experiment") == "multi-target-stripes":
-            matches.append(record)
-    if len(matches) != 1:
-        raise ValueError("striped helper did not emit exactly one result")
-    return matches[0]
-
-
-def summarize_striped(label, pair, seconds):
-    off, swapz = pair["arms"]["off"], pair["arms"]["swapz"]
-    return {
-        "scenario": label,
-        "model": pair["model"],
-        "workload": pair["workload"],
-        "offered_qd": pair["aggregate_model"]["offered_qd"],
-        "stripes": pair["stripes"],
-        "pair_s": seconds,
-        "replay_order": pair["order"],
-        "raw_w": off["throughput_mbps"]["logical_write_mbps"],
-        "swapz_w": swapz["throughput_mbps"]["logical_write_mbps"],
-        "raw_r": off["throughput_mbps"]["logical_read_mbps"],
-        "swapz_r": swapz["throughput_mbps"]["logical_read_mbps"],
-        "raw_lw_bytes": off["lower_io"]["lower_write_bytes"],
-        "swapz_lw_bytes": swapz["lower_io"]["lower_write_bytes"],
-        "raw_lw_reqs": off["lower_io"]["lower_write_requests"],
-        "swapz_lw_reqs": swapz["lower_io"]["lower_write_requests"],
-        "raw_r_p99": (off["read_p99_ns"] / 1e6
-                      if off.get("read_p99_ns") is not None else None),
-        "swapz_r_p99": (swapz["read_p99_ns"] / 1e6
-                        if swapz.get("read_p99_ns") is not None else None),
-        "raw_w_p99": (off.get("write_p99_ns") or 0) / 1e6,
-        "swapz_w_p99": (swapz.get("write_p99_ns") or 0) / 1e6,
-        "raw_write_peaks": off["lower_inflight"]["per_stripe_write_peak"],
-        "swapz_write_peaks": swapz["lower_inflight"]["per_stripe_write_peak"],
-        "raw_simultaneous_write_devices":
-            off["lower_inflight"]["max_simultaneous_write_devices"],
-        "swapz_simultaneous_write_devices":
-            swapz["lower_inflight"]["max_simultaneous_write_devices"],
-        "swapz_aggregate_write_depth_peak":
-            swapz["lower_inflight"]["max_aggregate_write_depth"],
-        "source_sha": pair["source_sha"],
-        "parent_trace_sha256": pair["parent_trace_sha256"],
-        "arms": pair["arms"],
-    }
-
-
-def print_striped_table(rows):
-    if not rows:
-        return
-    print("\nMulti-target stripe experiment — development only")
-    print("  N independent existing K=1 swapz targets; aggregate QD, bandwidth "
-          "and lower queue capacity are held fixed.")
-    header = (f"{'scenario':<22} {'Q':>4} {'raw W':>9} {'swapz W':>9} "
-              f"{'S/raw':>8} {'save B':>8} {'save req':>9} {'simW':>6}")
-    print(header)
-    print("-" * len(header))
-    for row in rows:
-        quality = row["performance_validity"]["status"]
-        byte_save = (1 - row["swapz_lw_bytes"] / row["raw_lw_bytes"]
-                     if row["raw_lw_bytes"] else 0.0)
-        req_save = (1 - row["swapz_lw_reqs"] / row["raw_lw_reqs"]
-                    if row["raw_lw_reqs"] else 0.0)
-        ratio = row["swapz_w"] / row["raw_w"] if row["raw_w"] else 0.0
-        print(f"{row['scenario']:<22} {quality:>4} {row['raw_w']:9.2f} "
-              f"{row['swapz_w']:9.2f} {ratio:8.3f} {byte_save:8.1%} "
-              f"{req_save:9.1%} "
-              f"{row['swapz_simultaneous_write_devices']:6d}")
-
-    usable = [row for row in rows
-              if row["performance_validity"]["performance_usable"]]
-    groups = {}
-    for row in usable:
-        key = (row["model"], row["workload"], row["stripes"])
-        groups.setdefault(key, []).append(row)
-    for model, workload in (("nvme5", "mixed"), ("sata", "mixed"),
-                            ("fast", "write-q4"), ("fast", "write-q8")):
-        counts = sorted(count for candidate, kind, count in groups
-                        if candidate == model and kind == workload)
-        if not counts:
-            continue
-        print(f"  {model} {workload} usable normalized swapz/raw WRITE ratios:")
-        for count in counts:
-            group = groups[(model, workload, count)]
-            ratios = [row["swapz_w"] / row["raw_w"] for row in group
-                      if row["raw_w"] > 0]
-            simultaneous = max(
-                row["swapz_simultaneous_write_devices"] for row in group)
-            print(f"    N={count}: mean={statistics.mean(ratios):.3f} "
-                  f"n={len(ratios)} observed simultaneous swapz lowers={simultaneous}")
-        if 1 in counts and counts[-1] > 1:
-            base = statistics.mean(
-                row["swapz_w"] / row["raw_w"] for row in groups[(model, workload, 1)])
-            top = statistics.mean(
-                row["swapz_w"] / row["raw_w"]
-                for row in groups[(model, workload, counts[-1])])
-            print(f"    N=1 -> N={counts[-1]} normalized ratio shift: "
-                  f"{(top / base - 1) * 100:+.1f}%")
-    print("  A concurrency claim additionally requires observed simultaneous "
-          "swapz lower WRITEs for N>1; absence in the sampler is inconclusive, "
-          "not proof that overlap never occurred.")
 
 
 def privileged(seconds, script, *arguments):
@@ -1033,7 +638,6 @@ def summarize(name, arms, seconds):
         "swapz_lw_bytes": lower(swapz, "lower_write_bytes"),
         "raw_lw_reqs": lower(off, "lower_write_requests"),
         "swapz_lw_reqs": swapz_lower_write_requests,
-        "hand_records": kernel.get("work_conserving_hand_records") or 0,
         "hand_closes": kernel.get("work_conserving_hand_closes") or 0,
         "pages_per_lower_write": (
             logical_write_pages / swapz_lower_write_requests
@@ -1043,19 +647,14 @@ def summarize(name, arms, seconds):
         "raw_w_p99": ms(off, "write_p99_ns"),
         "swapz_w_p99": ms(swapz, "write_p99_ns"),
         "windows": windows,
-        "deadline": kernel.get("close_deadline") or 0,
-        "idle_bound": kernel.get("idle_bound_closes") or 0,
         "service_us": (kernel.get("lower_write_service_ewma_ns") or 0) / 1e3,
         "block_service_us":
             (kernel.get("lower_write_block_service_ewma_ns") or 0) / 1e3,
-        "idle_ms": (kernel.get("accepted_work_lower_idle_ns") or 0) / 1e6,
         "lw_busy_ms": (kernel.get("lower_write_wall_ns") or 0) / 1e6,
         "admit_samples": kernel.get("write_admit_worker_samples") or 0,
         "admit_ms": (kernel.get("write_admit_worker_wall_ns") or 0) / 1e6,
         "worker_wall_ms": (kernel.get("ordered_worker_wall_ns") or 0) / 1e6,
         "worker_cpu_ms": (kernel.get("ordered_worker_cpu_ns") or 0) / 1e6,
-        "idle_unsched_ms":
-            (kernel.get("accepted_work_lower_idle_worker_unscheduled_ns") or 0) / 1e6,
         "prepare_copy_ms": sum((kernel.get(key) or 0) for key in (
             "ordered_lz4_wall_ns", "prep_lz4_wall_ns",
             "ordered_write_copy_wall_ns", "prep_write_copy_wall_ns")) / 1e6,
@@ -1082,7 +681,6 @@ def summarize(name, arms, seconds):
             if isinstance(swapz.get("host_cpu", {}).get("busy_fraction"), (int, float))
             else None),
     }
-
 
 
 def lane_gap_table_rows(rows):
@@ -1180,7 +778,6 @@ def print_lane_gap_table(rows):
           "bound (>1ms open-ended). Descriptive, not a gate.")
 
 
-
 def pct(candidate, baseline):
     if not baseline:
         return "   n/a"
@@ -1191,8 +788,7 @@ def print_table(rows):
     header = (f"{'scenario':<24} {'raw W':>7} {'swapz W':>8} {'dW':>7} "
               f"{'raw R':>6} {'swapz R':>7} {'lowW B':>7} {'reqs raw>swapz':>15} "
               f"{'R p99 raw>swapz':>16} {'W p99 raw>swapz':>16} "
-              f"{'win':>5} {'hand':>4} {'hc':>4} {'pg/lw':>6} "
-              f"{'dl':>4} {'ib':>4} {'idle':>6} {'lwbusy':>7} "
+              f"{'win':>5} {'hc':>4} {'pg/lw':>6} {'lwbusy':>7} "
               f"{'svc':>6} {'blk':>6} {'wall':>6} {'quality':>8}")
     print(header)
     print("-" * len(header))
@@ -1209,9 +805,7 @@ def print_table(rows):
               f"{pct(row['swapz_w'], row['raw_w']):>7} {row['raw_r']:6.2f} "
               f"{row['swapz_r']:7.2f} {bytes_ratio:7.3f} {reqs:>15} "
               f"{rp99:>16} {wp99:>16} {row['windows']:5d} "
-              f"{row['hand_records']:4d} {row['hand_closes']:4d} "
-              f"{row['pages_per_lower_write']:6.2f} "
-              f"{row['deadline']:4d} {row['idle_bound']:4d} {row['idle_ms']:6.1f} "
+              f"{row['hand_closes']:4d} {row['pages_per_lower_write']:6.2f} "
               f"{row['lw_busy_ms']:7.1f} {row['service_us']:6.0f} "
               f"{row['block_service_us']:6.0f} {row['wall_s']:6.3f} "
               f"{row['performance_validity']['status']:>8}")
@@ -1220,10 +814,8 @@ def print_table(rows):
     print("Legend: W/R useful MB/s; dW swapz vs raw useful WRITE; lowW B "
           "swapz/raw lower WRITE bytes (endurance proxy, lower is better);\n"
           "        reqs lower WRITE requests; p99 in ms; win swapz windows; "
-          "hand selected hand width; hc early hand closes; pg/lw useful pages per "
-          "lower WRITE;\n"
-          "        dl/ib deadline and idle-bound closes; idle accepted-work lower-idle "
-          "ms; lwbusy lower-WRITE service ms; svc/blk lower-WRITE run/block "
+          "hc early hand closes; pg/lw useful pages per lower WRITE;\n"
+          "        lwbusy lower-WRITE service ms; svc/blk lower-WRITE run/block "
           "service EWMA us;\n"
           "        wall swapz measured seconds. "
           "Single unpaired observations; only make test qualifies.\n"
@@ -1245,7 +837,7 @@ def print_profile(rows):
 
     print("\nK=1 critical-path profile (SCREENED repeats only)")
     header = (f"{'scenario':<12} {'n':>3} {'admit us':>9} {'sched diag':>10} "
-              f"{'idle sched':>10} {'prep/copy':>10} {'ord/plan':>9} "
+              f"{'prep/copy':>10} {'ord/plan':>9} "
               f"{'pack/crc':>9} {'lower':>9} {'publish':>9} {'post':>8}")
     print(header)
     print("-" * len(header))
@@ -1263,12 +855,11 @@ def print_profile(rows):
         admit_ms = sum(row["admit_ms"] for row in usable)
         admit_us = admit_ms * 1000.0 / admit_samples if admit_samples else 0.0
         print(f"{name:<12} {len(usable):3d} {admit_us:9.2f} "
-              f"{mean('worker_cpu_ms'):10.2f} {mean('idle_unsched_ms'):10.2f} "
+              f"{mean('worker_cpu_ms'):10.2f} "
               f"{mean('prepare_copy_ms'):10.2f} {mean('order_plan_ms'):9.2f} "
               f"{mean('pack_crc_ms'):9.2f} {mean('lw_busy_ms'):9.2f} "
               f"{mean('publish_ms'):9.2f} {mean('post_lower_ms'):8.2f}")
-    print("  admit us = accepted WRITE -> first ordered-worker ownership; "
-          "idle sched = accepted lower-idle after a wake until worker entry.")
+    print("  admit us = accepted WRITE -> first ordered-worker ownership.")
     print("  sched diag = scheduler-updated runtime deltas; pending execution may be "
           "missed or earlier execution charged at callback boundaries.")
     print("  ACK helper has no dedicated CPU measurement. Phase rows are partial wall time, can overlap and include preemption; "
@@ -1312,24 +903,15 @@ def main():
     parser.add_argument("--scenarios", default=os.environ.get("SCENARIOS", ""))
     parser.add_argument("--repeat", type=int,
                         default=int(os.environ.get("REPEAT", "3") or 3))
-    parser.add_argument("--content", choices=CONTENT_PROFILES,
+    parser.add_argument("--content", choices=CONTENT_WEIGHTS,
                         default=os.environ.get("CONTENT", "medium"))
-    parser.add_argument("--anon-page-sample",
-                        default=os.environ.get("ANON_PAGE_SAMPLE"),
-                        help="private regular file of owner-supplied 4 KiB pages; used only with representative content")
     parser.add_argument("--calibration", choices=("none", "linear"),
                         default=os.environ.get("CALIBRATION", "none"))
-    parser.add_argument("--stripe-counts",
-                        default=os.environ.get("STRIPE_COUNTS", "1,2,4"))
-    parser.add_argument("--stripe-repeat", type=int,
-                        default=int(os.environ.get("STRIPE_REPEAT", "5") or 5))
     parser.add_argument("--submitter-prepare", type=int, choices=(0, 1),
                         default=int(os.environ.get("SUBMITTER_PREPARE", "1")))
     parser.add_argument("--host-load-profile",
                         choices=("uncontrolled", "quiet-intended", "browser-video-144p"),
                         default=os.environ.get("HOST_LOAD_PROFILE", "uncontrolled"))
-    parser.add_argument("--hand-records", type=int, choices=(8, 16, 64),
-                        default=int(os.environ.get("HAND_RECORDS", "8")))
     parser.add_argument("--mixed-ops", type=int, choices=MIXED_MEASURE_OPS,
                         default=int(os.environ.get("MIXED_OPS", "16384")))
     args = parser.parse_args()
@@ -1337,36 +919,18 @@ def main():
     candidate = "linear" if calibration else "swapz"
     scenarios = [item for item in re.split(r"[,\s]+", args.scenarios) if item] \
         or list(DEFAULT_SCENARIOS)
-    stripe_counts = parse_stripe_counts(args.stripe_counts)
-    scenario_specs = [(name, striped_scenario(name)) for name in scenarios]
-    striped_specs = [spec for _, spec in scenario_specs if spec]
-    ordinary_scenarios = [name for name, spec in scenario_specs if not spec]
     if not 1 <= args.repeat <= 10:
         parser.error("REPEAT must be 1..10")
-    if args.content == "representative" and not args.anon_page_sample:
-        parser.error("CONTENT=representative requires --anon-page-sample or ANON_PAGE_SAMPLE")
-    if args.content != "representative" and args.anon_page_sample:
-        parser.error("--anon-page-sample requires CONTENT=representative")
-    if not 1 <= args.stripe_repeat <= 10:
-        parser.error("STRIPE_REPEAT must be 1..10")
-    if len(striped_specs) != len(set(striped_specs)):
-        parser.error("each striped model/workload may be selected only once")
-    if calibration and striped_specs:
-        parser.error("striped scenarios cannot use linear calibration")
-    if not args.submitter_prepare and (calibration or striped_specs):
-        parser.error("SUBMITTER_PREPARE=0 requires ordinary swapz fast_test scenarios")
-    if args.hand_records != 8 and (calibration or striped_specs):
-        parser.error("HAND_RECORDS requires an ordinary swapz fast_test scenario")
-    if args.mixed_ops != 16384 and (calibration or striped_specs or any(
+    if not args.submitter_prepare and calibration:
+        parser.error("SUBMITTER_PREPARE=0 requires swapz scenarios")
+    if args.mixed_ops != 16384 and (calibration or any(
             name.partition("-")[2] not in
             ("mixed", "mixed-lanes", "mixed-lanes-waves")
-            for name in ordinary_scenarios)):
-        parser.error("MIXED_OPS=65536 requires ordinary mixed-only scenarios")
-    for name in ordinary_scenarios:
+            for name in scenarios)):
+        parser.error("MIXED_OPS=65536 requires mixed-only scenarios")
+    for name in scenarios:
         scenario_arguments(name, "/dev/null",
-                           submitter_prepare=args.submitter_prepare,
-                           hand_records=args.hand_records,
-                           private_fixture=args.content == "representative")
+                           submitter_prepare=args.submitter_prepare)
 
     if os.geteuid() != 0 and subprocess.run(
             ["sudo", "-n", "true"], capture_output=True).returncode:
@@ -1379,7 +943,6 @@ def main():
                            cwd=ROOT, capture_output=True, text=True).stdout.strip()
     print(f"swapz fast_test (development only; not qualification) "
           f"content={args.content} submitter_prepare={args.submitter_prepare} "
-          f"hand_records={args.hand_records} "
           f"mixed_ops={args.mixed_ops} "
           f"host_load={args.host_load_profile} "
           f"resume={'enabled' if args.resume else 'disabled'} "
@@ -1493,12 +1056,7 @@ def main():
                                     "errno": "0"}
     write_development_evidence(evidence)
     try:
-        plan = prepare_plan(
-            args.content, ("nvme5", "mixed") in striped_specs or
-            ("sata", "mixed") in striped_specs,
-            tuple(qd for qd in STRIPED_WRITE_QDS
-                  if ("fast", f"write-q{qd}") in striped_specs),
-            mixed_ops=args.mixed_ops, sample_path=args.anon_page_sample)
+        plan = prepare_plan(args.content, mixed_ops=args.mixed_ops)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         evidence["fast_test_status"] = "BLOCKED"
         evidence["blocker"] = "content_plan"
@@ -1507,7 +1065,6 @@ def main():
               file=sys.stderr)
         return 2
     try:
-        prepare_striped_workload_plans(plan, stripe_counts, striped_specs)
         fixture = json.loads((plan / "fixture.json").read_text())
         OUT_DIR.mkdir(parents=True, exist_ok=True)
     except BaseException:
@@ -1516,7 +1073,7 @@ def main():
     rows, raw_reports = [], []
     status = 0
     try:
-        for name in ordinary_scenarios:
+        for name in scenarios:
             for attempt in range(args.repeat):
                 candidate_first = bool(calibration and attempt % 2)
                 label = name if args.repeat == 1 else f"{name}#{attempt + 1}"
@@ -1525,9 +1082,7 @@ def main():
                 proc = privileged(720, PAIR, "--validated-source", head,
                                   *scenario_arguments(name, plan, calibration,
                                                       candidate_first,
-                                                      args.submitter_prepare,
-                                                      args.hand_records,
-                                                      args.content == "representative"))
+                                                      args.submitter_prepare))
                 elapsed = time.monotonic() - begin
                 quiet_after = quiet_host_sample()
                 arms = parse_arms(proc.stdout, candidate)
@@ -1554,75 +1109,9 @@ def main():
                 print(f"  {label}: raw W {row['raw_w']:.2f} {candidate} W "
                       f"{measured:.2f} ({pct(measured, row['raw_w']).strip()}) "
                       f"[{elapsed:.1f}s]", flush=True)
-
-        striped_rows = []
-        for model, workload in striped_specs:
-            for round_index in range(args.stripe_repeat):
-                offset = round_index % len(stripe_counts)
-                rotated = stripe_counts[offset:] + stripe_counts[:offset]
-                for stripe_count in rotated:
-                    scenario_suffix = "stripes" if workload == "mixed" else (
-                        "stripes-w" + workload[-1])
-                    label = (f"{model}-{scenario_suffix}-n{stripe_count}"
-                             f"#{round_index + 1}")
-                    quiet_before = quiet_host_sample()
-                    begin = time.monotonic()
-                    arguments = [
-                        "--validated-source", head, "--run-owned-striped",
-                        "--model", model, "--stripes", str(stripe_count),
-                        "--shared-plan", str(plan),
-                    ]
-                    if args.content == "representative":
-                        arguments.append("--private-fixture")
-                    arguments += [
-                        "--workload", workload,
-                    ]
-                    if round_index % 2:
-                        arguments.append("--swapz-first")
-                    proc = privileged(720, STRIPED_PAIR, *arguments)
-                    elapsed = time.monotonic() - begin
-                    quiet_after = quiet_host_sample()
-                    if proc.returncode:
-                        status = 1
-                        tail = (proc.stdout + proc.stderr).strip().splitlines()[-12:]
-                        striped_rows.append({
-                            "scenario": label,
-                            "error": f"striped pair failed rc={proc.returncode}",
-                        })
-                        print(f"  {label}: FAIL ({elapsed:.1f}s)\n    " +
-                              "\n    ".join(tail), flush=True)
-                        continue
-                    try:
-                        pair = parse_striped_pair(proc.stdout)
-                        if (pair.get("model") != model or
-                                pair.get("workload") != workload or
-                                pair.get("aggregate_model", {}).get("offered_qd") !=
-                                (32 if workload == "mixed" else int(workload[-1])) or
-                                pair.get("stripes") != stripe_count):
-                            raise ValueError("striped helper result identity mismatch")
-                        row = summarize_striped(label, pair, elapsed)
-                    except (KeyError, TypeError, ValueError) as error:
-                        status = 1
-                        striped_rows.append({
-                            "scenario": label,
-                            "error": f"invalid striped result: {error}",
-                        })
-                        print(f"  {label}: FAIL invalid result ({error})", flush=True)
-                        continue
-                    row["performance_validity"] = performance_validity(
-                        quiet_before, quiet_after, pair["arms"])
-                    striped_rows.append(row)
-                    print(f"  {label}: raw W {row['raw_w']:.2f} swapz W "
-                          f"{row['swapz_w']:.2f} "
-                          f"({pct(row['swapz_w'], row['raw_w']).strip()}) "
-                          f"simultaneous-lowers="
-                          f"{row['swapz_simultaneous_write_devices']} "
-                          f"[{elapsed:.1f}s]", flush=True)
     finally:
         shutil.rmtree(plan, ignore_errors=True)
     reject_raw_drift(rows)
-    if striped_specs:
-        reject_raw_drift(striped_rows)
     # Derived summaries are identical in the JSON and console paths.
     lane_gap_rows = lane_gap_table_rows(rows)
     result_name = "latest-calibration.json" if calibration else "latest.json"
@@ -1640,22 +1129,11 @@ def main():
                                            else "delta64-shuf8-lz4"),
                     "delta64_rescue": None if calibration else 1,
                     "submitter_prepare": args.submitter_prepare,
-                    "hand_records": args.hand_records,
                     "mixed_measure_ops": args.mixed_ops,
                     "host_load_profile": args.host_load_profile,
                     "content_profile": args.content, "fixture": fixture, "rows": rows,
                     "lane_gap_attribution": lane_gap_rows,
-                    "reports": raw_reports,
-                    "striped_target_experiment": {
-                        "scope": "DEVELOPMENT_ONLY_MULTI_TARGET_K1_NO_KERNEL_C_CHANGE",
-                        "counts": list(stripe_counts),
-                        "repeats": args.stripe_repeat,
-                        "models": sorted(set(model for model, _ in striped_specs)),
-                        "model_workloads": [
-                            {"model": model, "workload": workload}
-                            for model, workload in striped_specs],
-                        "rows": striped_rows if striped_specs else [],
-                    }}, sort_keys=True) + "\n")
+                    "reports": raw_reports}, sort_keys=True) + "\n")
     print()
     if calibration:
         print("DM-linear calibration only: same-host synthetic reference; "
@@ -1666,7 +1144,6 @@ def main():
         print_table(rows)
         print_lane_gap_table(lane_gap_rows)
         print_profile(rows)
-        print_striped_table(striped_rows if striped_specs else [])
     print(f"\n  Detailed telemetry: {(OUT_DIR / result_name).relative_to(ROOT)} "
           f"(total {time.monotonic() - started:.0f}s)")
     evidence["fast_test_status"] = "PASS" if status == 0 else "FAIL"

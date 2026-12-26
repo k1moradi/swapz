@@ -441,7 +441,7 @@ owned_nullblk_mapper_identity_unchanged() {
 	expected_table="$(sed -n 's/^dm_table=//p' "$RUNTIME_STATE_BASE/primary-manifest-$RUN_ID.txt" 2>/dev/null)" ||
 		return 1
 	[[ -n "$expected_table" && "$observed_table" == "$expected_table" &&
-	   "$observed_table" == "0 "*" swapz $PART_DEVNO "* ]]
+	   "$observed_table" == "0 "*" swapz $PART_DEVNO" ]]
 }
 
 # Power-off removes sysfs block identities. Recheck those still observable
