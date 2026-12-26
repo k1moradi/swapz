@@ -188,15 +188,13 @@ mapper's journal that contains `BLOCKED` or `FAILED` names the reason, except
 ignores that line. `has not admitted it` means that the kernel is new; the reason is in
 `journalctl -b -u swapz-primary-kernel`.
 
-To use ordinary swap in this boot, run both commands:
+To use ordinary swap in this boot:
 
 ~~~sh
-sudo systemctl disable swapz-primary-mapper.service
 sudo swapon /dev/sdXN
 ~~~
 
-Packages built before `85b54616` need the first command. Their enabled mapper unit makes
-systemd turn ordinary swap off again whenever a service starts.
+The next boot tries swapz again.
 
 ## Stop swapz in this boot
 
