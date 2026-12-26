@@ -126,9 +126,9 @@ a source of recovered metadata.
   wait. A window takes only BIOs that are already accepted, within the 64-BIO quantum.
   Rejected READ probes own no BIOs and must restore the ordinary one-BIO charge.
 - The worker closes a window when both queues are empty (`IDLE`), at 64 records (`FULL`), at
-  the end of the quantum, before a second WRITE to the same page, a zero page, a READ, or at
-  a fence. More WRITEs collect while the previous run is being written, and that fills the
-  windows on a slow device.
+  the end of the quantum, before a second WRITE to the same page, a zero page, a READ of a
+  staged page, or at a fence. More WRITEs collect while the previous run is being written, and
+  that fills the windows on a slow device.
 - When the device is idle, eight staged records are enough: if the next WRITE is not
   compressed yet, the worker sends them at once.
 
@@ -202,10 +202,11 @@ a source of recovered metadata.
 - A READ validates range, generation, sequence, offset, length, encoding and
   payload CRC against RAM authority, before and after lower I/O. Failed reads leave
   the caller's buffer unchanged and report length zero.
-- A READ never passes a staged window; the worker writes that first. Two or more READs at
-  the head of the queue may overlap the run in flight when none of their pages is in it and
-  no fence applies. A single READ waits for that run. Malformed run metadata forces ordered
-  finalization.
+- A READ passes the staged window and the run in flight when its page is in neither and no
+  fence applies (`swapz_read_is_independent()`). It must not close the window: in mixed traffic
+  that cut windows to 4 pages and halved the throughput. Every other READ first drains the
+  older WRITEs. Malformed run metadata forces ordered finalization.
+- Deliver finished acknowledgements before a READ waits for the device.
 - Up to eight private slots fan out independent misses, compressed or RAW. Submit
   all ranges before joining any. Callbacks record completion only; the worker
   validates, copies and completes.

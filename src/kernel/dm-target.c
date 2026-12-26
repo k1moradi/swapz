@@ -5459,25 +5459,27 @@ static int swapz_discard(struct swapz_dm *ctx, struct bio *bio)
 	return 0;
 }
 
-static bool swapz_read_can_parallel(struct swapz_dm *ctx, struct bio *bio)
+static bool swapz_read_is_independent(struct swapz_dm *ctx, struct bio *bio)
 {
 	swapz_u32 logical;
 	bool inflight_active;
-	bool blocked;
+	swapz_u8 index;
 
 	if (bio_op(bio) != REQ_OP_READ ||
 	    (bio->bi_opf & (REQ_PREFLUSH | REQ_FUA)))
 		return false;
-	if (ctx->batch_count)
-		return false;
 	logical = (swapz_u32)(bio->bi_iter.bi_sector / SWAPZ_SECTORS);
 	inflight_active = swapz_has_inflight(ctx);
-	blocked = !READ_ONCE(ctx->accepting) || READ_ONCE(ctx->failed) ||
-		ctx->authority.in_flight || ctx->authority.batch_replaying ||
-		(ctx->authority.batch_pending && !inflight_active) ||
-		(inflight_active &&
-		 swapz_inflight_run_touches_logical(ctx, logical));
-	return !blocked;
+	if (!READ_ONCE(ctx->accepting) || READ_ONCE(ctx->failed) ||
+	    ctx->authority.in_flight || ctx->authority.batch_replaying ||
+	    (ctx->authority.batch_pending && !inflight_active) ||
+	    (inflight_active &&
+	     swapz_inflight_run_touches_logical(ctx, logical)))
+		return false;
+	for (index = 0; index < ctx->batch_count; ++index)
+		if (ctx->batch[index].logical == logical)
+			return false;
+	return true;
 }
 
 static bool swapz_parallel_read_extent_mapped(struct swapz_dm *ctx,
@@ -5522,7 +5524,7 @@ static bool swapz_parallel_read_extent(struct swapz_dm *ctx,
 						  extent_blocks)) {
 		return false;
 	}
-	return swapz_read_can_parallel(ctx, bio);
+	return swapz_read_is_independent(ctx, bio);
 }
 
 /*
@@ -5923,7 +5925,7 @@ static bool swapz_try_parallel_read_batch(struct swapz_dm *ctx,
 	}
 	list_for_each_entry(entry, local, list) {
 		if (prefix >= remaining ||
-		    (prefix && !swapz_read_can_parallel(ctx, entry->bio)))
+		    (prefix && !swapz_read_is_independent(ctx, entry->bio)))
 			break;
 		prefix++;
 	}
@@ -6205,8 +6207,13 @@ static void swapz_process(struct swapz_dm *ctx, struct bio *bio)
 			return;
 		}
 	}
-	/* Dependencies and barriers drain in original admission order. */
-	if (op != REQ_OP_WRITE || (bio->bi_opf & REQ_PREFLUSH)) {
+	/*
+	 * Dependencies and barriers drain in original admission order. A READ
+	 * of a page that no accepted WRITE touches depends on none of them: it
+	 * neither closes the staged window nor waits for the run in flight.
+	 */
+	if ((op != REQ_OP_WRITE || (bio->bi_opf & REQ_PREFLUSH)) &&
+	    !swapz_read_is_independent(ctx, bio)) {
 		if (bio->bi_opf & REQ_PREFLUSH) {
 			ctx->next_window_close = SWAPZ_CLOSE_PREFLUSH;
 		} else if (op == REQ_OP_READ) {
@@ -6374,6 +6381,10 @@ static void swapz_worker_pass(struct swapz_dm *ctx)
 		while (remaining && !list_empty(&local)) {
 			unsigned int processed_bios = 1;
 
+			if (bio_op(list_first_entry(&local, struct swapz_bio_ref,
+						    list)->bio) == REQ_OP_READ)
+				/* A READ waits for the device; writers must not. */
+				swapz_deliver_upper_completions(ctx);
 			if (remaining > 1U &&
 			    bio_op(list_first_entry(&local, struct swapz_bio_ref,
 						   list)->bio) == REQ_OP_READ) {

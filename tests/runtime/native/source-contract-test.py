@@ -4879,7 +4879,7 @@ static u64 clock_ns;
 static u64 ktime_get_ns(void) { return ++clock_ns; }
 static u64 swapz_elapsed_ns(u64 a, u64 b) { return b - a; }
 static void wait_for_completion(struct completion *done) { assert(done->done); waits++; }
-static bool swapz_read_can_parallel(struct swapz_dm *ctx, struct bio *bio)
+static bool swapz_read_is_independent(struct swapz_dm *ctx, struct bio *bio)
 { (void)ctx; (void)bio; independence_calls++; return independent; }
 void swapz_engine_invalidate_read_cache(struct swapz_engine *engine)
 { engine->read_cache_valid = 0; }
@@ -5009,7 +5009,7 @@ int main(void)
 #include <assert.h>
 #include <stdbool.h>
 struct probe {
-    unsigned int batch, slots, rejected, slot_calls, batch_calls, op;
+    unsigned int batch, slots, rejected, slot_calls, batch_calls, op, deliveries;
 };
 /* Verifies the unchanged BIO quantum and reject/success gotos. */
 struct bio { unsigned int op; };
@@ -5017,6 +5017,9 @@ struct swapz_bio_ref { struct bio *bio; };
 #define REQ_OP_READ 0U
 #define bio_op(bio) ((bio)->op)
 #define list_first_entry(head, type, member) ((type *)(head))
+/* Finished writers are told before any READ waits for the device. */
+static void swapz_deliver_upper_completions(struct probe *ctx)
+{ assert(ctx->op == REQ_OP_READ); ctx->deliveries++; }
 static bool swapz_try_parallel_read_batch(struct probe *ctx, void *local,
                                         unsigned int remaining,
                                         unsigned int *processed)
@@ -5069,6 +5072,8 @@ int main(void)
         completed += count;
     }
     assert(completed == 64);
+    /* Every READ above, and not the one WRITE. */
+    assert(ctx.deliveries == 5 + 64);
     return 0;
 }
 '''.replace("DISPATCH", dispatch)
@@ -5459,7 +5464,7 @@ int main(void)
         self.assertLess(batch.index("!ctx->read_coalescing_enabled"),
                         batch.index("swapz_adjacent_extent_chain_candidate("))
         self.assertIn("list_for_each_entry(entry, local, list)", batch)
-        self.assertIn("swapz_read_can_parallel(ctx, entry->bio)", batch)
+        self.assertIn("swapz_read_is_independent(ctx, entry->bio)", batch)
         self.assertIn("swapz_parallel_read_extent", batch)
         self.assertIn("swapz_adjacent_extent_chain_candidate(", batch)
         self.assertIn("swapz_engine_required_read_range_cached(", batch)
@@ -5954,9 +5959,11 @@ int main(void)
                       run_fence)
         self.assertIn("tx->records[record].logical_page == logical", run_fence)
         self.assertIn("swapz_inflight_run_touches_logical(ctx, logical)",
-                      body("swapz_read_can_parallel"))
-        # A single READ is ordered behind every staged and detached WRITE.
-        fence = process.index("if (op != REQ_OP_WRITE ||")
+                      body("swapz_read_is_independent"))
+        # Any other READ, and every barrier, first drains the older WRITEs.
+        fence = process.index("if ((op != REQ_OP_WRITE ||")
+        self.assertLess(process.index("!swapz_read_is_independent(ctx, bio)", fence),
+                        process.index("error = swapz_flush_window(ctx);", fence))
         self.assertLess(process.index("error = swapz_flush_window(ctx);", fence),
                         process.index("error = swapz_read(ctx, bio);"))
         self.assertEqual(process.count("error = swapz_read(ctx, bio);"), 1)
@@ -5968,6 +5975,102 @@ int main(void)
         self.assertNotIn("planned_to_batch", abort)
         self.assertNotIn("swapz_engine_write", abort)
         self.assertLess(flush.index("accounted:"), flush.index("ctx->batch_count = 0"))
+
+    def test_a_read_passes_only_writes_that_do_not_touch_its_page(self):
+        import subprocess
+        import tempfile
+
+        source = r'''
+/* The real predicate against every accepted and refused neighbour. */
+#include <assert.h>
+#include <stdbool.h>
+#include <string.h>
+#include "engine.h"
+#include "window-policy.h"
+#define SWAPZ_SECTORS 8U
+#define REQ_OP_READ 0U
+#define REQ_OP_WRITE 1U
+#define REQ_OP_DISCARD 3U
+#define REQ_PREFLUSH 0x10U
+#define REQ_FUA 0x20U
+#define bio_op(bio) ((bio)->op)
+#define READ_ONCE(value) (value)
+struct bio { struct { unsigned long bi_sector; } bi_iter; unsigned int op, bi_opf; };
+struct swapz_inflight_write { struct swapz_io_run run; bool active; };
+struct swapz_dm {
+    struct swapz_authority authority;
+    struct swapz_inflight_write inflight_write;
+    struct swapz_pending_bio batch[SWAPZ_MAX_RECORDS];
+    swapz_u8 batch_count;
+    unsigned int inflight_count;
+    bool accepting, failed;
+};
+static bool swapz_has_inflight(const struct swapz_dm *ctx) { return ctx->inflight_count != 0U; }
+static bool swapz_inflight_run_touches_logical(struct swapz_dm *ctx, swapz_u32 logical)
+{ TOUCHES }
+static bool swapz_read_is_independent(struct swapz_dm *ctx, struct bio *bio)
+{ INDEPENDENT }
+static struct swapz_dm ctx;
+static struct swapz_tx txs[SWAPZ_MAX_RECORDS];
+static bool ask(swapz_u32 logical)
+{
+    struct bio bio = {.bi_iter.bi_sector = (unsigned long)logical * SWAPZ_SECTORS};
+    return swapz_read_is_independent(&ctx, &bio);
+}
+int main(void)
+{
+    swapz_u32 page, staged, i;
+    struct bio other = {0};
+
+    ctx.accepting = true;
+    assert(ask(5)); /* nothing accepted before it */
+    /* Staged pages 0, 3, 6, ...: exactly those are refused, for every count. */
+    for (staged = 1; staged <= SWAPZ_MAX_RECORDS; ++staged) {
+        ctx.batch[staged - 1].logical = (staged - 1) * 3;
+        ctx.batch_count = (swapz_u8)staged;
+        for (page = 0; page < 3 * SWAPZ_MAX_RECORDS + 3; ++page)
+            assert(ask(page) == !(page % 3 == 0 && page / 3 < staged));
+    }
+    /* A run in flight with pages 1000..1005 in two extents, beside the window. */
+    ctx.inflight_count = 1; ctx.inflight_write.active = true;
+    ctx.inflight_write.run.txs = txs; ctx.inflight_write.run.extent_count = 2;
+    ctx.authority.batch_pending = 2;
+    for (i = 0; i < 6; ++i) txs[i / 3].records[i % 3].logical_page = 1000 + i;
+    txs[0].count = txs[1].count = 3;
+    for (page = 998; page < 1008; ++page) assert(ask(page) == (page < 1000 || page > 1005));
+    assert(!ask(3) && ask(4));
+    /* Unclear state of the run: nothing passes. */
+    ctx.authority.batch_pending = 1; assert(!ask(4)); ctx.authority.batch_pending = 2;
+    txs[1].count = 0; assert(!ask(4)); txs[1].count = 3;
+    ctx.inflight_write.active = false; assert(!ask(4)); ctx.inflight_write.active = true;
+    ctx.authority.batch_replaying = 1; assert(!ask(4)); ctx.authority.batch_replaying = 0;
+    ctx.authority.in_flight = 1; assert(!ask(4)); ctx.authority.in_flight = 0;
+    assert(ask(4));
+    /* Reservations without a run belong to somebody else. */
+    ctx.inflight_count = 0; assert(!ask(4)); ctx.authority.batch_pending = 0; assert(ask(4));
+    /* Barriers, other operations, shutdown and failure keep their order. */
+    other.bi_iter.bi_sector = 4 * SWAPZ_SECTORS;
+    other.bi_opf = REQ_FUA; assert(!swapz_read_is_independent(&ctx, &other));
+    other.bi_opf = REQ_PREFLUSH; assert(!swapz_read_is_independent(&ctx, &other));
+    other.bi_opf = 0; other.op = REQ_OP_WRITE; assert(!swapz_read_is_independent(&ctx, &other));
+    other.op = REQ_OP_DISCARD; assert(!swapz_read_is_independent(&ctx, &other));
+    ctx.failed = true; assert(!ask(4)); ctx.failed = false;
+    ctx.accepting = false; assert(!ask(4));
+    return 0;
+}
+'''.replace("TOUCHES", body("swapz_inflight_run_touches_logical")).replace(
+            "INDEPENDENT", body("swapz_read_is_independent"))
+        with tempfile.TemporaryDirectory(prefix="swapz-read-order-") as temp:
+            binary = Path(temp) / "probe"
+            compiled = subprocess.run(
+                ["cc", "-std=c11", "-O1", "-g", "-fsanitize=address,undefined",
+                 "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "src/kernel"),
+                 "-x", "c", "-", "-o", str(binary)], input=source, text=True,
+                capture_output=True, timeout=HANG_GUARD_SECONDS)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr)
+            executed = subprocess.run([str(binary)], capture_output=True,
+                                      text=True, timeout=HANG_GUARD_SECONDS)
+            self.assertEqual(executed.returncode, 0, executed.stderr)
 
     def test_only_a_real_multi_page_window_is_detached(self):
         flush = body("swapz_flush_window")
@@ -7565,9 +7668,9 @@ int main(void)
         # Cheap rejection must remain fail-closed: map/type checks may precede
         # dependency scans, but every mapped candidate still scans dependencies.
         self.assertLess(parallel_extent.index("bio_op(bio) != REQ_OP_READ"),
-                        parallel_extent.index("swapz_read_can_parallel"))
+                        parallel_extent.index("swapz_read_is_independent"))
         self.assertLess(parallel_extent.index("swapz_parallel_read_extent_mapped"),
-                        parallel_extent.index("swapz_read_can_parallel"))
+                        parallel_extent.index("swapz_read_is_independent"))
         self.assertIn(
             "ctx->authority.batch_pending != run->extent_count",
             inflight_touch)

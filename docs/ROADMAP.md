@@ -28,7 +28,6 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Extent sequence numbers that can wrap | A device that writes 16 TiB or more between two starts of swapz. The number has 32 bits and never wraps: after 2^32 extents swapz refuses every WRITE until it is started again. At 10,000 extents per second that takes five days; the USB stick is far slower |
 | Learning about freed swap pages sooner | `gc_victims` that grow in the `SWAPZ_RUNTIME_TOTALS` lines of normal use. Linux reports freed pages only as whole free clusters of 2 MiB, so GC moves dead pages until then; see [context.md](context.md#8-a-nearly-full-swap). Needs an idea that works on the stock kernel |
 | Choose GC victims by cost per freed block | A mix where the cheapest victim frees little. Today the choice counts only the cost of the move |
-| A single READ that does not wait for the WRITE in flight | Swap-in delay beside heavy swap-out. Two or more READs already overlap it; one alone waits for up to one command |
 | Background GC | Measured foreground GC stalls. It must stay below the single authority and never use the last reserve |
 | Same-filled nonzero pages (58) | Real swap content that shows them; the synthetic trace has none |
 | Exact-content deduplication (59) | Measured overlap in real content. Needs full byte comparison, reference counts and copy-on-write |
@@ -75,7 +74,7 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | none | No waiting for later WRITEs. The run in flight fills the next window: on the real partition 57 of at most 64 pages on average over 15 hours |
 | 96 | Drain in `->postsuspend` |
 | 103, 172 | RAW for speed only by measured LZ4 cost, including asynchronous owners |
-| 107 | READs stay independent of a run in flight |
+| 107 | READs are independent of the staged window and of the run in flight. Mixed load, 3 writes per read, 32 threads, old and new module: SD-card timing 17 and 37 MiB/s, SATA 81 and 159, fast model 53 and 89, always 60% fewer write commands; no loss with 1 or 4 threads |
 | 108, 143 | Batched acknowledgement after the next window; one hand-off batch of 4 to 64 |
 | 116 | NEON inverse with ZIP columns |
 | 123 | Finite 64-BIO worker quantum |
@@ -96,7 +95,7 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 6, 24, 131 | Callback CPU time from scheduler counters: unreliable for short callbacks |
 | 8 | Maximizing LZ4 and I/O overlap: no useful gain |
 | 14, 16, 31, 32 | More preparation credits or workers, pinned workers: no backlog to work on |
-| 47, 50, 77, 78, 85 to 87, 94, 95, 101, 102 | Holding a window open for later WRITEs, up to 4 ms, with learned burst widths. Never used in production, which had it at 0. On a RAM device with 20 us per command it needed fewer commands per 1,000 pages: 1,023 and 1,023 with one writer, 616 and 401 with four, 675 and 281 with eight, 310 and 223 with 32 (without and with). A real partition is slow enough to fill windows by itself, and the code was the most complex part of the write path. Reopen only for a fast NVMe with 4 to 8 writers |
+| 47, 50, 77, 78, 85 to 87, 94, 95, 101, 102 | Holding a window open for later WRITEs, up to 4 ms, with learned burst widths. Never used in production, which had it at 0. On a RAM device with 20 us per command it needed fewer commands per 1,000 pages: 1,023 and 1,023 with one writer, 616 and 401 with four, 675 and 281 with eight, 310 and 223 with 32 (without and with). A real partition is slow enough to fill windows by itself, and the code was the most complex part of the write path. Its large gain in the mixed tests came from READs that passed the open window; that needs no timer and is kept (107). Reopen only for a fast NVMe with 4 to 8 writers |
 | 175 | A submitter that sends its own WRITE from `->map` on an idle device: worked only together with retention |
 | none | Verifying each WRITE by reading it back, larger write commands with padding, other GC policies, other LZ4 accelerations: options that production never turned on |
 | 17, 18, 21, 22 | Removing copies, rewriting the planner, decoding into the BIO, DMA copies: not the bottleneck |

@@ -109,6 +109,8 @@ none and passes beside other work, in 7 minutes with a load of 13 on eight cores
   within 1% at a load of 22. Fix the order of the requests: with parallel readers the
   scheduler decides how far they drift apart, and the same module needed 29 or 112 commands
   per 1,000 pages.
+- A `null_blk` disk with a bandwidth limit never completes a DISCARD larger than one 20 ms
+  slice of that limit, and turning it off then hangs too. Set `discard=0` on such a disk.
 - A copy of the module under another module and target name can run on an owned `null_blk`
   while swapz stays the active swap. Such a run is a measurement, never a qualification.
 - Hang limits must allow for slow flash: this host has shown syncs of 27 seconds and file
@@ -203,6 +205,8 @@ These run in the native target (`tests/suites/Makefile`).
 - **GC:** cost accounting, rotation, the size and repayment of the GC reserve, high
   occupancy, forbidden victims and recovery policy. Failed and short relocations must leave
   every counter unchanged.
+- **READ order:** the real predicate against every staged count, a run in flight, unclear run
+  states, barriers, failure and shutdown. It must fail when either scan is left out.
 - **I/O:** window policy, preparation slots and their lifetime,
   flush ordering, lower-write aggregation and codec errors that race a RAW selection.
 - **Userspace:** `swapzctl` status parsing and views, primary policy, the mount
