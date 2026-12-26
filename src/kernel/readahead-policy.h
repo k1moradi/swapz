@@ -19,11 +19,17 @@
  * Programs that were swapped out side by side come back at different speeds, and
  * each chunk holds pages of several. With 16 copies a chunk was dropped before
  * the slower ones got there. 64 copies (8 MiB) saved 10% to 70% of the commands.
+ *
+ * Only the first few always have memory. The others get it when a chunk is read
+ * while memory is free, and give it back once nobody has used them for a while.
+ * A shrinker would not do: with the multi-generational LRU, Linux 7.0 asked the
+ * system-wide shrinkers in 2 of 8586 passes and never got the idle copies.
  */
 #define SWAPZ_READAHEAD_ENTRIES 64U
-#define SWAPZ_READAHEAD_RAM_BYTES \
-	((swapz_u64)SWAPZ_READAHEAD_ENTRIES * SWAPZ_READAHEAD_BLOCKS * \
-	 SWAPZ_BLOCK_BYTES)
+#define SWAPZ_READAHEAD_KEPT_ENTRIES 8U
+#define SWAPZ_READAHEAD_IDLE_SECONDS 30U
+#define SWAPZ_READAHEAD_CHECK_SECONDS 10U
+#define SWAPZ_READAHEAD_COPY_BYTES (SWAPZ_READAHEAD_BLOCKS * SWAPZ_BLOCK_BYTES)
 #define SWAPZ_READAHEAD_RECENT 16U
 /* Expected savings before the first measurement, and how often to try again
  * after chunks stopped paying off. */

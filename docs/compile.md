@@ -144,8 +144,8 @@ After days of use, across restarts, check that nothing failed and how much was s
 journalctl -u swapz-primary-runtime-health | grep -E 'SWAPZ_RUNTIME_(TOTALS|HEALTH=(FAIL|DEGRADED)|STOP)'
 ~~~
 
-Each `event=stop` line has the bytes that one start of swapz handled. Expect `fail=0`,
-`degraded=0` and `failed=0`.
+Each `event=stop` line has the bytes that one start of swapz handled. Expect `fail=0` and
+`failed=0`. A few `degraded` polls are normal on a slow boot disk: a check ran out of time.
 
 ## Kernel updates
 

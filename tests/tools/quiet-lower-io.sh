@@ -34,7 +34,7 @@ swapz_quiet_observe_dmsetup() {
 swapz_quiet_parse_status() {
     local status_text="$1" token key value required_field
     local -n parsed_values="$2"
-    local expected_field_count=495
+    local expected_field_count=497
     local token_index=0
     local -a fields=()
     local -A seen_fields=()

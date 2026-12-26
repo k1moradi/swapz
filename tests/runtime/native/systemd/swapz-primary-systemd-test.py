@@ -33,7 +33,7 @@ PACKAGING = REPO_ROOT / "packaging"
 # option that does not exist and a boot ID form that cannot be parsed.
 JOURNALCTL_ARGUMENTS = r"""for argument do
     case "$argument" in
-    --boot=0|--dmesg|--no-pager|--priority=?*|--lines=?*|--output=?*) ;;
+    --boot=0|--dmesg|--no-pager|--no-hostname|--priority=?*|--lines=?*|--output=?*) ;;
     --boot=*)
         boot=${argument#--boot=}
         case "$boot" in *[!0-9a-f]*) boot= ;; esac
@@ -4497,6 +4497,9 @@ class RuntimeHealthTests(unittest.TestCase):
                     *) echo "${MOCK_PASSIVE_SUBSTATE:-active}" ;;
                     esac ;;
                 Result) echo success ;;
+                InactiveExitTimestampMonotonic)
+                    echo "${MOCK_MAPPER_STARTED_US:-100000000}"
+                    exit "${MOCK_MAPPER_STARTED_EXIT:-0}" ;;
                 *) exit 1 ;;
                 esac
                 """

@@ -89,7 +89,8 @@ so a reboot or hibernation loses the swap contents.
 **RAM cost:** 4 bytes per physical block and 37 bytes per 1 MiB segment, always: 18 MB for
 the 16 GiB partition on the Lubuntu host. Then 28 bytes for each page of swap that zswap has
 handed over, in chunks of 128 neighbouring pages: up to 105 MB more when all of it is in use.
-Fixed buffers take another 11 MB. `authority_metadata_ram` shows the current amount and
+Fixed buffers take another 4 MB. Reading ahead adds up to 7 MB, which go back 30 seconds
+after their last use. `authority_metadata_ram` shows the current amount and
 `authority_metadata_ram_max` the limit.
 
 ## 5. zswap in front of swapz

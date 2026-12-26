@@ -26,7 +26,7 @@ not; see [Kernel updates](compile.md#kernel-updates).
 | Larger device writes on flash that is slow to write | A quiet comparison of 64 KiB to 1 MiB writes, interleaved, on the USB stick. The first attempt drowned in the noise of other programs |
 | Asynchronous segment DISCARD | Measured stalls although TRIM waits for quiet moments. Needs a queued, reserved, submitted, completed and reaped state per segment, exclusion from every allocator path, and a rule for reusing the last free segment |
 | zswap's share of RAM (`max_pool_percent`, now the kernel's 20) | `pool_limit_hit` above 0. With 1.8 GB in swap the pool took 2.5% of RAM, because its shrinker follows the pressure |
-| The other fixed memory: 17 MB of tables per physical block and 8 MB of read-ahead copies | Real pressure where 25 MB matter. Tables could follow the segments in use, and the copies could be given back through a shrinker |
+| The other fixed memory: 17 MB of tables per physical block | Real pressure where 17 MB matter. The tables could follow the segments in use |
 | Extent sequence numbers that can wrap | A device that writes 16 TiB or more between two starts of swapz. The number has 32 bits and never wraps: after 2^32 extents swapz refuses every WRITE until it is started again. At 10,000 extents per second that takes five days; the USB stick is far slower |
 | Learning about freed swap pages sooner | `gc_victims` that grow in the `SWAPZ_RUNTIME_TOTALS` lines of normal use. Linux reports freed pages only as whole free clusters of 2 MiB, so GC moves dead pages until then; see [context.md](context.md#8-a-nearly-full-swap). Needs an idea that works on the stock kernel |
 | Choose GC victims by cost per freed block | A mix where the cheapest victim frees little. Today the choice counts only the cost of the move |
@@ -70,6 +70,7 @@ conclusions were reviewed on 2026-12-24; what still applies is in this file.
 | 63, 75 | Coalesce 2 to 8 exactly adjacent missing READ ranges |
 | none | Read-ahead of 128 KiB chunks while measurements show a gain: ordered swap-in with USB-stick timing 18.8 s to 1.7 s (ordinary swap 9.3 s), six programs 20 s to 3.2 s (11 s) |
 | none | 64 read-ahead copies instead of 16: 10% to 22% fewer read commands for 8 to 32 programs taking turns, up to 70% for parallel readers. Dropping used-up copies first changed nothing, and remembering more than 16 misses gave no consistent gain |
+| none | 1 MiB of read-ahead copies always, 8 MiB while they are used: the same commands and instructions per page. A shrinker was never asked for them, and a high-priority worker did not read faster beside eight busy programs |
 | 66 | Multi-page DISCARD validation without allocation |
 | 67, 115, 117 | delta64, `DELTA64_SHUF8` byte shuffle and LZ4 rescue, on by default |
 | 69, 73 | Extents of 1, 2 and 4 blocks, packed back to back |

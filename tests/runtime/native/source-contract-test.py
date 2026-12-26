@@ -163,15 +163,54 @@ READAHEAD_HARNESS_HEAD = r"""
 #define REQ_OP_READ 0
 #define REQ_SWAP 0
 #define REQ_SYNC 0
-#define DM_IO_VMA 1
+#define DM_IO_PAGE_LIST 1
+#define GFP_KERNEL 1
+#define GFP_NOWAIT 2
+#define __GFP_NOWARN 4
+#define __GFP_NOMEMALLOC 8
+#define HZ 250UL
+#define READ_ONCE(x) (x)
+#define WRITE_ONCE(x, v) ((x) = (v))
+#define time_after(a, b) ((long)((b) - (a)) < 0)
+#define container_of(p, type, member) ((type *)((char *)(p) - offsetof(type, member)))
+#define to_delayed_work(w) container_of(w, struct delayed_work, work)
+typedef unsigned gfp_t;
 #define min(a, b) ((a) < (b) ? (a) : (b))
 typedef uint8_t u8;
 typedef uint64_t u64;
 typedef uint64_t sector_t;
+/* Each page is its own heap block, so a use after its return is reported. */
+struct page { u8 *bytes; };
+struct page_list { struct page_list *next; struct page *page; };
+static unsigned pages_out, alloc_fail_in, alloc_fail;
+static gfp_t alloc_flags;
+static struct page *alloc_page(gfp_t flags)
+{
+	struct page *page;
+
+	alloc_flags = flags;
+	if (alloc_fail || (alloc_fail_in && !--alloc_fail_in)) return NULL;
+	page = malloc(sizeof(*page)); page->bytes = malloc(4096);
+	memset(page->bytes, 0xdd, 4096); pages_out++;
+	return page;
+}
+static void __free_page(struct page *page) { free(page->bytes); free(page); pages_out--; }
+static void *page_address(struct page *page) { return page->bytes; }
+static unsigned long jiffies = ~0UL - 5000; /* wraps during the run */
+struct mutex { int held; };
+static bool mutex_trylock(struct mutex *m) { return !m->held && (m->held = 1); }
+static void mutex_unlock(struct mutex *m) { assert(m->held); m->held = 0; }
+struct work_struct { int unused; };
+struct delayed_work { struct work_struct work; unsigned long at; bool pending; };
+static bool schedule_delayed_work(struct delayed_work *w, unsigned long delay)
+{
+	if (w->pending) return false;
+	w->at = jiffies + delay; return w->pending = true;
+}
 struct dm_io_region { void *bdev; sector_t sector, count; };
 struct dm_io_request {
 	int bi_opf;
-	struct { int type; unsigned offset; struct { void *vma; } ptr; } mem;
+	struct { int type; unsigned offset; union { void *vma; struct page_list *pl; } ptr; } mem;
 	struct { void *fn, *context; } notify;
 	void *client;
 };
@@ -186,7 +225,9 @@ struct swapz_dm {
 	struct backing *backing;
 	void *io_client;
 	bool inflight;
+	struct mutex ordered_owner;
 	struct swapz_readahead readahead;
+	struct delayed_work readahead_release;
 	u64 lower_read_submitted_bytes, lower_read_submitted_reqs, lower_read_wall_ns;
 	u64 physical_read_bytes, physical_read_reqs;
 };
@@ -194,7 +235,7 @@ static struct swapz_dm ctx;
 /* Every block holds one word that names its content, or junk during a write. */
 static u64 device[BLOCKS], now, command_ns = 1000, block_ns;
 static unsigned commands, chunk_commands, fail_next;
-static u8 store[SWAPZ_READAHEAD_RAM_BYTES];
+static struct page_list store[SWAPZ_READAHEAD_ENTRIES][SWAPZ_READAHEAD_BLOCKS];
 static bool swapz_has_inflight(const struct swapz_dm *c) { return c->inflight; }
 static bool swapz_backing_range_valid(const struct swapz_dm *c, swapz_u32 block, swapz_u16 blocks)
 {
@@ -216,11 +257,18 @@ static int swapz_dm_io(struct dm_io_request *req, struct dm_io_region *region, u
 	commands++;
 	chunk_commands += count == SWAPZ_READAHEAD_BLOCKS;
 	now += command_ns + block_ns * count;
-	if (fail_next) { fail_next--; memset(req->mem.ptr.vma, 0xee, count * 4096UL); *bitmap = fail_next & 1U; return *bitmap ? 0 : -EIO; }
+	struct page_list *list = req->mem.type == DM_IO_PAGE_LIST ? req->mem.ptr.pl : NULL;
+	bool fail = fail_next != 0;
+
 	for (swapz_u32 i = 0; i < count; ++i) {
-		memset((u8 *)req->mem.ptr.vma + i * 4096UL, 0, 4096);
-		memcpy((u8 *)req->mem.ptr.vma + i * 4096UL, &device[block + i], 8);
+		u8 *to = list ? list->page->bytes : (u8 *)req->mem.ptr.vma + i * 4096UL;
+
+		memset(to, fail ? 0xee : 0, 4096);
+		if (!fail) memcpy(to, &device[block + i], 8);
+		if (list) list = list->next;
 	}
+	assert(!list); /* the list ends with the chunk */
+	if (fail) { fail_next--; *bitmap = fail_next & 1U; return *bitmap ? 0 : -EIO; }
 	return 0;
 }
 static int swapz_lower(struct swapz_dm *c, int op, swapz_u32 block, swapz_u8 blocks, u8 *bytes)
@@ -242,10 +290,16 @@ static void setup(void)
 {
 	static struct backing backing;
 
+	if (ctx.readahead.pages)
+		for (unsigned n = 0; n < SWAPZ_READAHEAD_ENTRIES; ++n)
+			if (ctx.readahead.entries[n].present) swapz_readahead_remove(&ctx.readahead, n);
+	assert(!pages_out && !ctx.readahead.copies);
 	memset(&ctx, 0, sizeof(ctx));
 	ctx.authority.open_segment = ~0U; ctx.backing = &backing;
-	ctx.readahead.bytes = store;
+	ctx.readahead.pages = store; alloc_fail = alloc_fail_in = 0;
 	swapz_readahead_init(&ctx.readahead.policy);
+	for (unsigned n = 0; n < SWAPZ_READAHEAD_KEPT_ENTRIES; ++n)
+		assert(swapz_readahead_add(&ctx.readahead, n, GFP_KERNEL));
 	for (unsigned i = 0; i < BLOCKS; ++i) device[i] = content++;
 	now = 1; commands = chunk_commands = fail_next = 0; command_ns = 1000000; block_ns = 5000;
 }
@@ -260,6 +314,22 @@ static void check_read(swapz_u32 block, swapz_u8 blocks)
 		assert(!memcmp(bytes + i * 4096UL, &device[block + i], 8));
 	for (unsigned i = blocks * 4096U; i < sizeof(bytes); i += 512)
 		assert(bytes[i] == 0xaa);
+}
+/* Time passes; the release work runs whenever it is due. */
+static unsigned pass(unsigned long time)
+{
+	u64 before = ctx.readahead.released;
+
+	for (; time; --time) {
+		jiffies++;
+		if (!ctx.readahead_release.pending || time_after(ctx.readahead_release.at, jiffies)) continue;
+		ctx.readahead_release.pending = false;
+		swapz_readahead_release(&ctx.readahead_release.work);
+	}
+	/* Waiting exactly as long as there is something to give back. */
+	assert(ctx.readahead.copies >= SWAPZ_READAHEAD_KEPT_ENTRIES && pages_out == 32U * ctx.readahead.copies);
+	assert(ctx.readahead_release.pending == (ctx.readahead.copies > SWAPZ_READAHEAD_KEPT_ENTRIES));
+	return (unsigned)(ctx.readahead.released - before);
 }
 /* The device changes between submission and completion of an async WRITE. */
 static void begin_write(swapz_u32 block, swapz_u16 blocks)
@@ -283,6 +353,7 @@ static bool write_covers(swapz_u32 block, swapz_u8 blocks)
 int main(void)
 {
 	/* Random mix: reads, sync and async writes, failures, a moving open segment. */
+	unsigned released = 0;
 	srand(7); setup();
 	for (unsigned step = 0; step < 150000; ++step) {
 		static swapz_u32 stream;
@@ -292,6 +363,11 @@ int main(void)
 		if (block / 256U != (block + blocks - 1U) / 256U || block + blocks > BLOCKS)
 			block = block / 256U * 256U;
 		stream = (block + blocks) % (BLOCKS - 8U);
+		/* Phases with and without free memory, with pauses, and a busy owner. */
+		alloc_fail = step / 5000 % 3 == 1;
+		if (rand() % 64 == 0) alloc_fail_in = 1 + rand() % 40;
+		if (rand() % 512 == 0) { ctx.ordered_owner.held = rand() % 4 == 0; released += pass(rand() % (50 * HZ)) != 0; ctx.ordered_owner.held = 0; }
+		if (rand() % 16 == 0) pass(1);
 		switch (rand() % 16) {
 		case 0: if (!ctx.inflight) begin_write(rand() % SEGMENTS * 256U + rand() % 192U, 1 + rand() % 64); break;
 		case 1: if (ctx.inflight) end_write(); break;
@@ -309,7 +385,28 @@ int main(void)
 			if (!write_covers(block, blocks)) check_read(block, blocks);
 		}
 	}
-	assert(ctx.readahead.chunks > 1000 && ctx.readahead.hits > 10000);
+	assert(ctx.readahead.chunks > 1000 && ctx.readahead.hits > 10000 && released > 20);
+
+	/* 1 MiB until chunks are read, 8 MiB at most, and back when nobody uses them. */
+	setup(); assert(pages_out == 32 * 8 && !pass(100 * HZ));
+	for (swapz_u32 b = 0; b < 32 * 20; ++b) check_read(b, 1);
+	assert(ctx.readahead.copies > 8 && ctx.readahead.copies <= 21);
+	assert((alloc_flags & GFP_NOWAIT) && (alloc_flags & __GFP_NOMEMALLOC) && !(alloc_flags & GFP_KERNEL));
+	for (swapz_u32 b = 0; b < 32 * 100; ++b) check_read(b, 1);
+	assert(ctx.readahead.copies == 64 && !pass(29 * HZ));
+	for (swapz_u32 b = 32 * 90; b < 32 * 100; ++b) check_read(b, 1);
+	/* A busy owner is asked again later. The copies in use stay and still serve. */
+	ctx.ordered_owner.held = 1; assert(!pass(12 * HZ)); ctx.ordered_owner.held = 0;
+	assert(pass(10 * HZ) >= 64 - 18 && ctx.readahead.copies >= 10);
+	commands = 0; for (swapz_u32 b = 32 * 90; b < 32 * 100; ++b) check_read(b, 1);
+	assert(!commands);
+	pass(42 * HZ); assert(ctx.readahead.copies == 8 && ctx.readahead.released == 56 && !pass(100 * HZ));
+	/* Without free memory the eight that stay are used, also after half a chunk. */
+	alloc_fail = 1; commands = 0;
+	for (swapz_u32 b = 0; b < 32 * 100; ++b) check_read(b, 1);
+	assert(ctx.readahead.copies == 8 && commands <= 2 * 100);
+	alloc_fail = 0; alloc_fail_in = 17; check_read(4000, 1); check_read(4001, 1);
+	assert(ctx.readahead.copies == 8 && pages_out == 32 * 8);
 
 	/* A failed chunk costs a chance, never the request. */
 	setup(); check_read(0, 1); fail_next = 1; check_read(2, 1);
@@ -365,7 +462,9 @@ int main(void)
 	setup(); ctx.engine.verify_after_write = 1;
 	for (swapz_u32 b = 0; b < 64; ++b) check_read(b, 1);
 	assert(commands == 64 && !ctx.readahead.chunks);
-	setup(); ctx.readahead.bytes = NULL;
+	setup();
+	for (unsigned n = 0; n < SWAPZ_READAHEAD_KEPT_ENTRIES; ++n) swapz_readahead_remove(&ctx.readahead, n);
+	assert(!pages_out); ctx.readahead.pages = NULL;
 	for (swapz_u32 b = 0; b < 64; ++b) check_read(b, 1);
 	assert(commands == 64);
 	puts("PASS: read-ahead model");
@@ -3738,7 +3837,7 @@ int main(void) {
     def test_read_ahead_never_returns_stale_blocks(self):
         """Run the real cache against a device whose content keeps changing."""
         start = DM.index("struct swapz_readahead {")
-        structure = DM[start:DM.index("};", DM.index("u64 failed;", start)) + 3]
+        structure = DM[start:DM.index("};", DM.index("u64 released;", start)) + 3]
         drop = DM[DM.index("static void swapz_readahead_drop("):
                   DM.index("static void swapz_invalidate_read_caches(struct")]
         serve = DM[DM.index("static int swapz_readahead_find("):
@@ -10375,7 +10474,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         ("ctx->read_slots", "kvcalloc"),
         ("ctx->read_pages_store", "vzalloc"),
         ("ctx->read_coalesce_scratch", "vzalloc"),
-        ("ctx->readahead.bytes", "vzalloc"),
+        ("ctx->readahead.pages", "kvcalloc"),
         ("ctx->engine.bulk_scratch", "vzalloc"),
         ("ctx->engine.bulk_txs", "kvcalloc"),
         ("ctx->lz4_workmem", "kvmalloc"),
@@ -10436,7 +10535,7 @@ class CapacityMemoryAccountingContracts(unittest.TestCase):
         ("ctx->engine.read_extent_cache", "vfree"),
         ("ctx->read_pages_store", "vfree"),
         ("ctx->read_coalesce_scratch", "vfree"),
-        ("ctx->readahead.bytes", "vfree"),
+        ("ctx->readahead.pages", "kvfree"),
         ("ctx->read_slots[slot].engine.read_scratch", "vfree"),
         ("ctx->read_slots[slot].read_compressed", "vfree"),
         ("ctx->read_slots[slot].predictor_page", "kvfree"),

@@ -42,7 +42,7 @@ print("0 32768 swapz " + " ".join(tokens))
 PY
 )" || fail 'cannot construct production status fixture'
 LONG_FIELD="$(printf '%065d' 0 | tr '0' 'a')"
-[[ $(wc -w <<< "$EXPECTED_STATUS") == 495 &&
+[[ $(wc -w <<< "$EXPECTED_STATUS") == 497 &&
    $EXPECTED_STATUS == *' lower_write_inflight=0 '* &&
    $EXPECTED_STATUS == *' lower_write_age_ms=0 '* &&
    $EXPECTED_STATUS == *' ordered_worker_running=0 '* &&
@@ -302,11 +302,11 @@ expect_unavailable final-lower lower-counter-width-changed initial+final
 reset_case width_change_later
 expect_unavailable initial-lower lower-counter-width-changed initial
 reset_case missing_status_field
-expect_unavailable initial-status incomplete-status none 3 'field-count:expected=495:actual=494'
+expect_unavailable initial-status incomplete-status none 3 'field-count:expected=497:actual=496'
 reset_case truncated_status
-expect_unavailable initial-status incomplete-status none 3 'field-count:expected=495:actual=494'
+expect_unavailable initial-status incomplete-status none 3 'field-count:expected=497:actual=496'
 reset_case partial_status
-expect_unavailable initial-status incomplete-status none 3 'field-count:expected=495:actual=6'
+expect_unavailable initial-status incomplete-status none 3 'field-count:expected=497:actual=6'
 reset_case internal_truncated_status
 expect_unavailable initial-status incomplete-status none
 reset_case duplicate_status

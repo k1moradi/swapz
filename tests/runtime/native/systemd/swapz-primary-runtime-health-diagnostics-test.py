@@ -154,6 +154,96 @@ class RuntimeHealthDiagnosticTests(unittest.TestCase):
         self.assertIn("retained_state=unchanged", result.stderr)
         self.assert_identity_redacted(result)
 
+    def test_errors_of_an_older_target_are_not_this_target(self) -> None:
+        env = self.fixture.env.copy()
+        env["MOCK_MAPPER_STARTED_US"] = "5000000000"
+        old = "[ 4100.000001] kernel: device-mapper: swapz: terminal failure op=write\n"
+        near = "[ 4950.000001] kernel: device-mapper: swapz: terminal failure op=write\n"
+        new = "[ 5001.000001] kernel: device-mapper: swapz: terminal failure op=write\n"
+        other = "[ 5002.000001] kernel: usb 1-1: reset\n"
+        undated = "kernel: device-mapper: swapz: terminal failure op=write\n"
+        for name, journal, started_exit, state in (
+                ("only older", old + other, "0", "HEALTHY"),
+                ("newer after older", old + new, "0", "WARN"),
+                ("within the clock drift", near, "0", "WARN"),
+                ("no timestamp", undated, "0", "WARN"),
+                ("start time unknown", old, "1", "WARN")):
+            with self.subTest(name):
+                env["MOCK_JOURNAL"] = journal
+                env["MOCK_MAPPER_STARTED_EXIT"] = started_exit
+                result = self.fixture.run_helper("once", env)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"SWAPZ_RUNTIME_HEALTH={state} ", result.stderr)
+        env["MOCK_MAPPER_STARTED_US"] = "never"
+        env["MOCK_MAPPER_STARTED_EXIT"] = "0"
+        env["MOCK_JOURNAL"] = old
+        self.assertIn("SWAPZ_RUNTIME_HEALTH=WARN ",
+                      self.fixture.run_helper("once", env).stderr)
+
+    def slow_lsblk(self, pattern: str) -> dict[str, str]:
+        lsblk = self.fixture.bin / "lsblk"
+        original = lsblk.read_text(encoding="utf-8")
+        head = "path=$4\n"
+        self.assertIn(head, original)
+        lsblk.write_text(original.replace(
+            head, head + f'case "$path" in {pattern}) exec sleep 5 ;; esac\n'), encoding="utf-8")
+        env = self.fixture.env.copy()
+        env["SWAPZ_PRIMARY_TEST_COMMAND_TIMEOUT_SECONDS"] = "1"
+        return env
+
+    def assert_only_unobserved(self, env: dict[str, str], *reasons: str) -> None:
+        result = self.fixture.run_helper("once", env, timeout=30)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("SWAPZ_RUNTIME_HEALTH=DEGRADED failures=none ", result.stderr)
+        for reason in reasons:
+            self.assertIn(reason, result.stderr)
+        self.assert_identity_redacted(result)
+
+    def test_slow_partition_probe_is_not_another_partition(self) -> None:
+        env = self.slow_lsblk("*/disk/by-partuuid/*")
+        self.assert_only_unobserved(env, "selected_target_identity_unavailable",
+                                    "command=manager_target_identity command_status=124 ")
+
+    def test_slow_manager_is_not_a_missing_target(self) -> None:
+        manager = self.fixture.sbin / "swapzctl"
+        manager.write_text("#!/bin/sh\nexec sleep 5\n", encoding="utf-8")
+        env = self.fixture.env.copy()
+        env["SWAPZ_PRIMARY_TEST_COMMAND_TIMEOUT_SECONDS"] = "1"
+        self.assert_only_unobserved(env, "selected_target_identity_unavailable")
+
+    def test_slow_mapper_probe_is_not_a_foreign_mapper(self) -> None:
+        # /proc/swaps names the kernel device, so the row needs the same probe.
+        (self.fixture.proc / "swaps").write_text(
+            "Filename Type Size Used Priority\n"
+            "/dev/dm-0 partition 108320764 1024 -1\n", encoding="ascii")
+        lsblk = self.fixture.bin / "lsblk"
+        text = lsblk.read_text(encoding="utf-8")
+        row = '*/mapper/swapz-primary) ['
+        self.assertIn(row, text)
+        lsblk.write_text(text.replace(row, "/dev/dm-0|" + row), encoding="utf-8")
+        self.assertEqual(self.fixture.run_helper("once").returncode, 0)
+        original = lsblk.read_text(encoding="utf-8")
+        for pattern in ("*/mapper/swapz-primary", "/dev/dm-0", "*"):
+            with self.subTest(pattern):
+                lsblk.write_text(original, encoding="utf-8")
+                self.assert_only_unobserved(self.slow_lsblk(pattern),
+                                            "swap_block_identity_unavailable")
+
+    def test_slow_resume_probe_is_not_a_conflict_but_blocks_hibernation(self) -> None:
+        (self.fixture.proc / "cmdline").write_text(
+            "quiet resume=UUID=target\n", encoding="ascii")
+        blkid = self.fixture.bin / "blkid"
+        blkid.write_text("#!/bin/sh\nexec sleep 5\n", encoding="utf-8")
+        env = self.fixture.env.copy()
+        env["SWAPZ_PRIMARY_TEST_COMMAND_TIMEOUT_SECONDS"] = "1"
+        self.assert_only_unobserved(env, "hibernation_resume_configuration_unavailable")
+        refused = self.fixture.run_helper("hibernate-guard", env, timeout=30)
+        self.assertEqual(refused.returncode, 1, refused.stderr)
+        blkid.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        definite = self.fixture.run_helper("once", env, timeout=30)
+        self.assertEqual(definite.returncode, 1, definite.stderr)
+        self.assertIn("hibernation_resume_configuration_conflict", definite.stderr)
+
     def test_invalid_mapper_table_contract_is_attributed(self) -> None:
         dmsetup_mock = self.fixture.bin / "dmsetup"
         original_mock = dmsetup_mock.read_text(encoding="utf-8")

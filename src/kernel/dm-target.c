@@ -306,14 +306,19 @@ struct swapz_readahead {
 		swapz_u32 chunk;
 		swapz_u32 used;		/* logical time of the last use */
 		swapz_u32 saved;	/* exact reads served after the first */
+		unsigned long used_at;	/* the same in jiffies */
 		bool valid;
+		bool present;		/* has its pages */
 	} entries[SWAPZ_READAHEAD_ENTRIES];
-	u8 *bytes;
+	/* For each entry its pages in block order, linked for dm-io. */
+	struct page_list (*pages)[SWAPZ_READAHEAD_BLOCKS];
 	swapz_u32 clock;
 	swapz_u8 newest;
+	swapz_u8 copies;	/* entries that have their pages */
 	u64 chunks;
 	u64 hits;
 	u64 failed;
+	u64 released;		/* copies given back to the kernel */
 };
 
 struct swapz_inflight_write {
@@ -529,6 +534,7 @@ struct swapz_dm {
 	u8 *read_pages_store;
 	u8 *read_coalesce_scratch; /* 2 * SWAPZ_MAX_EXTENT_BYTES */
 	struct swapz_readahead readahead;
+	struct delayed_work readahead_release;
 	bool read_grouping_enabled;
 	bool read_coalescing_enabled;
 	/* Bounded independent lower-READ fan-out uses private slot scratch. */
@@ -798,7 +804,6 @@ struct swapz_dm {
 	/* Cached constructor-time byte counts. These are payload capacities of
 	 * preallocated RAM state, not allocator/vmalloc bookkeeping overhead. */
 	u64 authority_metadata_ram_bytes; /* without the map chunks */
-	u64 read_payload_cache_ram_bytes;
 	swapz_u8 gc_cost_policy; /* 0=record count; 1=payload bytes; 2=I/O */
 	u64 gc_selected_io_cost;
 	u64 gc_no_headroom_skips;
@@ -2148,6 +2153,40 @@ static void swapz_readahead_drop(struct swapz_readahead *readahead,
 				   readahead->entries[index].saved);
 }
 
+static bool swapz_readahead_add(struct swapz_readahead *readahead,
+				swapz_u8 index, gfp_t flags)
+{
+	struct page_list *pages = readahead->pages[index];
+	swapz_u8 block;
+
+	for (block = 0; block < SWAPZ_READAHEAD_BLOCKS; ++block) {
+		pages[block].page = alloc_page(flags);
+		if (!pages[block].page) {
+			while (block)
+				__free_page(pages[--block].page);
+			return false;
+		}
+		pages[block].next = block + 1U < SWAPZ_READAHEAD_BLOCKS ?
+					    &pages[block + 1U] : NULL;
+	}
+	readahead->entries[index].used_at = jiffies;
+	readahead->entries[index].present = true;
+	WRITE_ONCE(readahead->copies, readahead->copies + 1U);
+	return true;
+}
+
+static void swapz_readahead_remove(struct swapz_readahead *readahead,
+				   swapz_u8 index)
+{
+	swapz_u8 block;
+
+	swapz_readahead_drop(readahead, index);
+	readahead->entries[index].present = false;
+	WRITE_ONCE(readahead->copies, readahead->copies - 1U);
+	for (block = 0; block < SWAPZ_READAHEAD_BLOCKS; ++block)
+		__free_page(readahead->pages[index][block].page);
+}
+
 /* The lower blocks are about to change, or their content is dead. */
 static void swapz_readahead_drop_range(struct swapz_dm *ctx, swapz_u32 block,
 				       swapz_u16 blocks)
@@ -2156,7 +2195,7 @@ static void swapz_readahead_drop_range(struct swapz_dm *ctx, swapz_u32 block,
 	swapz_u32 first, last;
 	swapz_u8 index;
 
-	if (!readahead->bytes || !blocks)
+	if (!readahead->pages || !blocks)
 		return;
 	first = block / SWAPZ_READAHEAD_BLOCKS;
 	last = (block + blocks - 1U) / SWAPZ_READAHEAD_BLOCKS;
@@ -3038,38 +3077,56 @@ static bool swapz_readahead_settled(const struct swapz_dm *ctx, swapz_u32 chunk)
 /* A failed chunk is only a missed chance: the caller reads what it needs. */
 static int swapz_readahead_fill(struct swapz_dm *ctx, swapz_u32 chunk)
 {
+	/* A READ may be what frees memory: never wait for it here, and leave the
+	 * kernel's last pages alone. */
+	const gfp_t flags = GFP_NOWAIT | __GFP_NOWARN | __GFP_NOMEMALLOC;
 	struct swapz_readahead *readahead = &ctx->readahead;
 	struct dm_io_region region;
 	struct dm_io_request req = {
 		.bi_opf = REQ_OP_READ | REQ_SWAP | REQ_SYNC,
 		.mem = {
-			.type = DM_IO_VMA,
+			.type = DM_IO_PAGE_LIST,
 			.offset = 0,
-			.ptr.vma = NULL,
+			.ptr.pl = NULL,
 		},
 		.notify = { .fn = NULL, .context = NULL },
 		.client = ctx->io_client,
 	};
 	unsigned long bitmap = 0;
 	u64 start_ns, elapsed_ns;
-	swapz_u8 index, victim = 0;
+	int victim = -1, absent = -1;
+	swapz_u8 index;
 	int error;
 
 	if (!swapz_backing_range_valid(ctx, chunk * SWAPZ_READAHEAD_BLOCKS,
 				       SWAPZ_READAHEAD_BLOCKS))
 		return -1;
 	for (index = 0; index < SWAPZ_READAHEAD_ENTRIES; ++index) {
+		if (!readahead->entries[index].present) {
+			if (absent < 0)
+				absent = index;
+			continue;
+		}
 		if (!readahead->entries[index].valid) {
 			victim = index;
 			break;
 		}
-		if (readahead->clock - readahead->entries[index].used >
-		    readahead->clock - readahead->entries[victim].used)
+		if (victim < 0 ||
+		    readahead->clock - readahead->entries[index].used >
+			    readahead->clock - readahead->entries[victim].used)
 			victim = index;
 	}
+	/* Rather one more copy than one less that somebody may still want. */
+	if ((victim < 0 || readahead->entries[victim].valid) && absent >= 0 &&
+	    swapz_readahead_add(readahead, absent, flags)) {
+		victim = absent;
+		schedule_delayed_work(&ctx->readahead_release,
+				      SWAPZ_READAHEAD_CHECK_SECONDS * HZ);
+	}
+	if (victim < 0)
+		return -1;
 	swapz_readahead_drop(readahead, victim);
-	req.mem.ptr.vma = readahead->bytes + (size_t)victim *
-			  SWAPZ_READAHEAD_BLOCKS * SWAPZ_BLOCK_BYTES;
+	req.mem.ptr.pl = readahead->pages[victim];
 	region.bdev = ctx->backing->bdev;
 	region.sector = swapz_backing_data_sector(
 		ctx, chunk * SWAPZ_READAHEAD_BLOCKS);
@@ -3091,6 +3148,7 @@ static int swapz_readahead_fill(struct swapz_dm *ctx, swapz_u32 chunk)
 	readahead->chunks++;
 	readahead->entries[victim].chunk = chunk;
 	readahead->entries[victim].used = ++readahead->clock;
+	readahead->entries[victim].used_at = jiffies;
 	readahead->entries[victim].saved = 0;
 	readahead->entries[victim].valid = true;
 	readahead->newest = victim;
@@ -3101,7 +3159,7 @@ static void swapz_readahead_note(struct swapz_dm *ctx, swapz_u32 block)
 {
 	swapz_u32 chunk = block / SWAPZ_READAHEAD_BLOCKS;
 
-	if (ctx->readahead.bytes &&
+	if (ctx->readahead.pages &&
 	    swapz_readahead_find(&ctx->readahead, chunk) < 0)
 		swapz_readahead_note_miss(&ctx->readahead.policy, chunk);
 }
@@ -3118,7 +3176,7 @@ static bool swapz_readahead_serve(struct swapz_dm *ctx, swapz_u32 block,
 	swapz_u32 last;
 	bool filled = false;
 
-	if (!readahead->bytes || !blocks)
+	if (!readahead->pages || !blocks)
 		return false;
 	last = block + blocks - 1U;
 	while (block <= last) {
@@ -3144,13 +3202,14 @@ static bool swapz_readahead_serve(struct swapz_dm *ctx, swapz_u32 block,
 			readahead->entries[index].saved++;
 		}
 		readahead->entries[index].used = ++readahead->clock;
-		memcpy(destination,
-		       readahead->bytes +
-			       ((size_t)index * SWAPZ_READAHEAD_BLOCKS + offset) *
-				       SWAPZ_BLOCK_BYTES,
-		       (size_t)count * SWAPZ_BLOCK_BYTES);
-		destination += (size_t)count * SWAPZ_BLOCK_BYTES;
+		readahead->entries[index].used_at = jiffies;
 		block += count;
+		for (; count; --count, ++offset) {
+			memcpy(destination,
+			       page_address(readahead->pages[index][offset].page),
+			       SWAPZ_BLOCK_BYTES);
+			destination += SWAPZ_BLOCK_BYTES;
+		}
 	}
 	if (!filled)
 		readahead->hits++;
@@ -3165,6 +3224,35 @@ static bool swapz_readahead_serve_one(struct swapz_dm *ctx, swapz_u32 block,
 	if (blocks > SWAPZ_MAX_BLOCKS)
 		swapz_readahead_note(ctx, block + blocks - 1U);
 	return swapz_readahead_serve(ctx, block, blocks, destination);
+}
+
+/* Runs while there are more copies than the ones that always stay. */
+static void swapz_readahead_release(struct work_struct *work)
+{
+	struct swapz_dm *ctx = container_of(to_delayed_work(work),
+					    struct swapz_dm, readahead_release);
+	struct swapz_readahead *readahead = &ctx->readahead;
+	swapz_u8 index = SWAPZ_READAHEAD_ENTRIES;
+	bool again = true;
+
+	/* While the ordered domain is busy, the copies are likely in use. */
+	if (mutex_trylock(&ctx->ordered_owner)) {
+		while (index-- &&
+		       readahead->copies > SWAPZ_READAHEAD_KEPT_ENTRIES) {
+			if (!readahead->entries[index].present ||
+			    !time_after(jiffies,
+					readahead->entries[index].used_at +
+						SWAPZ_READAHEAD_IDLE_SECONDS * HZ))
+				continue;
+			swapz_readahead_remove(readahead, index);
+			readahead->released++;
+		}
+		again = readahead->copies > SWAPZ_READAHEAD_KEPT_ENTRIES;
+		mutex_unlock(&ctx->ordered_owner);
+	}
+	if (again)
+		schedule_delayed_work(&ctx->readahead_release,
+				      SWAPZ_READAHEAD_CHECK_SECONDS * HZ);
 }
 
 static int swapz_lower_read(void *opaque, swapz_u32 block, swapz_u8 blocks,
@@ -9609,7 +9697,14 @@ static void swapz_free(struct swapz_dm *ctx)
 	vfree(ctx->engine.read_extent_cache);
 	vfree(ctx->read_pages_store);
 	vfree(ctx->read_coalesce_scratch);
-	vfree(ctx->readahead.bytes);
+	/* Only the ordered worker, gone by now, could schedule it again. */
+	if (ctx->readahead.pages)
+		cancel_delayed_work_sync(&ctx->readahead_release);
+	if (ctx->readahead.pages)
+		for (slot = 0; slot < SWAPZ_READAHEAD_ENTRIES; ++slot)
+			if (ctx->readahead.entries[slot].present)
+				swapz_readahead_remove(&ctx->readahead, slot);
+	kvfree(ctx->readahead.pages);
 	if (ctx->read_slots) {
 		for (slot = 0; slot < SWAPZ_PARALLEL_READ_SLOTS; ++slot) {
 			vfree(ctx->read_slots[slot].engine.read_scratch);
@@ -9659,12 +9754,14 @@ static u64 swapz_authority_metadata_ram_bytes(
 			 3U * sizeof(swapz_u8));
 }
 
-static u64 swapz_read_payload_cache_ram_bytes(void)
+static u64 swapz_read_payload_cache_ram_bytes(const struct swapz_dm *ctx)
 {
-	/* Lower payload residency only; no swapz authority is reconstructed here. */
+	/* Lower payload residency only; no swapz authority is reconstructed here.
+	 * The read-ahead copies come and go. */
 	return (u64)SWAPZ_READ_METADATA_CACHE_ENTRIES * SWAPZ_BLOCK_BYTES +
 	       (u64)SWAPZ_READ_EXTENT_CACHE_ENTRIES * SWAPZ_MAX_EXTENT_BYTES +
-	       (swapz_read_ahead ? SWAPZ_READAHEAD_RAM_BYTES : 0U);
+	       (u64)READ_ONCE(ctx->readahead.copies) *
+		       SWAPZ_READAHEAD_COPY_BYTES;
 }
 
 static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
@@ -10057,7 +10154,6 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		ctx->authority_metadata_ram_bytes +=
 			(u64)ctx->segment_count *
 			sizeof(*ctx->segment_backing_pages);
-	ctx->read_payload_cache_ram_bytes = swapz_read_payload_cache_ram_bytes();
 	/*
 	 * These capacity-sized authority indexes are fully initialized by the
 	 * authority enable functions below. Allocate without an eager zero pass so
@@ -10212,11 +10308,22 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 		vzalloc(SWAPZ_READ_EXTENT_CACHE_ENTRIES * SWAPZ_MAX_EXTENT_BYTES);
 	swapz_readahead_init(&ctx->readahead.policy);
 	if (swapz_read_ahead) {
-		ctx->readahead.bytes = vzalloc(SWAPZ_READAHEAD_RAM_BYTES);
-		if (!ctx->readahead.bytes) {
+		ctx->readahead.pages = kvcalloc(SWAPZ_READAHEAD_ENTRIES,
+						sizeof(*ctx->readahead.pages),
+						GFP_KERNEL);
+		INIT_DEFERRABLE_WORK(&ctx->readahead_release,
+				     swapz_readahead_release);
+		if (!ctx->readahead.pages) {
 			error = -ENOMEM;
 			goto fail;
 		}
+		for (read_slot = 0; read_slot < SWAPZ_READAHEAD_KEPT_ENTRIES;
+		     ++read_slot)
+			if (!swapz_readahead_add(&ctx->readahead, read_slot,
+						 GFP_KERNEL)) {
+				error = -ENOMEM;
+				goto fail;
+			}
 	}
 	if (ctx->read_grouping_enabled) {
 		ctx->read_slots = kvcalloc(SWAPZ_PARALLEL_READ_SLOTS,
@@ -10399,7 +10506,7 @@ static int swapz_ctr(struct dm_target *ti, unsigned int argc, char **argv)
 	       ctx->backing_skipped_segments, ctx->max_window,
 	       (unsigned int)budget, ctx->authority_metadata_ram_bytes +
 	       swapz_map_ram_bytes(ctx->map_reserve_count),
-	       ctx->read_payload_cache_ram_bytes);
+	       swapz_read_payload_cache_ram_bytes(ctx));
 	return 0;
 fail:
 	swapz_free(ctx);
@@ -10557,6 +10664,7 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 			   "map_reserve_used=%llu map_waits=%llu map_refusals=%llu "
 			   "read_payload_cache_ram=%llu readahead_chunks=%llu "
 			   "readahead_hits=%llu readahead_failed=%llu "
+			   "readahead_copies=%u readahead_released=%llu "
 			   "readahead_command_ns=%llu readahead_chunk_ns=%llu",
 		       SWAPZ_ALPHA_VERSION,
 		       ctx->logical_write_bytes,
@@ -10592,9 +10700,10 @@ static void swapz_status(struct dm_target *ti, status_type_t type,
 				       SWAPZ_MAP_RESERVE_CHUNKS),
 		       READ_ONCE(ctx->authority.map_chunks_present),
 		       ctx->map_reserve_used, ctx->map_waits, ctx->map_refusals,
-		       ctx->read_payload_cache_ram_bytes,
+		       swapz_read_payload_cache_ram_bytes(ctx),
 		       ctx->readahead.chunks, ctx->readahead.hits,
-		       ctx->readahead.failed, ctx->readahead.policy.command_ns,
+		       ctx->readahead.failed, READ_ONCE(ctx->readahead.copies),
+		       ctx->readahead.released, ctx->readahead.policy.command_ns,
 		       ctx->readahead.policy.chunk_ns);
 		/*
 		 * Bounded, advisory liveness snapshot for a physical PSI refusal.

@@ -248,6 +248,9 @@ before and after.
 - **Read-ahead:** reading 4096 pages back in order needs at most one device command per 16
   pages. Natively, the real cache runs against a device whose content keeps changing, with
   WRITEs in flight, failures and a moving write cursor, and must never return an old block.
+  Its copies are single heap pages under AddressSanitizer: let allocations fail at any page,
+  let time pass and keep the owner busy, and require that idle copies go back, copies in use
+  stay, and the release work waits exactly as long as there is something to release.
   The READ fan-out check and the coalescing comparisons turn it off, because their volume
   fits into its copies and no read would reach the device.
 - **Map scans:** at the 16 GiB geometry each scan must serve at least eight opened
@@ -331,7 +334,8 @@ Method, models and thresholds are in [benchmark.md](benchmark.md). In qualificat
 - A probe that can refuse activation needs a test with a slow answer, not only with a
   missing one.
 - Health states: definite contradictions are FAIL, missing evidence is DEGRADED,
-  pressure is WARN. Diagnostics never change the state.
+  pressure is WARN. Let each identity probe run out of time: that is DEGRADED too. Kernel
+  errors from before the target started are none of its own. Diagnostics never change the state.
 - Stop the monitor as systemd does, with one signal to every process, while it sleeps and
   in the middle of a probe. Each stop logs the totals once and no health problem.
 

@@ -236,7 +236,7 @@ a source of recovered metadata.
 - RAW pages bypass the compressed caches and coalescing, and verify their CRC in
   authority.
 
-- Read-ahead (`readahead-policy.h`) keeps 64 copies of 128 KiB of lower blocks. A USB
+- Read-ahead (`readahead-policy.h`) keeps up to 64 copies of 128 KiB of lower blocks. A USB
   stick needs the same time for 4 KiB and 128 KiB, and pages that left together usually
   return together.
   - Decide from measurements, never from the device type: read a whole chunk only when
@@ -247,6 +247,11 @@ a source of recovered metadata.
     segment is retired.
   - Never fill a chunk that overlaps a WRITE in flight or the write cursor.
   - A failed chunk is a missed chance. The exact READ decides about the request.
+  - Eight copies always have memory. More get it only while memory is free, never by
+    waiting and never from the kernel's emergency pages. Without it, reuse the oldest copy.
+  - Give a copy back 30 seconds after its last use, from a timer that never waits for the
+    ordered domain. Do not rely on a shrinker: with the multi-generational LRU, Linux 7.0
+    asked the system-wide shrinkers in 2 of 8586 passes.
   - Verification after a WRITE bypasses the copies.
 
 ## Kernel: mapping authority, GC and DISCARD
@@ -475,6 +480,11 @@ UUID is compiled in.
 - Give every external probe a deadline that a slow boot disk can meet. The boot
   verifier and the health monitor allow 60 seconds for the kernel journal, and the
   activation guard 15 seconds per systemd query. A refusal there costs the boot its swap.
+- A probe that ran out of time is missing evidence, never a contradiction: the boot disk
+  can stall for 45 seconds. Never store its empty answer as an identity. The hibernation
+  guard still refuses.
+- Judge the active target only by kernel messages since its service started. A
+  qualification run on the same boot leaves injected errors in the log.
 - Never log raw journal text, device identities or paths. Log state changes, not
   every poll. The health monitor also logs `SWAPZ_RUNTIME_TOTALS` every six hours and when
   it is stopped: polls per state and the target's counters. Without it, days of healthy

@@ -189,11 +189,18 @@ run_bounded()
 	timeout --signal=TERM --kill-after=1s "${command_timeout_seconds}s" "$@"
 }
 
+# A probe that ran out of time observed nothing. It contradicts nothing either.
+timed_out()
+{
+	case "$1" in 124|137) return 0 ;; esac
+	return 1
+}
+
 path_major_minor()
 {
 	candidate=$1
 	[ -n "$candidate" ] || return 1
-	value=$(run_bounded lsblk -dnro MAJ:MIN -- "$candidate" 2>/dev/null) || return 1
+	value=$(run_bounded lsblk -dnro MAJ:MIN -- "$candidate" 2>/dev/null) || return $?
 	case "$value" in *'
 '*|'') return 1 ;; esac
 	printf '%s\n' "$value" | grep -Eq '^[0-9]+:[0-9]+$' || return 1
@@ -203,7 +210,7 @@ path_major_minor()
 manager_target_identity()
 {
 	[ -x "$swapzctl" ] || return 1
-	units=$(run_bounded "$swapzctl" primary systemd-units 2>/dev/null) || return 1
+	units=$(run_bounded "$swapzctl" primary systemd-units 2>/dev/null) || return $?
 	case "$units" in *'
 '*) return 1 ;; esac
 	set -f
@@ -231,7 +238,9 @@ manager_target_identity()
 	# The observer can then report definite absence as FAIL instead of
 	# misclassifying it as unavailable telemetry.
 	[ -e "$selected_path" ] || return 0
-	selected_major_minor=$(path_major_minor "$selected_path") || return 1
+	# Assign only a complete answer: an empty one would look like another device.
+	probed_major_minor=$(path_major_minor "$selected_path") || return $?
+	selected_major_minor=$probed_major_minor
 	return 0
 }
 
@@ -322,6 +331,16 @@ sanitize_log_text()
 	printf '%s' "$1" | LC_ALL=C tr '\r\n\t' '   ' | LC_ALL=C tr -cd '[:print:]' | cut -c1-240
 }
 
+# The hibernation guard refuses an unresolved resume target for any reason. The
+# health report must still know that only time ran out.
+note_resume_probe()
+{
+	if timed_out "$1"; then
+		resume_probe_timed_out=1
+	fi
+	return 0
+}
+
 resume_spec_matches_swapz()
 {
 	spec=$1
@@ -369,7 +388,7 @@ resume_spec_matches_swapz()
 		return 1
 		;;
 	/dev/*|"$dev_root"/*)
-		resolved_major_minor=$(path_major_minor "$spec" 2>/dev/null || true)
+		resolved_major_minor=$(path_major_minor "$spec" 2>/dev/null) || note_resume_probe $?
 		if [ -z "$resolved_major_minor" ]; then
 			[ "$swapz_identity_known" -eq 0 ] && return 1
 			return 2
@@ -384,14 +403,14 @@ resume_spec_matches_swapz()
 			[ "$swapz_identity_known" -eq 0 ] && return 1
 			return 2
 		fi
-		resolved=$(run_bounded blkid -o device -t "$spec" 2>/dev/null || true)
+		resolved=$(run_bounded blkid -o device -t "$spec" 2>/dev/null) || note_resume_probe $?
 		case "$resolved" in *'
 '*) return 2 ;; esac
 		if [ -z "$resolved" ]; then
 			[ "$swapz_identity_known" -eq 0 ] && return 1
 			return 2
 		fi
-		resolved_major_minor=$(path_major_minor "$resolved" 2>/dev/null || true)
+		resolved_major_minor=$(path_major_minor "$resolved" 2>/dev/null) || note_resume_probe $?
 		[ -n "$resolved_major_minor" ] || return 2
 		[ -n "${selected_major_minor:-}" ] && [ "$selected_major_minor" != unavailable ] &&
 		    [ "$resolved_major_minor" = "$selected_major_minor" ] && return 0
@@ -441,11 +460,12 @@ scan_cmdline_text()
 hibernation_config_check()
 {
 	hibernation_conflict=
+	resume_probe_timed_out=0
 	selected_partuuid=
 	selected_major_minor=
 	selected_path=
 	mapper_major_minor=$(path_major_minor "$mapper_path" 2>/dev/null || true)
-	manager_target_identity >/dev/null 2>&1 || true
+	manager_target_identity >/dev/null 2>&1 || note_resume_probe $?
 
 	# Without the running kernel's command line we cannot exclude resume=.
 	[ -r "$proc_root/cmdline" ] || {
@@ -705,15 +725,25 @@ kernel_error_snapshot()
 	# Bound journal work and process memory independently of system uptime.
 	# The DM target keeps cumulative failure counters; this is a recent-error
 	# diagnostic window, not a cumulative all-boot error count.
-	if journal=$(timeout --signal=TERM --kill-after=1s "${journal_timeout_seconds}s" journalctl --boot=0 --dmesg --priority=err..alert --lines=256 --no-pager --output=cat 2>/dev/null); then
+	if journal=$(timeout --signal=TERM --kill-after=1s "${journal_timeout_seconds}s" journalctl --boot=0 --dmesg --priority=err..alert --lines=256 --no-pager --no-hostname --output=short-monotonic 2>/dev/null); then
 		:
 	else
 		kernel_log_command_status=$?
 		return 1
 	fi
-	filtered=$(printf '%s\n' "$journal" | awk '
-		{ lowered = tolower($0) }
-		lowered ~ /swapz|dm-swapz|swapz-primary/ { print }
+	# An older target, such as one of a qualification run, may have logged errors
+	# since this boot. They say nothing about the target that is active now. The
+	# kernel log keeps its own clock, so allow a minute of drift. Without a
+	# provable start or timestamp, every message counts.
+	mapper_started_us=$(unit_property "$mapper_service" InactiveExitTimestampMonotonic) || mapper_started_us=0
+	canonical_unsigned "$mapper_started_us" || mapper_started_us=0
+	filtered=$(printf '%s\n' "$journal" | awk -v started_us="$mapper_started_us" '
+		match($0, /^\[ *[0-9]+\.[0-9]+\] /) {
+			stamp = substr($0, 2, RLENGTH - 3) + 0
+			$0 = substr($0, RLENGTH + 1)
+			old = stamp < started_us / 1000000 - 60
+		}
+		!old && tolower($0) ~ /swapz/ { print stamp " " $0 }
 	')
 	kernel_error_count=$(printf '%s\n' "$filtered" | awk 'NF { count++ } END { print count + 0 }')
 	if [ "$kernel_error_count" -gt 0 ]; then
@@ -781,10 +811,14 @@ observe_runtime()
 	mapper_status_command_status=0
 	swap_inventory_command_status=0
 	swap_inventory_state=verified
+	mapper_identity_command_status=0
+	swap_identity_timed_out=0
 	swap_inventory_recheck_command_status=0
 	swap_inventory_consistency_state=not_checked
 
-	if manager_target_identity; then
+	selected_identity_command_status=0
+	manager_target_identity || selected_identity_command_status=$?
+	if [ "$selected_identity_command_status" -eq 0 ]; then
 		if [ ! -e "$selected_path" ]; then
 			append_reason failure_reasons backing_device_unavailable
 		elif active_run=$(active_run_id 2>/dev/null); then
@@ -796,7 +830,7 @@ observe_runtime()
 	else
 		# A live mapper without provable selected authority is not merely a
 		# missing optional counter: its exact identity cannot be trusted.
-		if [ -e "$mapper_path" ]; then
+		if [ -e "$mapper_path" ] && ! timed_out "$selected_identity_command_status"; then
 			append_reason failure_reasons selected_target_identity_unavailable
 		else
 			append_reason observation_reasons selected_target_identity_unavailable
@@ -804,7 +838,10 @@ observe_runtime()
 	fi
 
 	if [ -e "$mapper_path" ]; then
-		mapper_major_minor=$(path_major_minor "$mapper_path" 2>/dev/null || printf 'unavailable')
+		mapper_major_minor=$(path_major_minor "$mapper_path" 2>/dev/null) || {
+			mapper_identity_command_status=$?
+			mapper_major_minor=unavailable
+		}
 		# An alias substituted for /dev/mapper/swapz-primary must never be
 		# mistaken for the mapper merely because its swap inventory matches.
 		mapper_dm_name=unavailable
@@ -812,7 +849,14 @@ observe_runtime()
 		   [ -r "$sys_root/dev/block/$mapper_major_minor/dm/name" ]; then
 			mapper_dm_name=$(cat -- "$sys_root/dev/block/$mapper_major_minor/dm/name" 2>/dev/null || printf 'unavailable')
 		fi
-		[ "$mapper_dm_name" = "$mapper_name" ] || append_reason failure_reasons mapper_device_identity_invalid
+		if [ "$mapper_dm_name" = "$mapper_name" ]; then
+			:
+		elif timed_out "$mapper_identity_command_status"; then
+			swap_identity_timed_out=1
+			append_reason observation_reasons mapper_device_identity_unavailable
+		else
+			append_reason failure_reasons mapper_device_identity_invalid
+		fi
 		# Valid-looking stdout followed by command failure (including timeout)
 		# is not a complete Device Mapper observation.
 		if dm_uuid_output=$(run_bounded dmsetup info --columns --noheadings --separator '|' -o uuid "$mapper_name" 2>/dev/null); then
@@ -1027,6 +1071,9 @@ observe_runtime()
 			source_identity_command_status=0
 			source_major_minor=$(run_bounded lsblk -dnro MAJ:MIN -- "$source" 2>/dev/null) || source_identity_command_status=$?
 			if [ "$source_identity_command_status" -ne 0 ]; then
+				if timed_out "$source_identity_command_status"; then
+					swap_identity_timed_out=1
+				fi
 				source_major_minor=
 			else
 				case "$source_major_minor" in
@@ -1063,7 +1110,13 @@ observe_runtime()
 						elif [ "$source_dm_name" = "$mapper_name" ] &&
 						     [ "$source_major_minor" != "$mapper_major_minor" ] &&
 						     [ "$swap_inventory_state" != raw_backing_active ]; then
-							swap_inventory_state=conflicting_dm_identity
+							# Two devices with one name conflict only if both are known.
+							if timed_out "$mapper_identity_command_status"; then
+								swap_inventory_state=unresolved_block_alias
+								swap_inventory_command_status=$mapper_identity_command_status
+							else
+								swap_inventory_state=conflicting_dm_identity
+							fi
 						fi
 					elif [ -e "$source_dm_directory" ] || [ -L "$source_dm_directory" ] ||
 					     [ ! -e "$source_sysfs" ]; then
@@ -1110,7 +1163,14 @@ observe_runtime()
 		done <<EOF
 $swap_inventory
 EOF
-		[ "$swap_mapper_entries" -eq 1 ] || append_reason failure_reasons mapper_swap_inventory_invalid
+		# A row that nobody could identify in time may be the missing one.
+		if [ "$swap_mapper_entries" -eq 1 ] ||
+		   { [ "$swap_mapper_entries" -eq 0 ] && [ "$swap_identity_timed_out" -eq 1 ] &&
+		     [ "$swap_inventory_state" = unresolved_block_alias ]; }; then
+			:
+		else
+			append_reason failure_reasons mapper_swap_inventory_invalid
+		fi
 		case "$swap_inventory_state" in
 		raw_backing_active) append_reason failure_reasons raw_backing_swap_active ;;
 		conflicting_dm_identity) append_reason failure_reasons conflicting_swap_mapper_identity ;;
@@ -1219,7 +1279,10 @@ EOF
 	esac
 
 	if ! hibernation_config_check; then
-		append_reason failure_reasons hibernation_resume_configuration_conflict
+		case "$resume_probe_timed_out:$hibernation_conflict" in
+		1:*:unresolved:*) append_reason observation_reasons hibernation_resume_configuration_unavailable ;;
+		*) append_reason failure_reasons hibernation_resume_configuration_conflict ;;
+		esac
 	fi
 	if ! kernel_error_snapshot; then
 		append_reason observation_reasons kernel_log_unavailable
@@ -1254,7 +1317,7 @@ log_runtime_attribution()
 		log_observer_diagnostic selected_backing selected_partition_present missing_selected_partition path_exists 1 inspect_selected_partition_read_only none not_applicable selected_device_presence
 	fi
 	if reason_present "$failure_reasons" selected_target_identity_unavailable || reason_present "$observation_reasons" selected_target_identity_unavailable; then
-		log_observer_diagnostic selected_target canonical_manager_partition_identity unproven_identity manager_target_identity 1 inspect_primary_target_and_manager_read_only none not_applicable selected_identity
+		log_observer_diagnostic selected_target canonical_manager_partition_identity unproven_identity manager_target_identity "$selected_identity_command_status" inspect_primary_target_and_manager_read_only none not_applicable selected_identity
 	fi
 	if reason_present "$failure_reasons" active_transaction_identity_invalid; then
 		log_observer_diagnostic active_transaction matching_active_state_and_partition_claim incomplete_or_stale_claim active_run_id 1 inspect_recovery_evidence_read_only bound not_applicable active_owner_claim
